@@ -78,6 +78,6 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 There is no code yet, so there are no checks yet. The plan of the first feature chooses the language and the tools. The pull request that brings the first code replaces this paragraph with the commands that must pass before a commit that changes code, and with the rules for code.
 
-**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists. A wrong bootloader can leave a reader that only a USB flash brings back.
+**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked. That is principle III of the constitution, and it binds an agent as it binds a person.
 
 Before the pull request, read the README and the documents against the change, and update anything it made stale.
