@@ -76,7 +76,25 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 ## Checks
 
-There is no code yet, so there are no checks yet. The plan of the first feature chooses the language and the tools. The pull request that brings the first code replaces this paragraph with the commands that must pass before a commit that changes code, and with the rules for code.
+Before a commit that changes code, the checks of what it touched must pass. CI runs all of them.
+
+```sh
+make -C common test                                    # common/: the shared C code, on a computer
+(cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
+(cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
+idf.py -C bootloader build && idf.py -C menu build     # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
+node tools/clean-up.test.mjs                           # after a change to tools/clean-up
+```
+
+**Rules for code.**
+
+- `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. What both need is in `common/`, in C, with a test that runs on a computer.
+- `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader.
+- A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
+- No reader model and no firmware is named outside `profiles/` and test data (principle V).
+- Rust: no `unwrap`, `expect` or `panic!` outside tests, no `unsafe`, a doc comment on every public item. C: warnings are errors.
+- Code taken from another project keeps its notice, and says where it came from.
+- A comment says what the code cannot: an invariant, a format rule, a hardware fact. Not history and not decisions.
 
 **Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked. That is principle III of the constitution, and it binds an agent as it binds a person.
 

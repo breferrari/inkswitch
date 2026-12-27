@@ -6,7 +6,7 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 ## Status
 
-Nothing is built yet. The first feature is being shaped: see the board, `tools/backlog board`.
+Nothing works on a reader yet. The first feature, the boot menu, is shaped and being built: [its spec](specs/001-boot-menu/spec.md), [its plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 
 The facts it starts from are two research notes in the inkslate repository: [dual boot on the X4 Pro](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot.md) and its [follow-up](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot-followup.md).
 

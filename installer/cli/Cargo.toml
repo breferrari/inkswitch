@@ -1,0 +1,13 @@
+[package]
+name = "inkswitch"
+description = "The installer's command line."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+inkswitch-core = { path = "../core" }
+
+[lints]
+workspace = true
