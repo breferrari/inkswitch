@@ -98,11 +98,13 @@ A gesture that opens the boot menu at a wake is a convenience on top, and not se
 
 | Phase | What | Ends when |
 |---|---|---|
-| 1. Proofs on a reader | P1 a full read and a restore with a current esptool. P2 a released firmware starts and updates under a self-built bootloader and the new table. P3 what each update path of the hosted firmware writes. P4 an image written back from the card starts. P5 which button can be read at a wake and at a cold start, and what it costs in time. P6 the bootloader and two apps start in an emulator | Each has a written result. A failed proof changes this plan before anything is built on it |
+| 1. Proofs on a reader | P1 a full read and a restore with a current esptool. P2 a released firmware starts and updates under a self-built bootloader and the new table. P3 what each update path of the hosted firmware writes. P4 an image written back from the card starts. P5 which button can be read at a wake and at a cold start, and what it costs in time. P6 the loader and two apps start in an emulator. P7 a full read of the flash in a browser, for the web installer | Each has a written result. A failed proof changes this plan before anything is built on it |
 | 2. Bootloader | Record format, selection, failed-start count, the button from the profile | Stories 1 and 4 pass with two firmwares placed by hand |
 | 3. Menu app | List, choose, timeout, the layout-changed screen, write back from the card | Story 1 in full, story 3 |
 | 4. Installer | backup, check, install, add, restore, remove, the refusals | Stories 2 and 5 |
 | 5. Documentation | README from zero, what each firmware's update does, what was seen on which reader | SC-001 |
+
+The web installer is the next feature, with its task on the board from the start. It is built against [the contract](./contracts/installer-cli.md) and on what P7 found.
 
 ## Project Structure
 
