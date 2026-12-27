@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Starts whole flash images in an emulator and compares what the loader and the apps say with what is expected.
+
+Build first, in an ESP-IDF v5.5.5 shell, from the root of the repository:
+
+    idf.py -C bootloader build
+    idf.py -C menu build
+    idf.py -C tests/emulator/app -B tests/emulator/app/build/one -DISW_APP_NAME=one build
+    idf.py -C tests/emulator/app -B tests/emulator/app/build/two -DISW_APP_NAME=two build
+
+Then: tests/emulator/run.py --qemu <path to qemu-system-xtensa of eink-qemu>
+
+It uses no reader and no network. docs/proofs/p6-emulator.md says which emulator, and what this can and cannot show.
+"""
+import argparse
+import concurrent.futures
+import csv
+import pathlib
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import zlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FLASH_BYTES = 16 * 1024 * 1024
+TABLE = ROOT / "profiles/xteink-x4-pro.partitions.csv"
+BUILT = {
+    "loader": ROOT / "bootloader/build/bootloader/bootloader.bin",
+    "table": ROOT / "bootloader/build/partition_table/partition-table.bin",
+    "menu": ROOT / "menu/build/inkswitch_menu.bin",
+    "one": ROOT / "tests/emulator/app/build/one/isw_test_one.bin",
+    "two": ROOT / "tests/emulator/app/build/two/isw_test_two.bin",
+}
+
+# What the chip answers, from ESP-IDF's soc/reset_reasons.h, and what an app is told, from esp_system.h and esp_sleep.h.
+# 12 is a software reset of the CPU, which is how esp_restart() does it on this chip.
+POWER_ON, SOFTWARE, WAKE = "1, no wake", "12, no wake", "5, wake"
+APP_POWER_ON, APP_SOFTWARE, APP_WAKE = "reason=1 wake=0", "reason=3 wake=0", "reason=8 wake=4"
+
+
+def three_starts(name, partition):
+    """An app starts, restarts itself, sleeps, and wakes. The loader runs before each."""
+    app = f"test app: name=isw_test_{name} partition={partition}"
+    return [
+        f"loader {POWER_ON}", f"{app} start=1 {APP_POWER_ON}",
+        f"loader {SOFTWARE}", f"{app} start=2 {APP_SOFTWARE}",
+        f"loader {WAKE}", f"{app} start=3 {APP_WAKE}",
+        "test app: done",
+    ]
+
+
+MENU = [f"loader {POWER_ON}", "inkswitch boot menu"]
+
+# name: the slot that otadata names, the image in each slot, the slot whose image is damaged, what has to be said
+CASES = {
+    "otadata names slot 0": (0, ("one", "two"), None, three_starts("one", "app0")),
+    "otadata names slot 1": (1, ("one", "two"), None, three_starts("two", "app1")),
+    "otadata is empty": (None, ("one", "two"), None, MENU),
+    "slot 1 is named and empty": (1, ("one", None), None, three_starts("one", "app0")),
+    "slot 1 is named and damaged": (1, ("one", "two"), 1, three_starts("one", "app0")),
+    "slot 0 is named and empty": (0, (None, "two"), None, MENU),
+}
+
+
+def offsets():
+    rows = csv.reader(line for line in TABLE.read_text().splitlines() if line and not line.startswith("#"))
+    return {row[0].strip(): (int(row[3], 0), int(row[4], 0)) for row in rows}
+
+
+def otadata(slot):
+    """One valid entry. ESP-IDF starts slot (sequence - 1) modulo the number of slots."""
+    if slot is None:
+        return b""
+    sequence = struct.pack("<I", slot + 1)
+    return sequence + b"\xff" * 24 + struct.pack("<I", zlib.crc32(sequence, 0xFFFFFFFF))
+
+
+def image(slot, slots, damaged):
+    flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
+
+    def put(offset, size, data):
+        if len(data) > size:
+            sys.exit(f"{len(data)} bytes do not fit into {size} at {offset:#x}")
+        flash[offset:offset + len(data)] = data
+
+    put(0x0, 0x8000, BUILT["loader"].read_bytes())
+    put(0x8000, 0x1000, BUILT["table"].read_bytes())
+    put(*at["otadata"], otadata(slot))
+    put(*at["menu"], BUILT["menu"].read_bytes())
+    for i, app in enumerate(slots):
+        if app:
+            put(*at[f"app{i}"], BUILT[app].read_bytes())
+    if damaged is not None:
+        flash[at[f"app{damaged}"][0] + 0x10000] ^= 0x01
+    return bytes(flash)
+
+
+def said(log):
+    """The lines that count, in order, with the loader's shortened."""
+    found = []
+    for line in log.splitlines():
+        if m := re.search(r"inkswitch loader: reset reason (\d+, (?:no )?wake)", line):
+            found.append(f"loader {m[1]}")
+        elif m := re.search(r"test app: .*|inkswitch boot menu", line):
+            found.append(m[0].strip())
+    return found
+
+
+def start(qemu, folder, name, case, limit):
+    slot, slots, damaged, expected = case
+    flash, log = folder / f"{name}.bin".replace(" ", "-"), folder / f"{name}.log".replace(" ", "-")
+    flash.write_bytes(image(slot, slots, damaged))
+    log.touch()
+    emulator = subprocess.Popen(
+        [qemu, "-machine", "x4pro", "-display", "none", "-monitor", "none", "-nic", "none",
+         "-icount", "shift=0,sleep=off", "-drive", f"file={flash},if=mtd,format=raw",
+         "-chardev", f"file,id=log,path={log}", "-serial", "chardev:log"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    began, ended = time.monotonic(), None
+    try:
+        # Look on for a moment after the last expected line, so that one start too many is seen.
+        while time.monotonic() - began < limit and emulator.poll() is None:
+            if ended is None and len(said(log.read_text(errors="replace"))) >= len(expected):
+                ended = time.monotonic()
+            if ended and time.monotonic() - ended > 2:
+                break
+            time.sleep(0.1)
+        died = emulator.poll()
+    finally:
+        emulator.kill()
+        output = emulator.communicate()[0].decode(errors="replace")
+    before, after = image(slot, slots, damaged), flash.read_bytes()
+    written = [part for part, (at, size) in {"loader": (0, 0x8000), "table": (0x8000, 0x1000), **offsets()}.items()
+               if before[at:at + size] != after[at:at + size]]
+    text = log.read_text(errors="replace")
+    if died is not None:
+        text += f"\nThe emulator ended by itself, exit {died}: {output}"
+    return name, said(text) == expected and died is None, expected, said(text), text, time.monotonic() - began, written
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("--qemu", required=True)
+    args.add_argument("--limit", type=float, default=45, help="seconds for each case")
+    args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the images' logs in")
+    args = args.parse_args()
+    if missing := [str(p.relative_to(ROOT)) for p in BUILT.values() if not p.exists()]:
+        sys.exit(f"Not built yet: {', '.join(missing)}. See --help.")
+
+    bad = 0
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(3) as pool:
+        runs = [pool.submit(start, args.qemu, pathlib.Path(folder), n, c, args.limit) for n, c in CASES.items()]
+        for run in runs:
+            name, ok, expected, got, text, seconds, written = run.result()
+            print(f"{'ok  ' if ok else 'FAIL'} {name} ({seconds:.0f} s). Written to the flash: {', '.join(written) or 'nothing'}")
+            if args.logs:
+                args.logs.mkdir(parents=True, exist_ok=True)
+                (args.logs / f"{name}.log".replace(" ", "-")).write_text(text)
+            if not ok:
+                bad += 1
+                print("  expected:", *expected, sep="\n    ")
+                print("  got:", *(got or ["nothing"]), sep="\n    ")
+                print("  end of the log:", *text.splitlines()[-15:], sep="\n    ")
+    print(f"emulator: {len(CASES) - bad} of {len(CASES)} cases as expected")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

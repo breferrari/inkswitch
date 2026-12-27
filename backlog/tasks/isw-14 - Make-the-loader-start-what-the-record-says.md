@@ -4,9 +4,9 @@ title: Make the loader start what the record says
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-27T22:55:03Z'
+updated_date: '2026-12-27T23:32:34Z'
 field_updated_at:
-  content: '2026-12-27T22:55:03.176Z'
+  content: '2026-12-27T23:32:34.830Z'
 labels:
   - phase-2
   - US1
@@ -38,3 +38,11 @@ bootloader/: the override of the main component. Reads reset reason, record and 
 - [ ] #2 The image is under 32 KB, checked in CI
 - [ ] #3 On a reader, twenty starts add no more than the plan's number, written down
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-5 and the review of ISW-12: the loader does not write the record on a wake, or a sector wears with every sleep. ESP-IDF's own fallback starts another slot without telling anybody, so our rules come before it (docs/proofs/p6-emulator.md).
+
+To settle here: what the loader does when a record of a later version is found, alone or beside ours (decision-5). The reviews' reading is to open the boot menu, which says so.
+<!-- SECTION:NOTES:END -->

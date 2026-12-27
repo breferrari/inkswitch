@@ -76,13 +76,14 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 ## Checks
 
-Before a commit that changes code, the checks of what it touched must pass. CI runs all of them.
+Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but the emulator.
 
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer
 (cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
 idf.py -C bootloader build && idf.py -C menu build     # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
+tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 ```
 
