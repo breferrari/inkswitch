@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:53:52Z'
-updated_date: '2026-12-27T23:04:40Z'
+updated_date: '2026-12-27T23:05:03Z'
 field_updated_at:
   status: '2026-12-27T23:03:37.282Z'
   assignee: '2026-12-27T23:03:37.282Z'
-  content: '2026-12-27T23:04:40.628Z'
+  content: '2026-12-27T23:05:03.845Z'
 labels:
   - phase-1
   - US2
@@ -54,7 +54,7 @@ Two halves, each with a yes of its own from the reader's owner. The yes to this 
 1. The reader is charged and on a data cable. Read the security state: `get-security-info`, and `read-mem` of 0x60007034, 0x60007038 and 0x6000703C for the fuses that command leaves out. Stop if a lock from research-installer.md, section 4, is set.
 2. `read-flash 0 0x1000000 first.bin`, in one go and timed, to a new file name. Every call uses `--after no-reset`, so the firmware does not run in between.
 3. `verify-flash 0 first.bin`: the chip makes its own MD5 of the 16 MB and esptool compares it with the file. Keep a SHA-256 beside the file.
-4. Compare with the backup of 2026-12-27, by partition. Differences where a running firmware writes (nvs, otadata, littlefs, coredump) are expected and noted. A difference in the bootloader, the table or an app slot has to be explained before half B. The last byte is looked at on its own, because the older esptool refused to read it.
+4. Compare with the backup of 2026-12-27, by partition. Differences where a running firmware writes (nvs, otadata, littlefs, coredump) are expected and noted. A difference in the bootloader, the table or an app slot has to be explained before half B. The last byte is reported on its own: in that backup it was filled in as 0xFF and not read, because the older esptool refused it.
 5. Restart the reader. Its owner looks whether it starts as before.
 
 If the read in one go fails, write down how, then read in 1 MB pieces. That gives a backup but does not meet criterion 1 as written, so its owner decides what follows.
