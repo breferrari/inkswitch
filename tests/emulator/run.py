@@ -41,27 +41,43 @@ POWER_ON, SOFTWARE, WAKE = "1, no wake", "12, no wake", "5, wake"
 APP_POWER_ON, APP_SOFTWARE, APP_WAKE = "reason=1 wake=0", "reason=3 wake=0", "reason=8 wake=4"
 
 
+NO_RECORD = "record found 0, sector -1, chosen 0"
+
+
 def three_starts(name, partition):
     """An app starts, restarts itself, sleeps, and wakes. The loader runs before each."""
     app = f"test app: name=isw_test_{name} partition={partition}"
     return [
-        f"loader {POWER_ON}", f"{app} start=1 {APP_POWER_ON}",
-        f"loader {SOFTWARE}", f"{app} start=2 {APP_SOFTWARE}",
-        f"loader {WAKE}", f"{app} start=3 {APP_WAKE}",
+        f"loader {POWER_ON}", f"loader {NO_RECORD}", f"{app} start=1 {APP_POWER_ON}",
+        f"loader {SOFTWARE}", f"loader {NO_RECORD}", f"{app} start=2 {APP_SOFTWARE}",
+        f"loader {WAKE}", f"loader {NO_RECORD}", f"{app} start=3 {APP_WAKE}",
         "test app: done",
     ]
 
 
-MENU = [f"loader {POWER_ON}", "inkswitch boot menu"]
+def menu(record=NO_RECORD):
+    """The loader and the menu app have to read the same record."""
+    return [f"loader {POWER_ON}", f"loader {record}", "inkswitch boot menu", f"menu {record}"]
 
-# name: the slot that otadata names, the image in each slot, the slot whose image is damaged, what has to be said
+
+# One record for every reader of the format, and the same one as a later version would write it: longer, with a right CRC.
+RECORD = (ROOT / "common/testdata/record-v1.bin").read_bytes()
+LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:216] + bytes(80)
+LATER += struct.pack("<I", zlib.crc32(LATER))
+
+# name: the slot that otadata names, the image in each slot, the slot whose image is damaged, what has to be said,
+# and what is in the two sectors of the record, if anything
 CASES = {
     "otadata names slot 0": (0, ("one", "two"), None, three_starts("one", "app0")),
     "otadata names slot 1": (1, ("one", "two"), None, three_starts("two", "app1")),
-    "otadata is empty": (None, ("one", "two"), None, MENU),
+    "otadata is empty": (None, ("one", "two"), None, menu()),
+    "a record": (None, ("one", "two"), None, menu("record found 2, sector 1, chosen 1"), (b"", RECORD)),
+    "a record beside a later version": (
+        None, ("one", "two"), None, menu("record found 3, sector 0, chosen 1"), (RECORD, LATER)),
+    "only a later version": (None, ("one", "two"), None, menu("record found 1, sector -1, chosen 0"), (LATER, b"")),
     "slot 1 is named and empty": (1, ("one", None), None, three_starts("one", "app0")),
     "slot 1 is named and damaged": (1, ("one", "two"), 1, three_starts("one", "app0")),
-    "slot 0 is named and empty": (0, (None, "two"), None, MENU),
+    "slot 0 is named and empty": (0, (None, "two"), None, menu()),
 }
 
 
@@ -78,7 +94,7 @@ def otadata(slot):
     return sequence + b"\xff" * 24 + struct.pack("<I", zlib.crc32(sequence, 0xFFFFFFFF))
 
 
-def image(slot, slots, damaged):
+def image(slot, slots, damaged, record=()):
     flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
 
     def put(offset, size, data):
@@ -93,6 +109,8 @@ def image(slot, slots, damaged):
     for i, app in enumerate(slots):
         if app:
             put(*at[f"app{i}"], BUILT[app].read_bytes())
+    for i, sector in enumerate(record):
+        put(at["iswrec"][0] + i * 0x1000, 0x1000, sector)
     if damaged is not None:
         flash[at[f"app{damaged}"][0] + 0x10000] ^= 0x01
     return bytes(flash)
@@ -104,15 +122,18 @@ def said(log):
     for line in log.splitlines():
         if m := re.search(r"inkswitch loader: reset reason (\d+, (?:no )?wake)", line):
             found.append(f"loader {m[1]}")
+        elif m := re.search(r"(inkswitch|menu) (record): (found .*)", line):
+            found.append(f"{'loader' if m[1] == 'inkswitch' else 'menu'} {m[2]} {m[3].strip()}")
         elif m := re.search(r"test app: .*|inkswitch boot menu", line):
             found.append(m[0].strip())
     return found
 
 
 def start(qemu, folder, name, case, limit):
-    slot, slots, damaged, expected = case
+    slot, slots, damaged, expected, *record = case
+    content = image(slot, slots, damaged, *record)
     flash, log = folder / f"{name}.bin".replace(" ", "-"), folder / f"{name}.log".replace(" ", "-")
-    flash.write_bytes(image(slot, slots, damaged))
+    flash.write_bytes(content)
     log.touch()
     emulator = subprocess.Popen(
         [qemu, "-machine", "x4pro", "-display", "none", "-monitor", "none", "-nic", "none",
@@ -132,7 +153,7 @@ def start(qemu, folder, name, case, limit):
     finally:
         emulator.kill()
         output = emulator.communicate()[0].decode(errors="replace")
-    before, after = image(slot, slots, damaged), flash.read_bytes()
+    before, after = content, flash.read_bytes()
     written = [part for part, (at, size) in {"loader": (0, 0x8000), "table": (0x8000, 0x1000), **offsets()}.items()
                if before[at:at + size] != after[at:at + size]]
     text = log.read_text(errors="replace")

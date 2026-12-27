@@ -1,0 +1,3 @@
+# Test data for every reader and writer of inkswitch's formats
+
+`record-v1.bin` is one record of version 1, 220 bytes, made by a script of its own and not by the code it tests. It holds: sequence 0x01020304, chosen slot 1, mode 1, 2 failed starts, layout changed, otadata 7 and 8. Slot 0 is `first-firmware`, version `1.2.3`, SHA-256 bytes 0x00 to 0x1F. Slot 1 has a name of 32 times `a` and a version of 32 times `v`, both without a closing zero, and SHA-256 bytes 0x80 to 0x9F.

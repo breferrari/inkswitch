@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-27T22:55:02Z'
+updated_date: '2026-12-27T23:36:57Z'
 field_updated_at:
-  content: '2026-12-27T22:55:02.899Z'
+  content: '2026-12-27T23:36:57.789Z'
 labels:
   - phase-1
   - US1
@@ -36,3 +36,9 @@ Proof P5. A test loader that logs the reset reason, the levels of Right and Powe
 - [ ] #2 It says for each candidate gesture whether it can be read at a wake, and what it costs in milliseconds
 - [ ] #3 The profile names the gesture, or says there is none
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From the review of ISW-5: the chip gives reset reason 1 to a power-on, a brownout and the super watchdog. Look at what a nearly empty battery does on the reader.
+<!-- SECTION:NOTES:END -->
