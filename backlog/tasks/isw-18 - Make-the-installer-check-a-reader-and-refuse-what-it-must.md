@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:20Z'
-updated_date: '2026-12-27T23:44:39Z'
+updated_date: '2026-12-27T23:45:16Z'
 field_updated_at:
   status: '2026-12-27T23:43:26.347Z'
   assignee: '2026-12-27T23:43:26.347Z'
-  content: '2026-12-27T23:44:39.194Z'
+  content: '2026-12-27T23:45:16.428Z'
 labels:
   - phase-4
   - US2
@@ -49,17 +49,17 @@ installer/core and installer/cli: 'inkswitch check' and the refusals of contract
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-No reader is used. `check` only reads, but the first run on a reader is the owner's to allow, and none of the criteria needs it. The recorded answers are those of the reader in docs/proofs/p1-read-restore.md, without its MAC address.
+No reader is used. `check` only reads, but the first run on a reader is the owner's to allow, and none of the criteria needs it. The recorded answers are those of the reader in docs/proofs/p1-read-restore.md, with its MAC address replaced. The test data says how they were made.
 
 1. **`installer/core`, what it is given and what it says.** A caller hands it what a reader answered: chip and revision, flash size, security information, fuse words, the first 0x11000 bytes of the flash, and the first 4 KB of each app slot. It answers with the reader (profile, table as shipped or as installed, what is in each slot, whether inkswitch is there and whole) or with every reason to refuse, not only the first.
 2. **Formats in Rust:** app image, partition table with its MD5, and the record, each against the same files in `common/testdata/` as the C code. A table whose MD5 is wrong is refused here, because writes are decided from it.
-3. **Reasons to refuse** (FR-010, contracts/installer-cli.md): no reader found, more than one found, a chip or a flash size that no profile has, a table that is neither the shipped nor the installed one, security information or fuse words that cannot be read, and each lock of research-installer.md, section 4, by its name: secure boot, flash encryption, secure download mode, download mode off, USB off, USB download off. A locked reader mostly shows as "not found", so that message says so. A write-protected fuse is reported and is no reason to refuse.
+3. **Reasons to refuse** (FR-010, contracts/installer-cli.md): no reader found, more than one found, a chip, a chip revision or a flash size that no profile has, a flash id whose size does not match, a table that is neither the shipped nor the installed one, security information or fuse words that cannot be read (never taken for "nothing is set"), an esptool that is missing or older than 5.7, and each lock of research-installer.md, section 4, by its name: secure boot, flash encryption, secure download mode, download mode off, USB off, USB download off. A locked reader mostly shows as "not found", so that message says so. A write-protected fuse is reported and is no reason to refuse. `check` also names what a later write has to stop for: a loader at 0x0 that is neither ours nor known, and inkswitch half installed, such as our loader with the shipped table. A reader that does not answer in download mode gets the way there explained. The battery cannot be read over USB, so ISW-20's question before a write has to say "charged and on the cable".
 4. **Profiles are data.** The core reads the TOML text that it is given and names no model (principle V). The chip's fuse layout is in the core, by chip.
-5. **The only way to esptool.** The core has a closed list of operations: security information, flash id, read one of the four named fuse words, read a range of the flash. `installer/cli` turns each into the arguments of `esptool`, in one place, and starts nothing else.
-   - A test holds the list of esptool commands that this may ever name: those that read, and later `write-flash` and `verify-flash`. It fails for any other. `write-mem`, `load-ram` and `run` are refused with the fuse tools, because writing a register or running code can burn a fuse too.
+5. **The only way to esptool.** The core has a closed list of operations: security information, flash id, read one of the four named fuse words, read a range of the flash. `installer/cli` turns each into the whole argument list of `esptool`, in one place, and starts nothing else. Nothing from a file or from the user gets into it but the port, a path, and numbers the core made. What `check` is given cannot express a write at all: writing is a type of its own, which comes with ISW-20.
+   - A test compares the whole argument list of each operation with what is expected, options included. Another holds the commands that this may ever name: those that read, and later `write-flash` and `verify-flash`, without `--force`, `--encrypt` or `--erase-all`. It fails for any other command, under its old name with underscores too. `write-mem`, `load-ram` and `run` are refused with the fuse tools, because writing a register or running code can burn a fuse too.
    - `read-mem` takes no address from outside the list. A flash range outside the flash is refused before esptool starts.
    - A test looks through the sources of the installer: one place starts a program.
-6. **`inkswitch check`** in the command line, with exit codes 0, 1 and 2 as the contract has them. It asks for esptool 5.7 or later and says so if it is missing or older. It needs about eight short commands. The MAC address that esptool prints is not shown or kept. `check --backup` belongs to ISW-19, which defines the backup.
+6. **`inkswitch check`** in the command line, with exit codes 0, 1 and 2 as the contract has them. It asks for esptool 5.7 or later and says so if it is missing or older. It needs about eight short commands. Each has `--after no-reset`, so that the firmware does not run in between, and a last one restarts the reader, also after a failure. A read that fails is tried once more. The screen looks frozen meanwhile, and the program says so. The MAC address that esptool prints is not shown or kept. `check --backup` belongs to ISW-19, which defines the backup.
 7. **Tests first.** The core against the recorded answers and against changed ones: each lock alone, an unknown table, a table with a wrong MD5, a flash that is too small, answers that are cut or empty. The command line against a stand-in for esptool that only knows the listed commands and fails on any other.
 8. **CI:** the core for wasm32 as before, and a check that the core's dependencies are the ones on a short list: TOML and MD5, nothing that opens a port or a file.
 <!-- SECTION:PLAN:END -->
