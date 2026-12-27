@@ -157,4 +157,4 @@ Unverified, each to be seen on a reader by a task of its own. None is a question
 - Can a button be read early enough at a start, and at a wake from sleep, without slowing the start?
 - What does each way of updating each firmware write, and where?
 - Does a firmware whose install from a computer replaces the flash layout leave anything of inkswitch?
-- What does the X4 Pro's ROM refuse? One reader refused a read that ends at the last byte of its flash, on 2026-12-27.
+- Answered on one reader, 2026-12-28: a read that ends at the last byte of the flash works with esptool 5.7.0. The refusal of 2026-12-27 came from esptool 4.4. See [the proof](../../docs/proofs/p1-read-restore.md).

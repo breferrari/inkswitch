@@ -1,15 +1,15 @@
 ---
 id: ISW-6
 title: Read a reader's whole flash and restore it with a current esptool
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:53:52Z'
-updated_date: '2026-12-27T23:09:55Z'
+updated_date: '2026-12-27T23:22:48Z'
 field_updated_at:
-  status: '2026-12-27T23:03:37.282Z'
+  status: '2026-12-27T23:22:48.749Z'
   assignee: '2026-12-27T23:03:37.282Z'
-  content: '2026-12-27T23:09:55.858Z'
+  content: '2026-12-27T23:22:48.749Z'
 labels:
   - phase-1
   - US2
@@ -29,6 +29,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T23:09:55Z'
     checked: {ac: [1]}
+  - at: '2026-12-27T23:22:48Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -40,8 +44,8 @@ Proof P1. On the maintainer's X4 Pro, with their yes for the write (principle II
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A full read succeeds and its hash equals the chip's MD5
-- [ ] #2 After the restore a second read equals the first
-- [ ] #3 The note names the reader, the firmware, the esptool version and the times
+- [x] #2 After the restore a second read equals the first
+- [x] #3 The note names the reader, the firmware, the esptool version and the times
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -77,4 +81,6 @@ If the write is cut off, the reader may not start. The way back is download mode
 
 <!-- SECTION:NOTES:BEGIN -->
 Half A done on 2026-12-28: 16 MB read in one go in 76.0 s with esptool 5.7.0, and the chip's digest matches the file. Evidence in docs/proofs/p1-read-restore.md. Next is step 6, the restore, after the owner's own yes.
+
+Half B done on 2026-12-28 with the owner's yes. The way back by Left and Reset was tried first. The restore was written, the second read equals the first, and CrossPoint starts. Evidence in docs/proofs/p1-read-restore.md.
 <!-- SECTION:NOTES:END -->
