@@ -1,15 +1,15 @@
 ---
 id: ISW-1
 title: Write the constitution
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:03:51Z'
-updated_date: '2026-12-27T22:07:01Z'
+updated_date: '2026-12-27T22:08:20Z'
 field_updated_at:
-  status: '2026-12-27T22:07:01.053Z'
+  status: '2026-12-27T22:08:20.092Z'
   assignee: '2026-12-27T22:07:01.053Z'
-  content: '2026-12-27T22:07:01.053Z'
+  content: '2026-12-27T22:08:20.092Z'
 labels: []
 dependencies: []
 ordinal: 1000
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2026-12-27T22:07:01Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T22:08:20Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -29,8 +33,8 @@ The principles are the maintainer's. Until they are written, .specify/memory/con
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The maintainer approved the principles
-- [ ] #2 .specify/memory/constitution.md holds them, with a version and a date
+- [x] #1 The maintainer approved the principles
+- [x] #2 .specify/memory/constitution.md holds them, with a version and a date
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -41,3 +45,9 @@ The principles are the maintainer's. Until they are written, .specify/memory/con
 3. Bring AGENTS.md in line: the rule about writing to a reader points at its principle.
 4. Tick the criteria and open the pull request.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The maintainer approved the six drafted principles on 2026-12-27 and left review and adjustment to the builder. Added in review: principle VII (small, and one job), the bans of principle II spelled out (no eFuse, no secure boot, no flash encryption, download mode stays open), and the MIT licence.
+<!-- SECTION:NOTES:END -->

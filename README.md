@@ -13,3 +13,7 @@ The facts it starts from are two research notes in the inkslate repository: [dua
 ## Contributing
 
 [`AGENTS.md`](AGENTS.md) says how work moves here: specs with [GitHub Spec Kit](https://github.com/github/spec-kit), tasks in [Backlog.md](https://github.com/MrLesk/Backlog.md), one task to one pull request.
+
+## Licence
+
+MIT, in [`LICENSE`](LICENSE). The files that come from Spec Kit keep their own MIT notice, in [`.specify/LICENSE`](.specify/LICENSE).
