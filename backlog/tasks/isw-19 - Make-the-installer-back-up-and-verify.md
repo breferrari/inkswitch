@@ -1,12 +1,15 @@
 ---
 id: ISW-19
 title: Make the installer back up and verify
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:23Z'
-updated_date: '2026-12-27T22:58:20Z'
+updated_date: '2026-12-27T23:59:02Z'
 field_updated_at:
   content: '2026-12-27T22:58:20.795Z'
+  status: '2026-12-27T23:59:02.099Z'
+  assignee: '2026-12-27T23:59:02.099Z'
 labels:
   - phase-4
   - US2
@@ -24,6 +27,9 @@ ordinal: 19000
 workflow_history:
   - at: '2026-12-27T22:54:25Z'
     status: To Do
+  - at: '2026-12-27T23:59:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
