@@ -1,0 +1,10 @@
+[package]
+name = "inkswitch-core"
+description = "The installer's rules: what a reader is, when to refuse, and what is written where. No access to hardware."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
