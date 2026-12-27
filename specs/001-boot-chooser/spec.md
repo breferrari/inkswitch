@@ -63,7 +63,7 @@ The owner updates one of the firmwares the way that firmware offers: over Wi-Fi,
 
 Somebody who tests firmware builds puts a test build in the second place, starts it, tries it, and goes back to their daily firmware with the button. They replace the test build as often as they like. Their daily firmware, its settings and their books are never part of it.
 
-**Why this priority**: It is the second use that people asked for, and it comes nearly free once stories 1 and 2 hold.
+**Why this priority**: It is a second use of the same mechanism, and it comes nearly free once stories 1 and 2 hold.
 
 **Independent Test**: Replace the second firmware five times in a row with different builds, and start the first one in between each time.
 
