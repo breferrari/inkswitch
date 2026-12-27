@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-27T23:29:58Z'
 id: decision-5
 title: Overwrite the record of a later version when a choice has to be written
 date: '2026-12-27T23:29:31Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
