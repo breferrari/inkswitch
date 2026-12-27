@@ -5,23 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:20Z'
-<<<<<<< HEAD
 updated_date: '2026-12-27T23:43:26Z'
-||||||| 05d07f8
-updated_date: '2026-12-27T22:58:23Z'
-=======
-updated_date: '2026-12-27T23:42:57Z'
->>>>>>> origin/isw-13
 field_updated_at:
-<<<<<<< HEAD
-  content: '2026-12-27T22:58:23.260Z'
+  content: '2026-12-27T23:42:57.199Z'
   status: '2026-12-27T23:43:26.347Z'
   assignee: '2026-12-27T23:43:26.347Z'
-||||||| 05d07f8
-  content: '2026-12-27T22:58:23.260Z'
-=======
-  content: '2026-12-27T23:42:57.199Z'
->>>>>>> origin/isw-13
 labels:
   - phase-4
   - US2
