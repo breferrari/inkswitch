@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:06Z'
-updated_date: '2026-12-27T23:29:07Z'
+updated_date: '2026-12-27T23:29:32Z'
 field_updated_at:
   status: '2026-12-27T23:26:51.124Z'
   assignee: '2026-12-27T23:26:51.124Z'
-  content: '2026-12-27T23:29:07.393Z'
+  content: '2026-12-27T23:29:32.883Z'
 labels:
   - phase-2
   - US1
@@ -21,6 +21,8 @@ references:
   - specs/001-boot-menu/plan.md
 documentation:
   - doc-1
+decisions:
+  - decision-5
 ordinal: 12000
 workflow_history:
   - at: '2026-12-27T22:54:08Z'
@@ -51,7 +53,7 @@ In common/: the record of data-model.md, two copies, the newer valid one counts,
 4. **Tests first, on a computer** (FR-005, FR-016):
    - flash as it behaves: an erase sets bits, a write only clears them, and an erase that was cut may leave any mix. A write cut at every byte, and an erase cut at every byte and with mixed bits: the older record is read each time
    - every single changed bit is noticed
-   - a later version beside our only valid record: the later one is overwritten, and a cut at every byte leaves ours readable. A later version in both sectors: there is a sector to write to, and the choice is read back after it
+   - a later version beside our only valid record: the later one is overwritten, and a cut at every byte leaves ours readable. A later version in both sectors: the write goes to the first sector, a fixed one because their fields are not read, and the choice is read back after it
    - both sectors empty, both valid, equal sequence numbers with different contents, where the first sector counts, and a sequence number that wraps
    - a high version number with a wrong CRC is damaged, not a later version
    - a slot number or a mode that does not exist is refused even with a right CRC
