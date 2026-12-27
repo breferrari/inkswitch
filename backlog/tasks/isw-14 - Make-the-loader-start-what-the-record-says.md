@@ -4,9 +4,9 @@ title: Make the loader start what the record says
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-27T23:42:56Z'
+updated_date: '2026-12-27T23:45:17Z'
 field_updated_at:
-  content: '2026-12-27T23:42:56.589Z'
+  content: '2026-12-27T23:45:17.042Z'
 labels:
   - phase-2
   - US1
@@ -49,4 +49,6 @@ To settle here: what the loader does when a record of a later version is found, 
 From the review of ISW-5: decide what a brownout does, because it looks like a power-on and would open the boot menu on a nearly empty battery. bootloader_utility_load_boot_image() tries other slots by itself when the one it is given does not start, so our choice has to replace that and not come before it.
 
 From ISW-13 and its review: isw_table_read() names a fault and still gives out the partitions that are good. Decide what the loader does with an odd table: it must still start something (principle II). Reading the record is 8 KB of flash at each start, a wake included, so its time belongs to what is measured on a reader.
+
+From the review of ISW-13: a table that is damaged has to mean "no record" once the loader acts on it, not "what was read before the damage". The loader takes the flash's size from the last byte of the chip's id, which is a convention and no rule. The X4 Pro of docs/proofs/p1-read-restore.md answers 4018, so 0x18 and 16 MB, on 2026-12-28. Another chip is unverified: log the byte when the record cannot be read.
 <!-- SECTION:NOTES:END -->

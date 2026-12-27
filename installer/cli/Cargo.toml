@@ -8,6 +8,11 @@ repository.workspace = true
 
 [dependencies]
 inkswitch-core = { path = "../core" }
+# Only lists the ports. esptool opens them.
+serialport = { version = "4.10", default-features = false }
+
+[dev-dependencies]
+md-5 = { version = "0.11", default-features = false }
 
 [lints]
 workspace = true

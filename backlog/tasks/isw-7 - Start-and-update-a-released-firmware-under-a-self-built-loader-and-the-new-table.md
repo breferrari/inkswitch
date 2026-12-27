@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:54Z'
-updated_date: '2026-12-27T22:55:02Z'
+updated_date: '2026-12-27T23:55:50Z'
 field_updated_at:
-  content: '2026-12-27T22:55:02.774Z'
+  content: '2026-12-27T23:55:50.671Z'
 labels:
   - phase-1
   - US1
@@ -40,3 +40,9 @@ Proof P2, the one the design stands on. On the reader, after P1 and with a yes: 
 - [ ] #3 The reader is restored from the backup afterwards and starts
 - [ ] #4 The note says what was seen, or what failed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-18: this is the next task that has a reader. With the owner's yes, run inkswitch check on it first, which only reads, and write down the fuse write-protect word at 0x6000702C. The test data has a made value for it (installer/core/tests/support/mod.rs).
+<!-- SECTION:NOTES:END -->

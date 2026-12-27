@@ -64,6 +64,7 @@ void __attribute__((noreturn)) call_start_cpu0(void)
 static void say_why_it_started(void)
 {
     soc_reset_reason_t reason = esp_rom_get_reset_reason(0);
+    // The installer knows this loader by the text "inkswitch loader: " in it.
     esp_rom_printf("[%s] inkswitch loader: reset reason %d, %s\n", TAG, (int)reason,
                    reason == RESET_REASON_CORE_DEEP_SLEEP ? "wake" : "no wake");
 }

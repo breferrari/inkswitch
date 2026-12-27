@@ -2,7 +2,22 @@
 //!
 //! This crate decides and never acts: it has no access to a serial port, a file or the network,
 //! so that the command line and a web page can share it. It also builds for `wasm32-unknown-unknown`.
+//!
+//! [`check`] is given what a reader has answered so far. It returns the next question, or the report.
 
+mod bytes;
+mod check;
+mod chip;
 mod crc;
+/// App images, as ESP-IDF lays them out.
+pub mod image;
+mod profile;
+/// inkswitch's record, as `common/include/isw_record.h` defines it.
+pub mod record;
+/// Partition tables, as ESP-IDF writes them.
+pub mod table;
 
+pub use check::{check, Answers, Inkswitch, Layout, Loader, Lock, Missing, Note, Refusal, Report, Slot, Step};
+pub use chip::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo};
 pub use crc::crc32;
+pub use profile::{Profile, ProfileError, UsbId};

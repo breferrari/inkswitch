@@ -1,19 +1,17 @@
-//! The installer's command line. The commands are in `specs/001-boot-menu/contracts/installer-cli.md`.
+//! The program itself. What it does is in the library beside it.
 
 use std::process::ExitCode;
 
-/// What the program says until it has commands.
-const NOT_YET: &str = "inkswitch: no command is built yet";
+use inkswitch::End;
 
 fn main() -> ExitCode {
-    eprintln!("{NOT_YET}");
-    ExitCode::from(2)
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn uses_the_core() {
-        assert_eq!(inkswitch_core::crc32(b"123456789"), 0xCBF4_3926);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let end = inkswitch::list().and_then(|ports| inkswitch::run(&args, &ports, &mut std::io::stdout()));
+    match end {
+        Ok(end) => ExitCode::from(end as u8),
+        Err(e) => {
+            eprintln!("inkswitch: {e}");
+            ExitCode::from(End::Failure as u8)
+        }
     }
 }

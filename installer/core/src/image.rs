@@ -1,0 +1,100 @@
+use crate::bytes::{array, text, u16_at, u32_at};
+
+const HEADER: u32 = 24;
+const SEGMENT_HEADER: u32 = 8;
+const MAX_SEGMENTS: u8 = 16;
+const DETAILS_AT: u32 = HEADER + SEGMENT_HEADER;
+const DETAILS_READ: u32 = 80;
+const DETAILS_MAGIC: u32 = 0xABCD_5432;
+const HASH: u32 = 32;
+
+/// What an image says about itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Image {
+    /// The chip it is for, as the image header numbers them.
+    pub chip: u16,
+    /// With the checksum and the SHA-256, and without a signature behind them.
+    pub length: u32,
+    /// The hash that the image carries. It is not checked: a damaged image keeps it.
+    pub sha256: Option<[u8; 32]>,
+    /// `None` if the image has no app description.
+    pub details: Option<Details>,
+}
+
+/// The part of the app description that names a firmware. Many carry the name of a library here.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Details {
+    /// The project's name.
+    pub name: String,
+    /// The project's version.
+    pub version: String,
+}
+
+/// What is in a slot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Content {
+    /// No app image: erased, or something else.
+    None,
+    /// It begins like an image and does not end inside its slot.
+    Broken,
+    /// An image that ends inside its slot.
+    Image(Image),
+}
+
+/// Reads the image in a slot of `slot_size` bytes. `read` gives `length` bytes at an offset of the slot.
+///
+/// # Errors
+/// Only what `read` returns.
+pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>, E>) -> Result<Content, E> {
+    if slot_size < HEADER {
+        return Ok(Content::None);
+    }
+    let header = read(0, HEADER)?;
+    let (Some(&magic), Some(&segments), Some(chip), Some(&hashed)) =
+        (header.first(), header.get(1), u16_at(&header, 12), header.get(23))
+    else {
+        return Ok(Content::None);
+    };
+    if magic != 0xE9 {
+        return Ok(Content::None);
+    }
+    if segments == 0 || segments > MAX_SEGMENTS {
+        return Ok(Content::Broken);
+    }
+
+    // `at` never passes slot_size, so no sum below can overflow.
+    let mut at = HEADER;
+    let mut first = 0;
+    for i in 0..segments {
+        if slot_size - at < SEGMENT_HEADER {
+            return Ok(Content::Broken);
+        }
+        let segment = read(at, SEGMENT_HEADER)?;
+        at += SEGMENT_HEADER;
+        let Some(length) = u32_at(&segment, 4).filter(|l| l % 4 == 0 && *l <= slot_size - at) else {
+            return Ok(Content::Broken);
+        };
+        at += length;
+        if i == 0 {
+            first = length;
+        }
+    }
+    // One byte of checksum ends the last block of 16 bytes. The hash follows.
+    let end = 16 - at % 16 + if hashed == 1 { HASH } else { 0 };
+    if slot_size - at < end {
+        return Ok(Content::Broken);
+    }
+    at += end;
+    let sha256 = if hashed == 1 { array(&read(at - HASH, HASH)?, 0) } else { None };
+
+    let mut details = None;
+    if first >= DETAILS_READ {
+        let bytes = read(DETAILS_AT, DETAILS_READ)?;
+        if let (Some(DETAILS_MAGIC), Some(version), Some(name)) =
+            (u32_at(&bytes, 0), bytes.get(16..48), bytes.get(48..80))
+        {
+            details = Some(Details { name: text(name), version: text(version) });
+        }
+    }
+    Ok(Content::Image(Image { chip, length: at, sha256, details }))
+}
