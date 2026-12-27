@@ -1,0 +1,73 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+// inkswitch's record: what the owner chose, and what was in the slots when it was last seen.
+// It is kept twice, in two flash sectors. This header is the one definition of its format in C, for the loader and the
+// menu app. The functions only work on bytes: the caller reads, erases and writes the flash.
+//
+// Every number is little-endian. The CRC-32 is the last field and covers everything before it.
+//
+//   0  magic "ISWR"        8  sequence         14  failed starts    24  slot 0: name, version, SHA-256
+//   4  version, 16 bits   12  chosen slot      15  layout changed  120  slot 1: the same
+//   6  length, 16 bits    13  mode             16  otadata, twice  216  CRC
+#define ISW_RECORD_VERSION 1
+#define ISW_RECORD_BYTES 220
+#define ISW_SECTOR_BYTES 4096
+#define ISW_RECORD_SUBTYPE 0x40 // of its partition, whose type is data
+
+typedef enum {
+    ISW_MODE_REMEMBER = 0,   // a wake starts the chosen slot, any other start opens the boot menu
+    ISW_MODE_ALWAYS_ASK = 1,
+} isw_mode_t;
+
+// As the image has them: filled up with zero bytes, and without one if the text is 32 bytes long.
+typedef struct {
+    char name[32];
+    char version[32];
+    uint8_t sha256[32];
+} isw_identity_t;
+
+typedef struct {
+    uint32_t sequence;
+    uint8_t chosen; // 0 or 1
+    uint8_t mode;   // isw_mode_t
+    uint8_t failed_starts;
+    bool layout_changed;
+    uint32_t otadata_seen[2];
+    isw_identity_t slot[2];
+} isw_record_t;
+
+typedef enum {
+    ISW_SECTOR_UNUSABLE, // empty, or damaged
+    ISW_SECTOR_LATER,    // whole, and written by a later version: its fields are not read
+    ISW_SECTOR_VALID,
+} isw_sector_state_t;
+
+typedef enum {
+    ISW_FOUND_NONE,
+    ISW_FOUND_ONLY_LATER,
+    ISW_FOUND,
+    ISW_FOUND_BESIDE_LATER, // ours may hold an old choice
+} isw_found_t;
+
+typedef struct {
+    isw_found_t found;
+    int current;         // the sector that counts, or -1 if there is no record of ours
+    int next;            // the sector for the next write. Never the one that counts
+    isw_record_t record; // all zero if current is -1
+} isw_answer_t;
+
+// False, and nothing written, if a field holds what a reader of the record would refuse.
+bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES]);
+
+// `sector` holds the first `size` bytes of a sector. `record` is written only for ISW_SECTOR_VALID.
+isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_record_t *record);
+
+// Which of the two sectors counts, and where the next write goes.
+isw_answer_t isw_record_choose(const uint8_t *sector0, const uint8_t *sector1, size_t size);
+
+// The sequence number for the write that follows `answer`.
+uint32_t isw_record_next_sequence(const isw_answer_t *answer);

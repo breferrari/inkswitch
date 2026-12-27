@@ -4,9 +4,9 @@ title: Make the loader start what the record says
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-27T23:32:34Z'
+updated_date: '2026-12-27T23:36:58Z'
 field_updated_at:
-  content: '2026-12-27T23:32:34.830Z'
+  content: '2026-12-27T23:36:58.400Z'
 labels:
   - phase-2
   - US1
@@ -45,4 +45,6 @@ bootloader/: the override of the main component. Reads reset reason, record and 
 From ISW-5 and the review of ISW-12: the loader does not write the record on a wake, or a sector wears with every sleep. ESP-IDF's own fallback starts another slot without telling anybody, so our rules come before it (docs/proofs/p6-emulator.md).
 
 To settle here: what the loader does when a record of a later version is found, alone or beside ours (decision-5). The reviews' reading is to open the boot menu, which says so.
+
+From the review of ISW-5: decide what a brownout does, because it looks like a power-on and would open the boot menu on a nearly empty battery. bootloader_utility_load_boot_image() tries other slots by itself when the one it is given does not start, so our choice has to replace that and not come before it.
 <!-- SECTION:NOTES:END -->
