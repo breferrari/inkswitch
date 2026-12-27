@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:20Z'
-updated_date: '2026-12-27T23:45:52Z'
+updated_date: '2026-12-27T23:46:06Z'
 field_updated_at:
   status: '2026-12-27T23:43:26.347Z'
   assignee: '2026-12-27T23:43:26.347Z'
-  content: '2026-12-27T23:45:52.844Z'
+  content: '2026-12-27T23:46:06.334Z'
 labels:
   - phase-4
   - US2
@@ -49,7 +49,7 @@ installer/core and installer/cli: 'inkswitch check' and the refusals of contract
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-No reader is used. `check` only reads, but the first run on a reader is the owner's to allow, and none of the criteria needs it. Of the reader in docs/proofs/p1-read-restore.md, the test data holds only its chip and revision, flash size, security information and four fuse words. None of the four words may be one that holds the MAC address or a key, and that is checked against esptool's own definitions before they are written down.
+No reader is used. `check` only reads, but the first run on a reader is the owner's to allow, and none of the criteria needs it. Of the reader in docs/proofs/p1-read-restore.md, the test data holds only its chip and revision, flash size, security information and three fuse words: DATA1, DATA2 and DATA3 at 0x60007034, 0x60007038 and 0x6000703C. That proof has all three already. By esptool's definitions the MAC address begins at 0x60007044 and the keys come after it, so none of the three holds either. The fourth word that `check` reads is the write-protect word at 0x6000702C. It was not read from that reader, so its value in the test data is made, and marked as made.
 
 **No byte of a reader's flash goes into the repository.** The flash part of every test answer is made from what is here already: the table from `profiles/` as ESP-IDF builds it, the image heads in `common/testdata/`, and 0xFF elsewhere. The range up to 0x11000 has nvs in it, where saved networks are. A program that needs only the loader and the table therefore reads 0x0 to 0x9000, and otadata at 0xE000, and never nvs. No test needs a reader's own bytes. The test data says how it was made.
 
