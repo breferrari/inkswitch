@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:23Z'
-updated_date: '2026-12-27T23:59:02Z'
+updated_date: '2026-12-27T23:59:05Z'
 field_updated_at:
-  content: '2026-12-27T22:58:20.795Z'
   status: '2026-12-27T23:59:02.099Z'
   assignee: '2026-12-27T23:59:02.099Z'
+  content: '2026-12-27T23:59:05.401Z'
 labels:
   - phase-4
   - US2
@@ -43,3 +43,24 @@ installer/core and installer/cli: 'inkswitch backup' and 'check --backup', as th
 - [ ] #1 A backup whose file was changed afterwards fails its check
 - [ ] #2 On a reader, a backup equals the file of proof P1
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+No reader is used. Criterion 2 needs one, so the task ends in To verify, and says what to try.
+
+1. **`inkswitch backup <file>`** first runs the whole of `check`. It goes on with a reader that has a reason to refuse a write, as long as the whole flash can be read, and says that nothing can be installed there: a backup of an odd reader is worth having. It reads the flash with `read-flash` over the whole size, then compares it with `verify-flash`, which uses the chip's own MD5. Both have `--after no-reset`, so no firmware runs in between. The restart comes last, also after a failure.
+2. **The file is whole or it is not there.** It is written beside its place under another name, for its owner only (0600), and gets its name after the comparison passed. A file that exists is never overwritten. The program says before it reads that the file holds saved networks and passwords and must not be shared.
+3. **The description** is a TOML file beside it, as data-model.md has it. The core writes and reads it, and works out the SHA-256 (one more dependency, `sha2`, of the same family as `md-5`). As data-model.md says, it holds the MAC address, by which a restore can tell another reader's backup. The program shows it nowhere, and the file is for its owner only too.
+4. **`check --backup <file>`** needs no reader. It says whether the file has the length and the SHA-256 of its description, and what is in it: the same rules as for a reader, asked of the file. With a missing or damaged description the backup fails its check.
+5. **esptool's list** grows by `verify-flash`, which reads. The whole argument list is held by a test, with `keep` for flash mode, frequency and size.
+6. **From the review of ISW-18:**
+   - An esptool before 5 calls itself `esptool.py v4.x`. It is told that it is too old, and not that its answer cannot be read.
+   - The folder for pieces of flash is made for its owner only.
+   - A test with the three fuses of the locked unit in research-installer.md, section 4, marked as made: each raises its own lock and no other.
+   - The first word of the fuses, at 0x60007030, is not read, and chip.rs says why: it has no fuse that locks the reader for us.
+   - A comment says that the `flash-id` format was not seen from a reader yet. ISW-7 saves that output, with the MAC address replaced.
+   - The contract says that whoever names a program with `--esptool` vouches for it, and that a reader which was put into download mode by its buttons may need its reset button at the end.
+   - A line on ISW-20: our loader is known by a text, which another could carry. Before `install` or `remove` decides from that, use the description that ESP-IDF puts into a bootloader. And a write gets a function of its own, which never tries again.
+7. **Tests first,** against the made reader and the stand-in: one changed byte at the beginning, in the middle and at the end, a file that is cut or longer, a changed, missing or foreign description, a read that fails, a comparison that fails, a target that exists, a full folder path that does not exist, and the rights of each file. No test writes a file with a real reader's bytes.
+<!-- SECTION:PLAN:END -->
