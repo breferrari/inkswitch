@@ -1,15 +1,23 @@
 ---
 id: ISW-2
 title: Shape the boot chooser
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:03:52Z'
+updated_date: '2026-12-27T22:08:47Z'
+field_updated_at:
+  status: '2026-12-27T22:08:47.383Z'
+  assignee: '2026-12-27T22:08:47.383Z'
 labels: []
 dependencies: []
 ordinal: 2000
 workflow_history:
   - at: '2026-12-27T22:03:52Z'
     status: To Do
+  - at: '2026-12-27T22:08:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
