@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "isw_bytes.h"
 #include "isw_crc.h"
 
 enum {
@@ -33,16 +34,6 @@ static void put32(uint8_t *at, uint32_t v)
     put16(at + 2, (uint16_t)(v >> 16));
 }
 
-static uint16_t get16(const uint8_t *at)
-{
-    return (uint16_t)(at[0] | at[1] << 8);
-}
-
-static uint32_t get32(const uint8_t *at)
-{
-    return get16(at) | (uint32_t)get16(at + 2) << 16;
-}
-
 bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES])
 {
     if (record->chosen > 1 || record->mode > ISW_MODE_ALWAYS_ASK) return false;
@@ -70,24 +61,24 @@ isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_rec
 {
     if (size < ISW_RECORD_BYTES || memcmp(sector, magic, sizeof magic) != 0) return ISW_SECTOR_UNUSABLE;
 
-    uint16_t version = get16(sector + AT_VERSION), length = get16(sector + AT_LENGTH);
+    uint16_t version = isw_get16(sector + AT_VERSION), length = isw_get16(sector + AT_LENGTH);
     if (version < ISW_RECORD_VERSION || length < AT_SEQUENCE + 4 || length > size) return ISW_SECTOR_UNUSABLE;
     // Before the version is believed: a changed bit in it must not look like a later version.
-    if (get32(sector + length - 4) != isw_crc32(sector, length - 4u)) return ISW_SECTOR_UNUSABLE;
+    if (isw_get32(sector + length - 4) != isw_crc32(sector, length - 4u)) return ISW_SECTOR_UNUSABLE;
     if (version > ISW_RECORD_VERSION) return ISW_SECTOR_LATER;
 
     if (length != ISW_RECORD_BYTES || sector[AT_CHOSEN] > 1 || sector[AT_MODE] > ISW_MODE_ALWAYS_ASK ||
         sector[AT_LAYOUT] > 1) {
         return ISW_SECTOR_UNUSABLE;
     }
-    record->sequence = get32(sector + AT_SEQUENCE);
+    record->sequence = isw_get32(sector + AT_SEQUENCE);
     record->chosen = sector[AT_CHOSEN];
     record->mode = sector[AT_MODE];
     record->failed_starts = sector[AT_FAILED];
     record->layout_changed = sector[AT_LAYOUT] == 1;
     for (int i = 0; i < 2; i++) {
         const uint8_t *slot = sector + AT_SLOTS + i * SLOT_BYTES;
-        record->otadata_seen[i] = get32(sector + AT_OTADATA + 4 * i);
+        record->otadata_seen[i] = isw_get32(sector + AT_OTADATA + 4 * i);
         memcpy(record->slot[i].name, slot, 32);
         memcpy(record->slot[i].version, slot + 32, 32);
         memcpy(record->slot[i].sha256, slot + 64, 32);
