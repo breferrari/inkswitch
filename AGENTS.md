@@ -1,6 +1,6 @@
 # inkswitch
 
-**inkswitch** lets one e-ink reader hold more than one firmware and choose between them when it starts, without a changed build of any of them. The first target is the Xteink X4 Pro (ESP32-S3, 16 MB flash). Nothing is built yet: the first feature is being shaped. Principles: [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+**inkswitch** lets one e-ink reader hold more than one firmware and choose between them when it starts, without a changed build of any of them. The first target is the Xteink X4 Pro (ESP32-S3, 16 MB flash). The first feature is being built, and nothing can be installed yet. Principles: [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
 
 ## Required reading
 

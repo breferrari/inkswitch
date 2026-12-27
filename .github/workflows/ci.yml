@@ -23,6 +23,7 @@ jobs:
           size=$(stat -c %s bootloader/build/bootloader/bootloader.bin)
           echo "loader: $size bytes of 32768"
           test "$size" -le 32768
+          grep -q "inkswitch loader: " bootloader/build/bootloader/bootloader.bin   # by which the installer knows it
           python -m esp_idf_size bootloader/build/bootloader/bootloader.map   # the memory it uses, to see it grow
       - name: Build the menu app
         shell: bash
@@ -57,6 +58,11 @@ jobs:
       - run: cargo test --workspace
       - name: The rules build for a browser
         run: cargo build -p inkswitch-core --target wasm32-unknown-unknown
+      - name: The rules depend on nothing that reaches a port or a file
+        run: |
+          cargo tree -p inkswitch-core -e normal --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/have"
+          printf '%s\n' block-buffer cfg-if crypto-common digest hybrid-array inkswitch-core md-5 serde_core serde_spanned toml toml_datetime toml_parser typenum winnow | sort -u > "$RUNNER_TEMP/want"
+          diff "$RUNNER_TEMP/want" "$RUNNER_TEMP/have"
 
   tools:
     name: tools

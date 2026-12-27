@@ -1,0 +1,193 @@
+//! A reader made of the test data in `common/testdata/` and of the profile. No byte of it is from a real flash.
+#![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use std::fs;
+use std::path::PathBuf;
+
+use inkswitch_core::{Answers, FlashId, Operation, Profile, Report, SecurityInfo, Step};
+use md5::{Digest, Md5};
+
+pub fn repository() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// The cases of a file in `common/testdata/`: each with its name and its other lines.
+pub fn cases(file: &str) -> Vec<(String, Vec<String>)> {
+    let text = fs::read_to_string(repository().join("common/testdata").join(file)).unwrap();
+    let mut cases: Vec<(String, Vec<String>)> = Vec::new();
+    for line in text.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        match line.strip_prefix("case ") {
+            Some(name) => cases.push((name.to_owned(), Vec::new())),
+            None => cases.last_mut().unwrap().1.push(line.to_owned()),
+        }
+    }
+    cases
+}
+
+pub fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len() / 2).map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap()).collect()
+}
+
+/// The value of `key` in a case.
+pub fn value<'a>(lines: &'a [String], key: &str) -> Option<&'a str> {
+    lines.iter().find_map(|l| l.strip_prefix(key)?.strip_prefix(' '))
+}
+
+/// The bytes that an image case gives, with their offsets.
+pub fn pieces(lines: &[String]) -> Vec<(usize, Vec<u8>)> {
+    let data = lines.iter().filter_map(|l| l.strip_prefix('@')?.split_once(' '));
+    data.map(|(at, hex)| (at.parse().unwrap(), unhex(hex))).collect()
+}
+
+/// The first and only profile, with its table.
+pub fn profile() -> Profile {
+    let folder = repository().join("profiles");
+    let mut names: Vec<PathBuf> = fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).collect();
+    names.sort();
+    let toml = fs::read_to_string(names.iter().find(|p| p.extension().unwrap() == "toml").unwrap()).unwrap();
+    let csv = fs::read_to_string(names.iter().find(|p| p.extension().unwrap() == "csv").unwrap()).unwrap();
+    Profile::parse(&toml, &csv).unwrap()
+}
+
+pub fn table(entries: &[(u8, u8, u32, u32, &str)]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (kind, subtype, offset, size, label) in entries {
+        let mut entry = vec![0xAA, 0x50, *kind, *subtype];
+        entry.extend(offset.to_le_bytes());
+        entry.extend(size.to_le_bytes());
+        entry.extend(label.as_bytes());
+        entry.resize(32, 0);
+        out.extend(entry);
+    }
+    let sum = Md5::digest(&out);
+    out.extend([0xEB, 0xEB]);
+    out.extend([0xFF; 14]);
+    out.extend(sum);
+    out.resize(0xC00, 0xFF);
+    out
+}
+
+/// The profile's shipped table, with the types that its partitions have by their names.
+pub fn shipped_table(profile: &Profile) -> Vec<u8> {
+    let kind = |name: &str| match name {
+        "nvs" => (1, 2),
+        "otadata" => (1, 0),
+        "app0" => (0, 0x10),
+        "app1" => (0, 0x11),
+        "coredump" => (1, 3),
+        _ => (1, 0x82),
+    };
+    let entries: Vec<_> =
+        profile.shipped.iter().map(|(n, at, size)| (kind(n).0, kind(n).1, *at, *size, n.as_str())).collect();
+    table(&entries)
+}
+
+pub fn installed_table() -> Vec<u8> {
+    let cases = cases("tables.txt");
+    let (_, lines) = cases.iter().find(|c| c.0 == "the-table-that-is-installed").unwrap();
+    let mut bytes = unhex(&lines.iter().filter_map(|l| l.strip_prefix('@')).collect::<String>());
+    bytes.resize(0xC00, 0xFF);
+    bytes
+}
+
+/// A small image: a header, one segment with `text` in it, the checksum's block and a hash.
+pub fn image(name: Option<&str>, text: &str) -> Vec<u8> {
+    let mut out = vec![0xE9, 1, 2, 0x4F];
+    out.resize(24, 0);
+    out[12] = 9;
+    out[23] = 1;
+    out.extend([0x20, 0, 0, 0x3C, 0, 1, 0, 0]);
+    let mut segment = vec![0; 256];
+    if let Some(name) = name {
+        segment[..4].copy_from_slice(&0xABCD_5432_u32.to_le_bytes());
+        segment[16..19].copy_from_slice(b"1.0");
+        segment[48..48 + name.len()].copy_from_slice(name.as_bytes());
+    }
+    segment[100..100 + text.len()].copy_from_slice(text.as_bytes());
+    out.extend(segment);
+    out.resize(out.len() + 16 - out.len() % 16, 0);
+    out.extend([0x5A; 32]);
+    out
+}
+
+/// What a reader answers.
+#[derive(Clone)]
+pub struct Reader {
+    pub security: Option<SecurityInfo>,
+    pub flash_id: Option<FlashId>,
+    /// The write-protect word, then the three data words.
+    pub fuses: [Option<u32>; 4],
+    pub flash: Vec<u8>,
+    /// Reading fails from here on.
+    pub readable: usize,
+}
+
+pub const FUSES: [u32; 4] = [0x6000_702C, 0x6000_7034, 0x6000_7038, 0x6000_703C];
+
+impl Reader {
+    /// As it is sold, with two released firmwares.
+    ///
+    /// Recorded from one reader, in `docs/proofs/p1-read-restore.md`: the chip and its revision, the flash's id, the
+    /// security information and the three data words of the fuses. Made: the write-protect word, which was not read
+    /// from it, and the whole flash.
+    pub fn as_sold() -> Self {
+        let mut reader = Self {
+            security: Some(SecurityInfo { flags: 0, crypt_count: 0, chip_id: 9 }),
+            flash_id: Some(FlashId { manufacturer: 0x20, device: 0x4018, revision: "v0.2".to_owned() }),
+            fuses: [Some(0), Some(0x0000_D1F5), Some(0), Some(0x0000_0100)],
+            flash: vec![0xFF; 16 << 20],
+            readable: usize::MAX,
+        };
+        reader.put(0, &image(None, "a loader"));
+        reader.put(0x8000, &shipped_table(&profile()));
+        reader.released(0x1_0000, "released-names-itself-1");
+        reader.released(0x7F_0000, "released-does-not-name-itself");
+        reader
+    }
+
+    /// With inkswitch on it.
+    pub fn installed() -> Self {
+        let mut reader = Self::as_sold();
+        reader.flash[0x9000..].fill(0xFF);
+        reader.put(0, &image(None, "[x] inkswitch loader: reset"));
+        reader.put(0x8000, &installed_table());
+        reader.released(0x1_0000, "released-names-itself-1");
+        reader.put(0xF9_0000, &image(Some("inkswitch_menu"), ""));
+        reader
+    }
+
+    pub fn put(&mut self, at: usize, bytes: &[u8]) {
+        self.flash[at..at + bytes.len()].copy_from_slice(bytes);
+    }
+
+    pub fn released(&mut self, slot: usize, case: &str) {
+        for (at, bytes) in pieces(&cases("images.txt").iter().find(|c| c.0 == case).unwrap().1) {
+            self.put(slot + at, &bytes);
+        }
+    }
+
+    /// Asks until there is a report. Also gives every question.
+    pub fn check(&self) -> (Report, Vec<Operation>) {
+        let (mut answers, mut asked) = (Answers::default(), Vec::new());
+        loop {
+            let operation = match inkswitch_core::check(&[profile()], &answers) {
+                Step::Done(report) => return (*report, asked),
+                Step::Ask(operation) => operation,
+            };
+            assert!(!asked.contains(&operation), "asked twice: {operation:?}");
+            asked.push(operation);
+            match operation {
+                Operation::SecurityInfo => answers.security(self.security),
+                Operation::FlashId => answers.flash_id(self.flash_id.clone()),
+                Operation::ReadFuse(r) => {
+                    let i = FUSES.iter().position(|f| *f == r.address()).expect("a fuse word of the four");
+                    answers.fuse(r, self.fuses[i]);
+                }
+                Operation::ReadFlash(r) => {
+                    let (from, to) = (r.offset() as usize, (r.offset() + r.length()) as usize);
+                    answers.flash(r, (to <= self.readable).then(|| self.flash[from..to].to_vec()));
+                }
+            }
+        }
+    }
+}
