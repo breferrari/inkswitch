@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
-Version: none -> 1.0.0 (first ratified text)
-Principles added: I to VII
+Version: 1.0.0 -> 1.1.0
+Principle I gains a rule: no dependency on a change that only another project can make
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
 Follow-up: none
 -->
@@ -12,9 +12,9 @@ Follow-up: none
 
 ### I. Firmwares as released
 
-inkswitch MUST work with each firmware it hosts as that firmware's project releases it. It MUST NOT require a changed build of a hosted firmware, and MUST NOT ship one. A way of switching that only works with a patched firmware is not done.
+inkswitch MUST work with each firmware it hosts as that firmware's project releases it. It MUST NOT require a changed build of a hosted firmware, and MUST NOT ship one. A way of switching that only works with a patched firmware is not done. inkswitch MUST NOT depend on a change that only another project can make, such as a new call in a firmware or in an app runtime: what it needs from a hosted firmware is what that firmware's releases already do.
 
-Why: a changed build has to be made again for every release of the firmware, and its users no longer run what that project tested.
+Why: a changed build has to be made again for every release of the firmware, and its users no longer run what that project tested. A feature that waits for another project's yes is not in this project's hands.
 
 ### II. The reader always comes back
 
@@ -64,4 +64,4 @@ inkswitch is released under the MIT licence. Code taken from another project kee
 
 This constitution comes before every other document of the project. The maintainer decides it. A change needs a pull request that says what changes and why, and a new version: a new or removed principle or a changed meaning is a major version, an added rule or section a minor one, and wording a patch. A change that goes against a principle waits until the principle is changed first.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27
+**Version**: 1.1.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27

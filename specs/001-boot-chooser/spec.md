@@ -108,6 +108,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
 - **FR-006**: The chooser MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
 - **FR-007**: A hosted firmware MUST run as its project released it. inkswitch MUST NOT change an image it installs. (Principle I)
+- **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A held button is the way into the chooser, and a request from inside a running firmware is out of scope. (Principle I)
 - **FR-008**: The installer MUST make and check a full backup before the first write, and MUST refuse to write without it. (Principle III)
 - **FR-009**: The installer MUST show what it will change and wait for a yes. A flag for use in scripts may give that yes, and nothing else may.
 - **FR-010**: The installer MUST refuse a reader it does not know, or whose state it cannot read, before writing. (Principles II and V)
