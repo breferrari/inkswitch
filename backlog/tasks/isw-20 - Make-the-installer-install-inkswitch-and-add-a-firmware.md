@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-27T22:55:03Z'
+updated_date: '2026-12-27T22:58:21Z'
 field_updated_at:
-  content: '2026-12-27T22:55:03.531Z'
+  content: '2026-12-27T22:58:21.390Z'
 labels:
   - phase-4
   - US2
@@ -19,6 +19,8 @@ references:
   - specs/001-boot-menu/plan.md
 documentation:
   - doc-1
+decisions:
+  - decision-4
 ordinal: 20000
 workflow_history:
   - at: '2026-12-27T22:54:28Z'
@@ -28,7 +30,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-installer/: 'install' and 'add'. Nothing is written without a checked backup and a typed yes. 'add' writes the copy to the card's folder when the card is reachable (FR-007 to FR-009, FR-013).
+installer/core and installer/cli: 'install' and 'add'. The core makes the list of writes and refuses to make one without a checked backup and a yes. The adapter writes what the list says and nothing else. 'add' writes the copy to the card's folder when the card is reachable (FR-007 to FR-009, FR-013).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

@@ -4,9 +4,9 @@ title: Make the installer restore and remove
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-27T22:55:03Z'
+updated_date: '2026-12-27T22:58:22Z'
 field_updated_at:
-  content: '2026-12-27T22:55:03.587Z'
+  content: '2026-12-27T22:58:22.070Z'
 labels:
   - phase-4
   - US5
@@ -18,6 +18,8 @@ references:
   - specs/001-boot-menu/plan.md
 documentation:
   - doc-1
+decisions:
+  - decision-4
 ordinal: 21000
 workflow_history:
   - at: '2026-12-27T22:54:30Z'
@@ -27,7 +29,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-installer/: 'restore' and 'remove --keep', as the contract has them (FR-011, FR-015).
+installer/core and installer/cli: 'restore' and 'remove --keep', as the contract has them. The list of writes comes from the core (FR-011, FR-015).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
