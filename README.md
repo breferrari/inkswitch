@@ -2,7 +2,7 @@
 
 Keep more than one firmware on an e-ink reader, and choose between them when it starts.
 
-Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware's own update writes over the other one. The ways around that today need a changed build of the reader firmware, or install the other firmware again on every switch. inkswitch aims at a chooser that sits outside the firmwares, works with them as they are released, and survives their updates.
+Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware's own update writes over the other one. The ways around that today need a changed build of the reader firmware, or install the other firmware again on every switch. inkswitch aims at a boot menu that sits outside the firmwares, works with them as they are released, and survives their updates.
 
 ## Status
 

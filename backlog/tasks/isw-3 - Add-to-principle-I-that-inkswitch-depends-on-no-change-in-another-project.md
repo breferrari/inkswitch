@@ -31,5 +31,5 @@ The maintainer said on 2026-12-27 that inkswitch must not depend on what the pro
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Principle I has the rule, and the version is 1.1.0
-- [x] #2 The spec of 001-boot-chooser has a requirement that follows from it
+- [x] #2 The spec of 001-boot-menu has a requirement that follows from it
 <!-- AC:END -->

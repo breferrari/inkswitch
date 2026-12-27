@@ -10,13 +10,13 @@ status: accepted
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-From specs/001-boot-chooser/research.md, question 3. Every firmware installs into the next OTA slot of the one table, which is the other firmware. No fixed table keeps two apart.
+From specs/001-boot-menu/research.md, question 3. Every firmware installs into the next OTA slot of the one table, which is the other firmware. No fixed table keeps two apart.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-An update lands where the firmware puts it. The bootloader notices the changed layout, and the chooser app writes the displaced firmware back from a copy on the card, into the slot the updated firmware left. Without a copy it names the installer command.
+An update lands where the firmware puts it. The bootloader notices the changed layout, and the menu app writes the displaced firmware back from a copy on the card, into the slot the updated firmware left. Without a copy it names the installer command.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

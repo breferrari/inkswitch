@@ -7,7 +7,7 @@ status: proposed
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-From specs/001-boot-chooser/research-installer.md, question 2. esptool 5.7.0 is the only release found with the fixes for reading to the end of a 16 MB flash, and it is GPL. inkswitch is MIT.
+From specs/001-boot-menu/research-installer.md, question 2. esptool 5.7.0 is the only release found with the fixes for reading to the end of a 16 MB flash, and it is GPL. inkswitch is MIT.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

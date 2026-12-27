@@ -1,4 +1,4 @@
-# Data model: Boot chooser
+# Data model: Boot menu
 
 ## Record (partition `iswrec`, two sectors)
 
@@ -13,12 +13,12 @@ Two copies, one per sector. The newer valid one counts, and a write goes to the 
 | identity of slot 0, slot 1 | For each slot: the name, the version and the SHA-256 from the image as installed or as last seen |
 | otadata seen | The sequence numbers of otadata as last seen, to notice an update |
 | failed starts | How often the chosen slot was started without confirming |
-| layout changed | Set by the bootloader, cleared by the chooser app |
+| layout changed | Set by the bootloader, cleared by the menu app |
 | crc | Over all fields |
 
 ## Reader profile (`profiles/<model>.toml`)
 
-Chip and revision range, flash size, the table as shipped, the table inkswitch writes, the chooser gesture (pin, level, hold time), the display driver the chooser app uses, and the model's USB id.
+Chip and revision range, flash size, the table as shipped, the table inkswitch writes, the boot menu gesture (pin, level, hold time), the display driver the menu app uses, and the model's USB id.
 
 ## Hosted image
 

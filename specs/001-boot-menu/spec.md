@@ -1,4 +1,4 @@
-# Feature Specification: Boot chooser
+# Feature Specification: Boot menu
 
 **Feature Branch**: `isw-2`
 **Created**: 2026-12-27
@@ -17,19 +17,19 @@ A reader holds two firmwares. Its owner starts it as always and gets the firmwar
 
 **Acceptance Scenarios**:
 
-1. **Given** two installed firmwares and no button held, **When** the reader starts or wakes, **Then** the firmware chosen last runs, and the owner sees no chooser.
-2. **Given** two installed firmwares, **When** the owner holds the chooser button while the reader starts, **Then** the chooser lists both by name and version and marks the one chosen last.
-3. **Given** the chooser is open, **When** the owner picks the other firmware, **Then** that firmware starts, and it starts again at the next start without a button.
-4. **Given** the chooser is open, **When** the owner does nothing for a set time, **Then** the firmware chosen last starts.
+1. **Given** two installed firmwares and no button held, **When** the reader starts or wakes, **Then** the firmware chosen last runs, and the owner sees no boot menu.
+2. **Given** two installed firmwares, **When** the owner holds the boot menu button while the reader starts, **Then** the boot menu lists both by name and version and marks the one chosen last.
+3. **Given** the boot menu is open, **When** the owner picks the other firmware, **Then** that firmware starts, and it starts again at the next start without a button.
+4. **Given** the boot menu is open, **When** the owner does nothing for a set time, **Then** the firmware chosen last starts.
 5. **Given** a hosted firmware puts the reader to sleep, **When** the reader wakes, **Then** the same firmware comes back, as it would without inkswitch.
 
 ---
 
 ### User Story 2 - Set it up from a computer, with a way back (Priority: P2)
 
-The owner connects the reader to a computer and runs the installer. It reads the whole flash into a file and checks that file before it changes anything. It shows what it will write and asks. After the yes it installs the chooser and keeps the firmware that was running. A second command puts another firmware beside it. A third restores the backup.
+The owner connects the reader to a computer and runs the installer. It reads the whole flash into a file and checks that file before it changes anything. It shows what it will write and asks. After the yes it installs the boot menu and keeps the firmware that was running. A second command puts another firmware beside it. A third restores the backup.
 
-**Why this priority**: Without a safe way in, the chooser is something only its author can use. Without the way back, nobody should.
+**Why this priority**: Without a safe way in, the boot menu is something only its author can use. Without the way back, nobody should.
 
 **Independent Test**: On one reader: install, start both firmwares, restore, and compare the flash with the backup.
 
@@ -37,7 +37,7 @@ The owner connects the reader to a computer and runs the installer. It reads the
 
 1. **Given** a reader with one firmware, **When** the owner runs the installer, **Then** nothing is written before a full backup exists, was read back, and the owner said yes to a list of what changes.
 2. **Given** the installer finished, **When** the reader starts, **Then** the firmware that ran before runs, with its books, settings and reading positions as they were.
-3. **Given** inkswitch is installed, **When** the owner adds a second firmware from a released image, **Then** both are listed in the chooser, and the first is untouched.
+3. **Given** inkswitch is installed, **When** the owner adds a second firmware from a released image, **Then** both are listed in the boot menu, and the first is untouched.
 4. **Given** any state inkswitch left, **When** the owner restores the backup, **Then** the flash is the same as before the installer ran, byte for byte, apart from what the reader cannot be made to return.
 5. **Given** a reader whose owner cannot be shown to be safe to write to, such as one with a locked port or an unknown layout, **When** the installer runs, **Then** it stops before writing and says why.
 
@@ -45,17 +45,17 @@ The owner connects the reader to a computer and runs the installer. It reads the
 
 ### User Story 3 - An update of a firmware does not end it (Priority: P3)
 
-The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the chooser is still there and the other firmware still starts. Where an update has removed something, the next start says so and says how to repair it.
+The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the boot menu is still there and the other firmware still starts. Where an update has removed something, the next start says so and says how to repair it.
 
-**Why this priority**: Every firmware installs into the place it is not running from. With two places, that is where the other one lives. A chooser that the first update breaks is a demo.
+**Why this priority**: Every firmware installs into the place it is not running from. With two places, that is where the other one lives. A boot menu that the first update breaks is a demo.
 
 **Independent Test**: Update each hosted firmware by each way it offers, then start both.
 
 **Acceptance Scenarios**:
 
 1. **Given** two firmwares, **When** one updates itself, **Then** the other still starts and is the version it was.
-2. **Given** an update that inkswitch could not keep from overwriting something, **When** the reader starts next, **Then** the chooser opens by itself, names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
-3. **Given** a firmware updated itself, **When** the chooser lists it, **Then** it shows the new version.
+2. **Given** an update that inkswitch could not keep from overwriting something, **When** the reader starts next, **Then** the boot menu opens by itself, names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
+3. **Given** a firmware updated itself, **When** the boot menu lists it, **Then** it shows the new version.
 
 ---
 
@@ -70,13 +70,13 @@ Somebody who tests firmware builds puts a test build in the second place, starts
 **Acceptance Scenarios**:
 
 1. **Given** two firmwares, **When** the owner replaces the second with another image, **Then** the first is the same, byte for byte.
-2. **Given** a test build that does not start, **When** the reader is started with the button held, **Then** the chooser still opens and the daily firmware can be chosen.
+2. **Given** a test build that does not start, **When** the reader is started with the button held, **Then** the boot menu still opens and the daily firmware can be chosen.
 
 ---
 
 ### User Story 5 - Take it off again (Priority: P5)
 
-The owner decides they do not want it. One command puts the reader back to a single firmware of their choice with the layout that firmware's project ships, and the chooser is gone.
+The owner decides they do not want it. One command puts the reader back to a single firmware of their choice with the layout that firmware's project ships, and the boot menu is gone.
 
 **Why this priority**: A tool for the part of a reader that starts everything has to be removable without the backup too, because the backup is old by then.
 
@@ -88,9 +88,9 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 ### Edge Cases
 
-- The chosen firmware does not start, or crashes before it shows anything: the reader must not loop for ever. After a set number of failed starts the chooser opens by itself.
-- The chooser button is one a hosted firmware also uses at start, such as for its own recovery.
-- The battery is nearly empty when the chooser opens or while a firmware is being replaced.
+- The chosen firmware does not start, or crashes before it shows anything: the reader must not loop for ever. After a set number of failed starts the boot menu opens by itself.
+- The boot menu button is one a hosted firmware also uses at start, such as for its own recovery.
+- The battery is nearly empty when the boot menu opens or while a firmware is being replaced.
 - A hosted firmware changes the flash layout during its own install, as an install from a computer with that project's tools does.
 - A firmware is too large for its place.
 - The two firmwares share one card and one settings area, and one of them writes something the other reads wrongly.
@@ -101,14 +101,14 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 ### Functional Requirements
 
-- **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the chooser, unless the owner set the chooser to ask at every start.
+- **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the boot menu, unless the owner set the boot menu to ask at every start.
 - **FR-002**: The added time to start a firmware MUST be small enough that an owner does not notice it. The plan sets the number, and it is measured on a reader.
-- **FR-003**: The chooser MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by a name and a version read from its image.
-- **FR-004**: The chooser MUST work with the reader's buttons alone. Touch is not required.
+- **FR-003**: The boot menu MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by a name and a version read from its image.
+- **FR-004**: The boot menu MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
-- **FR-006**: The chooser MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
+- **FR-006**: The boot menu MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
 - **FR-007**: A hosted firmware MUST run as its project released it. inkswitch MUST NOT change an image it installs. (Principle I)
-- **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A held button is the way into the chooser, and a request from inside a running firmware is out of scope. (Principle I)
+- **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A held button is the way into the boot menu, and a request from inside a running firmware is out of scope. (Principle I)
 - **FR-008**: The installer MUST make and check a full backup before the first write, and MUST refuse to write without it. (Principle III)
 - **FR-009**: The installer MUST show what it will change and wait for a yes. A flag for use in scripts may give that yes, and nothing else may.
 - **FR-010**: The installer MUST refuse a reader it does not know, or whose state it cannot read, before writing. (Principles II and V)
@@ -123,7 +123,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 ### Key Entities
 
-- **Reader profile**: one model. Its chip, flash size, layout as shipped, the button that opens the chooser, and what is needed to draw on its screen.
+- **Reader profile**: one model. Its chip, flash size, layout as shipped, the button that opens the boot menu, and what is needed to draw on its screen.
 - **Place**: a part of the flash that holds one firmware. It has a size and a state: empty, holds a firmware that starts, holds something that does not.
 - **Hosted firmware**: what is in a place. A name and a version read from the image, and its size.
 - **Choice**: which place starts next, and how often it failed in a row.
@@ -137,7 +137,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 - **SC-002**: Switching takes one held button and one press, and the other firmware is on screen within the time the plan sets.
 - **SC-003**: A start without the button is not slower than before by more than the plan's number, measured over twenty starts.
 - **SC-004**: Twenty switches in a row leave both firmwares, their settings and the card as they were.
-- **SC-005**: After each way of updating that each hosted firmware offers, both firmwares start, or the chooser says what is missing. There is no way that leaves a reader that only a USB flash brings back.
+- **SC-005**: After each way of updating that each hosted firmware offers, both firmwares start, or the boot menu says what is missing. There is no way that leaves a reader that only a USB flash brings back.
 - **SC-006**: A restore gives a flash equal to the backup.
 - **SC-007**: A second reader model can be added with a profile and without a change to the logic. Shown by review until a second model is at hand.
 

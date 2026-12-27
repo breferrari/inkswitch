@@ -1,7 +1,8 @@
 <!--
 Sync Impact Report
-Version: 1.0.0 -> 1.1.0
+Version: 1.0.0 -> 1.1.1
 Principle I gains a rule: no dependency on a change that only another project can make
+Wording: the screen is called the boot menu, and the code that runs at every start the loader
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
 Follow-up: none
 -->
@@ -30,7 +31,7 @@ Why: the reader holds what its owner reads, and the backup is the way back that 
 
 ### IV. Updates do not break it
 
-A hosted firmware's own update MUST NOT silently remove the chooser or the other firmware. Where inkswitch cannot prevent that, it MUST notice it at the next start, say so on the screen, and offer a repair. The documentation MUST say, for each firmware, what its update does.
+A hosted firmware's own update MUST NOT silently remove the boot menu or the other firmware. Where inkswitch cannot prevent that, it MUST notice it at the next start, say so on the screen, and offer a repair. The documentation MUST say, for each firmware, what its update does.
 
 Why: every firmware installs into the slot it is not running from, and with two slots that is where the other firmware lives.
 
@@ -48,7 +49,7 @@ Why: the published facts about these readers contradict each other, and a wrong 
 
 ### VII. Small, and one job
 
-The chooser MUST do one thing: show what is installed and start what was chosen. It MUST NOT use the network, read books, or keep settings of a hosted firmware. Installing, backing up and repairing belong to tools that run on a computer or as an app of their own, not to the code that runs at every start.
+The loader, the code that runs at every start, MUST do one thing: start what was chosen, or the boot menu. It MUST NOT use the network, read books, or keep settings of a hosted firmware. Installing, backing up and repairing belong to tools that run on a computer or as an app of their own, not to the code that runs at every start.
 
 Why: code that runs before everything else has to be small enough to read in full and to trust.
 
@@ -64,4 +65,4 @@ inkswitch is released under the MIT licence. Code taken from another project kee
 
 This constitution comes before every other document of the project. The maintainer decides it. A change needs a pull request that says what changes and why, and a new version: a new or removed principle or a changed meaning is a major version, an added rule or section a minor one, and wording a patch. A change that goes against a principle waits until the principle is changed first.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27
+**Version**: 1.1.1 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27

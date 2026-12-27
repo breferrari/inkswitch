@@ -1,6 +1,6 @@
 ---
 id: ISW-2
-title: Shape the boot chooser
+title: Shape the boot menu
 status: In Progress
 assignee:
   - '@breferrari'
@@ -11,11 +11,11 @@ field_updated_at:
   assignee: '2026-12-27T22:08:47.383Z'
   content: '2026-12-27T22:28:42.599Z'
 labels: []
-milestone: 001-boot-chooser
+milestone: 001-boot-menu
 dependencies: []
 references:
-  - specs/001-boot-chooser/spec.md
-  - specs/001-boot-chooser/plan.md
+  - specs/001-boot-menu/spec.md
+  - specs/001-boot-menu/plan.md
 decisions:
   - decision-1
   - decision-2
