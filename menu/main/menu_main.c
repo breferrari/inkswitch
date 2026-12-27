@@ -15,5 +15,7 @@ void app_main(void)
         return;
     }
     isw_answer_t answer = isw_record_choose(sectors[0], sectors[1], ISW_SECTOR_BYTES);
-    printf("menu record: found %d, sector %d, chosen %d\n", (int)answer.found, answer.current, answer.record.chosen);
+    printf("menu record: found %d", (int)answer.found);
+    if (answer.current >= 0) printf(", sector %d, chosen %d", answer.current, answer.record.chosen);
+    printf("\n");
 }

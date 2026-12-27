@@ -5,11 +5,23 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:20Z'
+<<<<<<< HEAD
 updated_date: '2026-12-27T23:43:26Z'
+||||||| 05d07f8
+updated_date: '2026-12-27T22:58:23Z'
+=======
+updated_date: '2026-12-27T23:42:57Z'
+>>>>>>> origin/isw-13
 field_updated_at:
+<<<<<<< HEAD
   content: '2026-12-27T22:58:23.260Z'
   status: '2026-12-27T23:43:26.347Z'
   assignee: '2026-12-27T23:43:26.347Z'
+||||||| 05d07f8
+  content: '2026-12-27T22:58:23.260Z'
+=======
+  content: '2026-12-27T23:42:57.199Z'
+>>>>>>> origin/isw-13
 labels:
   - phase-4
   - US2
@@ -45,3 +57,9 @@ installer/core and installer/cli: 'inkswitch check' and the refusals of contract
 - [ ] #2 A test fails if the list of allowed esptool commands gains one that can write a fuse
 - [ ] #3 installer/core builds for wasm32 in CI, and has no dependency that touches a serial port or a file
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-13 and its review: installer/core reads the same formats in Rust and has to give the answers in common/testdata/images.txt and tables.txt. It also checks the table's own MD5, which the C code leaves to ESP-IDF, because the installer decides writes from a table. A carried SHA-256 is not proof of the bytes: a damaged image keeps it.
+<!-- SECTION:NOTES:END -->

@@ -23,6 +23,7 @@ jobs:
           size=$(stat -c %s bootloader/build/bootloader/bootloader.bin)
           echo "loader: $size bytes of 32768"
           test "$size" -le 32768
+          python -m esp_idf_size bootloader/build/bootloader/bootloader.map   # the memory it uses, to see it grow
       - name: Build the menu app
         shell: bash
         run: |

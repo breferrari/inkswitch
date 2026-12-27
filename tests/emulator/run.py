@@ -41,7 +41,7 @@ POWER_ON, SOFTWARE, WAKE = "1, no wake", "12, no wake", "5, wake"
 APP_POWER_ON, APP_SOFTWARE, APP_WAKE = "reason=1 wake=0", "reason=3 wake=0", "reason=8 wake=4"
 
 
-NO_RECORD = "record found 0, sector -1, chosen 0"
+NO_RECORD = "record found 0"
 
 
 def three_starts(name, partition):
@@ -74,7 +74,7 @@ CASES = {
     "a record": (None, ("one", "two"), None, menu("record found 2, sector 1, chosen 1"), (b"", RECORD)),
     "a record beside a later version": (
         None, ("one", "two"), None, menu("record found 3, sector 0, chosen 1"), (RECORD, LATER)),
-    "only a later version": (None, ("one", "two"), None, menu("record found 1, sector -1, chosen 0"), (LATER, b"")),
+    "only a later version": (None, ("one", "two"), None, menu("record found 1"), (LATER, b"")),
     "slot 1 is named and empty": (1, ("one", None), None, three_starts("one", "app0")),
     "slot 1 is named and damaged": (1, ("one", "two"), 1, three_starts("one", "app0")),
     "slot 0 is named and empty": (0, (None, "two"), None, menu()),
