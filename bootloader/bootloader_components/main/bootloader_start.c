@@ -17,6 +17,7 @@
 #include "esp_flash_partitions.h"
 #include "esp_rom_sys.h"
 #include "isw_record.h"
+#include "isw_table.h"
 #include "soc/reset_reasons.h"
 
 static const char* TAG = "boot";
@@ -70,19 +71,21 @@ static void say_why_it_started(void)
 // The record's partition has a type of our own, so it is found by that and not by its name.
 static bool find_record(uint32_t *offset)
 {
-    const esp_partition_info_t *table = bootloader_mmap(ESP_PARTITION_TABLE_OFFSET, ESP_PARTITION_TABLE_MAX_LEN);
-    if (!table) return false;
-    bool found = false;
-    for (int i = 0; i < ESP_PARTITION_TABLE_MAX_ENTRIES && table[i].magic == ESP_PARTITION_MAGIC; i++) {
-        if (table[i].type == PART_TYPE_DATA && table[i].subtype == ISW_RECORD_SUBTYPE &&
-            table[i].pos.size >= 2 * ISW_SECTOR_BYTES) {
-            *offset = table[i].pos.offset;
-            found = true;
-            break;
-        }
-    }
-    bootloader_munmap(table);
-    return found;
+    static isw_table_t table; // too much for the stack
+    // The size is what the flash chip says of itself: an image header may name a smaller one.
+    uint32_t size_bits = bootloader_read_flash_id() & 0xFF;
+    if (size_bits < 20 || size_bits > 27) return false;
+    const uint8_t *bytes = bootloader_mmap(ESP_PARTITION_TABLE_OFFSET, ISW_TABLE_BYTES);
+    if (!bytes) return false;
+    isw_table_state_t state = isw_table_read(bytes, ISW_TABLE_BYTES, 1u << size_bits, &table);
+    // Before anything else is read: the bootloader can map one part of the flash at a time.
+    bootloader_munmap(bytes);
+    if (state != ISW_TABLE_OK) esp_rom_printf("[%s] inkswitch table: odd, %d\n", TAG, (int)state);
+
+    const isw_partition_t *record = isw_table_find(&table, PART_TYPE_DATA, ISW_RECORD_SUBTYPE);
+    if (!record || record->size < 2 * ISW_SECTOR_BYTES) return false;
+    *offset = record->offset;
+    return true;
 }
 
 // Only reads. What to do with the answer is not decided here yet.
@@ -97,8 +100,9 @@ static void say_what_the_record_holds(void)
         return;
     }
     isw_answer_t answer = isw_record_choose(sectors[0], sectors[1], ISW_SECTOR_BYTES);
-    esp_rom_printf("[%s] inkswitch record: found %d, sector %d, chosen %d\n", TAG, (int)answer.found, answer.current,
-                   answer.record.chosen);
+    esp_rom_printf("[%s] inkswitch record: found %d", TAG, (int)answer.found);
+    if (answer.current >= 0) esp_rom_printf(", sector %d, chosen %d", answer.current, answer.record.chosen);
+    esp_rom_printf("\n");
 }
 
 // Select the number of boot partition
