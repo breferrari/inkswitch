@@ -1,15 +1,15 @@
 ---
 id: ISW-12
 title: Define the record and test it on a computer
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:06Z'
-updated_date: '2026-12-27T23:29:59Z'
+updated_date: '2026-12-27T23:36:59Z'
 field_updated_at:
-  status: '2026-12-27T23:26:51.124Z'
+  status: '2026-12-27T23:36:59.037Z'
   assignee: '2026-12-27T23:26:51.124Z'
-  content: '2026-12-27T23:29:59.667Z'
+  content: '2026-12-27T23:36:59.037Z'
 labels:
   - phase-2
   - US1
@@ -30,6 +30,10 @@ workflow_history:
   - at: '2026-12-27T23:26:51Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T23:36:59Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -40,8 +44,8 @@ In common/: the record of data-model.md, two copies, the newer valid one counts,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test shows that a write cut at any byte leaves the older record readable
-- [ ] #2 The format is one definition used by the loader and the menu app
+- [x] #1 A test shows that a write cut at any byte leaves the older record readable
+- [x] #2 The format is one definition used by the loader and the menu app
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -61,3 +65,9 @@ In common/: the record of data-model.md, two copies, the newer valid one counts,
 6. **One component for both firmware projects.** `common/` becomes an ESP-IDF component that `bootloader/` and `menu/` both use, in place of the path to a source file that `menu/` has now. Both call the decoder, so that the build proves criterion 2. The loader does not act on the record yet: that is ISW-14. Its size is checked in the same run. The SHA-256 is stored and not computed here.
 7. data-model.md gets the offsets, the length field, that the loader and the menu app are installed together because they read one format, and what happens with a later version.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+44 checks on a computer, with sanitizers. Ten faults planted in the code were each caught. In the emulator the loader and the menu app read the same record in nine cases. The loader is 21,728 bytes of 32,768. The loader reads the record at each start and only logs it: acting on it is ISW-14.
+<!-- SECTION:NOTES:END -->
