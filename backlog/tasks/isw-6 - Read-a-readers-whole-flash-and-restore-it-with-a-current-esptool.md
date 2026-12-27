@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:53:52Z'
-updated_date: '2026-12-27T23:06:38Z'
+updated_date: '2026-12-27T23:09:55Z'
 field_updated_at:
   status: '2026-12-27T23:03:37.282Z'
   assignee: '2026-12-27T23:03:37.282Z'
-  content: '2026-12-27T23:06:38.554Z'
+  content: '2026-12-27T23:09:55.858Z'
 labels:
   - phase-1
   - US2
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-27T23:03:37Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T23:09:55Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -37,7 +39,7 @@ Proof P1. On the maintainer's X4 Pro, with their yes for the write (principle II
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A full read succeeds and its hash equals the chip's MD5
+- [x] #1 A full read succeeds and its hash equals the chip's MD5
 - [ ] #2 After the restore a second read equals the first
 - [ ] #3 The note names the reader, the firmware, the esptool version and the times
 <!-- AC:END -->
@@ -70,3 +72,9 @@ If the write is cut off, the reader may not start. The way back is download mode
 
 **Result.** `docs/proofs/p1-read-restore.md`: model, firmware and version, esptool version, commands, times, what was seen and what stays unverified. No esptool command that can write a fuse is used.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Half A done on 2026-12-28: 16 MB read in one go in 76.0 s with esptool 5.7.0, and the chip's digest matches the file. Evidence in docs/proofs/p1-read-restore.md. Next is step 6, the restore, after the owner's own yes.
+<!-- SECTION:NOTES:END -->
