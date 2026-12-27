@@ -1,0 +1,126 @@
+# Implementation Plan: Boot chooser
+
+**Branch**: `isw-2` | **Date**: 2026-12-27 | **Spec**: [spec.md](./spec.md)
+
+## Summary
+
+Three parts. A replaced second-stage bootloader reads one button and one small record, and starts a firmware. A small chooser app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the chooser puts the displaced firmware back from a copy kept on the card.
+
+The facts are in [research.md](./research.md) (bootloader, layout, buttons) and [research-installer.md](./research-installer.md) (tools, locked readers, emulators). Nothing in them was tried on a reader. So the first phase proves the facts the design stands on, and the build starts only after it.
+
+## Technical Context
+
+**Language/Version**: C on ESP-IDF v5.5.x for the bootloader and the chooser app. Python 3.10+ for the installer.
+
+**Primary Dependencies**: ESP-IDF's bootloader support code, through its documented override of the bootloader's `main` component. For the installer, esptool 5.7 or later, run as a separate program and not bundled, because it is GPL and inkswitch is MIT ([decision-3](../../backlog/decisions/Build-the-installer-in-Python-on-esptool-run-as-a-separate-program.md)).
+
+**Storage**: the flash. One sector pair for inkswitch's own record. A folder `/inkswitch/` on the card for the kept copies of the hosted images. The backup is a file on the computer.
+
+**Testing**: unit tests on the computer for everything that does not touch hardware: the record's format, the reading of image headers and partition tables, the installer's refusals. An emulator that starts a full 16 MB image for the bootloader and the chooser app. A reader for what principle VI asks.
+
+**Target Platform**: ESP32-S3, first profile Xteink X4 Pro (16 MB flash). The installer on macOS and Linux first, Windows when somebody can test it.
+
+**Project Type**: firmware (two images) plus a command-line tool.
+
+**Performance Goals**: a start without the button adds at most 50 ms (FR-002, SC-003). From the press in the chooser to the other firmware's first screen: that firmware's own start time plus at most 2 s (SC-002). Both are measured on a reader in phase 1 and corrected here if the reader says otherwise.
+
+**Constraints**: the bootloader fits 32 KB (0x0 to 0x8000) and uses no display, no card and no network. The chooser app fits 256 KB. No eFuse is touched. The partition table sector is written by the installer only, never at a start.
+
+**Scale/Scope**: two hosted firmwares, one reader model.
+
+## Constitution Check
+
+| Principle | How the plan meets it | Gate |
+|---|---|---|
+| I. Firmwares as released | Images are written byte for byte. Nothing needs a call from a firmware or a runtime: the way in is a button, and an update is repaired afterwards, not prevented by a changed build | Pass |
+| II. The reader always comes back | No eFuse, no secure boot, no encryption. Phase 1 proves the restore before any other write is built. The bootloader region is written once at install, never at a start | Pass, on proof P1 |
+| III. Yes and backup first | The installer cannot reach a write without a checked backup and a yes. Work on the maintainer's reader follows the same rule, task by task | Pass |
+| IV. Updates do not break it | An update succeeds as the firmware intends. The bootloader sees that the layout changed, the chooser says so and puts the displaced firmware back from its kept copy, or names the installer command | Pass, on proofs P3 and P4 |
+| V. Neutral | A profile file per reader. A firmware is known by what its image header says. No name in the logic | Pass |
+| VI. Seen on hardware | Every fact from the research is a proof task with a written result before something is built on it | Pass |
+| VII. Small, one job | The bootloader chooses and starts. Drawing, the card and repair are in the chooser app, which runs only when asked or when something is wrong. Install and backup are on the computer | Pass |
+
+## The design
+
+### Flash layout the installer writes (X4 Pro profile)
+
+| Name | Type | Offset | Size | Holds |
+|---|---|---|---|---|
+| (bootloader) | | 0x0 | 0x8000 | inkswitch's bootloader |
+| (table) | | 0x8000 | 0x1000 | this table |
+| nvs | data | 0x9000 | 0x5000 | as shipped |
+| otadata | data | 0xE000 | 0x2000 | as shipped |
+| app0 | ota_0 | 0x10000 | 0x7C0000 | a hosted firmware |
+| app1 | ota_1 | 0x7D0000 | 0x7C0000 | a hosted firmware |
+| chooser | factory | 0xF90000 | 0x3E000 | the chooser app |
+| iswrec | data, custom | 0xFCE000 | 0x2000 | inkswitch's record, two sectors |
+| littlefs | data | 0xFD0000 | 0x14000 | as shipped, not moved |
+| coredump | data | 0xFE4000 | 0x1C000 | as shipped, not moved |
+
+The two slots lose 128 KB each. A hosted image of up to 8,126,464 bytes fits. Whether a hosted firmware minds the smaller slots and the two new partitions is proof P2.
+
+The split into a bootloader and a chooser app is [decision-1](../../backlog/decisions/Choose-in-a-replaced-bootloader-and-draw-in-a-chooser-app-of-its-own.md).
+
+### What happens at a start
+
+1. The bootloader reads the reset reason, the button, otadata and its record.
+2. No button, record and otadata agree: it starts that slot. This is every normal start and every wake.
+3. Button held as the profile says: it starts the chooser app.
+4. otadata names another slot than the record expects, or the image in a slot is not the one the record knows: a firmware updated itself. The bootloader starts what otadata names, so the update finishes as that firmware intends, and notes in the record that the layout changed. At the next start that is not a wake from sleep, it starts the chooser app.
+5. The chosen slot failed to start three times in a row: it starts the chooser app.
+
+The bootloader writes the record only in cases 4 and 5 and after a choice (FR-016).
+
+### What the chooser app does
+
+Lists the slots by the name and version in each image header, and marks the chosen one. On a choice it writes the record and otadata and restarts. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
+
+### Why updates are handled this way
+
+No fixed table keeps two self-updating firmwares apart: each installs into the next OTA slot of the one table, and that is the other firmware. The other ways are in [research.md](./research.md), question 3, and in [decision-2](../../backlog/decisions/Let-a-hosted-firmware-update-itself-and-put-the-displaced-firmware-back-afterwards.md): a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. Here an update works as its project intends, and costs one rewrite of the other firmware afterwards.
+
+### The button
+
+Not settled by reading. Left is a boot strap and enters download mode when held through a reset. Right with Power is taken by a hosted firmware's own recovery. Power is the wake pin. The candidates are Power held past a set time, and Right alone. Proof P5 tries them on a reader, and the profile then names one.
+
+### The installer
+
+`inkswitch backup`, `check`, `install`, `add`, `restore`, `remove`. [contracts/installer-cli.md](./contracts/installer-cli.md) has each. It reads in pieces and compares the file's hash with the chip's own MD5. It refuses a reader it cannot read the security state of, one that is not in a profile, and any write without a checked backup.
+
+## Phases
+
+| Phase | What | Ends when |
+|---|---|---|
+| 1. Proofs on a reader | P1 a full read and a restore with a current esptool. P2 a released firmware starts and updates under a self-built bootloader and the new table. P3 what each update path of the hosted firmware writes. P4 an image written back from the card starts. P5 which button can be read at a wake and at a cold start, and what it costs in time. P6 the bootloader and two apps start in an emulator | Each has a written result. A failed proof changes this plan before anything is built on it |
+| 2. Bootloader | Record format, selection, failed-start count, the button from the profile | Stories 1 and 4 pass with two firmwares placed by hand |
+| 3. Chooser app | List, choose, timeout, the layout-changed screen, write back from the card | Story 1 in full, story 3 |
+| 4. Installer | backup, check, install, add, restore, remove, the refusals | Stories 2 and 5 |
+| 5. Documentation | README from zero, what each firmware's update does, what was seen on which reader | SC-001 |
+
+## Project Structure
+
+```text
+bootloader/            ESP-IDF project: the override of the bootloader's main component
+chooser/               ESP-IDF project: the chooser app
+common/                the record's format and the image-header reader, shared by both, with tests that run on a computer
+installer/             the Python tool and its tests
+profiles/              one file per reader model
+docs/                  what was seen on which reader, and how each firmware updates
+specs/001-boot-chooser/
+```
+
+**Structure Decision**: two firmware projects and one tool, with what they share in `common/`, so that the record's format has one definition and one set of tests.
+
+## Risks
+
+- **P2 fails.** A released firmware does not start under a self-built bootloader. Then the design has no base, and the plan goes back to the maintainer.
+- **A hosted firmware's install from a computer replaces the bootloader and the table.** That removes inkswitch. The documentation says so, and `inkswitch check` detects it.
+- **Both firmwares share nvs and the card.** One may write what the other reads wrongly. Out of scope in the spec, and noted in the documentation for each pair that was tried.
+- **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes the copy by default.
+
+## Complexity Tracking
+
+| Addition | Why it is needed | Simpler way rejected because |
+|---|---|---|
+| A chooser app beside the bootloader | The bootloader has 32 KB and no display driver | Drawing in the bootloader does not fit, and would break principle VII |
+| An own record beside otadata | otadata is written by hosted firmwares, so it cannot say what the owner chose or what was installed where | With otadata alone an update cannot be told from a choice |

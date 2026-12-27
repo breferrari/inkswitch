@@ -5,16 +5,21 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:03:52Z'
-updated_date: '2026-12-27T22:10:00Z'
+updated_date: '2026-12-27T22:28:42Z'
 field_updated_at:
   status: '2026-12-27T22:08:47.383Z'
   assignee: '2026-12-27T22:08:47.383Z'
-  content: '2026-12-27T22:10:00.067Z'
+  content: '2026-12-27T22:28:42.599Z'
 labels: []
 milestone: 001-boot-chooser
 dependencies: []
 references:
   - specs/001-boot-chooser/spec.md
+  - specs/001-boot-chooser/plan.md
+decisions:
+  - decision-1
+  - decision-2
+  - decision-3
 ordinal: 2000
 workflow_history:
   - at: '2026-12-27T22:03:52Z'
