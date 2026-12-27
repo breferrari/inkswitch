@@ -13,10 +13,13 @@
 #include "bootloader_init.h"
 #include "bootloader_utility.h"
 #include "bootloader_common.h"
+#include "esp_rom_sys.h"
+#include "soc/reset_reasons.h"
 
 static const char* TAG = "boot";
 
 static int select_partition_number(bootloader_state_t *bs);
+static void say_why_it_started(void);
 
 /*
  * We arrive here after the ROM bootloader finished loading this second stage bootloader from flash.
@@ -29,6 +32,8 @@ void __attribute__((noreturn)) call_start_cpu0(void)
     if (bootloader_init() != ESP_OK) {
         bootloader_reset();
     }
+
+    say_why_it_started();
 
 #ifdef CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP
     // If this boot is a wake up from the deep sleep then go to the short way,
@@ -45,10 +50,16 @@ void __attribute__((noreturn)) call_start_cpu0(void)
         bootloader_reset();
     }
 
-    esp_rom_printf("[%s] inkswitch loader\n", TAG);
-
     // 3. Load the app image for booting
     bootloader_utility_load_boot_image(&bs, boot_index);
+}
+
+// The chip keeps the reason of its last reset. A wake from deep sleep is one of them.
+static void say_why_it_started(void)
+{
+    soc_reset_reason_t reason = esp_rom_get_reset_reason(0);
+    esp_rom_printf("[%s] inkswitch loader: reset reason %d, %s\n", TAG, (int)reason,
+                   reason == RESET_REASON_CORE_DEEP_SLEEP ? "wake" : "no wake");
 }
 
 // Select the number of boot partition

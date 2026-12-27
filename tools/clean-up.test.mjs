@@ -34,7 +34,7 @@ mkdirSync(repo); mkdirSync(bin); gh(working)
 git(repo, 'init', '-q', '-b', 'main')
 writeFileSync(join(repo, '.gitignore'), '/dist/\nbuild/\ntarget/\nsdkconfig\n.env\n/.specify/feature.json\n/.specify/notes\n'); writeFileSync(join(repo, 'a.txt'), 'one')
 mkdirSync(join(repo, '.specify')); writeFileSync(join(repo, '.specify', 'a.txt'), 'one')
-for (const f of ['bootloader', 'menu', 'common', 'installer']) { mkdirSync(join(repo, f)); writeFileSync(join(repo, f, 'a.txt'), 'one') }
+for (const f of ['bootloader', 'menu', 'common', 'installer', 'tests/emulator/app']) { mkdirSync(join(repo, f), { recursive: true }); writeFileSync(join(repo, f, 'a.txt'), 'one') }
 git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one')
 
 const refused = {} // branch: what clean-up has to say about it
@@ -56,7 +56,7 @@ writeFileSync(join(merged('untracked'), 'note é.txt'), 'x'); refused.untracked 
 writeFileSync(join(merged('private'), '.env'), 'x'); refused.private = /\.env/
 mkdirSync(join(merged('ignored-folder'), 'dist')); writeFileSync(join(at('ignored-folder'), 'dist', 'x'), 'x'); refused['ignored-folder'] = /dist\//
 // Build output beside something else: only the something else is named. A generated sdkconfig may hold a setting made by hand.
-const built = name => { for (const f of ['bootloader/build', 'menu/build', 'common/build', 'installer/target']) { mkdirSync(join(at(name), f), { recursive: true }); writeFileSync(join(at(name), f, 'x'), 'x') } }
+const built = name => { for (const f of ['bootloader/build', 'menu/build', 'common/build', 'installer/target', 'tests/emulator/app/build']) { mkdirSync(join(at(name), f), { recursive: true }); writeFileSync(join(at(name), f, 'x'), 'x') } }
 merged('built-private'); built('built-private'); writeFileSync(join(at('built-private'), '.env'), 'x'); refused['built-private'] = /still has \.env \(ignored\)$/
 merged('built-config'); built('built-config'); writeFileSync(join(at('built-config'), 'menu', 'sdkconfig'), 'x'); refused['built-config'] = /still has menu\/sdkconfig \(ignored\)$/
 mkdirSync(join(merged('other-build'), 'elsewhere', 'build'), { recursive: true }); writeFileSync(join(at('other-build'), 'elsewhere', 'build', 'x'), 'x'); refused['other-build'] = /elsewhere\//
