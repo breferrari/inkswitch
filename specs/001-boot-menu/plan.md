@@ -4,15 +4,15 @@
 
 ## Summary
 
-Three parts. The loader, a replaced second-stage bootloader, reads one button and one small record, and starts a firmware. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
+Three parts. The loader, a replaced second-stage bootloader, reads one button and one small record, and starts a firmware. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Its rules are one Rust core that a web installer will use too. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
 
 The facts are in [research.md](./research.md) (bootloader, layout, buttons) and [research-installer.md](./research-installer.md) (tools, locked readers, emulators). Nothing in them was tried on a reader. So the first phase proves the facts the design stands on, and the build starts only after it.
 
 ## Technical Context
 
-**Language/Version**: C on ESP-IDF v5.5.x for the bootloader and the menu app. Python 3.10+ for the installer.
+**Language/Version**: C on ESP-IDF v5.5.x for the bootloader and the menu app. Rust (stable) for the installer.
 
-**Primary Dependencies**: ESP-IDF's bootloader support code, through its documented override of the bootloader's `main` component. For the installer, esptool 5.7 or later, run as a separate program and not bundled, because it is GPL and inkswitch is MIT ([decision-3](../../backlog/decisions/Build-the-installer-in-Python-on-esptool-run-as-a-separate-program.md)).
+**Primary Dependencies**: ESP-IDF's bootloader support code, through its documented override of the bootloader's `main` component. The installer's rules are a Rust crate without access to hardware, which also compiles to WebAssembly. Under it an adapter moves the bytes: for the command line, esptool 5.7 or later, run as a separate program and not bundled, because it is GPL and inkswitch is MIT ([decision-4](../../backlog/decisions/Put-the-installers-logic-in-one-Rust-core-under-the-command-line-and-the-browser.md)).
 
 **Storage**: the flash. One sector pair for inkswitch's own record. A folder `/inkswitch/` on the card for the kept copies of the hosted images. The backup is a file on the computer.
 
@@ -104,7 +104,7 @@ A gesture that opens the boot menu at a wake is a convenience on top, and not se
 | 4. Installer | backup, check, install, add, restore, remove, the refusals | Stories 2 and 5 |
 | 5. Documentation | README from zero, what each firmware's update does, what was seen on which reader | SC-001 |
 
-The web installer is the next feature, with its task on the board from the start. It is built against [the contract](./contracts/installer-cli.md) and on what P7 found.
+The web installer is the next feature, with its task on the board from the start. It is a second front end on `installer/core`, with an adapter on esptool-js, and builds on what P7 found.
 
 ## Project Structure
 
@@ -112,13 +112,14 @@ The web installer is the next feature, with its task on the board from the start
 bootloader/            ESP-IDF project: the override of the bootloader's main component
 menu/               ESP-IDF project: the menu app
 common/                the record's format and the image-header reader, shared by both, with tests that run on a computer
-installer/             the Python tool and its tests
+installer/core/        the installer's rules in Rust: no hardware, builds for a computer and for WebAssembly
+installer/cli/         the command line, and the adapter that runs esptool
 profiles/              one file per reader model
 docs/                  what was seen on which reader, and how each firmware updates
 specs/001-boot-menu/
 ```
 
-**Structure Decision**: two firmware projects and one tool, with what they share in `common/`, so that the record's format has one definition and one set of tests.
+**Structure Decision**: two firmware projects and one tool, with what they share in `common/`, so that the record's format has one definition in C. The installer reads the same format in Rust, and both are checked against one set of test data in `common/testdata/`.
 
 ## Risks
 

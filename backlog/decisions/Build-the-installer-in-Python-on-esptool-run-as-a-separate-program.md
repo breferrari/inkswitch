@@ -1,9 +1,10 @@
 ---
-updated_date: '2026-12-27T22:52:53Z'
+superseded_by: decision-4
+updated_date: '2026-12-27T22:58:08Z'
 id: decision-3
 title: Build the installer in Python on esptool run as a separate program
 date: '2026-12-27T22:28:30Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
