@@ -4,9 +4,9 @@ title: Make the loader start what the record says
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-27T23:36:58Z'
+updated_date: '2026-12-27T23:42:56Z'
 field_updated_at:
-  content: '2026-12-27T23:36:58.400Z'
+  content: '2026-12-27T23:42:56.589Z'
 labels:
   - phase-2
   - US1
@@ -47,4 +47,6 @@ From ISW-5 and the review of ISW-12: the loader does not write the record on a w
 To settle here: what the loader does when a record of a later version is found, alone or beside ours (decision-5). The reviews' reading is to open the boot menu, which says so.
 
 From the review of ISW-5: decide what a brownout does, because it looks like a power-on and would open the boot menu on a nearly empty battery. bootloader_utility_load_boot_image() tries other slots by itself when the one it is given does not start, so our choice has to replace that and not come before it.
+
+From ISW-13 and its review: isw_table_read() names a fault and still gives out the partitions that are good. Decide what the loader does with an odd table: it must still start something (principle II). Reading the record is 8 KB of flash at each start, a wake included, so its time belongs to what is measured on a reader.
 <!-- SECTION:NOTES:END -->

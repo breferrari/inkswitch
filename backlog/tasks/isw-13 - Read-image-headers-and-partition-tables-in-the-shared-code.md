@@ -1,15 +1,15 @@
 ---
 id: ISW-13
 title: Read image headers and partition tables in the shared code
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:08Z'
-updated_date: '2026-12-27T23:38:48Z'
+updated_date: '2026-12-27T23:42:55Z'
 field_updated_at:
-  status: '2026-12-27T23:37:41.374Z'
+  status: '2026-12-27T23:42:55.977Z'
   assignee: '2026-12-27T23:37:41.374Z'
-  content: '2026-12-27T23:38:48.483Z'
+  content: '2026-12-27T23:42:55.977Z'
 labels:
   - phase-2
   - US1
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-27T23:37:41Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T23:42:55Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -38,8 +42,8 @@ In common/: name, version and SHA-256 of an app image, and a partition table, fr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Tests read the name and version from the headers of two different released firmwares
-- [ ] #2 No model or firmware is named outside profiles/ and the test data
+- [x] #1 Tests read the name and version from the headers of two different released firmwares
+- [x] #2 No model or firmware is named outside profiles/ and the test data
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -55,3 +59,9 @@ Seen while planning, on 2026-12-28, in the first bytes of released images: many 
 6. **Tests first.** Besides the released ones: every length of a cut head, segment lengths that overflow or leave the slot, a table with each fault of step 3. With sanitizers, and with planted faults that have to be caught.
 7. No model and no firmware is named in the code. A check in the test looks for the names in the test data in `common/src`, `common/include`, `bootloader/` and `menu/` (principle V).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+60 checks over 20 images and 18 tables, with sanitizers. 19 planted faults were each caught, one of them only after a case was added for it. Three released images are in the test data, one of which does not name itself. The loader finds the record with the new code: 22,160 bytes of 32,768, and about 28 KB of its memory left. The emulator's nine cases still pass.
+<!-- SECTION:NOTES:END -->

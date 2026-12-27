@@ -4,9 +4,9 @@ title: Draw the boot menu and let the owner choose
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-27T23:38:49Z'
+updated_date: '2026-12-27T23:42:57Z'
 field_updated_at:
-  content: '2026-12-27T23:38:49.134Z'
+  content: '2026-12-27T23:42:57.900Z'
 labels:
   - phase-3
   - US1
@@ -36,6 +36,12 @@ menu/: lists the slots by name and version, marks the chosen one, works with the
 - [ ] #2 The image fits its partition, checked in CI
 - [ ] #3 On a reader, twenty switches leave both firmwares and the card as they were, written down
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+To Q1, another reading from the review of ISW-13: do not search images for text. An image is known by the SHA-256 it carries. The name and version shown are what the installer recorded when the firmware was added, and the app description is used only when it does not name a known library builder. That list would be data in profiles/. It is close to option B, with the same change to FR-003 and story 3 after an update.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
