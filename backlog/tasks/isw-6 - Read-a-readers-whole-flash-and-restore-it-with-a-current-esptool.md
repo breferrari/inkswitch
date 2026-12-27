@@ -1,12 +1,15 @@
 ---
 id: ISW-6
 title: Read a reader's whole flash and restore it with a current esptool
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:53:52Z'
-updated_date: '2026-12-27T22:55:02Z'
+updated_date: '2026-12-27T23:03:37Z'
 field_updated_at:
   content: '2026-12-27T22:55:02.710Z'
+  status: '2026-12-27T23:03:37.282Z'
+  assignee: '2026-12-27T23:03:37.282Z'
 labels:
   - phase-1
   - US2
@@ -21,6 +24,9 @@ ordinal: 6000
 workflow_history:
   - at: '2026-12-27T22:53:54Z'
     status: To Do
+  - at: '2026-12-27T23:03:37Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
