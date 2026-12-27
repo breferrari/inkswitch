@@ -1,12 +1,15 @@
 ---
 id: ISW-18
 title: Make the installer check a reader and refuse what it must
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:20Z'
-updated_date: '2026-12-27T22:58:23Z'
+updated_date: '2026-12-27T23:43:26Z'
 field_updated_at:
   content: '2026-12-27T22:58:23.260Z'
+  status: '2026-12-27T23:43:26.347Z'
+  assignee: '2026-12-27T23:43:26.347Z'
 labels:
   - phase-4
   - US2
@@ -25,6 +28,9 @@ ordinal: 18000
 workflow_history:
   - at: '2026-12-27T22:54:22Z'
     status: To Do
+  - at: '2026-12-27T23:43:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
