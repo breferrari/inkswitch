@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:53:52Z'
-updated_date: '2026-12-27T23:03:37Z'
+updated_date: '2026-12-27T23:04:40Z'
 field_updated_at:
-  content: '2026-12-27T22:55:02.710Z'
   status: '2026-12-27T23:03:37.282Z'
   assignee: '2026-12-27T23:03:37.282Z'
+  content: '2026-12-27T23:04:40.628Z'
 labels:
   - phase-1
   - US2
@@ -41,3 +41,32 @@ Proof P1. On the maintainer's X4 Pro, with their yes for the write (principle II
 - [ ] #2 After the restore a second read equals the first
 - [ ] #3 The note names the reader, the firmware, the esptool version and the times
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Two halves, each with a yes of its own from the reader's owner. The yes to this plan is neither of them.
+
+**Before the reader.** esptool 5.7.0 in an environment of its own, not the installed 4.4. The images go to a folder outside every repository, because they hold saved networks. The note names no MAC address, serial number or network.
+
+**Half A: read. Writes nothing to the flash. Ask first.**
+
+1. The reader is charged and on a data cable. Read the security state: `get-security-info`, and `read-mem` of 0x60007034, 0x60007038 and 0x6000703C for the fuses that command leaves out. Stop if a lock from research-installer.md, section 4, is set.
+2. `read-flash 0 0x1000000 first.bin`, in one go and timed, to a new file name. Every call uses `--after no-reset`, so the firmware does not run in between.
+3. `verify-flash 0 first.bin`: the chip makes its own MD5 of the 16 MB and esptool compares it with the file. Keep a SHA-256 beside the file.
+4. Compare with the backup of 2026-12-27, by partition. Differences where a running firmware writes (nvs, otadata, littlefs, coredump) are expected and noted. A difference in the bootloader, the table or an app slot has to be explained before half B. The last byte is looked at on its own, because the older esptool refused to read it.
+5. Restart the reader. Its owner looks whether it starts as before.
+
+If the read in one go fails, write down how, then read in 1 MB pieces. That gives a backup but does not meet criterion 1 as written, so its owner decides what follows.
+
+**Half B: restore. Writes the whole flash, bootloader and table included. Ask again, only after half A passed.**
+
+6. The owner uses the reader for a moment and changes a setting. Then `verify-flash 0 first.bin` must fail. Without this, writing back what is there already would pass even if nothing was written.
+7. `write-flash --flash-mode keep --flash-freq keep --flash-size keep 0 first.bin`, timed. Without `--force`, `--skip-flashed`, `--diff-with` or `--erase-all`, and with `--after no-reset`.
+8. Before the firmware runs again: `read-flash 0 0x1000000 second.bin`, and `cmp first.bin second.bin`.
+9. Restart. The owner looks whether it starts, with the setting as it was in step 2.
+
+If the write is cut off, the reader may not start. The way back is download mode, by USB or by holding Left through the release of Reset, and step 7 again. That way was reported by others and is unverified on this reader. This risk is part of what the owner says yes to.
+
+**Result.** `docs/proofs/p1-read-restore.md`: model, firmware and version, esptool version, commands, times, what was seen and what stays unverified. No esptool command that can write a fuse is used.
+<!-- SECTION:PLAN:END -->
