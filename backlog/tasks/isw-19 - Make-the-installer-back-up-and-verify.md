@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:23Z'
-updated_date: '2026-12-27T23:59:05Z'
+updated_date: '2026-12-27T23:59:15Z'
 field_updated_at:
   status: '2026-12-27T23:59:02.099Z'
   assignee: '2026-12-27T23:59:02.099Z'
-  content: '2026-12-27T23:59:05.401Z'
+  content: '2026-12-27T23:59:15.680Z'
 labels:
   - phase-4
   - US2
@@ -58,7 +58,7 @@ No reader is used. Criterion 2 needs one, so the task ends in To verify, and say
    - An esptool before 5 calls itself `esptool.py v4.x`. It is told that it is too old, and not that its answer cannot be read.
    - The folder for pieces of flash is made for its owner only.
    - A test with the three fuses of the locked unit in research-installer.md, section 4, marked as made: each raises its own lock and no other.
-   - The first word of the fuses, at 0x60007030, is not read, and chip.rs says why: it has no fuse that locks the reader for us.
+   - The first data word of the fuses, at 0x60007030, is read too. `DIS_FORCE_DOWNLOAD` and `DIS_USB_OTG` are reported and are no reason to refuse: the first means that download mode may need the buttons, which matters after a write that was cut off. It was not read from a reader, so its value in the test data is made, and ISW-7 reads it with the write-protect word.
    - A comment says that the `flash-id` format was not seen from a reader yet. ISW-7 saves that output, with the MAC address replaced.
    - The contract says that whoever names a program with `--esptool` vouches for it, and that a reader which was put into download mode by its buttons may need its reset button at the end.
    - A line on ISW-20: our loader is known by a text, which another could carry. Before `install` or `remove` decides from that, use the description that ESP-IDF puts into a bootloader. And a write gets a function of its own, which never tries again.
