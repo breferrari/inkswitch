@@ -63,5 +63,5 @@ Seen while planning, on 2026-12-28, in the first bytes of released images: many 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-60 checks over 20 images and 18 tables, with sanitizers. 19 planted faults were each caught, one of them only after a case was added for it. Three released images are in the test data, one of which does not name itself. The loader finds the record with the new code: 22,160 bytes of 32,768, and about 28 KB of its memory left. The emulator's nine cases still pass.
+59 checks over 20 images and 18 tables, with sanitizers. 19 planted faults were each caught, one of them only after a case was added for it. Three released images are in the test data, one of which does not name itself. The loader finds the record with the new code: 22,160 bytes of 32,768, and about 28 KB of its memory left. The emulator's nine cases still pass.
 <!-- SECTION:NOTES:END -->
