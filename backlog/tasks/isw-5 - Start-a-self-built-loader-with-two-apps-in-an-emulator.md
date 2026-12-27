@@ -1,15 +1,15 @@
 ---
 id: ISW-5
 title: Start a self-built loader with two apps in an emulator
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:53:50Z'
-updated_date: '2026-12-27T23:27:26Z'
+updated_date: '2026-12-27T23:33:09Z'
 field_updated_at:
-  status: '2026-12-27T23:24:33.374Z'
+  status: '2026-12-27T23:33:09.082Z'
   assignee: '2026-12-27T23:24:33.374Z'
-  content: '2026-12-27T23:27:26.903Z'
+  content: '2026-12-27T23:33:09.082Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-27T23:24:33Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-27T23:33:09Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -37,9 +41,9 @@ Proof P6. Build a full 16 MB image with the layout of plan.md, a loader that sta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Both apps start, each from its slot, in the emulator
-- [ ] #2 A reset and a wake from sleep are told apart in the emulator, or the note says it cannot show that
-- [ ] #3 docs/proofs/p6-emulator.md says what was run and seen
+- [x] #1 Both apps start, each from its slot, in the emulator
+- [x] #2 A reset and a wake from sleep are told apart in the emulator, or the note says it cannot show that
+- [x] #3 docs/proofs/p6-emulator.md says what was run and seen
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -63,3 +67,9 @@ No reader is used, and no image of one: this proof runs only on code of this rep
 
 A task is added for what comes after: CrossPoint from a private flash backup under this loader and the new table, in the emulator and on a computer only, as a rehearsal of ISW-7. That task says: no network device, the image stays outside every repository because it holds saved networks, and the maintainer's own yes before it runs.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Six cases as expected in eink-qemu 0.12.2, on two runs, and four fail when the apps are swapped. The loader is 20,880 bytes. Evidence in docs/proofs/p6-emulator.md. A generated sdkconfig now lands in the build folder. ISW-26 is the rehearsal with a released firmware.
+<!-- SECTION:NOTES:END -->
