@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-27T22:58:21Z'
+updated_date: '2026-12-27T23:46:33Z'
 field_updated_at:
-  content: '2026-12-27T22:58:21.390Z'
+  content: '2026-12-27T23:46:33.136Z'
 labels:
   - phase-4
   - US2
@@ -38,3 +38,9 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 - [ ] #1 A test shows no esptool write command is issued without a checked backup and a yes
 - [ ] #2 On a reader, after install the firmware it had starts with its books and settings, and after add both are in the boot menu
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From the review of ISW-18: the battery cannot be read over USB, and a write at 0x0 that is cut off can leave a reader that does not start. The question before a write has to say "charged and on the cable".
+<!-- SECTION:NOTES:END -->
