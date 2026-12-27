@@ -9,6 +9,7 @@ Two copies, one per sector. The newer valid one counts, and a write goes to the 
 | magic, version | Tells a record from erased flash and from a later format |
 | sequence | Higher is newer |
 | chosen | The slot the owner chose last |
+| mode | Remember, or Always ask |
 | identity of slot 0, slot 1 | For each slot: the name, the version and the SHA-256 from the image as installed or as last seen |
 | otadata seen | The sequence numbers of otadata as last seen, to notice an update |
 | failed starts | How often the chosen slot was started without confirming |

@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-27T22:36:27Z'
 id: decision-1
 title: Choose in a replaced bootloader and draw in a chooser app of its own
 date: '2026-12-27T22:28:26Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

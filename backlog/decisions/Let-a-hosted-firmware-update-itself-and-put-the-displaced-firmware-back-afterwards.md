@@ -1,10 +1,11 @@
 ---
+updated_date: '2026-12-27T22:36:28Z'
 id: decision-2
 title: >-
   Let a hosted firmware update itself and put the displaced firmware back
   afterwards
 date: '2026-12-27T22:28:28Z'
-status: proposed
+status: accepted
 ---
 ## Context
 

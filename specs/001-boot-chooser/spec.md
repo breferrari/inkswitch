@@ -101,9 +101,9 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 ### Functional Requirements
 
-- **FR-001**: The reader MUST start the firmware chosen last when no button is held, without showing the chooser.
+- **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the chooser, unless the owner set the chooser to ask at every start.
 - **FR-002**: The added time to start a firmware MUST be small enough that an owner does not notice it. The plan sets the number, and it is measured on a reader.
-- **FR-003**: The chooser MUST open when its button is held while the reader starts, and MUST list each installed firmware by a name and a version read from its image.
+- **FR-003**: The chooser MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by a name and a version read from its image.
 - **FR-004**: The chooser MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
 - **FR-006**: The chooser MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.

@@ -65,7 +65,7 @@ The split into a bootloader and a chooser app is [decision-1](../../backlog/deci
 
 1. The bootloader reads the reset reason, the button, otadata and its record.
 2. No button, record and otadata agree: it starts that slot. This is every normal start and every wake.
-3. Button held as the profile says: it starts the chooser app.
+3. The reset was not a wake from sleep, or the profile's gesture is held: it starts the chooser app. In the mode Remember, a reset that the bootloader itself asked for after a choice starts the chosen slot.
 4. otadata names another slot than the record expects, or the image in a slot is not the one the record knows: a firmware updated itself. The bootloader starts what otadata names, so the update finishes as that firmware intends, and notes in the record that the layout changed. At the next start that is not a wake from sleep, it starts the chooser app.
 5. The chosen slot failed to start three times in a row: it starts the chooser app.
 
@@ -79,9 +79,16 @@ Lists the slots by the name and version in each image header, and marks the chos
 
 No fixed table keeps two self-updating firmwares apart: each installs into the next OTA slot of the one table, and that is the other firmware. The other ways are in [research.md](./research.md), question 3, and in [decision-2](../../backlog/decisions/Let-a-hosted-firmware-update-itself-and-put-the-displaced-firmware-back-afterwards.md): a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. Here an update works as its project intends, and costs one rewrite of the other firmware afterwards.
 
-### The button
+### When the chooser opens
 
-Not settled by reading. Left is a boot strap and enters download mode when held through a reset. Right with Power is taken by a hosted firmware's own recovery. Power is the wake pin. The candidates are Power held past a set time, and Right alone. Proof P5 tries them on a reader, and the profile then names one.
+The record holds a mode, set in the chooser:
+
+- **Remember** (the default): a wake from sleep starts the firmware chosen last, with no chooser. This is what pressing Power on a sleeping reader does, many times a day.
+- **Always ask**: every start that is not a wake from sleep opens the chooser.
+
+In both modes the chooser opens after a reset that is not a wake: the Reset button, a loss of power, a restart by the installer. The bootloader tells these apart by the reset reason, so this way in needs no button timing at all. Proof P5 confirms what each of them reports on a reader.
+
+A gesture that opens the chooser at a wake is a convenience on top, and not settled by reading. Left is a boot strap and enters download mode when held through a reset. Right with Power is taken by a hosted firmware's own recovery. Power is the wake pin. The candidates are Power held past a set time, and Right alone. Proof P5 tries them, and the profile then names one, or none.
 
 ### The installer
 
