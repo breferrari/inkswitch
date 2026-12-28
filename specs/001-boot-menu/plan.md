@@ -115,13 +115,17 @@ This is [decision-6](../../backlog/decisions/Save-a-firmwares-name-at-install-an
 2. otadata, then the record, name the kept slot, if they do not yet.
 3. If the kept firmware is in the second slot, a copy of it to the first, compared. The second is named and whole until then.
 4. otadata, then the record, name the first slot.
-5. The original table, then the original loader, each compared.
+5. The first sector of the second slot is cleared, at its place in our table and at its place as shipped. What is left there would look like a firmware, to a loader or to a later `install`. The first slot is compared before this, because nothing else starts from here on.
+6. The original table, then the original loader, each compared. Our loader starts the first slot under the shipped table too. The shipped loader under our table was never seen.
+7. The menu app and the record are cleared.
+
+A step that would change nothing is left out. A second run finds its place by comparing the reader with the backup of step 1. The record does not count for that, because the menu may have written it since.
 
 otadata and the record each have two sectors, and a write goes to the one that does not count, so a cut leaves the old entry. If only otadata was written, the loader starts what it names, and that slot is whole.
 
-Steps 2 to 5 rest on a fact of the profile: the first slot and otadata begin at the same offsets in the original table and in ours. They do on the X4 Pro, 0x10000 and 0xE000. `remove` refuses a profile where they do not.
+Steps 2 to 6 rest on a fact of the profile: the first slot and otadata begin at the same offsets in the original table and in ours. They do on the X4 Pro, 0x10000 and 0xE000. `remove` refuses a profile where they do not.
 
-So between any two steps one firmware starts, if the loader starts what otadata names when it finds no menu partition. That is a rule for the loader. A cut inside step 5 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
+So between any two steps one firmware starts, if the loader starts what otadata names when it finds no menu partition. That is a rule for the loader. A cut inside step 6 can leave a reader that does not start: a second run in download mode finishes it, and `restore` with the backup of step 1 undoes it. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
 
 `install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap. [The order of an install](#the-order-of-an-install) deals with that.
 

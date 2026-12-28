@@ -23,9 +23,11 @@ mod otadata;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
+pub mod remove;
 mod report;
 pub mod restore;
 mod settings;
+pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
 

@@ -5,30 +5,14 @@ mod support;
 
 use std::fs;
 
-use inkswitch_core::backup::{BackupFault, Description, Hashes};
-use inkswitch_core::install::{firmwares, plan, Built, CheckedBackup, InstallRefusal, Part, Plan, Write};
+use inkswitch_core::backup::{BackupFault, CheckedBackup};
+use inkswitch_core::install::{firmwares, plan, Built, InstallRefusal, Plan};
 use inkswitch_core::record::{self, Sector};
+use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
 use sha2::{Digest, Sha256};
-use support::made::{built, entry, firmware, sold, FIRST, NEW_SECOND, OTADATA};
+use support::made::{after, backup, built, described, firmware, named, sold, FIRST, NEW_SECOND, OTADATA};
 use support::{installed_table, profile, repository, Reader};
-
-fn described(flash: &[u8]) -> Description {
-    let text = String::new;
-    Description {
-        model: profile().model,
-        chip: profile().chip,
-        revision: text(),
-        mac: text(),
-        date: text(),
-        esptool: text(),
-        hashes: Hashes::of(flash),
-    }
-}
-
-fn backup(flash: &[u8]) -> CheckedBackup {
-    CheckedBackup::new(&described(flash), flash.to_vec()).unwrap()
-}
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
     let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
@@ -36,27 +20,11 @@ fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
 }
 
 fn writes(plan: &Plan) -> &[Write] {
-    plan.writes("yes").unwrap()
+    plan.steps.writes("yes").unwrap()
 }
 
 fn parts(plan: &Plan) -> Vec<Part> {
     writes(plan).iter().map(|w| w.part).collect()
-}
-
-fn after(flash: &[u8], writes: &[Write]) -> Vec<u8> {
-    let mut flash = flash.to_vec();
-    writes.iter().for_each(|w| w.apply(&mut flash));
-    flash
-}
-
-/// The slot that otadata names, told as ESP-IDF does.
-fn named(flash: &[u8]) -> Option<u32> {
-    let word = |at: usize| u32::from_le_bytes(flash[at..at + 4].try_into().unwrap());
-    let counts = |at: &usize| {
-        let (sequence, state) = (word(*at), word(at + 24));
-        sequence != u32::MAX && state != 3 && state != 4 && flash[*at..at + 32] == entry(sequence, state)[..]
-    };
-    [OTADATA, OTADATA + 0x1000].iter().filter(|at| counts(at)).map(|at| word(*at)).max().map(|s| (s - 1) % 2)
 }
 
 const BLANK: [Option<(u32, u32)>; 2] = [None, None];
@@ -164,8 +132,8 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         let plan = planned(&reader, &["One", "Two"][..slots.iter().flatten().count()]).unwrap();
         let all = writes(&plan);
         let end = after(&reader.flash, all);
-        assert_eq!(plan.done(&saved, &reader.flash), Some(0));
-        assert_eq!(plan.done(&saved, &end), Some(all.len()));
+        assert_eq!(plan.steps.done(&saved, &reader.flash), Some(0));
+        assert_eq!(plan.steps.done(&saved, &end), Some(all.len()));
         for n in 0..all.len() {
             let before = after(&reader.flash, &all[..n]);
             for cut in [0, 16, all[n].bytes.len() / 2] {
@@ -174,7 +142,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
                 let at = all[n].range().start;
                 flash[at..at + cut].copy_from_slice(&all[n].bytes[..cut]);
                 flash[0x9000..0x9100].fill(0); // a firmware ran in between, and changed its settings
-                let done = plan.done(&saved, &flash).unwrap();
+                let done = plan.steps.done(&saved, &flash).unwrap();
                 // Half of a sector may be all that there is to write in it.
                 let whole = flash[all[n].range()] == all[n].bytes[..];
                 assert!(done == n + usize::from(whole), "{done} and not {n}, cut at {cut}");
@@ -185,7 +153,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         }
         let mut other = after(&reader.flash, &all[..2]);
         other[0x20_0000] ^= 1;
-        assert_eq!(plan.done(&saved, &other), None, "somebody else wrote to it");
+        assert_eq!(plan.steps.done(&saved, &other), None, "somebody else wrote to it");
     }
 }
 
@@ -194,9 +162,9 @@ fn nothing_without_a_yes() {
     let a = firmware("one", 5000);
     let plan = planned(&sold([Some(&a), None], BLANK), &["One"]).unwrap();
     for typed in ["", "no", "y", "yes please", "yess"] {
-        assert_eq!(plan.writes(typed), None, "{typed:?}");
+        assert_eq!(plan.steps.writes(typed), None, "{typed:?}");
     }
-    assert!(plan.writes(" Yes\n").is_some());
+    assert!(plan.steps.writes(" Yes\n").is_some());
 }
 
 #[test]
@@ -291,7 +259,7 @@ fn the_record_is_written_as_the_test_data_has_it() {
 fn what_is_compared_is_what_install_touches() {
     let (a, b) = (firmware("one", 5000), firmware("two", 9000));
     let plan = planned(&sold([Some(&a), Some(&b)], [None, Some((2, UNDEFINED))]), &["One", "Two"]).unwrap();
-    let ranges: Vec<_> = plan.compared().iter().map(|r| (r.offset(), r.length())).collect();
+    let ranges: Vec<_> = plan.steps.compared().iter().map(|r| (r.offset(), r.length())).collect();
     assert_eq!(ranges, [(0, 0x9000), (0xE000, 0x2000), (0x1_0000, 0x7E_0000), (0x7F_0000, 0x7E_0000)]);
     for write in writes(&plan) {
         let (from, to) = (write.range().start, write.range().end);
@@ -299,7 +267,8 @@ fn what_is_compared_is_what_install_touches() {
             ranges.iter().any(|(at, size)| from >= *at as usize && to <= (at + size) as usize) || from == NEW_SECOND
         );
     }
-    assert_eq!((plan.first.offset, &plan.first.bytes[..a.len()]), (0x1_0000, &a[..]));
+    let needs = writes(&plan).iter().find(|w| w.part == Part::Firmware(1)).unwrap().needs.clone().unwrap();
+    assert_eq!((needs.offset, &needs.bytes[..]), (0x1_0000, &a[..]));
 }
 
 /// A table that would put the menu app over a firmware's own partition gives no list.

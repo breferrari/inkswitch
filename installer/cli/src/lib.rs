@@ -33,11 +33,15 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
        inkswitch restore <file> [--port <port>] [--esptool <file>]
+       inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
            Nobody has tried it on a reader yet.
+  remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
+           Makes a full backup into the new file first. The originals are the file beside the backup from before the
+           install that ends in .originals. Nobody has tried it on a reader yet.
 ";
 
 /// How a command ended, as the contract numbers it.
@@ -68,6 +72,8 @@ struct Options<'a> {
     file: Option<&'a str>,
     build: Option<&'a str>,
     names: Vec<&'a str>,
+    keep: Option<&'a str>,
+    originals: Option<&'a str>,
 }
 
 /// `None` for anything that is not understood, and for an option that is there twice.
@@ -79,6 +85,8 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
             "--esptool" => &mut options.esptool,
             "--backup" => &mut options.backup,
             "--build" => &mut options.build,
+            "--keep" => &mut options.keep,
+            "--originals" => &mut options.originals,
             "--name" => {
                 options.names.push(args.next()?);
                 continue;
@@ -119,15 +127,15 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     };
     #[cfg(not(feature = "install"))]
     let _ = input;
-    let Some(Options { port: wanted, esptool: program, backup, file, build, names }) = options else {
+    let Some(Options { port: wanted, esptool: program, backup, file, build, names, keep, originals }) = options else {
         return usage(out);
     };
-    let task = match (command, backup, file, build, names.as_slice()) {
-        (Some("check"), Some(file), None, None, []) if wanted.or(program).is_none() => {
+    let task = match (command, backup, file, build, names.as_slice(), (keep, originals)) {
+        (Some("check"), Some(file), None, None, [], (None, None)) if wanted.or(program).is_none() => {
             return backup::check(&Place::of(file)?, &profiles, out);
         }
-        (Some("check"), None, None, None, []) => Task::Look,
-        (Some("backup"), None, Some(file), None, []) => {
+        (Some("check"), None, None, None, [], (None, None)) => Task::Look,
+        (Some("backup"), None, Some(file), None, [], (None, None)) => {
             let place = Place::of(file)?;
             if !place.is_free(out)? {
                 return Ok(End::Refusal);
@@ -135,17 +143,24 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             Task::Backup(place)
         }
         #[cfg(feature = "install")]
-        (Some("install"), Some(file), None, Some(build), names) => {
+        (Some("install"), Some(file), None, Some(build), names, (None, None)) => {
             match write::install::prepare(file, build, names, out)? {
                 Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
         #[cfg(feature = "install")]
-        (Some("restore"), None, Some(file), None, []) => match write::restore::prepare(file, out)? {
+        (Some("restore"), None, Some(file), None, [], (None, None)) => match write::restore::prepare(file, out)? {
             Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
             None => return Ok(End::Refusal),
         },
+        #[cfg(feature = "install")]
+        (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals))) => {
+            match write::remove::prepare(file, originals, u8::from(keep == "2"), out)? {
+                Some(ready) => Task::Write(write::Task::Remove(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
         _ => return usage(out),
     };
     let port = match ports::choose(ports, wanted, &profiles) {

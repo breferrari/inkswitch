@@ -9,7 +9,7 @@ mod support;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use bench::{has, port, Bench};
+use bench::{has, last_look, port, Bench};
 use inkswitch::End;
 use support::made::{built, firmware, sold};
 use support::Reader;
@@ -269,4 +269,28 @@ fn the_first_slot_is_compared_before_the_second_moves() {
     let (_, out, log) = it.install(YES, &["One", "Two"]);
     let moved = log.iter().position(|l| l.contains("write-flash") && l.contains(" 0x7d0000 ")).unwrap();
     assert!(log[moved - 1].contains("verify-flash") && log[moved - 1].contains(" 0x10000 "), "{out}\n{log:#?}");
+}
+
+/// The question may stand there for hours. The reader that answers after it has to be the one from before.
+#[test]
+fn another_reader_after_the_yes() {
+    let mut it = Try::new(&two());
+    let (_, _, log) = it.install(YES, &["One", "Two"]);
+    let look = last_look(&log).to_string();
+    let mut it = Try::new(&two()).say("swap", &look);
+    let (end, out, log) = it.install(YES, &["One", "Two"]);
+    assert!(out.contains("Type yes"), "{out}");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["from another reader", "Nothing was written"]);
+}
+
+/// The second firmware leaves its place only while the first one is whole.
+#[test]
+fn a_first_slot_that_changed_keeps_the_second() {
+    let reader = two();
+    let mut it = Try::new(&reader).say("rot", "1 0x10100");
+    let (end, out, log) = it.install(YES, &["One", "Two"]);
+    assert_eq!((end, count(&log, "write-flash")), (End::Failure, 1), "{out}");
+    has(&out, &["Stopped at 2 of", "has to be whole now"]);
+    assert!(it.flash()[0x7F_0000..].starts_with(&firmware("two", 9000)), "the last whole firmware is gone");
 }

@@ -156,7 +156,7 @@ fn contents(
     Ok(())
 }
 
-fn layout(profile: &Profile, table: &Table) -> Option<Layout> {
+pub(crate) fn layout(profile: &Profile, table: &Table) -> Option<Layout> {
     if table.partitions == profile.installed {
         return Some(Layout::Installed);
     }
@@ -173,7 +173,7 @@ pub(crate) fn is_menu(image: &image::Image) -> bool {
     image.details.as_ref().is_some_and(|d| d.name == MENU_NAME)
 }
 
-fn loader_kind(bytes: &[u8], chip: &Chip, profile: Option<&Profile>) -> Loader {
+pub(crate) fn loader_kind(bytes: &[u8], chip: &Chip, profile: Option<&Profile>) -> Loader {
     let size = u32::try_from(bytes.len()).unwrap_or(0);
     let read = |at: u32, n: u32| bytes.get(at as usize..(at + n) as usize).map(<[u8]>::to_vec).ok_or(());
     let Ok(Content::Image(image)) = image::read(size, read) else { return Loader::Broken };

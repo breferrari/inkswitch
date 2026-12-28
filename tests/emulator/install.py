@@ -56,14 +56,26 @@ def as_sold(slots, sequences):
     return bytes(content)
 
 
-def writes(program, folder, content, names):
-    (folder / "sold.bin").write_bytes(content)
-    ran = subprocess.run([program, PROFILE, folder / "sold.bin", flash.BUILT["loader"], flash.BUILT["menu"], folder, *names],
-                         capture_output=True, text=True)
+def list_writes(program, what, folder, content, *more):
+    """The core's list for this flash: what each write is, where it begins, and its bytes."""
+    folder.mkdir(exist_ok=True)
+    (folder / "flash.bin").write_bytes(content)
+    ran = subprocess.run([program, what, PROFILE, folder, folder / "flash.bin", *more], capture_output=True, text=True)
     if ran.returncode:
         sys.exit(f"The core made no list: {ran.stderr}")
     lines = [line.split(maxsplit=2) for line in (folder / "list.txt").read_text().splitlines()]
     return [(part, int(offset, 0), (folder / f"{i}.bin").read_bytes()) for i, offset, part in lines]
+
+
+def writes(program, folder, content, names):
+    return list_writes(program, "install", folder, content, flash.BUILT["loader"], flash.BUILT["menu"], *names)
+
+
+def build_list():
+    """The program that gives the core's lists."""
+    installer = flash.ROOT / "installer"
+    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch-core", "--example", "list_writes"], cwd=installer, check=True)
+    return installer / "target/debug/examples/list_writes"
 
 
 def applied(content, offset, data, upto=None):
@@ -112,6 +124,25 @@ def start(qemu, folder, name, content, app, menu, limit):
     return name, (got, opened), (app, menu), log
 
 
+def report(what, args, cases, states):
+    """Starts each flash that `states` gives for a case and a folder, and says which did something else."""
+    count = bad = 0
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(6) as pool:
+        folder = pathlib.Path(folder)
+        for case in cases:
+            jobs = [pool.submit(start, args.qemu, folder, name, content, app, menu, args.limit)
+                    for name, content, app, menu in states(case, folder)]
+            wrong = [r for r in (job.result() for job in jobs) if r[1] != r[2]]
+            print(f"{'FAIL' if wrong else 'ok  '} {case}: {len(jobs) - len(wrong)} of {len(jobs)} starts")
+            for name, got, want, log in wrong:
+                print(f"    {name}: (firmware, menu opened) is {got}, and not {want}")
+                if args.logs:
+                    keep_log(args.logs, name, log)
+            count, bad = count + len(jobs), bad + len(wrong)
+    print(f"{what}: {count - bad} of {count} starts as expected")
+    return 1 if bad else 0
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
@@ -122,25 +153,8 @@ def main():
     flash.need("loader", "menu", "one", "two")
     if not STOCK.exists():
         sys.exit("ESP-IDF's own loader is not built yet. See --help.")
-    installer = flash.ROOT / "installer"
-    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch-core", "--example", "install_writes"], cwd=installer, check=True)
-    program = installer / "target/debug/examples/install_writes"
-
-    count = bad = 0
-    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(6) as pool:
-        folder = pathlib.Path(folder)
-        for case in (c for c in CASES if args.only in c):
-            jobs = [pool.submit(start, args.qemu, folder, name, content, app, menu, args.limit)
-                    for name, content, app, menu in states(case, program, folder)]
-            wrong = [r for r in (job.result() for job in jobs) if r[1] != r[2]]
-            print(f"{'FAIL' if wrong else 'ok  '} {case}: {len(jobs) - len(wrong)} of {len(jobs)} starts")
-            for name, got, want, log in wrong:
-                print(f"    {name}: (firmware, menu opened) is {got}, and not {want}")
-                if args.logs:
-                    keep_log(args.logs, name, log)
-            count, bad = count + len(jobs), bad + len(wrong)
-    print(f"install: {count - bad} of {count} starts as expected")
-    sys.exit(1 if bad else 0)
+    program = build_list()
+    sys.exit(report("install", args, [c for c in CASES if args.only in c], lambda case, folder: states(case, program, folder)))
 
 
 if __name__ == "__main__":

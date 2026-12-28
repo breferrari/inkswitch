@@ -8,13 +8,15 @@ Build first what install.py says. Then:
 The chip is in download mode, behind a socket on this computer, so no USB port is opened and no reader can be reached.
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
 same again with the emulator killed in the middle of a write, and a second run with the same backup. After that the backup
-is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too.
+is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
+removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
 of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
 """
 import argparse
 import concurrent.futures
+import dataclasses
 import os
 import pathlib
 import shutil
@@ -38,6 +40,19 @@ sys.stdout.write(ran.stdout.replace("Manufacturer: 9d", "Manufacturer: 20").repl
 sys.stderr.write(ran.stderr)
 sys.exit(ran.returncode)
 """
+
+
+@dataclasses.dataclass
+class Given:
+    """What the parts of one case begin with. The backup is of the reader as sold."""
+    sold: bytes
+    installed: bytes
+    removed: bytes
+    build: list
+    menu: int
+    keep: str
+    backed_up: bool
+    log: str
 
 
 class Chip:
@@ -72,7 +87,7 @@ def ran(line, typed=""):
 
 
 def ready(args, name, tools, folder):
-    """A flash as sold, its backup by the installer, a build, and the flash that has to come out."""
+    """A flash as sold, its backup by the installer, a build, and the flashes that have to come out."""
     program, writer, esptool = tools
     slots, sequences, _ = install.CASES[name]
     names = [f"Firmware {app}" for app in slots if app]
@@ -80,19 +95,23 @@ def ready(args, name, tools, folder):
     sold[0x9000:0xE000] = os.urandom(0x5000)
     sold = want = bytes(sold)
     folder.mkdir()
-    steps = install.writes(writer, folder, sold, names)
+    steps = install.writes(writer, folder / "install", sold, names)
     for _, offset, data in steps:
         want = install.applied(want, offset, data)
+    (folder / "chip.bin").write_bytes(sold)
+    gone, keep = want, len(names) - 1
+    for _, offset, data in install.list_writes(writer, "remove", folder / "remove", want, folder / "chip.bin", str(keep)):
+        gone = install.applied(gone, offset, data)
     build = folder / "build"
     build.mkdir()
     shutil.copy(flash.BUILT["loader"], build / "bootloader.bin")
     shutil.copy(flash.BUILT["menu"], build / "inkswitch_menu.bin")
-    (folder / "chip.bin").write_bytes(sold)
     with Chip(args.qemu, folder / "chip.bin") as chip:
         code, log = ran(command(program, chip, esptool, "backup", str(folder / "backup.bin")))
     made = code == 0 and (folder / "backup.bin").read_bytes() == sold
     line = ["--build", str(build), *(x for n in names for x in ("--name", n))]
-    return sold, want, line, next(offset for part, offset, _ in steps if part == "Menu"), made, log
+    menu = next(offset for part, offset, _ in steps if part == "Menu")
+    return Given(sold, want, gone, line, menu, str(keep + 1), made, log)
 
 
 def own_copy(folder, name, sold):
@@ -125,9 +144,9 @@ def killed(chip, chip_file, line, step, at):
 def straight(args, name, tools, folder, given):
     """An install that nobody cuts, after one without a yes. Then the flash is started."""
     program, _, esptool = tools
-    sold, want, line, *_ = given
+    sold, want = given.sold, given.installed
     own, chip_file, backup = own_copy(folder, "straight", sold)
-    line = ["install", "--backup", backup, *line]
+    line = ["install", "--backup", backup, *given.build]
     with Chip(args.qemu, chip_file) as chip:
         no, first = ran(command(program, chip, esptool, *line), "no\n")
         yield "without a yes nothing is written", no == 2 and chip_file.read_bytes() == sold, first
@@ -143,11 +162,11 @@ def straight(args, name, tools, folder, given):
 def cut(args, name, tools, folder, given):
     """The emulator is killed while the menu app is written, and the same command runs again."""
     program, _, esptool = tools
-    sold, want, line, menu, *_ = given
+    sold, want = given.sold, given.installed
     _, chip_file, backup = own_copy(folder, "cut", sold)
-    line = ["install", "--backup", backup, *line]
+    line = ["install", "--backup", backup, *given.build]
     with Chip(args.qemu, chip_file) as chip:
-        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the menu app", menu)
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the menu app", given.menu)
     left = chip_file.read_bytes()
     yield "the cut run says so", code == 1 and "Stopped at" in log and "with the same backup" in log, log
     yield "the cut was inside the list", left not in (sold, want), ""
@@ -160,7 +179,7 @@ def cut(args, name, tools, folder, given):
 def restored(args, name, tools, folder, given):
     """The backup goes back over inkswitch, in one case with a start that is damaged."""
     program, _, esptool = tools
-    sold, now, *_ = given
+    sold, now = given.sold, given.installed
     if name == CASES[1]:
         now = b"\0" * 0x9000 + now[0x9000:]
     _, chip_file, backup = own_copy(folder, "restored", now)
@@ -175,7 +194,7 @@ def restored(args, name, tools, folder, given):
 def restore_cut(args, name, tools, folder, given):
     """The emulator is killed while the backup is written, and the same command runs again."""
     program, _, esptool = tools
-    sold, now, *_ = given
+    sold, now = given.sold, given.installed
     _, chip_file, backup = own_copy(folder, "restore-cut", now)
     with Chip(args.qemu, chip_file) as chip:
         code, log = killed(chip, chip_file, command(program, chip, esptool, "restore", backup), "the whole flash.", 0)
@@ -188,15 +207,61 @@ def restore_cut(args, name, tools, folder, given):
     yield "and the flash is the backup", chip_file.read_bytes() == sold, ""
 
 
-PARTS = (straight, cut, restored, restore_cut)
+def removal(folder, name, given):
+    """A chip with inkswitch, and the command that takes it off. It has the originals of the backup, and makes a new one."""
+    own, chip_file, backup = own_copy(folder, name, given.installed)
+    return own, chip_file, ["remove", "--keep", given.keep, "--backup", str(own / "new.bin"), "--originals", backup]
 
 
-def case(args, name, tools, folder):
-    """What was looked at in one case: whether it is so, and the log."""
-    given = ready(args, name, tools, folder)
-    with concurrent.futures.ThreadPoolExecutor(len(PARTS)) as pool:
-        jobs = [pool.submit(lambda part: list(part(args, name, tools, folder, given)), part) for part in PARTS]
-        return name, [("the backup is made", *given[-2:]), *(seen for job in jobs for seen in job.result())]
+def removed(args, name, tools, folder, given):
+    """A removal that nobody cuts, after one without a yes."""
+    program, _, esptool = tools
+    own, chip_file, line = removal(folder, "removed", given)
+    with Chip(args.qemu, chip_file) as chip:
+        no, first = ran(command(program, chip, esptool, *line), "no\n")
+        yield "without a yes nothing is removed", no == 2 and chip_file.read_bytes() == given.installed, first
+        for made in own.glob("new.bin*"):
+            made.unlink()
+        yes, second = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the removal ends well", yes == 0, second
+    yield "it made a backup of the reader as it was", (own / "new.bin").read_bytes() == given.installed, ""
+    yield "the flash is what the core's list gives", chip_file.read_bytes() == given.removed, ""
+    yield "the loader and the table are the first ones", chip_file.read_bytes()[:0x9000] == given.sold[:0x9000], ""
+
+
+def remove_cut(args, name, tools, folder, given):
+    """The emulator is killed inside the loader, or inside the copy of the firmware that stays. The same command runs again."""
+    program, _, esptool = tools
+    _, chip_file, line = removal(folder, "remove-cut", given)
+    step, at = ("the loader", 0) if name == CASES[0] else ("a firmware into the first slot", 0x10000)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), step, at)
+    left = chip_file.read_bytes()
+    yield "the cut removal says so", code == 1 and "Stopped at" in log and "run this again" in log, log
+    yield "the cut was inside the removal", left not in (given.installed, given.removed), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second removal goes on", code == 0 and "goes on where it stopped" in log, log
+    yield "and ends in the same flash", chip_file.read_bytes() == given.removed, ""
+
+
+PARTS = (straight, cut, restored, restore_cut, removed, remove_cut)
+
+
+def together(args, tools, folder):
+    """All parts of all cases, eight at a time: each keeps a processor or more busy."""
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        begun = [pool.submit(ready, args, name, tools, folder / str(i)) for i, name in enumerate(CASES)]
+        given = [job.result() for job in begun]
+        jobs = [[pool.submit(seen_in, part, args, name, tools, folder / str(i), given[i]) for part in PARTS]
+                for i, name in enumerate(CASES)]
+        for name, start, parts in zip(CASES, given, jobs):
+            yield name, [("the backup is made", start.backed_up, start.log), *(seen for job in parts for seen in job.result())]
+
+
+def seen_in(part, *rest):
+    """What was looked at in one part: what it is, whether it is so, and the log."""
+    return list(part(*rest))
 
 
 def main():
@@ -210,16 +275,13 @@ def main():
     installer = flash.ROOT / "installer"
     subprocess.run(["cargo", "build", "-q", "-p", "inkswitch", "--features", "install", "--example", "emulated_chip"],
                    cwd=installer, check=True)
-    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch-core", "--example", "install_writes"], cwd=installer, check=True)
-    examples = installer / "target/debug/examples"
-    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(2) as pool:
+    program, writer = installer / "target/debug/examples/emulated_chip", install.build_list()
+    with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
         esptool = folder / "esptool"
         esptool.write_text(WRAPPER.format(python=sys.executable, esptool=str(pathlib.Path(args.esptool).resolve())))
         esptool.chmod(esptool.stat().st_mode | stat.S_IXUSR)
-        tools = (str(examples / "emulated_chip"), examples / "install_writes", str(esptool))
-        jobs = [pool.submit(case, args, name, tools, folder / str(i)) for i, name in enumerate(CASES)]
-        results = [job.result() for job in jobs]
+        results = list(together(args, (str(program), writer, str(esptool)), folder))
     for name, seen in results:
         faults = [what for what, true, _ in seen if not true]
         print(f"{'FAIL' if faults else 'ok  '} {name}: {len(seen) - len(faults)} of {len(seen)}")

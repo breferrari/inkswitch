@@ -1,15 +1,15 @@
 ---
 id: ISW-21
 title: Make the installer remove inkswitch
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T12:36:46Z'
+updated_date: '2026-12-28T13:04:59Z'
 field_updated_at:
-  status: '2026-12-28T12:34:41.738Z'
+  status: '2026-12-28T13:04:59.782Z'
   assignee: '2026-12-28T12:34:41.738Z'
-  content: '2026-12-28T12:36:46.296Z'
+  content: '2026-12-28T13:04:59.782Z'
 labels:
   - phase-4
   - US5
@@ -32,6 +32,10 @@ workflow_history:
   - at: '2026-12-28T12:34:41Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T13:04:59Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -44,7 +48,7 @@ installer/core and installer/cli: 'remove', as the contract and plan.md have it.
 <!-- AC:BEGIN -->
 - [ ] #1 After remove, the kept firmware starts and its own update works
 - [ ] #2 On a reader, after remove the loader and the table equal the originals byte for byte
-- [ ] #3 In the emulator, each cut between two steps of remove, and inside the copy, leaves a firmware that starts, for each slot kept and each slot chosen before
+- [x] #3 In the emulator, each cut between two steps of remove, and inside the copy, leaves a firmware that starts, for each slot kept and each slot chosen before
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -105,4 +109,17 @@ From inkslate's review of the plan, 2026-12-28:
 - A last step after the loader clears the menu app and the record, 0xF90000 to 0xFD0000. So nothing of inkswitch stays, and the note above about its bytes is void.
 - If the owner chose another firmware in the middle, the words say that the reader is fine, and to begin again with a new file.
 - On a reader, the kept firmware's own update is high on the list of the try.
+
+Evidence, 2026-12-28:
+- Criterion 3: tests/emulator/remove.py, 132 of 132 starts, see docs/proofs/remove-in-the-emulator.md. The Rust tests look at the same for each cut, and at a second run after it.
+- Criterion 1, in the emulator only: the app that stayed updated itself in all five cases. Open for a released firmware on a reader.
+- With the real esptool 5.7.0 against the emulated chip: tests/emulator/chip.py, 52 of 52, also killed inside the loader and inside the copy.
+- Seven deliberate faults. Six made a test fail at once. The seventh, no look at the first slot before the second is emptied, had no test, and has one now, for install too.
+
+To try, for criteria 1 and 2, on the maintainer's reader and with their own yes for that run. It needs a reader with inkswitch on it, so it comes after the tries of ISW-20 and ISW-38:
+1. inkswitch check. If its second question fails, or a firmware shows on the screen before the end, stop.
+2. In a build with the feature install: inkswitch remove, with a new file and the .originals from the install.
+3. Look whether the kept firmware starts, with its settings.
+4. inkswitch backup again. Its first 36,864 bytes have to equal the .originals file.
+5. Let that firmware update itself, and look whether it starts.
 <!-- SECTION:NOTES:END -->

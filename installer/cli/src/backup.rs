@@ -10,7 +10,7 @@ use inkswitch_core::{inside, Lock, Profile, Refusal};
 
 use crate::esptool::{Esptool, Problem};
 use crate::files::{date, give_name, there, with_ending, write_whole, Own};
-use crate::{ask, say, End, Port};
+use crate::{ask, say, Asked, End, Port};
 
 /// The names that belong to one backup.
 pub(crate) struct Place {
@@ -59,7 +59,7 @@ pub(crate) fn make(
     }
     writeln!(out, "If this is interrupted, press the reader's reset button and delete {}.", place.unchecked.display())?;
 
-    let read = read(esptool, port, profiles, place, out);
+    let read = ask(esptool, profiles, out).and_then(|asked| read(esptool, port, profiles, place, &asked, out));
     // Whatever happened before: a reader that stays in download mode looks broken to its owner.
     let restarted = esptool.restart();
     if restarted.is_ok() {
@@ -78,6 +78,26 @@ pub(crate) fn make(
         return Ok(End::Failure);
     }
     Ok(end)
+}
+
+/// A backup in the middle of another command: the reader stays in download mode. `None` if it was told why there is none.
+#[cfg(feature = "install")]
+pub(crate) fn make_now(
+    esptool: &Esptool,
+    port: &Port,
+    profiles: &[Profile],
+    place: &Place,
+    asked: &Asked,
+    out: &mut dyn Write,
+) -> io::Result<Option<(Description, Vec<u8>)>> {
+    let Some((description, unchecked)) = read(esptool, port, profiles, place, asked, out)? else {
+        writeln!(out, "There is no backup.")?;
+        return Ok(None);
+    };
+    match settle(&description, unchecked, place, out)? {
+        End::Success => load(place, out),
+        _ => Ok(None),
+    }
 }
 
 /// Gives a compared backup its name and its description.
@@ -104,9 +124,9 @@ fn read<'a>(
     port: &Port,
     profiles: &[Profile],
     place: &'a Place,
+    asked: &Asked,
     out: &mut dyn Write,
 ) -> io::Result<Option<(Description, Own<'a>)>> {
-    let asked = ask(esptool, profiles, out)?;
     let report = &asked.report;
     say::report(report, "inkswitch cannot be installed on this reader, because", out)?;
     if report.refusals.contains(&Refusal::NoAnswer) {

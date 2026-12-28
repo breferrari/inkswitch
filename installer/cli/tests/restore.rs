@@ -8,7 +8,7 @@ mod support;
 
 use std::fs;
 
-use bench::{has, port, Bench};
+use bench::{has, last_look, port, Bench};
 use inkswitch::End;
 use support::Reader;
 
@@ -157,4 +157,17 @@ fn a_restore_that_was_cut_runs_again() {
         assert_eq!(end, End::Success, "{how}: {out}");
         assert!(it.flash() == it.backup, "{how}");
     }
+}
+
+/// The question may stand there for hours. The reader that answers after it has to be the one from before.
+#[test]
+fn another_reader_after_the_yes() {
+    let mut it = Try::new(&Reader::as_sold(), &damaged());
+    let (_, _, log) = it.restore("yes\n");
+    let look = last_look(&log).to_string();
+    let mut it = Try::new(&Reader::as_sold(), &damaged()).say("swap", &look);
+    let (end, out, log) = it.restore("yes\n");
+    assert!(out.contains("Type yes"), "{out}");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["from another reader", "Nothing was written"]);
 }

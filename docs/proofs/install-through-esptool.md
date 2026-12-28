@@ -1,8 +1,8 @@
-# Install and restore against an emulated chip
+# Install, restore and remove against an emulated chip
 
 2026-12-28, esptool 5.7.0, eink-qemu 0.12.2. No reader was connected to anything here.
 
-[`tests/emulator/chip.py`](../../tests/emulator/chip.py) starts an emulated ESP32-S3 in download mode, behind a socket on the same computer. The installer's own code runs `backup`, `install` and `restore` against it, and esptool puts its real stub on the emulated chip.
+[`tests/emulator/chip.py`](../../tests/emulator/chip.py) starts an emulated ESP32-S3 in download mode, behind a socket on the same computer. The installer's own code runs `backup`, `install`, `restore` and `remove` against it, and esptool puts its real stub on the emulated chip.
 
 | Looked at | One firmware, in the second slot | Two, the second starts |
 |---|---|---|
@@ -14,6 +14,8 @@
 | The same command goes on, and ends in the same flash | yes | yes |
 | `restore` writes nothing without a yes. With it, the flash is the backup, byte for byte | yes, over inkswitch | yes, over inkswitch with the loader and the table filled with 0 |
 | The emulator is killed while `restore` writes: it says so, and a second run brings the flash back to the backup | yes | yes |
+| `remove` writes nothing without a yes. With it, it makes a backup equal to the flash, and leaves what the core's list gives, with the first loader and table byte for byte | yes | yes, the second stays |
+| The emulator is killed while `remove` writes, and the same command goes on to the same flash | yes, inside the loader | yes, inside the copy to the first slot |
 
 A single `write-flash` of 12 KB, over a flash filled with one value, changed its three sectors and no other byte. `verify-flash` found the same bytes there, and a difference one sector further.
 
