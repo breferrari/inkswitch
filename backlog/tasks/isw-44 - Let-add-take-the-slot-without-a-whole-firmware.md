@@ -1,9 +1,14 @@
 ---
 id: ISW-44
 title: Let add take the slot without a whole firmware
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T15:32:39Z'
+updated_date: '2026-12-28T15:46:43Z'
+field_updated_at:
+  status: '2026-12-28T15:46:43.176Z'
+  assignee: '2026-12-28T15:46:43.176Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -12,6 +17,9 @@ ordinal: 40000
 workflow_history:
   - at: '2026-12-28T15:32:41Z'
     status: To Do
+  - at: '2026-12-28T15:46:43Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
