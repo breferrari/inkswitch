@@ -45,7 +45,7 @@ The owner connects the reader to a computer and runs the installer. It reads the
 
 ### User Story 3 - An update of a firmware does not end it (Priority: P3)
 
-The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the boot menu is still there and the other firmware still starts. Where an update has removed something, the next start says so and says how to repair it.
+The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the boot menu is still there and the other firmware still starts. Where an update has removed something, the boot menu says so when it opens next, and says how to repair it.
 
 **Why this priority**: Every firmware installs into the place it is not running from. With two places, that is where the other one lives. A boot menu that the first update breaks is a demo.
 
@@ -54,7 +54,7 @@ The owner updates one of the firmwares the way that firmware offers: over Wi-Fi,
 **Acceptance Scenarios**:
 
 1. **Given** two firmwares, **When** one updates itself, **Then** the other still starts and is the version it was.
-2. **Given** an update that inkswitch could not keep from overwriting something, **When** the reader starts next, **Then** the boot menu opens by itself, names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
+2. **Given** an update that inkswitch could not keep from overwriting something, **When** the boot menu opens next, after a power cycle or a reset, **Then** it names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
 3. **Given** a firmware updated itself, **When** the boot menu lists it, **Then** it shows the new version, or the name alone if none is found in the image.
 
 ---
