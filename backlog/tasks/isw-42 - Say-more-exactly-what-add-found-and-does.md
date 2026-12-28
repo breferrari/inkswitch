@@ -1,9 +1,14 @@
 ---
 id: ISW-42
 title: Say more exactly what add found and does
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T14:03:07Z'
+updated_date: '2026-12-28T15:24:10Z'
+field_updated_at:
+  status: '2026-12-28T15:24:10.516Z'
+  assignee: '2026-12-28T15:24:10.516Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -13,6 +18,9 @@ ordinal: 38000
 workflow_history:
   - at: '2026-12-28T14:03:09Z'
     status: To Do
+  - at: '2026-12-28T15:24:10Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
