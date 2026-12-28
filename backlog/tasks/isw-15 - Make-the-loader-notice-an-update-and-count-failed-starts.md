@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T09:53:36Z'
+updated_date: '2026-12-28T09:54:46Z'
 field_updated_at:
   status: '2026-12-28T09:49:54.994Z'
   assignee: '2026-12-28T09:49:54.994Z'
-  content: '2026-12-28T09:53:36.138Z'
+  content: '2026-12-28T09:54:46.734Z'
 labels:
   - phase-2
   - US3
@@ -74,4 +74,12 @@ From ISW-14: a restart by software goes on with otadata's slot, so an update fin
 From the review of ISW-16: a changed otadata alone is not an update, because the menu app writes it too, and a cut may come before the record. An update is a changed SHA-256 in a slot. The menu app already gives such an image its name and version, and writes otadata_seen with each record. It does not touch layout_changed.
 
 Criterion 2 says 'never confirms'. A hosted firmware cannot confirm to us, so the plan counts crashes instead. Its text changes with the yes to the plan.
+
+From mind's review of the plan, to build with it:
+- The rollback option is the loader's only. esp_ota_set_boot_partition() writes the state NEW in an app that is built with it, and UNDEFINED without (set_new_state_otadata() in ESP-IDF v5.5.5). The menu app is built without it, so its choice is never on trial. A compile-time check in menu/ keeps it so.
+- One more case in the emulator: choose in the menu, start, restart, reset by hand, and the chosen firmware is still the one that starts.
+- data-model.md says that byte 14 is unused, and that the record grew on 2026-12-28 while no reader had one: after the first install a change of its size needs a new version.
+- That the shipped loader has the option is a conclusion from comparing builds. plan.md marks it unverified, and no byte or listing of that loader goes into the repository.
+- The proof note says that watchdog resets were tested on a computer only.
+- FR-006 does not define a failed start. Whether three crashes within 60 seconds each is what it means is put to the maintainer, and criterion 2 follows the answer.
 <!-- SECTION:NOTES:END -->
