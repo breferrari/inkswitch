@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T09:56:51Z'
+updated_date: '2026-12-28T10:14:43Z'
 field_updated_at:
   status: '2026-12-28T09:49:54.994Z'
   assignee: '2026-12-28T09:49:54.994Z'
-  content: '2026-12-28T09:56:51.726Z'
+  content: '2026-12-28T10:14:43.215Z'
 labels:
   - phase-2
   - US3
@@ -31,6 +31,8 @@ workflow_history:
   - at: '2026-12-28T09:49:54Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T10:14:43Z'
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -41,8 +43,8 @@ bootloader/: cases 4 and 5 of plan.md. otadata or an image differs from the reco
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, after a simulated update the next reset opens the menu app with the layout marked changed
-- [ ] #2 An app that crashes three times in a row, each time within 60 seconds of its start, leads to the menu app at the fourth start, and other restarts do not count
+- [x] #1 In the emulator, after a simulated update the next reset opens the menu app with the layout marked changed
+- [x] #2 An app that crashes three times in a row, each time within 60 seconds of its start, leads to the menu app at the fourth start, and other restarts do not count
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -100,4 +102,6 @@ Changed after a second look by inkslate, in place of the point on PENDING_VERIFY
 - Once an entry is ABORTED, choosing that slot writes a new one with the state UNDEFINED: accepted for good, on the owner's word, without a trial. plan.md says so.
 - ESP-IDF marks each PENDING_VERIFY entry as ABORTED at a start, also the one that does not count. The test that reads otadata back expects that.
 - Emulator cases: Reset in an unconfirmed update, once without a key and once with the new image chosen. Each names what starts.
+
+Built. 29 checks of the count on a computer, 23 cases with keys and 12 of starts in the emulator. The loader is 20752 bytes of 32768. FR-014 says that an update's damage is detected at the next start; here the menu app detects it when it opens. The maintainer's yes to that is open, and the pull request waits for it.
 <!-- SECTION:NOTES:END -->

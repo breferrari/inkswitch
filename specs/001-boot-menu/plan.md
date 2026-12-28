@@ -66,10 +66,21 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 1. The bootloader reads the reset reason, otadata and its record.
 2. A wake from sleep, or a restart by the running software: it starts the slot that otadata names. This is every normal start, and also how the menu app starts what was chosen.
 3. A power-on, or a reset from outside: it starts the menu app.
-4. otadata names another slot than the record expects, or the image in a slot is not the one the record knows: a firmware updated itself. The bootloader starts what otadata names, so the update finishes as that firmware intends, and notes in the record that the layout changed. At the next start that is not a wake from sleep, it starts the menu app.
-5. The chosen slot crashed three times in a row, each time within 60 seconds of its start: it starts the menu app.
+4. The chosen slot crashed three times in a row, each time within 60 seconds of its start: it starts the menu app.
 
-The bootloader writes the record only in cases 4 and 5 and after a choice (FR-016).
+The bootloader does not write the record. ESP-IDF's part of it writes otadata, and only for an update on trial.
+
+**How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. The 60 seconds go by the nominal rate of the chip's slow clock.
+
+Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases. If a firmware uses the register itself, the count begins anew each time, and the menu does not open by itself.
+
+**Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Three rules follow:
+
+- When the menu app starts first, the bootloader only reads otadata. ESP-IDF's function would note that the update had its try.
+- Without a key, the menu app starts what the loader goes back to, and says that an update did not say it works. If the owner chooses the update, it gets its trial once more. Once it is undone, choosing its slot accepts it for good, without a trial.
+- The menu app is built without the option, or every choice of the owner would be on trial.
+
+**An update** is noticed by the menu app, when it opens: a slot holds an image that the record does not know. The update itself goes on without the menu, as that firmware intends. If the firmware that was in the slot is in neither slot now, the record keeps its name.
 
 ESP-IDF has a shorter way for a wake, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`: it starts the last app without a check of its image. The loader leaves it out on purpose, because it goes past the order above. If a wake turns out too slow on a reader (FR-002), this is the place to look, and it needs the order built into it.
 

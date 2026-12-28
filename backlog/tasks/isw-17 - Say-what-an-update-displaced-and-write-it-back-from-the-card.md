@@ -4,9 +4,9 @@ title: Say what an update displaced and write it back from the card
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T09:56:12Z'
+updated_date: '2026-12-28T10:14:41Z'
 field_updated_at:
-  content: '2026-12-28T09:56:12.041Z'
+  content: '2026-12-28T10:14:41.901Z'
 labels:
   - phase-3
   - US3
@@ -43,4 +43,6 @@ menu/: when the layout changed, name the displaced firmware and offer to write i
 
 <!-- SECTION:NOTES:BEGIN -->
 From the review of ISW-15: after a rollback, the slot that the updated firmware left is in use again by its old version. The restore must know that case and not write over it.
+
+From ISW-15: the record holds the name of the displaced firmware, and layout_changed says that there is one. This task clears both after the firmware is back or the owner gives it up. Until then the menu names it at each opening.
 <!-- SECTION:NOTES:END -->

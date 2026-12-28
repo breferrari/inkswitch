@@ -1,19 +1,29 @@
 #include "slots.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "bootloader_common.h"
+#include "esp_flash_partitions.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "isw_image.h"
 #include "isw_record.h"
 #include "isw_version.h"
 
+#ifdef CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE
+#error "esp_ota_set_boot_partition() would put each choice of the owner on trial, and the loader would undo it"
+#endif
+
 extern const char rules[] asm("_binary_firmwares_txt_start"); // ends with a zero byte
 
 static uint8_t sectors[2][ISW_SECTOR_BYTES];
 static isw_answer_t kept;
 static const esp_partition_t *slots[2];
+static const esp_partition_t *otadata;
+static esp_ota_select_entry_t entries[2];
+static int on_trial = -1; // the entry of an update that was started once and is not confirmed, or -1
 
 static void read_record(void)
 {
@@ -33,8 +43,6 @@ static void write_record(void)
 {
     static uint8_t bytes[ISW_RECORD_BYTES];
     const esp_partition_t *place = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ISW_RECORD_SUBTYPE, NULL);
-    const esp_partition_t *otadata =
-        esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
     for (int i = 0; otadata && i < 2; i++) {
         esp_partition_read(otadata, (size_t)i * otadata->erase_size, &kept.record.otadata_seen[i], 4);
     }
@@ -86,25 +94,59 @@ void slots_open(slot_text_t text[2], bool usable[2])
     look_at_slots(text, usable);
 }
 
-int slots_last(void)
+static int slot_of(int entry)
 {
-    const esp_partition_t *named = esp_ota_get_boot_partition();
-    for (int i = 0; named && i < 2; i++) {
-        if (slots[i] && slots[i]->address == named->address) return i;
+    return entry < 0 ? -1 : (int)((entries[entry].ota_seq - 1) % 2);
+}
+
+void slots_look_at_otadata(slots_named_t *named)
+{
+    *named = (slots_named_t){-1, -1};
+    otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
+    for (int i = 0; i < 2; i++) {
+        size_t at = otadata ? (size_t)i * otadata->erase_size : 0;
+        if (!otadata || esp_partition_read(otadata, at, &entries[i], sizeof entries[i]) != ESP_OK) return;
     }
-    return -1;
+    int active = bootloader_common_get_active_otadata(entries); // it passes over an entry with a wrong CRC
+    if (active >= 0 && entries[active].ota_state == ESP_OTA_IMG_PENDING_VERIFY) {
+        // The loader undoes this one at its next start, and goes by the other entry.
+        on_trial = active;
+        named->unconfirmed = slot_of(active);
+        entries[active].ota_state = ESP_OTA_IMG_ABORTED;
+        active = bootloader_common_get_active_otadata(entries);
+    }
+    named->last = slot_of(active);
+}
+
+// The image gets its trial once more. NEW is 0, so this only clears a bit, and needs no erase.
+static bool try_again(void)
+{
+    const uint32_t state = ESP_OTA_IMG_NEW;
+    size_t at = (size_t)on_trial * otadata->erase_size + offsetof(esp_ota_select_entry_t, ota_state);
+    return esp_partition_write(otadata, at, &state, sizeof state) == ESP_OK;
 }
 
 // otadata comes first, because the loader goes by it: after a cut before the record is written, the chosen slot starts
 // all the same.
 bool slots_choose(int slot, int last)
 {
-    if (slot != last && esp_ota_set_boot_partition(slots[slot]) != ESP_OK) return false;
+    if (on_trial >= 0 && slot == slot_of(on_trial)) {
+        if (!try_again()) return false;
+    } else if (slot != last && esp_ota_set_boot_partition(slots[slot]) != ESP_OK) {
+        return false;
+    }
     if (isw_record_must_write(&kept, slot, last)) {
         kept.record.chosen = (uint8_t)slot;
         write_record();
     }
     return true;
+}
+
+const char *slots_displaced(void)
+{
+    static char name[33];
+    memcpy(name, kept.record.displaced, 32);
+    return kept.record.layout_changed ? name : NULL;
 }
 
 const char *slots_label(int slot)

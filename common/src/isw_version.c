@@ -127,6 +127,13 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
         memcpy(is.sha256, image->sha256, 32);
     }
     if (memcmp(now, &is, sizeof is) == 0) return false;
+    // A firmware is lost if neither slot has its name any more. The first one that was lost is the one to tell of.
+    isw_record_t *record = &answer->record;
+    bool lost = recorded && now->name[0] && memcmp(now->name, is.name, 32) != 0 && memcmp(now->name, other->name, 32) != 0;
+    if (lost && !record->layout_changed) {
+        record->layout_changed = true;
+        memcpy(record->displaced, now->name, 32);
+    }
     *now = is;
     return true;
 }

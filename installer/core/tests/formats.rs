@@ -92,7 +92,7 @@ fn the_record() {
     sector.resize(4096, 0xFF);
     let Sector::Valid(record) = record::decode(&sector) else { panic!("not read") };
     assert_eq!((record.sequence, record.chosen), (0x0102_0304, 1));
-    assert_eq!((record.failed_starts, record.layout_changed, record.otadata_seen), (2, true, [7, 8]));
+    assert_eq!((record.layout_changed, record.otadata_seen, record.displaced), (true, [7, 8], "d".repeat(32)));
     assert_eq!((record.slots[0].name.as_str(), record.slots[0].version.as_str()), ("first-firmware", "1.2.3"));
     assert_eq!(record.slots[0].sha256.to_vec(), (0..32).collect::<Vec<u8>>());
     assert_eq!((record.slots[1].name.clone(), record.slots[1].version.clone()), ("a".repeat(32), "v".repeat(32)));

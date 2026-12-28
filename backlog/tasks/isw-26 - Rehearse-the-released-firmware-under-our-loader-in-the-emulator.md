@@ -4,9 +4,9 @@ title: Rehearse the released firmware under our loader in the emulator
 status: To Do
 assignee: []
 created_date: '2026-12-27T23:32:30Z'
-updated_date: '2026-12-28T08:35:38Z'
+updated_date: '2026-12-28T10:14:42Z'
 field_updated_at:
-  content: '2026-12-28T08:35:38.603Z'
+  content: '2026-12-28T10:14:42.535Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -37,4 +37,6 @@ Before ISW-7 writes to a reader: start CrossPoint's public release for the X4 Pr
 
 <!-- SECTION:NOTES:BEGIN -->
 A first try on 2026-12-28, by hand, without a card: crosspoint-2.1.0-x4pro.bin, sha256 e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771, was loaded from both slots and began to run. In 75 seconds it said only that no card answered, restarted nothing and wrote nothing to the flash. Its screen, sleep and wake were not seen. An emulated card is the next step.
+
+From the reviews of ISW-16: the menu app releases the pins that a firmware held for its sleep, the panel's power among them. Look at what the firmware finds when it starts after that.
 <!-- SECTION:NOTES:END -->

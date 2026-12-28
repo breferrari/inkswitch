@@ -16,15 +16,22 @@
 #include "bootloader_flash_priv.h"
 #include "esp_flash_partitions.h"
 #include "esp_rom_sys.h"
+#include "esp32s3/rom/rtc.h"
+#include "isw_crash.h"
 #include "isw_record.h"
 #include "isw_start.h"
 #include "isw_table.h"
 #include "soc/reset_reasons.h"
+#include "soc/rtc.h"
+#include "soc/rtc_cntl_reg.h"
+#include "soc/soc.h"
 
 static const char* TAG = "boot";
 
 static int select_partition_number(bootloader_state_t *bs, isw_start_t start);
 static isw_start_t why_it_started(void);
+static int slot_named(const bootloader_state_t *bs);
+static bool keeps_crashing(int slot);
 static void say_what_the_record_holds(void);
 
 /*
@@ -113,10 +120,14 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
         ESP_LOGE(TAG, "load partition table error!");
         return INVALID_INDEX;
     }
-    // Before the list below is changed: ESP-IDF counts the slots here, and may write otadata.
-    int named = bootloader_utility_get_selected_boot_partition(bs);
     // Without a menu app this is a plain loader, as while inkswitch is removed: otadata's slot, or the first that starts.
-    if (!bs->factory.offset || !bs->factory.size || bs->app_count != 2) return named;
+    bool plain = !bs->factory.offset || !bs->factory.size || bs->app_count != 2;
+    if (plain) return bootloader_utility_get_selected_boot_partition(bs);
+
+    // ESP-IDF's function notes in otadata that a new image was started, or that it had its try and was not confirmed. When
+    // the menu app starts first, neither is true.
+    int named = start == ISW_BY_HAND ? slot_named(bs) : bootloader_utility_get_selected_boot_partition(bs);
+    if (start == ISW_GO_ON && (named == 0 || named == 1) && keeps_crashing(named)) start = ISW_GIVE_UP;
 
     // ESP-IDF tries the slots downwards from the one it is given, and starts the next one without a word. So the three
     // places are put into its list in our order, last one first. The app finds its own partition by its address.
@@ -127,6 +138,26 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
     bs->app_count = ISW_TRIES;
     bs->factory.size = 0;
     return ISW_TRIES - 1;
+}
+
+// The slot that otadata names, read without a write.
+static int slot_named(const bootloader_state_t *bs)
+{
+    esp_ota_select_entry_t entries[2];
+    if (!bs->ota_info.offset || bootloader_common_read_otadata(&bs->ota_info, entries) != ESP_OK) return INVALID_INDEX;
+    int active = bootloader_common_get_active_otadata(entries);
+    return active < 0 ? INVALID_INDEX : (int)((entries[active].ota_seq - 1) % bs->app_count);
+}
+
+// The count is in a register that ESP-IDF v5.5.5 calls reserved and does not use. Every reset keeps it but a power-on and
+// that of the RTC watchdog, which guards a firmware until it has come up.
+static bool keeps_crashing(int slot)
+{
+    uint32_t now = (uint32_t)(rtc_time_get() / SOC_CLK_RC_SLOW_FREQ_APPROX);
+    bool crashed = isw_crash_was_one((int)esp_rom_get_reset_reason(0), REG_READ(RTC_RESET_CAUSE_REG));
+    uint32_t word = isw_crash_count(REG_READ(RTC_CNTL_STORE0_REG), crashed, slot, now);
+    REG_WRITE(RTC_CNTL_STORE0_REG, word);
+    return isw_crash_too_many(word);
 }
 
 #if CONFIG_LIBC_NEWLIB

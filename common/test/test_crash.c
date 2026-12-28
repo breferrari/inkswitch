@@ -1,0 +1,42 @@
+#include "check.h"
+#include "isw_crash.h"
+
+#define NOTE(why) (0x80000000u | (uint32_t)(why) << 16 | (uint32_t)(why))
+#define COUNT(word) ((word) >> 21 & 3)
+
+int main(void)
+{
+    CHECK("a panic", isw_crash_was_one(12, NOTE(4)));
+    CHECK("the interrupt watchdog, by its note", isw_crash_was_one(12, NOTE(5)));
+    CHECK("the task watchdog, by its note", isw_crash_was_one(3, NOTE(6)));
+    CHECK("a drop of the voltage is none", !isw_crash_was_one(12, NOTE(9)));
+    CHECK("a restart that was wanted", !isw_crash_was_one(12, 0));
+    CHECK("a note without its top bit", !isw_crash_was_one(12, NOTE(4) & 0x7FFFFFFF));
+    CHECK("a note whose halves differ", !isw_crash_was_one(12, 0x80050004));
+    CHECK("a wake, whatever the word holds", !isw_crash_was_one(5, NOTE(4)));
+    CHECK("a power-on", !isw_crash_was_one(1, NOTE(4)));
+    CHECK("a reset over USB", !isw_crash_was_one(21, NOTE(4)));
+    const int watchdogs[] = {7, 8, 9, 11, 13, 16, 17, 18};
+    for (int i = 0; i < 8; i++) CHECK("a watchdog needs no note", isw_crash_was_one(watchdogs[i], 0));
+
+    uint32_t w = isw_crash_count(0, false, 0, 100);
+    CHECK_EQUAL("a first start", COUNT(w), 0);
+    w = isw_crash_count(w, true, 0, 102);
+    w = isw_crash_count(w, true, 0, 104);
+    CHECK("two crashes are not too many", !isw_crash_too_many(w));
+    uint32_t two = w;
+    w = isw_crash_count(w, true, 0, 106);
+    CHECK("three are", isw_crash_too_many(w));
+    CHECK_EQUAL("and then it begins anew", COUNT(isw_crash_count(w, true, 0, 108)), 0);
+
+    CHECK_EQUAL("a restart that was wanted ends the count", COUNT(isw_crash_count(two, false, 0, 106)), 0);
+    CHECK_EQUAL("so does the other slot", COUNT(isw_crash_count(two, true, 1, 106)), 0);
+    CHECK_EQUAL("a crash after 59 seconds counts", COUNT(isw_crash_count(two, true, 0, 104 + 59)), 3);
+    CHECK_EQUAL("one after 60 does not", COUNT(isw_crash_count(two, true, 0, 104 + 60)), 0);
+    CHECK_EQUAL("a word that is not ours", COUNT(isw_crash_count(0xFFFFFFFF, true, 0, 1)), 0);
+    CHECK("and it says nothing", !isw_crash_too_many(0xFFFFFFFF) && !isw_crash_too_many(0));
+
+    w = isw_crash_count(0, false, 1, 0x1FFFFE); // the time in the word begins again
+    CHECK_EQUAL("over the end of the clock", COUNT(isw_crash_count(w, true, 1, 0x200003)), 1);
+    return finish("crash");
+}

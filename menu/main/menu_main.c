@@ -5,11 +5,14 @@
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "isw_crash.h"
 #include "isw_menu.h"
 #include "keys.h"
 #include "panel/panel.h"
 #include "screen/screen.h"
 #include "slots.h"
+#include "soc/rtc_cntl_reg.h"
+#include "soc/soc.h"
 
 // Returns only if the image cannot be started.
 static void start(int slot, int last)
@@ -28,11 +31,10 @@ static void start(int slot, int last)
 static void sleep_until_power(void)
 {
     panel_close();
-    bool released = keys_wait_for_release();
+    keys_wait_for_release();
     printf("menu: sleep\n");
     fflush(stdout);
-    // With a key that is stuck the reader would wake at once, for ever. Reset still wakes it.
-    if (released) keys_wake_by_power();
+    keys_wake_by_power();
     esp_deep_sleep_start();
 }
 
@@ -46,8 +48,12 @@ void app_main(void)
     printf("inkswitch boot menu\n");
     keys_open();
     slots_open(text, usable);
-    int last = slots_last();
+    slots_named_t named;
+    slots_look_at_otadata(&named);
+    int last = named.last;
 
+    // The loader's count of crashes, which it leaves for us. A choice begins a new one.
+    bool crashes = isw_crash_too_many(REG_READ(RTC_CNTL_STORE0_REG));
     // The loader opens the menu by itself only after a reset by hand. These two are what ESP-IDF v5.5.5 makes of the
     // three reasons that it takes for one. So after any other, the slot used last did not start.
     esp_reset_reason_t reason = esp_reset_reason();
@@ -55,8 +61,15 @@ void app_main(void)
     if (last < 0 || !usable[last]) {
         printf("menu: nothing to start\n");
     } else if (!by_hand) {
-        printf("menu: %s does not start\n", slots_label(last));
-        snprintf(message, sizeof message, "%.20s does not start.", text[last].name);
+        const char *what = crashes ? "keeps crashing" : "does not start";
+        printf("menu: %s %s\n", slots_label(last), what);
+        snprintf(message, sizeof message, "%.20s %s.", text[last].name, what);
+    } else if (named.unconfirmed >= 0) {
+        printf("menu: the update in %s is not confirmed\n", slots_label(named.unconfirmed));
+        snprintf(message, sizeof message, "An update did not say it works.");
+    } else if (slots_displaced()) {
+        printf("menu: \"%s\" was overwritten\n", slots_displaced());
+        snprintf(message, sizeof message, "%.20s was overwritten.", slots_displaced());
     }
     isw_menu_begin(&menu, usable, last, by_hand);
 

@@ -20,7 +20,7 @@ BUILT = {
 
 # One record for every reader of the format, and the same one as a later version would write it: longer, with a right CRC.
 RECORD = (ROOT / "common/testdata/record-v1.bin").read_bytes()
-LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:216] + bytes(80)
+LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:248] + bytes(48)
 LATER += struct.pack("<I", zlib.crc32(LATER))
 
 
@@ -29,12 +29,24 @@ def offsets():
     return {row[0].strip(): (int(row[3], 0), int(row[4], 0)) for row in rows}
 
 
+# States of an entry in otadata, from ESP-IDF's esp_flash_partitions.h.
+NEW, PENDING, VALID, INVALID, ABORTED, UNDEFINED = 0, 1, 2, 3, 4, 0xFFFFFFFF
+
+
+def entry(sequence, state=UNDEFINED):
+    """ESP-IDF starts slot (sequence - 1) modulo the number of slots."""
+    sequence = struct.pack("<I", sequence)
+    return sequence + b"\xff" * 20 + struct.pack("<II", state, zlib.crc32(sequence, 0xFFFFFFFF))
+
+
 def otadata(slot):
-    """One valid entry. ESP-IDF starts slot (sequence - 1) modulo the number of slots."""
+    """`slot` is None, a slot, or a slot and the state of the update that the other one has just written into it."""
     if slot is None:
         return b""
-    sequence = struct.pack("<I", slot + 1)
-    return sequence + b"\xff" * 24 + struct.pack("<I", zlib.crc32(sequence, 0xFFFFFFFF))
+    if isinstance(slot, int):
+        return entry(slot + 1)
+    slot, state = slot
+    return entry(slot + 2).ljust(0x1000, b"\xff") + entry(slot + 3, state)
 
 
 def table_without(gone):
@@ -45,7 +57,7 @@ def table_without(gone):
     return kept + b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(kept).digest()
 
 
-def image(slot, slots, damaged, record=(), gone=(), menu="menu"):
+def image(slot, slots, damaged, record=(), gone=(), menu="menu", orders="restart sleep done"):
     flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
 
     def put(offset, size, data):
@@ -57,6 +69,7 @@ def image(slot, slots, damaged, record=(), gone=(), menu="menu"):
     put(0x8000, 0x1000, table_without(gone))
     put(*at["otadata"], otadata(slot))
     put(*at["menu"], BUILT[menu].read_bytes())
+    put(*at["coredump"], orders.encode() + b"\0")
     for i, app in enumerate(slots):
         if app:
             put(*at[f"app{i}"], BUILT[app].read_bytes())
@@ -74,7 +87,7 @@ def identity(name, version, app):
 
 
 def record(chosen, first, second):
-    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 220, 1, chosen, 0, 0, 0, 0, 0) + identity(*first) + identity(*second)
+    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 252, 1, chosen, 0, 0, 0, 0, 0) + identity(*first) + identity(*second) + bytes(32)
     return body + struct.pack("<I", zlib.crc32(body))
 
 
