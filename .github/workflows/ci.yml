@@ -34,6 +34,10 @@ jobs:
           room=$(($(awk -F', *' '$1 == "menu" { print $5 }' profiles/xteink-x4-pro/partitions.csv)))
           echo "menu app: $size bytes of $room"
           test "$size" -le "$room"
+          (cd menu/freeink/sdk && sha256sum --quiet -c ../sdk.sha256 && test "$(find . -type f | wc -l)" = "$(wc -l < ../sdk.sha256)")
+          xtensa-esp32s3-elf-nm -C menu/build/inkswitch_menu.elf | sed 's/^[0-9a-f ]* [A-Za-z] //' > names
+          grep -qx app_main names && grep -q 'FreeInkDisplay::begin' names
+          if grep -E '^(nvs_|nvs::|esp_wifi_)' names; then echo "the firmwares' settings, or a network"; exit 1; fi
       - name: Build the menu app with the trial of the card
         shell: bash
         run: |
