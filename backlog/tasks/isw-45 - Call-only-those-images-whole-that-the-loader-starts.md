@@ -1,12 +1,15 @@
 ---
 id: ISW-45
 title: Call only those images whole that the loader starts
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T15:57:23Z'
-updated_date: '2026-12-28T16:13:16Z'
+updated_date: '2026-12-28T16:22:22Z'
 field_updated_at:
   content: '2026-12-28T16:13:16.966Z'
+  status: '2026-12-28T16:22:22.147Z'
+  assignee: '2026-12-28T16:22:22.147Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -15,6 +18,9 @@ ordinal: 41000
 workflow_history:
   - at: '2026-12-28T15:57:25Z'
     status: To Do
+  - at: '2026-12-28T16:22:22Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
