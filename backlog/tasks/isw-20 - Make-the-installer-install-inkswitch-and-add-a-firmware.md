@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:52:19Z'
+updated_date: '2026-12-28T10:52:58Z'
 field_updated_at:
-  content: '2026-12-28T10:52:19.861Z'
   status: '2026-12-28T10:52:19.861Z'
   assignee: '2026-12-28T10:52:19.861Z'
+  content: '2026-12-28T10:52:58.491Z'
 labels:
   - phase-4
   - US2
@@ -99,4 +99,11 @@ From inkslate's review of ISW-33:
 - Leave a note beside the backup when an install begins from it. If the move of the second firmware is cut right after the erase, a new backup looks like a reader with one firmware, and nothing tells the owner that the second is only in the old backup.
 - Confirm that esptool's erase before a write stays inside the sectors of that write. Going on after a cut rests on it.
 - Rehearse once with an image longer than 0x20000, so that the overlap of the second firmware with its old place is seen in the emulator too.
+
+From mind's review of the plan:
+- Whether install is on main before the try on a reader is the maintainer's to decide (principle II). Asked on 2026-12-28.
+- restore is not built, so the question before the yes, the failure message and the README give the esptool command of P1 that writes the backup back. The README does not list install under 'Try what is there' until it was tried.
+- A rule in the core with its own test: no write of install touches nvs, littlefs or coredump, whatever the list says.
+- --yes stays out of install until the try on a reader.
+- The reason for no stop after the loader stands in the code. The note that an install began holds the date and the step, and no address.
 <!-- SECTION:NOTES:END -->
