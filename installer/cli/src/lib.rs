@@ -3,6 +3,7 @@
 mod backup;
 mod esptool;
 mod files;
+mod pieces;
 mod ports;
 mod say;
 #[cfg(feature = "install")]
@@ -18,6 +19,7 @@ pub use ports::{list, Port};
 
 use backup::Place;
 use esptool::{Esptool, Problem};
+use pieces::Pieces;
 
 const USAGE: &str = "\
 usage: inkswitch check [--port <port>] [--esptool <file>]
@@ -186,7 +188,21 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             return Ok(End::Refusal);
         }
     };
-    let esptool = match Esptool::find(PathBuf::from(program.unwrap_or("esptool")), port) {
+    let beside: Option<Result<Pieces, String>> = match &task {
+        #[cfg(feature = "install")]
+        Task::Write(task) => task.backup().map(Pieces::beside),
+        _ => None,
+    };
+    let pieces = match beside {
+        Some(Err(why)) => {
+            writeln!(out, "{why}.\nNothing was written to the reader.")?;
+            return Ok(End::Refusal);
+        }
+        Some(Ok(pieces)) => Ok(pieces),
+        None => Pieces::temporary().map_err(Problem::from),
+    };
+    let program = PathBuf::from(program.unwrap_or("esptool"));
+    let esptool = match pieces.and_then(|pieces| Esptool::find(program, port, pieces)) {
         Ok(esptool) => esptool,
         Err(problem) => {
             writeln!(out, "{problem}")?;

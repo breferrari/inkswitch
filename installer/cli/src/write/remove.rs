@@ -23,7 +23,7 @@ pub(super) const CHANGE: Change = Change {
 
 /// What a removal needs before it looks at a reader.
 pub(crate) struct Ready {
-    own: Own,
+    pub(super) own: Own,
     originals: (Place, Backup),
     keep: u8,
 }

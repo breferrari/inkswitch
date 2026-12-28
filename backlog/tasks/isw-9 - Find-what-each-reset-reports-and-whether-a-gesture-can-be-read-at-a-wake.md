@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-28T14:25:24Z'
+updated_date: '2026-12-28T15:01:00Z'
 field_updated_at:
-  content: '2026-12-28T14:25:24.542Z'
+  content: '2026-12-28T15:01:00.776Z'
 labels:
   - phase-1
   - US1
@@ -47,4 +47,6 @@ From inkslate's review of ISW-26, to look at in the same try. Read in CrossPoint
 - The time of a wake, before and with inkswitch. Our loader checks the whole image. Arduino's builder has CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP on, so a loader sold with a reader may skip that check. If ours is slow, that option is the place to look.
 - Whether 'off' by the Power button is a sleep, or cuts the power and so opens the menu each time.
 - Whether anything is lost because the firmware holds its power rails later (GPIO1 by the SDK's name).
+
+Correction, 2026-12-28, to the note about Arduino's builder: it does not apply to the first reader. The loader in its backup was built with ESP-IDF 6.1, apart from the firmware, which is on 5.5.5. It holds no log texts, so its serial output should not tell what it chose. That was not watched. Whether it skips the check of the image at a wake cannot be read from its texts, so the time of a wake before the install has to be measured. Both entries of otadata there have the state 'valid', which speaks for a loader with rollback, and does not prove it for this one.
 <!-- SECTION:NOTES:END -->
