@@ -253,7 +253,7 @@ def together(args, tools, folder):
     with concurrent.futures.ThreadPoolExecutor(8) as pool:
         begun = [pool.submit(ready, args, name, tools, folder / str(i)) for i, name in enumerate(CASES)]
         given = [job.result() for job in begun]
-        jobs = [[pool.submit(seen_in, part, args, name, tools, folder / str(i), given[i]) for part in PARTS]
+        jobs = [[pool.submit(seen_in, part, args, name, tools, folder / str(i), given[i]) for part in PARTS if args.only in part.__name__]
                 for i, name in enumerate(CASES)]
         for name, start, parts in zip(CASES, given, jobs):
             yield name, [("the backup is made", start.backed_up, start.log), *(seen for job in parts for seen in job.result())]
@@ -269,6 +269,7 @@ def main():
     args.add_argument("--qemu", required=True)
     args.add_argument("--esptool", required=True)
     args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--only", default="", help="parts with this text in their name, such as restore")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
     args = args.parse_args()
     flash.need("loader", "menu", "one", "two")

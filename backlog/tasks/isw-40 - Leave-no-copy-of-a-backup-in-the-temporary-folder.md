@@ -1,15 +1,15 @@
 ---
 id: ISW-40
 title: Leave no copy of a backup in the temporary folder
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T12:34:36Z'
-updated_date: '2026-12-28T13:15:27Z'
+updated_date: '2026-12-28T13:23:11Z'
 field_updated_at:
-  status: '2026-12-28T13:15:27.759Z'
+  status: '2026-12-28T13:23:11.761Z'
   assignee: '2026-12-28T13:15:27.759Z'
-  content: '2026-12-28T13:15:27.759Z'
+  content: '2026-12-28T13:23:11.761Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -22,18 +22,22 @@ workflow_history:
   - at: '2026-12-28T13:15:27Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T13:23:11Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-esptool gets the bytes to compare and to write as files in a folder of the program, in the computer's temporary folder. For restore that is the whole backup, with the reader's saved networks in it. The folder is for its owner only and is removed at the end, but not when the program is killed. Found in the review of ISW-38.
+esptool gets the bytes to compare and to write as files in a folder of the program, in the computer's temporary folder. For restore that was the whole backup, with the reader's saved networks in it. The folder is removed at the end, but not when the program is killed. Found in the review of ISW-38.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When the program starts, it removes the folders that killed runs of the same user left, and no folder of a run that still goes on
-- [ ] #2 The README says where such a copy can lie, and until when
+- [x] #1 No command puts what a firmware keeps for its owner into the temporary folder
+- [x] #2 restore refuses, or fails in plain words, if the backup's file changes after its check
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,3 +50,11 @@ esptool gets the bytes to compare and to write as files in a folder of the progr
 
 Tests first: a folder that a killed run left goes away, one of a run that still goes on stays, and so do a link, a folder without a lock, and one with another name. The killed run is a real process that the test kills.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The plan changed on a point of mind's review: restore gives esptool the backup's own file, so the copy is never made. The lock and the removal of left-over folders are not built. What can still be left there after a kill is pieces of firmware, loader and table, and no command of ours reads nvs into it. So the two criteria of the first plan went, and the two above replace them.
+
+Evidence, 2026-12-28: the stand-in for esptool refuses any file with the owner's data that does not lie beside a backup, in all tests of all commands. With the old code the restore tests fail on it. tests/emulator/chip.py --only restore: 16 of 16 with the real esptool.
+<!-- SECTION:NOTES:END -->
