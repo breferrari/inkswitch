@@ -1,12 +1,15 @@
 ---
 id: ISW-41
 title: Remove the pieces of firmware that a killed run left
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T13:24:33Z'
-updated_date: '2026-12-28T13:31:28Z'
+updated_date: '2026-12-28T14:39:02Z'
 field_updated_at:
   content: '2026-12-28T13:31:28.325Z'
+  status: '2026-12-28T14:39:02.859Z'
+  assignee: '2026-12-28T14:39:02.859Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -16,6 +19,9 @@ ordinal: 37000
 workflow_history:
   - at: '2026-12-28T13:24:35Z'
     status: To Do
+  - at: '2026-12-28T14:39:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
