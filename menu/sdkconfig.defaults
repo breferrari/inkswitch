@@ -7,3 +7,5 @@ CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_LOG_DEFAULT_LEVEL_WARN=y
 # The small printf of the chip's ROM. It prints no 64-bit numbers.
 CONFIG_LIBC_NEWLIB_NANO_FORMAT=y
+# Only in the loader. Here it would put each choice of the owner on trial.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=n

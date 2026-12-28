@@ -31,8 +31,14 @@ ONE, TWO = ("First firmware", "2.1.0", "one"), ("Second firmware", "0.3.1", "two
 BOTH = ("one", "two")
 
 
+def app(slot, start):
+    """The line of the test app in this slot, at its start with this number."""
+    return f"test app: name=isw_test_{BOTH[slot]} partition=app{slot} start={start} *"
+
+
 # name: machine, slot of otadata, images, damaged, record, steps, what is written, and the choice in the record.
-# A step is a line to wait for, a key in brackets, or a picture in angle brackets.
+# Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
+# A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, or after a "!" what was not said.
 CASES = {
     "choose the second": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -60,16 +66,51 @@ CASES = {
         ["menu: ready", "[down]", "menu: at 0", "[power]", "menu: start app0"], (), 0),
     "Power is stuck": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: shown", "[+power]", "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+        ["inkswitch boot menu", "[+power]", "menu: shown", "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
     "nothing to start, and Power wakes the reader": (
         "x4pro", None, (None, None), (), b"",
         [f"menu: {NOTHING}", "menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready"], (), None),
     "a new image, with a version": (
         "x4pro", 1, BOTH, (), record(0, ONE, ("Second firmware", "old", "one")),
-        [f'menu: app1 is "First firmware" "{described("two")}"', "menu: ready", "menu: start app1"], ("iswrec",), 1),
+        [f'menu: app1 is "First firmware" "{described("two")}"', 'menu: "Second firmware" was overwritten', "menu: ready", "menu: start app1"], ("iswrec",), 1),
     "a new image, without a version": (
         "x4pro", 0, BOTH, (), record(0, ("CrossPoint", "2.1.0", "one"), ("Second firmware", "old", None)),
         ['menu: app1 is "CrossPoint" ""', "menu: ready", "menu: start app0"], ("iswrec",), 0),
+    "Left is stuck": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["inkswitch boot menu", "[+up]", "menu: shown", "menu: ready", "menu: start app0", "!menu: at"], (), 0),
+    "a crash at every start": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready",
+         "[power]", "menu: start app1", app(1, 1), app(1, 2), app(1, 3), "menu: app1 keeps crashing"],
+        ("otadata", "iswrec"), 1, "crash crash crash"),
+    "two crashes, a restart, and two more": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 6), "test app: done", "!keeps crashing"], (), 0,
+        "crash crash restart crash crash done"),
+    "a crash after a minute does not count": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
+    "a choice is not on trial": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[down]", "menu: at 1", "[power]", app(1, 3), "test app: done", "[reset]", "menu: ready",
+         "[power]", "menu: start app1"], ("otadata", "iswrec"), 1, "restart restart done", flash.UNDEFINED),
+    "Reset right after an update, which then works": (
+        "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(1, 2), "test app: done"],
+        ("otadata", "iswrec"), 1, "confirm done", flash.VALID),
+    "an update that is not confirmed": (
+        "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), "test app: done", "[reset]",
+         "menu: ready", "[power]", "menu: start app0", f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "restart done"),
+    "Reset in an update that is not confirmed": (
+        "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO),
+        ["menu: the update in app1 is not confirmed", "menu: ready", "menu: start app0", app(0, 1), "test app: done"],
+        ("otadata",), 0, "done"),
+    "the same, and the owner chooses the update": (
+        "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", app(1, 1), app(1, 2), "test app: done"],
+        ("otadata", "iswrec"), 1, "confirm done", flash.VALID),
     "the panel is a UC8279": ("x4pro,panel=uc8279-68", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: panel UC8279", "menu: ready", "<menu>", "[down]", "menu: at 1", "<moved>"], (), 0),
     "the panel is a UC8179": ("x4pro,panel=uc8179", 0, BOTH, (), record(0, ONE, TWO), [
@@ -83,7 +124,12 @@ def follow(emulator, steps, limit, save):
     """The first thing that is not as the steps say, or None."""
     seen, began = 0, time.monotonic()
     for step in steps:
-        if step.startswith("[+"):  # and never up again
+        if step == "[reset]":
+            emulator.ask("system_reset")
+        elif step.startswith("!"):
+            if any(step[1:] in line for line in emulator.said()):
+                return f"said: {step[1:]}"
+        elif step.startswith("[+"):  # and never up again
             emulator.key(step.strip("[+]"), True)
         elif step.startswith("["):
             emulator.press(step.strip("[]"))
@@ -111,9 +157,10 @@ def follow(emulator, steps, limit, save):
 
 
 def run_case(qemu, folder, name, limit, save):
-    machine, slot, slots, damaged, kept, steps, written, chosen = CASES[name]
+    machine, slot, slots, damaged, kept, steps, written, chosen, *more = CASES[name]
+    orders, state = (*more, None, None)[:2]
     menu = "menu for x4c" if machine.startswith("x4c") else "menu"
-    content = flash.image(slot, slots, damaged, (kept,), menu=menu)
+    content = flash.image(slot, slots, damaged, (kept,), menu=menu, **({"orders": orders} if orders else {}))
     began, wrong = time.monotonic(), None
     try:
         emulator = Emulator(qemu, folder, name, machine, content)
@@ -130,27 +177,31 @@ def run_case(qemu, folder, name, limit, save):
     if not wrong and set(changed) != set(written):
         wrong = f"written: {sorted(changed)}, and not {sorted(written)}"
     if not wrong and chosen is not None:
-        wrong = wrong_choice(after, chosen, bool(kept) or "iswrec" in written)
+        wrong = wrong_choice(after, chosen, bool(kept) or "iswrec" in written, state)
     return name, wrong, log, time.monotonic() - began
 
 
-def wrong_choice(content, chosen, recorded):
+def wrong_choice(content, chosen, recorded, state=None):
     """Reads the record and otadata by itself, with none of the code that wrote them."""
     at = flash.offsets()
     best = None
     for i in range(2):
-        r = content[at["iswrec"][0] + i * 0x1000:][:220]
-        if r[:4] == b"ISWR" and struct.unpack("<I", r[216:])[0] == zlib.crc32(r[:216]):
+        r = content[at["iswrec"][0] + i * 0x1000:][:252]
+        if r[:4] == b"ISWR" and struct.unpack("<I", r[248:])[0] == zlib.crc32(r[:248]):
             sequence = struct.unpack("<I", r[8:12])[0]
             best = max(best or (0, 0), (sequence, r[12]))
     entries = []
     for i in range(2):
         e = content[at["otadata"][0] + i * 0x1000:][:32]
         if e[:4] != b"\xff" * 4 and struct.unpack("<I", e[28:])[0] == zlib.crc32(e[:4], 0xFFFFFFFF):
-            entries.append(struct.unpack("<I", e[:4])[0])
-    named = (max(entries) - 1) % 2 if entries else None
+            entries.append((struct.unpack("<I", e[:4])[0], struct.unpack("<I", e[24:28])[0]))
+    # One that was undone does not count.
+    counts = [e for e in entries if e[1] not in (flash.ABORTED, flash.INVALID)]
+    named = (max(counts)[0] - 1) % 2 if counts else None
     if named != chosen:
         return f"otadata names {named}, and not {chosen}"
+    if state is not None and max(counts)[1] != state:
+        return f"the entry's state is {max(counts)[1]:#x}, and not {state:#x}"
     if recorded and best is None:
         return "no valid record"
     if recorded and best[1] != chosen:

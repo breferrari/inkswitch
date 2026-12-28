@@ -14,7 +14,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 
 | Part | State |
 |---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Not tried on a reader. Off by the Power button is probably a sleep too, so Reset is the way in |
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. If a firmware crashes three times right after its start, the menu opens. Not tried on a reader. Off by the Power button is probably a sleep too, so Reset is the way in |
 | Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
@@ -43,8 +43,9 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 **At a start**
 
 - **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
-- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise.
-- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is off in it. It checks the whole image at each start, a wake included. What that costs on a reader is not measured.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first.
+- **The register `RTC_CNTL_STORE0`** is written at each start, a wake included: the loader counts crashes there. Keep nothing in it over a restart or a sleep. ESP-IDF calls it reserved.
+- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included. What that costs on a reader is not measured.
 
 **In the flash**
 
@@ -54,7 +55,8 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 
 **At an update**
 
-- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu will offer to put it back from a copy on the card. That is not built, and no update was tried.
+- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu names it the next time it opens. It will offer to put it back from a copy on the card: that is not built, and no update by a real firmware was tried.
+- **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. Seen in the emulator only.
 - **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware. Not tried.
 
 CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator.

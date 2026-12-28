@@ -1,18 +1,22 @@
 # The boot menu in an emulator
 
-Task ISW-16, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
+Tasks ISW-16 and ISW-15, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
 
 ## What it was run with
 
-eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 233,440 bytes of its 253,952.
+eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 216,848 bytes of its 253,952.
 
 ## What was seen
 
-[`keys.py`](../../tests/emulator/keys.py) has 14 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
+[`keys.py`](../../tests/emulator/keys.py) has 23 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
 
 - **A choice** in both directions starts the other firmware, and it starts again after its own restart and after a sleep. Only otadata and the record are written. To start the one used last writes nothing.
 - **A damaged image** is refused before anything is written, and the menu says so. Then the one used last starts.
 - **A new image in a slot** gets the name of the firmware that ran before, with its own version, or no version. Never the old one.
+- **A firmware that crashes at every start** leads to the menu at the fourth start, and the menu says so. Two crashes, a restart that was wanted, and two more do not. Nor does a crash after 61 seconds.
+- **An update on trial** starts for the first time also when Reset opened the menu before it. Confirmed, it stays. Not confirmed, the other slot starts next. After Reset in the middle of it the old version starts by itself, and the update if the owner chooses it. A choice in the menu is never on trial.
+- **An update that overwrote the other firmware** is noticed, and the menu names the firmware that is gone.
+- **A key that is stuck** does not keep the menu from starting the one used last.
 - **With nothing to start,** the menu app sleeps after 5 minutes. Power wakes the reader into the menu.
 - **The picture** is the same on UC8279, UC8179 and SSD1677. The emulator has the SSD1677 only on its X4 Classic, which has the same chip and other pins.
 
@@ -27,9 +31,13 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 
 ## What it cannot show
 
+- Whether a released firmware confirms its own update. One that is built for rollback, never confirms, and runs today under a loader without rollback would have each update undone at its second start. This is the first thing to look at on a reader.
 - Pins that a firmware holds for its sleep. The menu app releases them first, as freeink-sdk does.
 - How soon a real panel says that a refresh has begun. The menu app waits for that up to 100 ms.
 - How any of this looks on a real panel, and how long it takes there.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.
 - What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.
+- A reset by a watchdog. A firmware that hangs with interrupts off was not reset in 25 seconds. The rules for it are tested on a computer only.
+- Whether a reader keeps the register with the count over a crash, and whether a hosted firmware uses it.
+- Which slow clock a firmware uses on a reader. With a 32 kHz crystal the 60 seconds for a crash become about four minutes.
 - An update by one of the two firmwares, or its sleep: that is ISW-26.

@@ -86,6 +86,7 @@ int main(void)
     CHECK("a new image changes the record", UPDATE(1));
     CHECK("it has the name of the firmware that ran", !strcmp(a.record.slot[1].name, "First"));
     CHECK("and its own version", !strcmp(a.record.slot[1].version, "2.2.0") && a.record.slot[1].sha256[31] == 3);
+    CHECK("the firmware that was there is lost", a.record.layout_changed && !strcmp(a.record.displaced, "Second"));
     CHECK("the other slot stays", !memcmp(&a.record.slot[0], &before.record.slot[0], sizeof a.record.slot[0]));
     CHECK("once", !UPDATE(1));
     place(100, "nothing");
@@ -93,6 +94,10 @@ int main(void)
     CHECK("no version found: never the old one", UPDATE(1) && !a.record.slot[1].version[0] && !strcmp(a.record.slot[1].name, "First"));
     memset(image.sha256, 1, 32);
     CHECK("a copy of the other slot's image is known", UPDATE(1) && !strcmp(a.record.slot[1].version, "2.1.0"));
+    CHECK("the first that was lost is still the one to tell of", !strcmp(a.record.displaced, "Second"));
+    a = before;
+    memset(image.sha256, 6, 32);
+    CHECK("a firmware that is updated in its own slot is not lost", UPDATE(0) && !a.record.layout_changed);
     a = (isw_answer_t){.current = -1};
     memset(image.sha256, 5, 32);
     CHECK("no record, a library's name: no name", UPDATE(0) && !a.record.slot[0].name[0] && !a.record.slot[0].version[0]);

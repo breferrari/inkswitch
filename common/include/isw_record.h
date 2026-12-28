@@ -10,11 +10,11 @@
 //
 // Every number is little-endian. The CRC-32 is the last field and covers everything before it.
 //
-//   0  magic "ISWR"        8  sequence         14  failed starts    24  slot 0: name, version, SHA-256
+//   0  magic "ISWR"        8  sequence         14  unused           24  slot 0: name, version, SHA-256
 //   4  version, 16 bits   12  chosen slot      15  layout changed  120  slot 1: the same
-//   6  length, 16 bits    13  unused, 0 or 1   16  otadata, twice  216  CRC
+//   6  length, 16 bits    13  unused, 0 or 1   16  otadata, twice  216  displaced, 248  CRC
 #define ISW_RECORD_VERSION 1
-#define ISW_RECORD_BYTES 220
+#define ISW_RECORD_BYTES 252
 #define ISW_SECTOR_BYTES 4096
 #define ISW_RECORD_SUBTYPE 0x40 // of its partition, whose type is data
 
@@ -28,10 +28,10 @@ typedef struct {
 typedef struct {
     uint32_t sequence;
     uint8_t chosen; // 0 or 1
-    uint8_t failed_starts;
     bool layout_changed;
     uint32_t otadata_seen[2];
     isw_identity_t slot[2];
+    char displaced[32]; // the name of the firmware that an update overwrote, if layout_changed
 } isw_record_t;
 
 typedef enum {

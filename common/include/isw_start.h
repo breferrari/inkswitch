@@ -4,6 +4,7 @@
 
 typedef enum {
     ISW_BY_HAND, // a power-on or a reset from outside: the owner gets the boot menu
+    ISW_GIVE_UP, // the chosen slot crashed too often: the owner gets the boot menu too
     ISW_GO_ON,   // a wake from sleep, or a restart that the running software asked for or caused
 } isw_start_t;
 

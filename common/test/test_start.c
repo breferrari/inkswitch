@@ -14,6 +14,8 @@ static const struct {
     {"by hand, slot 0 chosen", ISW_BY_HAND, 0, {MENU, 0, 1}},
     {"by hand, slot 1 chosen", ISW_BY_HAND, 1, {MENU, 1, 0}},
     {"by hand, nothing chosen", ISW_BY_HAND, -1, {MENU, 0, 1}},
+    {"slot 0 keeps crashing", ISW_GIVE_UP, 0, {MENU, 0, 1}},
+    {"slot 1 keeps crashing", ISW_GIVE_UP, 1, {MENU, 1, 0}},
     {"go on with slot 0", ISW_GO_ON, 0, {0, MENU, 1}},
     {"go on with slot 1", ISW_GO_ON, 1, {1, MENU, 0}},
     {"go on, nothing chosen", ISW_GO_ON, -1, {MENU, 0, 1}},

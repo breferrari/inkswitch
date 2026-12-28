@@ -45,7 +45,7 @@ The owner connects the reader to a computer and runs the installer. It reads the
 
 ### User Story 3 - An update of a firmware does not end it (Priority: P3)
 
-The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the boot menu is still there and the other firmware still starts. Where an update has removed something, the next start says so and says how to repair it.
+The owner updates one of the firmwares the way that firmware offers: over Wi-Fi, from the card, or from its web page. Afterwards the boot menu is still there and the other firmware still starts. Where an update has removed something, the boot menu says so when it opens next, and says how to repair it.
 
 **Why this priority**: Every firmware installs into the place it is not running from. With two places, that is where the other one lives. A boot menu that the first update breaks is a demo.
 
@@ -54,7 +54,7 @@ The owner updates one of the firmwares the way that firmware offers: over Wi-Fi,
 **Acceptance Scenarios**:
 
 1. **Given** two firmwares, **When** one updates itself, **Then** the other still starts and is the version it was.
-2. **Given** an update that inkswitch could not keep from overwriting something, **When** the reader starts next, **Then** the boot menu opens by itself, names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
+2. **Given** an update that inkswitch could not keep from overwriting something, **When** the boot menu opens next, after a power cycle or a reset, **Then** it names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
 3. **Given** a firmware updated itself, **When** the boot menu lists it, **Then** it shows the new version, or the name alone if none is found in the image.
 
 ---
@@ -106,7 +106,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 - **FR-003**: The boot menu MUST open after a full power cycle and after a reset from outside, and only then, unless FR-006 opens it or its gesture is held at a wake, if the reader's profile has one. There is no setting for this. If nobody chooses, the firmware chosen last starts after a set time. It MUST list each installed firmware by the name saved when it was installed and the version read from its image. The installer suggests the name, and the owner can change it. Where no version is found in the image, the boot menu MUST show the name alone, and never the version of an earlier image.
 - **FR-004**: The boot menu MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
-- **FR-006**: The boot menu MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
+- **FR-006**: The boot menu MUST open by itself when the chosen firmware failed to start three times in a row, or when something it expects is missing. A start failed if the firmware crashed within 60 seconds of it. A firmware that hangs without a restart is not noticed: the Reset button opens the boot menu then.
 - **FR-007**: A hosted firmware MUST run as its project released it. inkswitch MUST NOT change an image it installs. (Principle I)
 - **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A power cycle or a reset is the way into the boot menu, and a request from inside a running firmware is out of scope. (Principle I)
 - **FR-008**: The installer MUST make and check a full backup before the first write, and MUST refuse to write without it. (Principle III)
@@ -115,7 +115,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 - **FR-011**: A restore MUST bring the flash back to the backup. What the reader cannot be made to return, if anything, MUST be named in the documentation, with how it was found.
 - **FR-012**: inkswitch MUST NOT burn an eFuse, enable secure boot or flash encryption, or close the download mode. (Principle II)
 - **FR-013**: The second firmware MUST be replaceable without a write to the first, to its settings, or to the card.
-- **FR-014**: After an update of a hosted firmware by that firmware's own means, both firmwares MUST still start. Where that cannot be guaranteed for one way of updating, inkswitch MUST detect the damage at the next start and say what to do, and the documentation MUST name that way. (Principle IV)
+- **FR-014**: After an update of a hosted firmware by that firmware's own means, both firmwares MUST still start. Where that cannot be guaranteed for one way of updating, inkswitch MUST detect the damage when the boot menu opens next and say what to do, and the documentation MUST name that way. (Principle IV)
 - **FR-015**: The reader MUST be removable from inkswitch to one firmware and that firmware's own layout, without the full backup from the install. For that, the installer MUST save the original loader and partition table, byte for byte as they were read, in a small file of their own. A removal MUST name the firmware that goes, and the owner says which one stays. It makes a full backup of its own first (FR-008).
 - **FR-020**: Neither an install nor a removal that is cut off between two writes, or while a firmware is being moved, may leave a reader on which no firmware starts. A cut inside the write of the loader or the table can, and the installer MUST then say how to finish or undo it over USB. (Principle II)
 - **FR-016**: The code that runs at every start MUST NOT use the network or the card, and MUST NOT write to the flash unless the owner chose something or a failed start is being counted. (Principle VII)

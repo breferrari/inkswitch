@@ -2,7 +2,7 @@ use crate::bytes::{array, text, u16_at, u32_at};
 use crate::crc32;
 
 const VERSION: u16 = 1;
-const BYTES: usize = 220;
+const BYTES: usize = 252;
 
 /// What a slot held when it was last seen.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,14 +22,14 @@ pub struct Record {
     pub sequence: u32,
     /// 0 or 1.
     pub chosen: u8,
-    /// How often the chosen slot did not start.
-    pub failed_starts: u8,
-    /// Whether the slots changed since the record was written.
+    /// Whether an update overwrote a firmware, and nobody put it back yet.
     pub layout_changed: bool,
     /// The two sequence numbers of otadata when they were last seen.
     pub otadata_seen: [u32; 2],
     /// Both slots.
     pub slots: [Identity; 2],
+    /// The name of the firmware that was overwritten.
+    pub displaced: String,
 }
 
 /// What one of the record's two sectors holds.
@@ -70,7 +70,7 @@ fn whole(sector: &[u8]) -> Option<Sector> {
 }
 
 fn fields(sector: &[u8]) -> Option<Record> {
-    let [chosen, unused, failed_starts, layout] = array(sector, 12)?;
+    let [chosen, unused, _, layout] = array(sector, 12)?;
     if chosen > 1 || unused > 1 || layout > 1 {
         return None;
     }
@@ -84,9 +84,9 @@ fn fields(sector: &[u8]) -> Option<Record> {
     Some(Record {
         sequence: u32_at(sector, 8)?,
         chosen,
-        failed_starts,
         layout_changed: layout == 1,
         otadata_seen: [u32_at(sector, 16)?, u32_at(sector, 20)?],
         slots: [slot(24)?, slot(120)?],
+        displaced: text(sector.get(216..248)?),
     })
 }

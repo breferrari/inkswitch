@@ -14,11 +14,14 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 | sequence | 8 | 4 | Higher is newer, and 0 follows the highest number |
 | chosen | 12 | 1 | The slot the owner chose last, 0 or 1 |
 | mode | 13 | 1 | 0. It was for a setting that is gone: 1 is still valid, and nothing depends on it |
-| failed starts | 14 | 1 | How often the chosen slot was started without confirming |
-| layout changed | 15 | 1 | Set by the bootloader, cleared by the menu app |
+| unused | 14 | 1 | 0. It was for a count of failed starts, which is in a register now. Any value is valid, and nothing depends on it |
+| layout changed | 15 | 1 | 1 if an update overwrote a firmware that is in neither slot now. The menu app sets it |
 | otadata seen | 16 | 2 x 4 | The sequence numbers of otadata as last seen, to notice an update |
 | identity of slot 0, slot 1 | 24, 120 | 2 x 96 | For each slot: the name (32) given when the firmware was installed, the version (32) found in the image last seen, empty if none was, and the SHA-256 (32) that image carries |
-| crc | 216 | 4 | CRC-32 over all bytes before it |
+| displaced | 216 | 32 | The name of the firmware that was overwritten, the first one if there were more |
+| crc | 248 | 4 | CRC-32 over all bytes before it |
+
+The record grew from 220 to 252 bytes on 2026-12-28, while no reader had one. After the first install, a change of its size needs a new version.
 
 **Which sector counts.** The valid one with the newer sequence. With equal numbers it is the first. A record with a right CRC but a slot or a mode that does not exist is not valid.
 

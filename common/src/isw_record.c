@@ -11,12 +11,13 @@ enum {
     AT_SEQUENCE = 8,
     AT_CHOSEN = 12,
     AT_UNUSED = 13,
-    AT_FAILED = 14,
+    AT_UNUSED_TOO = 14, // for a count of failed starts, which is not kept here now
     AT_LAYOUT = 15,
     AT_OTADATA = 16,
     AT_SLOTS = 24,
     SLOT_BYTES = 96,
-    AT_CRC = AT_SLOTS + 2 * SLOT_BYTES,
+    AT_DISPLACED = AT_SLOTS + 2 * SLOT_BYTES,
+    AT_CRC = AT_DISPLACED + 32,
 };
 _Static_assert(AT_CRC + 4 == ISW_RECORD_BYTES, "the fields fill the record");
 
@@ -32,7 +33,7 @@ bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES]
     isw_put32(out + AT_SEQUENCE, record->sequence);
     out[AT_CHOSEN] = record->chosen;
     out[AT_UNUSED] = 0;
-    out[AT_FAILED] = record->failed_starts;
+    out[AT_UNUSED_TOO] = 0;
     out[AT_LAYOUT] = record->layout_changed ? 1 : 0;
     for (int i = 0; i < 2; i++) {
         uint8_t *slot = out + AT_SLOTS + i * SLOT_BYTES;
@@ -41,6 +42,7 @@ bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES]
         memcpy(slot + 32, record->slot[i].version, 32);
         memcpy(slot + 64, record->slot[i].sha256, 32);
     }
+    memcpy(out + AT_DISPLACED, record->displaced, 32);
     isw_put32(out + AT_CRC, isw_crc32(out, AT_CRC));
     return true;
 }
@@ -61,7 +63,6 @@ isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_rec
     }
     record->sequence = isw_get32(sector + AT_SEQUENCE);
     record->chosen = sector[AT_CHOSEN];
-    record->failed_starts = sector[AT_FAILED];
     record->layout_changed = sector[AT_LAYOUT] == 1;
     for (int i = 0; i < 2; i++) {
         const uint8_t *slot = sector + AT_SLOTS + i * SLOT_BYTES;
@@ -70,6 +71,7 @@ isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_rec
         memcpy(record->slot[i].version, slot + 32, 32);
         memcpy(record->slot[i].sha256, slot + 64, 32);
     }
+    memcpy(record->displaced, sector + AT_DISPLACED, 32);
     return ISW_SECTOR_VALID;
 }
 

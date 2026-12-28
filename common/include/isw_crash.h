@@ -1,0 +1,21 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+// Counts the crashes of a firmware that comes up and falls over at once. A hosted firmware cannot tell us that it started
+// well, so crashes are counted and not starts. The count is one word that outlives a reset, and is never in the flash.
+
+#define ISW_CRASH_SOON_S 60 // a crash later than this is no failed start
+#define ISW_CRASH_LIMIT 3
+
+// Whether the software that ran before ended in a crash. `reason` is the chip's reset reason. `note` is the word in which
+// ESP-IDF's panic handler says why it restarts the chip; after a sleep the same word holds something else.
+bool isw_crash_was_one(int reason, uint32_t note);
+
+// The new word for a start of `slot`, 0 or 1, at `now` in seconds of a clock that a reset does not stop. `kept` is the word
+// of the start before, or anything.
+uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now);
+
+// Whether the word says that the slot crashed too often. Then the menu app starts in its place.
+bool isw_crash_too_many(uint32_t word);

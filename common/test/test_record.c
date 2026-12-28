@@ -55,10 +55,11 @@ static void test_shared_data(void)
     if (f) fclose(f);
     CHECK("the shared record has the length of the format", n == ISW_RECORD_BYTES);
 
-    isw_record_t r = {0}, w = {.sequence = 0x01020304, .chosen = 1, .failed_starts = 2,
+    isw_record_t r = {0}, w = {.sequence = 0x01020304, .chosen = 1,
                                .layout_changed = true, .otadata_seen = {7, 8}};
     memcpy(w.slot[0].name, "first-firmware", 14);
     memcpy(w.slot[0].version, "1.2.3", 5);
+    memset(w.displaced, 'd', 32);
     memset(w.slot[1].name, 'a', 32);
     memset(w.slot[1].version, 'v', 32);
     for (int i = 0; i < 32; i++) {

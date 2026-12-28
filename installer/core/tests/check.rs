@@ -198,8 +198,8 @@ fn notes_that_are_no_refusal() {
     assert_eq!(noted(installed(|r| r.put(0xFC_E000, &record[..99]))), (vec![], vec![Note::RecordDamaged]));
     let mut later = record;
     later[4] = 2;
-    let crc = inkswitch_core::crc32(&later[..216]).to_le_bytes();
-    later[216..].copy_from_slice(&crc);
+    let crc = inkswitch_core::crc32(&later[..248]).to_le_bytes();
+    later[248..].copy_from_slice(&crc);
     assert_eq!(noted(installed(|r| r.put(0xFC_E000, &later))), (vec![], vec![Note::RecordLater]));
 }
 
