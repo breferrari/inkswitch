@@ -26,9 +26,9 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 
 **A record of a later version** has the right magic, a higher version, and a right CRC over its length. Anything else with a high version number is damaged. Its fields are not read, and the answer says that it is there: alone, or beside a record of ours, whose choice may then be old. The next write overwrites it, and the first sector if both hold one ([decision-5](../../backlog/decisions/Overwrite-the-record-of-a-later-version-when-a-choice-has-to-be-written.md)). This needs parts of two versions on one reader. The loader and the menu app read one format, so they are installed together or not at all, and a new version of the format is a change to both.
 
-## Reader profile (`profiles/<model>.toml`)
+## Reader profile (`profiles/<model>/`)
 
-Chip and revision range, flash size, the table as shipped, the table inkswitch writes, the boot menu gesture (pin, level, hold time), the display driver the menu app uses, and the model's USB id.
+`reader.toml`: chip and revision range, flash size, the table as shipped, how to get into download mode, and the model's USB id. `partitions.csv`: the table inkswitch writes. `pins.h`: the pins the menu app uses. A gesture for the boot menu gets its place when proof P5 has found one.
 
 ## Hosted image
 

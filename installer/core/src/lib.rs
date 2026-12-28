@@ -5,6 +5,7 @@
 //!
 //! [`check`] is given what a reader has answered so far. It returns the next question, or the report.
 
+mod answers;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
 mod bytes;
@@ -13,13 +14,17 @@ mod chip;
 mod crc;
 /// App images, as ESP-IDF lays them out.
 pub mod image;
+mod locks;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
+mod report;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
 
-pub use check::{check, inside, Answers, Inkswitch, Layout, Loader, Lock, Missing, Note, Refusal, Report, Slot, Step};
+pub use answers::Answers;
+pub use check::{check, inside, Step};
 pub use chip::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo};
 pub use crc::crc32;
 pub use profile::{Profile, ProfileError, UsbId};
+pub use report::{Inkswitch, Layout, Loader, Lock, Missing, Note, Refusal, Report, Slot};

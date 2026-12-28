@@ -21,14 +21,3 @@ app0     = { offset = 0x10000,  size = 0x7E0000 }
 app1     = { offset = 0x7F0000, size = 0x7E0000 }
 littlefs = { offset = 0xFD0000, size = 0x14000 }
 coredump = { offset = 0xFE4000, size = 0x1C000 }
-
-[table_installed]
-file = "xteink-x4-pro.partitions.csv"
-
-[buttons]                  # read: specs/001-boot-menu/research.md, question 5
-left = 0                   # a boot strap. Seen: held through a reset, it enters download mode, one reader, 2026-12-28
-right = 7
-power = 3                  # the wake pin
-
-[menu]
-gesture = "undecided"      # the task for proof P5 names it, or says there is none

@@ -11,7 +11,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 use bench::{has, port, Bench};
-use inkswitch::{run, End};
+use inkswitch::End;
 use support::Reader;
 
 /// A bench and the path for its backup.
@@ -27,14 +27,6 @@ fn left(bench: &Bench) -> Vec<String> {
     let mut names: Vec<String> = names.filter(|n| n.starts_with("reader")).collect();
     names.sort();
     names
-}
-
-fn check(file: &str) -> (End, String) {
-    let mut out = Vec::new();
-    let end = run(&["check", "--backup", file].map(str::to_owned), &[], &mut out).unwrap();
-    let out = String::from_utf8(out).unwrap();
-    assert!(!out.contains("1a:2b"), "the MAC address is shown:\n{out}");
-    (end, out)
 }
 
 #[test]
@@ -59,7 +51,7 @@ fn a_backup_and_its_check() {
     assert!(tail[1].contains("--after no-reset verify-flash"));
     assert!(tail[2].contains("--after hard-reset"));
 
-    let (end, out) = check(&file);
+    let (end, out, _) = bench.check(&[], &["--backup", &file]);
     assert_eq!(end, End::Success, "{out}");
     has(&out, &["is the file that its description describes", "calls itself YACP", "not installed"]);
 }
@@ -75,30 +67,30 @@ fn a_backup_that_was_changed_does_not_pass() {
         let mut changed = sound.clone();
         changed[at] ^= 1;
         fs::write(&file, changed).unwrap();
-        let (end, out) = check(&file);
+        let (end, out, _) = bench.check(&[], &["--backup", &file]);
         assert_eq!(end, End::Refusal, "byte {at:#x}");
         has(&out, &["does not pass", "changed after it was made"]);
     }
     let longer = [sound.as_slice(), &[0]].concat();
     for content in [&sound[..last], &longer, &[]] {
         fs::write(&file, content).unwrap();
-        let (end, out) = check(&file);
+        let (end, out, _) = bench.check(&[], &["--backup", &file]);
         assert_eq!(end, End::Refusal);
         has(&out, &["does not pass", "its description says 16777216"]);
     }
     fs::write(&file, &sound).unwrap();
-    assert_eq!(check(&file).0, End::Success);
+    assert_eq!(bench.check(&[], &["--backup", &file]).0, End::Success);
     for text in
         ["", "format = 1", &description.replace("format = 1", "format = 2"), &description.replace("sha256", "sha")]
     {
         fs::write(format!("{file}.toml"), text).unwrap();
-        let (end, out) = check(&file);
+        let (end, out, _) = bench.check(&[], &["--backup", &file]);
         assert_eq!(end, End::Refusal, "{text}");
         has(&out, &["does not pass"]);
     }
     fs::remove_file(format!("{file}.toml")).unwrap();
-    assert_eq!(check(&file).0, End::Refusal);
-    assert_eq!(check("/nowhere/reader.bin").0, End::Refusal);
+    assert_eq!(bench.check(&[], &["--backup", &file]).0, End::Refusal);
+    assert_eq!(bench.check(&[], &["--backup", "/nowhere/reader.bin"]).0, End::Refusal);
 }
 
 #[test]
@@ -124,7 +116,7 @@ fn a_backup_whose_reader_does_not_restart() {
     assert_eq!((end, left(&bench).len()), (End::Failure, 2));
     let (whole, restart) = (out.find("The backup is whole").unwrap(), out.find("could not be restarted").unwrap());
     assert!(whole < restart, "{out}");
-    assert_eq!(check(&file).0, End::Success);
+    assert_eq!(bench.check(&[], &["--backup", &file]).0, End::Success);
 }
 
 #[test]
@@ -166,7 +158,7 @@ fn a_reader_that_cannot_have_inkswitch() {
     odd.flash[0x8000..0x9000].fill(0xFF);
     let (unknown, file) = bench(&odd);
     assert_eq!(unknown.run("backup", &[port("/dev/reader")], &[&file]).0, End::Success);
-    let (end, out) = check(&file);
+    let (end, out, _) = unknown.check(&[], &["--backup", &file]);
     assert_eq!(end, End::Success);
     has(&out, &["fits no reader", "no partition table"]);
 

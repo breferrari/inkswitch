@@ -19,8 +19,8 @@ import tempfile
 import threading
 import time
 
-import keys
-import run
+import flash
+from emulator import Emulator
 
 # The chip's RTC counter: this many ticks a second in the emulator.
 TICKS = 136000
@@ -62,17 +62,17 @@ class Film:
 
     def press(self, key):
         with self.lock:
-            self.emulator.ask(f"qom-set {self.emulator.keys} {key} true")
+            self.emulator.key(key, True)
         self.rest(0.15)
         with self.lock:
-            self.emulator.ask(f"qom-set {self.emulator.keys} {key} false")
+            self.emulator.key(key, False)
 
     def reset(self):
         with self.lock:
             self.emulator.ask("system_reset")
 
 
-class Reader(keys.Emulator):
+class Reader(Emulator):
     """With the chip's memory open to this script, to read its clock."""
 
     def ticks(self):
@@ -95,10 +95,9 @@ def main():
     args.add_argument("--second", nargs=3, required=True, metavar=("NAME", "VERSION", "FILE"))
     args.add_argument("--out", type=pathlib.Path, required=True)
     args = args.parse_args()
-    run.BUILT.update(first=pathlib.Path(args.first[2]), second=pathlib.Path(args.second[2]))
-    kept = keys.record(0, (*args.first[:2], "first"), (*args.second[:2], "second"))
-    content = run.image(0, ("first", "second"), (), (kept,))
-
+    flash.BUILT.update(first=pathlib.Path(args.first[2]), second=pathlib.Path(args.second[2]))
+    kept = flash.record(0, (*args.first[:2], "first"), (*args.second[:2], "second"))
+    content = flash.image(0, ("first", "second"), (), (kept,))
 
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
@@ -114,7 +113,7 @@ def main():
 
             def wait(text, count=1):
                 began = time.monotonic()
-                while reader.log.read_text(errors="replace").count(text) < count:
+                while reader.text().count(text) < count:
                     if time.monotonic() - began > 60:
                         sys.exit(f"never said: {text}\n" + "\n".join(reader.said()[-12:]))
                     time.sleep(0.03)
@@ -141,10 +140,8 @@ def main():
             film.thread.join()
         finally:
             reader.end()
-        after = reader.flash.read_bytes()
-        for part in ("app0", "app1"):
-            at, size = run.offsets()[part]
-            if content[at:at + size] != after[at:at + size]:
+        for part in flash.changed(content, reader.flash.read_bytes()):
+            if part in ("app0", "app1"):
                 sys.exit(f"{part} was changed")
         print(*reader.said(), sep="\n")
         # Only the pictures that differ from the one before.

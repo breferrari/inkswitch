@@ -1,6 +1,6 @@
-#include <stdio.h>
 #include <string.h>
 
+#include "check.h"
 #include "isw_start.h"
 
 #define MENU ISW_TRY_MENU
@@ -23,16 +23,10 @@ static const struct {
 
 int main(void)
 {
-    int failed = 0, count = sizeof cases / sizeof *cases;
-    for (int i = 0; i < count; i++) {
+    for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
         isw_try_t order[ISW_TRIES];
         isw_start_order(cases[i].start, cases[i].named, order);
-        if (memcmp(order, cases[i].order, sizeof order)) {
-            failed++;
-            printf("FAIL %s: got %d %d %d\n", cases[i].name, order[0], order[1], order[2]);
-        }
+        CHECK(cases[i].name, memcmp(order, cases[i].order, sizeof order) == 0);
     }
-    if (failed) return 1;
-    printf("start: %d checks passed\n", count);
-    return 0;
+    return finish("start");
 }

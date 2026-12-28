@@ -2,7 +2,8 @@
 // libs/hardware/BoardConfig, and seen to work in the emulator only. Unverified on a reader (principle VI).
 #pragma once
 
-// Pressed is low. Power has to be an RTC pin: it wakes the chip.
+// Pressed is low. Left is a boot strap too: held through a reset it enters download mode, seen on one reader on
+// 2026-12-28. Which button may open the menu at a wake is not decided. Power has to be an RTC pin: it wakes the chip.
 #define ISW_PIN_PREVIOUS 0
 #define ISW_PIN_NEXT 7
 #define ISW_PIN_POWER 3

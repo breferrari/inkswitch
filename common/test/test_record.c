@@ -1,20 +1,10 @@
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "check.h"
+#include "isw_bytes.h"
 #include "isw_crc.h"
 #include "isw_record.h"
-
-static int failed, ran;
-
-#define CHECK(name, ok)                    \
-    do {                                   \
-        ran++;                             \
-        if (!(ok)) {                       \
-            failed++;                      \
-            printf("FAIL %s\n", name);     \
-        }                                  \
-    } while (0)
 
 typedef uint8_t sector_t[ISW_SECTOR_BYTES];
 
@@ -35,16 +25,20 @@ static void put(sector_t s, isw_record_t r)
     if (!isw_record_encode(&r, s)) abort();
 }
 
+// Puts a right CRC at the end of a record that was changed by hand.
+static void seal(sector_t s)
+{
+    uint16_t body = isw_get16(s + 6) - 4;
+    isw_put32(s + body, isw_crc32(s, body));
+}
+
 // A whole record that a later version could have written: longer, with a right CRC.
 static void put_later(sector_t s, uint32_t sequence)
 {
-    const uint16_t length = 300;
     put(s, sample(sequence, 1));
     s[4] = 2;
-    s[6] = length & 0xFF;
-    s[7] = length >> 8;
-    uint32_t crc = isw_crc32(s, length - 4u);
-    for (int i = 0; i < 4; i++) s[length - 4 + i] = (uint8_t)(crc >> 8 * i);
+    isw_put16(s + 6, 300);
+    seal(s);
 }
 
 static bool same(const isw_record_t *a, const isw_record_t *b)
@@ -159,9 +153,7 @@ static void test_damage(void)
     for (size_t i = 0; i < sizeof wrong / sizeof *wrong; i++) {
         put(s, sample(5, 0));
         s[wrong[i].at] = wrong[i].value;
-        uint16_t length = (uint16_t)(s[6] | s[7] << 8);
-        uint32_t crc = isw_crc32(s, length - 4u);
-        for (int b = 0; b < 4; b++) s[length - 4 + b] = (uint8_t)(crc >> 8 * b);
+        seal(s);
         CHECK(wrong[i].name, isw_record_decode(s, sizeof s, &r) == ISW_SECTOR_UNUSABLE);
     }
     uint8_t out[ISW_RECORD_BYTES];
@@ -169,8 +161,7 @@ static void test_damage(void)
     CHECK("slot 2 is not written", !isw_record_encode(&bad, out));
     put(s, sample(5, 0));
     s[13] = 1;
-    uint32_t crc = isw_crc32(s, 216);
-    for (int b = 0; b < 4; b++) s[216 + b] = (uint8_t)(crc >> 8 * b);
+    seal(s);
     CHECK("1 in the unused byte is read", isw_record_decode(s, sizeof s, &r) == ISW_SECTOR_VALID);
 }
 
@@ -217,6 +208,17 @@ static void test_choice(void)
     }
 }
 
+static void test_what_a_start_writes(void)
+{
+    const isw_answer_t none = {.current = -1}, zero = {.current = 1, .record = {.chosen = 0}};
+    CHECK("the choice that is recorded is not written again", !isw_record_must_write(&zero, 0, 0));
+    CHECK("another choice is written", isw_record_must_write(&zero, 1, 0));
+    CHECK("a record that otadata overtook is corrected", isw_record_must_write(&zero, 1, 1));
+    CHECK("without a record, the slot used last writes none", !isw_record_must_write(&none, 1, 1));
+    CHECK("without a record, a choice writes one", isw_record_must_write(&none, 0, 1));
+    CHECK("without a record and otadata too", isw_record_must_write(&none, 0, -1));
+}
+
 int main(void)
 {
     srand(1);
@@ -224,6 +226,6 @@ int main(void)
     test_cuts();
     test_damage();
     test_choice();
-    printf("record: %d of %d checks passed\n", ran - failed, ran);
-    return failed ? 1 : 0;
+    test_what_a_start_writes();
+    return finish("record");
 }

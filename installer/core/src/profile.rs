@@ -65,7 +65,7 @@ fn section<'a>(table: &'a Toml, key: &str) -> Result<&'a Toml, ProfileError> {
 }
 
 impl Profile {
-    /// Reads a profile and the partition table of its `[table_installed]`, which is a CSV file as ESP-IDF has them.
+    /// Reads a profile and the partition table that inkswitch writes, which is a CSV file as ESP-IDF has them.
     ///
     /// # Errors
     /// Names the first value that is missing or cannot be read.
