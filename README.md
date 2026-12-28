@@ -77,7 +77,7 @@ The facts it starts from are two research notes in the inkslate repository: [dua
 
 ## Contributing
 
-[`AGENTS.md`](AGENTS.md) says how work moves here: specs with [GitHub Spec Kit](https://github.com/github/spec-kit), tasks in [Backlog.md](https://github.com/MrLesk/Backlog.md), one task to one pull request.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) is the page to start with. [`AGENTS.md`](AGENTS.md) says how work moves here: specs with [GitHub Spec Kit](https://github.com/github/spec-kit), tasks in [Backlog.md](https://github.com/MrLesk/Backlog.md), one task to one pull request.
 
 ## Licence
 
