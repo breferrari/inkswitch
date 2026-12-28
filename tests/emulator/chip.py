@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Lets the installer's own commands back up and change an emulated chip, through the real esptool.
+
+Build first what install.py says. Then:
+
+    tests/emulator/chip.py --qemu <path to qemu-system-xtensa of eink-qemu> --esptool <path to esptool 5.7 or later>
+
+The chip is in download mode, behind a socket on this computer, so no USB port is opened and no reader can be reached.
+Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
+same again with the emulator killed in the middle of a write, and a second run with the same backup.
+
+What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
+of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
+"""
+import argparse
+import concurrent.futures
+import os
+import pathlib
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+import flash
+import install
+
+CASES = ("one, second", "two, the second starts")
+OWN = ((0x9000, 0xE000), (0xFD0000, 0x1000000))  # nvs, littlefs and coredump
+# The installer starts nothing that is not named esptool.
+WRAPPER = """#!{python}
+import subprocess, sys
+ran = subprocess.run([{esptool!r}, *sys.argv[1:]], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+sys.stdout.write(ran.stdout.replace("Manufacturer: 9d", "Manufacturer: 20").replace("Device: 6018", "Device: 4018"))
+sys.stderr.write(ran.stderr)
+sys.exit(ran.returncode)
+"""
+
+
+class Chip:
+    """An emulated chip in download mode. Its flash is a file that stays when it ends."""
+
+    def __init__(self, qemu, file):
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            self.port = free.getsockname()[1]
+        self.process = subprocess.Popen(
+            [qemu, "-machine", "x4pro", "-display", "none", "-nic", "none",
+             "-global", "driver=esp32s3.gpio,property=strap_mode,value=0x07",
+             "-drive", f"file={file},if=mtd,format=raw", "-serial", f"tcp:127.0.0.1:{self.port},server=on,wait=off"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.5)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.process.kill()
+        self.process.wait()
+
+
+def command(program, chip, esptool, *args):
+    return [program, str(chip.port), *args, "--esptool", esptool]
+
+
+def ran(line, typed=""):
+    done = subprocess.run(line, input=typed, capture_output=True, text=True)
+    return done.returncode, done.stdout + done.stderr
+
+
+def ready(args, name, tools, folder):
+    """A flash as sold, its backup by the installer, a build, and the flash that has to come out."""
+    program, writer, esptool = tools
+    slots, sequences, _ = install.CASES[name]
+    names = [f"Firmware {app}" for app in slots if app]
+    sold = bytearray(install.as_sold(slots, sequences))
+    sold[0x9000:0xE000] = os.urandom(0x5000)
+    sold = want = bytes(sold)
+    folder.mkdir()
+    steps = install.writes(writer, folder, sold, names)
+    for _, offset, data in steps:
+        want = install.applied(want, offset, data)
+    build = folder / "build"
+    build.mkdir()
+    shutil.copy(flash.BUILT["loader"], build / "bootloader.bin")
+    shutil.copy(flash.BUILT["menu"], build / "inkswitch_menu.bin")
+    (folder / "chip.bin").write_bytes(sold)
+    with Chip(args.qemu, folder / "chip.bin") as chip:
+        code, log = ran(command(program, chip, esptool, "backup", str(folder / "backup.bin")))
+    made = code == 0 and (folder / "backup.bin").read_bytes() == sold
+    line = ["--build", str(build), *(x for n in names for x in ("--name", n))]
+    return sold, want, line, next(offset for part, offset, _ in steps if part == "Menu"), made, log
+
+
+def own_copy(folder, name, sold):
+    """Files that one run may change, while the other runs."""
+    (own := folder / name).mkdir()
+    for file in ("backup.bin", "backup.bin.toml"):
+        shutil.copy(folder / file, own / file)
+    (own / "chip.bin").write_bytes(sold)
+    return own, own / "chip.bin", ["install", "--backup", str(own / "backup.bin")]
+
+
+def straight(args, name, tools, folder, given):
+    """An install that nobody cuts, after one without a yes. Then the flash is started."""
+    program, _, esptool = tools
+    sold, want, line, *_ = given
+    own, chip_file, begin = own_copy(folder, "straight", sold)
+    with Chip(args.qemu, chip_file) as chip:
+        no, first = ran(command(program, chip, esptool, *begin, *line), "no\n")
+        yield "without a yes nothing is written", no == 2 and chip_file.read_bytes() == sold, first
+        yes, second = ran(command(program, chip, esptool, *begin, *line), "yes\n")
+    got = chip_file.read_bytes()
+    yield "the install ends well", yes == 0, second
+    yield "the flash is what the core's list gives", got == want, ""
+    yield "the firmwares' own partitions stay", all(got[a:b] == sold[a:b] for a, b in OWN), ""
+    _, saw, planned, log = install.start(args.qemu, own, "start", got, install.CASES[name][2][2], True, args.limit)
+    yield f"it starts: {saw}, and not {planned}", saw == planned, log
+
+
+def cut(args, name, tools, folder, given):
+    """The emulator is killed while the menu app is written, and the same command runs again."""
+    program, _, esptool = tools
+    sold, want, line, menu, *_ = given
+    _, chip_file, begin = own_copy(folder, "cut", sold)
+    with Chip(args.qemu, chip_file) as chip:
+        run = subprocess.Popen(command(program, chip, esptool, *begin, *line), stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        run.stdin.write("yes\n")
+        run.stdin.close()
+        log = ""
+        with chip_file.open("rb") as now:
+            for text in run.stdout:
+                log += text
+                if text.rstrip().endswith("the menu app"):
+                    until = time.monotonic() + 30
+                    while time.monotonic() < until and os.pread(now.fileno(), 4096, menu) == sold[menu:menu + 4096]:
+                        time.sleep(0.01)
+                    chip.process.kill()
+        code = run.wait()
+    left = chip_file.read_bytes()
+    yield "the cut run says so", code == 1 and "Stopped at" in log and "with the same backup" in log, log
+    yield "the cut was inside the list", left not in (sold, want), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *begin, *line), "yes\n")
+    yield "the second run goes on", code == 0 and "goes on where it stopped" in log, log
+    yield "and ends in the same flash", chip_file.read_bytes() == want, ""
+
+
+def case(args, name, tools, folder):
+    """What was looked at in one case: whether it is so, and the log."""
+    given = ready(args, name, tools, folder)
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        both = [pool.submit(lambda part: list(part(args, name, tools, folder, given)), part) for part in (straight, cut)]
+        return name, [("the backup is made", *given[-2:]), *(seen for job in both for seen in job.result())]
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("--qemu", required=True)
+    args.add_argument("--esptool", required=True)
+    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
+    args = args.parse_args()
+    flash.need("loader", "menu", "one", "two")
+    installer = flash.ROOT / "installer"
+    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch", "--features", "install", "--example", "emulated_chip"],
+                   cwd=installer, check=True)
+    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch-core", "--example", "install_writes"], cwd=installer, check=True)
+    examples = installer / "target/debug/examples"
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(2) as pool:
+        folder = pathlib.Path(folder)
+        esptool = folder / "esptool"
+        esptool.write_text(WRAPPER.format(python=sys.executable, esptool=str(pathlib.Path(args.esptool).resolve())))
+        esptool.chmod(esptool.stat().st_mode | stat.S_IXUSR)
+        tools = (str(examples / "emulated_chip"), examples / "install_writes", str(esptool))
+        jobs = [pool.submit(case, args, name, tools, folder / str(i)) for i, name in enumerate(CASES)]
+        results = [job.result() for job in jobs]
+    for name, seen in results:
+        faults = [what for what, true, _ in seen if not true]
+        print(f"{'FAIL' if faults else 'ok  '} {name}: {len(seen) - len(faults)} of {len(seen)}")
+        for fault in faults:
+            print(f"    not so: {fault}")
+        if args.logs:
+            install.keep_log(args.logs, name, "\n".join(log for *_, log in seen))
+    sys.exit(1 if any(not true for _, seen in results for _, true, _ in seen) else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -14,6 +14,7 @@ const STAND_IN: &str = r##"#!/usr/bin/env python3
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[1:]
+KEEP = ["--flash-mode", "keep", "--flash-freq", "keep", "--flash-size", "keep"]
 def file(name, mode="r"): return open(os.path.join(here, name), mode)
 with file("log", "a") as log: log.write(" ".join(args) + "\n")
 said = dict(line.rstrip("\n").split("=", 1) for line in file("said"))
@@ -44,17 +45,35 @@ elif command == "read-flash":
     with open(out, "wb") as f: f.write(data[:-1] if "short" in fail else data)
 elif command == "verify-flash":
     if "silent" in fail: sys.exit()
-    assert rest[:7] == ["--flash-mode", "keep", "--flash-freq", "keep", "--flash-size", "keep", "0x0"], rest
+    assert rest[:6] == KEEP and len(rest) == 8, rest
+    at = int(rest[6], 0)
     if "appears" in said: open(said["appears"], "x").write("somebody else's")
-    with file("flash", "rb") as flash, open(rest[7], "rb") as mine: same = flash.read() == mine.read()
+    with file("flash", "rb") as flash, open(rest[7], "rb") as mine:
+        flash.seek(at)
+        want = mine.read()
+        same = flash.read(len(want)) == want
     print("Verification successful (digest matched)." if same and "differs" not in fail else "Verification failed (digest mismatch).")
     if not same or "differs" in fail: sys.exit(2)
+elif command == "write-flash":
+    assert rest[:6] == KEEP and len(rest) == 8 and after == "no-reset", rest
+    at, data = int(rest[6], 0), file(rest[7], "rb").read()
+    assert at % 4096 == 0 and len(data) % 4096 == 0, "not whole sectors"
+    number, how = (said.get("cut", "0 ") + " ").split(" ")[:2]
+    cut = how if calls == int(number) else ""
+    if cut == "middle": data = b"\xff" * 4096 + data[4096:len(data) // 8192 * 4096]
+    with file("flash", "r+b") as flash:
+        flash.seek(at)
+        if cut != "before": flash.write(b"\0" + data[1:] if cut == "wrong" else data)
+    if cut and cut != "wrong": sys.exit("A fatal error occurred: the cable is out")
+    print("Hash of data verified.")
 else: sys.exit("the stand-in does not know " + command)
 "##;
 
 pub struct Bench {
     pub folder: PathBuf,
     said: Vec<(String, String)>,
+    /// What the owner types.
+    pub typed: String,
 }
 
 impl Drop for Bench {
@@ -77,7 +96,7 @@ impl Bench {
         for (address, value) in FUSES.iter().zip(reader.fuses) {
             said.push((format!("{address:#010x}"), format!("{:#010x}", value.unwrap())));
         }
-        Self { folder, said }
+        Self { folder, said, typed: String::new() }
     }
 
     pub fn say(mut self, key: &str, value: &str) -> Self {
@@ -95,12 +114,12 @@ impl Bench {
         let esptool = self.folder.join("esptool");
         let mut args = vec![command];
         args.extend(more);
-        if !more.contains(&"--backup") {
+        if command != "check" || !more.contains(&"--backup") {
             args.extend(["--esptool", esptool.to_str().unwrap()].iter().filter(|_| !more.contains(&"--esptool")));
         }
         let args: Vec<String> = args.into_iter().map(str::to_owned).collect();
         let mut out = Vec::new();
-        let end = run(&args, ports, &mut out).unwrap();
+        let end = run(&args, ports, &mut self.typed.as_bytes(), &mut out).unwrap();
         let log = fs::read_to_string(self.folder.join("log")).unwrap_or_default();
         let out = String::from_utf8(out).unwrap();
         assert!(!out.to_lowercase().contains("1a:2b"), "the MAC address is shown:\n{out}");

@@ -86,11 +86,13 @@ Before a commit that changes code, the checks of what it touched must pass. CI r
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer
 (cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
+(cd installer && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test -p inkswitch --all-features)   # with install, which the default build leaves out
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
 idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
 tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader
+tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install or to how esptool is started; takes some minutes
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 ```
 

@@ -2,10 +2,13 @@
 
 mod backup;
 mod esptool;
+mod files;
+#[cfg(feature = "install")]
+mod install;
 mod ports;
 mod say;
 
-use std::io::{self, Write};
+use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use inkswitch_core::{check, Answers, Operation, Profile, ProfileError, Refusal, Report, Step};
@@ -24,6 +27,14 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
   check    Looks at the reader that is connected and says what is on it. Writes nothing to it.
            With --backup: looks at a file that backup made. Needs no reader.
   backup   Reads the reader's whole flash into a file and compares it with the chip. Writes nothing to the reader.
+";
+
+#[cfg(feature = "install")]
+const USAGE_INSTALL: &str = "
+       inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
+
+  install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
+           The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
 ";
 
 /// How a command ended, as the contract numbers it.
@@ -52,6 +63,8 @@ struct Options<'a> {
     esptool: Option<&'a str>,
     backup: Option<&'a str>,
     file: Option<&'a str>,
+    build: Option<&'a str>,
+    names: Vec<&'a str>,
 }
 
 /// `None` for anything that is not understood, and for an option that is there twice.
@@ -62,6 +75,11 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
             "--port" => &mut options.port,
             "--esptool" => &mut options.esptool,
             "--backup" => &mut options.backup,
+            "--build" => &mut options.build,
+            "--name" => {
+                options.names.push(args.next()?);
+                continue;
+            }
             _ if arg.starts_with('-') => return None,
             _ => &mut options.file,
         };
@@ -73,11 +91,19 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
     Some(options)
 }
 
-/// Runs one command. `ports` are those that the system lists.
+/// What a command needs beside a reader.
+enum Task {
+    Look,
+    Backup(Place),
+    #[cfg(feature = "install")]
+    Install(Box<install::Ready>),
+}
+
+/// Runs one command. `ports` are those that the system lists, and `input` is what the owner types.
 ///
 /// # Errors
 /// Only if `out` cannot be written to, or the current folder is gone.
-pub fn run(args: &[String], ports: &[Port], out: &mut dyn Write) -> io::Result<End> {
+pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut dyn Write) -> io::Result<End> {
     let mut args = args.iter().map(String::as_str);
     let command = args.next();
     let options = options(args);
@@ -88,22 +114,29 @@ pub fn run(args: &[String], ports: &[Port], out: &mut dyn Write) -> io::Result<E
             return Ok(End::Failure);
         }
     };
-    let (wanted, program, target) = match (command, options) {
-        (Some("check"), Some(Options { port: None, esptool: None, backup: Some(file), file: None })) => {
+    #[cfg(not(feature = "install"))]
+    let _ = input;
+    let Some(Options { port: wanted, esptool: program, backup, file, build, names }) = options else {
+        return usage(out);
+    };
+    let task = match (command, backup, file, build, names.as_slice()) {
+        (Some("check"), Some(file), None, None, []) if wanted.or(program).is_none() => {
             return backup::check(&Place::of(file)?, &profiles, out);
         }
-        (Some("check"), Some(Options { port, esptool, backup: None, file: None })) => (port, esptool, None),
-        (Some("backup"), Some(Options { port, esptool, backup: None, file: Some(file) })) => {
+        (Some("check"), None, None, None, []) => Task::Look,
+        (Some("backup"), None, Some(file), None, []) => {
             let place = Place::of(file)?;
             if !place.is_free(out)? {
                 return Ok(End::Refusal);
             }
-            (port, esptool, Some(place))
+            Task::Backup(place)
         }
-        _ => {
-            write!(out, "{USAGE}")?;
-            return Ok(End::Failure);
-        }
+        #[cfg(feature = "install")]
+        (Some("install"), Some(file), None, Some(build), names) => match install::prepare(file, build, names, out)? {
+            Some(ready) => Task::Install(Box::new(ready)),
+            None => return Ok(End::Refusal),
+        },
+        _ => return usage(out),
     };
     let port = match ports::choose(ports, wanted, &profiles) {
         Ok(port) => port,
@@ -120,10 +153,19 @@ pub fn run(args: &[String], ports: &[Port], out: &mut dyn Write) -> io::Result<E
             return Ok(if refused { End::Refusal } else { End::Failure });
         }
     };
-    match target {
-        Some(place) => backup::make(&esptool, port, &profiles, &place, out),
-        None => look(&esptool, port, &profiles, out),
+    match task {
+        Task::Backup(place) => backup::make(&esptool, port, &profiles, &place, out),
+        Task::Look => look(&esptool, port, &profiles, out),
+        #[cfg(feature = "install")]
+        Task::Install(ready) => install::run(&esptool, port, &profiles, &ready, input, out),
     }
+}
+
+fn usage(out: &mut dyn Write) -> io::Result<End> {
+    write!(out, "{USAGE}")?;
+    #[cfg(feature = "install")]
+    write!(out, "{USAGE_INSTALL}")?;
+    Ok(End::Failure)
 }
 
 fn look(esptool: &Esptool, port: &Port, profiles: &[Profile], out: &mut dyn Write) -> io::Result<End> {

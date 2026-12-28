@@ -6,7 +6,8 @@ use inkswitch::End;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let end = inkswitch::list().and_then(|ports| inkswitch::run(&args, &ports, &mut std::io::stdout()));
+    let end = inkswitch::list()
+        .and_then(|ports| inkswitch::run(&args, &ports, &mut std::io::stdin().lock(), &mut std::io::stdout()));
     match end {
         Ok(end) => ExitCode::from(end as u8),
         Err(e) => {

@@ -111,6 +111,7 @@ dependencies = [
  "inkswitch-core",
  "md-5",
  "serialport",
+ "sha2",
 ]
 
 [[package]]

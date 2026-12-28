@@ -1,6 +1,8 @@
 //! A reader made of the test data in `common/testdata/` and of the profile. No byte of it is from a real flash.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+pub mod made;
+
 use std::fs;
 use std::path::PathBuf;
 

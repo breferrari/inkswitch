@@ -1,15 +1,15 @@
 ---
 id: ISW-20
 title: Make the installer install inkswitch and add a firmware
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:52:58Z'
+updated_date: '2026-12-28T11:18:06Z'
 field_updated_at:
-  status: '2026-12-28T10:52:19.861Z'
+  status: '2026-12-28T11:18:06.863Z'
   assignee: '2026-12-28T10:52:19.861Z'
-  content: '2026-12-28T10:52:58.491Z'
+  content: '2026-12-28T11:18:06.863Z'
 labels:
   - phase-4
   - US2
@@ -34,6 +34,10 @@ workflow_history:
   - at: '2026-12-28T10:52:19Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T11:18:06Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 3, 4]}
 ---
 
 ## Description
@@ -44,10 +48,10 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test shows no esptool write command is issued without a checked backup and a yes
+- [x] #1 A test shows no esptool write command is issued without a checked backup and a yes
 - [ ] #2 On a reader, after install the firmware it had starts with its books and settings, and after add both are in the boot menu
-- [ ] #3 The originals are saved before the first write, equal the backup's first bytes up to the end of the table, never reach nvs, and are not made from a reader that has our loader
-- [ ] #4 In the emulator, each cut between two steps of install, or while a firmware is moved, leaves a firmware that starts
+- [x] #3 The originals are saved before the first write, equal the backup's first bytes up to the end of the table, never reach nvs, and are not made from a reader that has our loader
+- [x] #4 In the emulator, each cut between two steps of install, or while a firmware is moved, leaves a firmware that starts
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -106,4 +110,17 @@ From mind's review of the plan:
 - A rule in the core with its own test: no write of install touches nvs, littlefs or coredump, whatever the list says.
 - --yes stays out of install until the try on a reader.
 - The reason for no stop after the loader stands in the code. The note that an install began holds the date and the step, and no address.
+
+Built on 2026-12-28.
+Criterion 1: installer/cli/tests/install.rs. No write-flash is in the stand-in's log without a yes, a checked backup of the same reader, and a reader as the backup has it. The code was broken on purpose in three places, and the tests failed each time.
+Criterion 3: the same file, and installer/core/tests/install.rs for a backup with our loader.
+Criterion 4: tests/emulator/install.py, 106 of 106 starts, again after the change to the core.
+tests/emulator/chip.py runs backup and install through the real esptool against an emulated chip, also with a cut and a second run: docs/proofs/install-through-esptool.md.
+After a failure in the middle the reader stays in download mode, and is not restarted as the plan said: a firmware that runs then may change otadata.
+install is behind the Cargo feature 'install', so the default build cannot write.
+To try, criterion 2 without its part about add, which is ISW-35. It needs the maintainer's own yes for the run and a new checked backup:
+1. cargo run -p inkswitch -- backup <file>
+2. A folder with bootloader.bin and inkswitch_menu.bin of the two builds
+3. cargo run -p inkswitch --features install -- install --backup <file> --build <folder>
+4. The firmware that was there starts with its books and settings
 <!-- SECTION:NOTES:END -->

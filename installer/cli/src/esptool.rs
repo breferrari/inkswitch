@@ -14,8 +14,21 @@ use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo}
 
 use crate::Port;
 
-/// Every command of esptool that this program may start. None of them can write.
-pub const COMMANDS: [&str; 6] = ["version", "get-security-info", "flash-id", "read-mem", "read-flash", "verify-flash"];
+/// Every command of esptool that this program may start. Only the last one, which comes with `install`, can write.
+pub const COMMANDS: &[&str] = &[
+    "version",
+    "get-security-info",
+    "flash-id",
+    "read-mem",
+    "read-flash",
+    "verify-flash",
+    #[cfg(feature = "install")]
+    "write-flash",
+];
+
+/// With another value than keep, esptool changes a loader's header before it writes or compares it, and then the hash in
+/// the loader no longer fits.
+pub(crate) const KEEP: [&str; 6] = ["--flash-mode", "keep", "--flash-freq", "keep", "--flash-size", "keep"];
 
 const OLDEST: (u32, u32) = (5, 7);
 
@@ -26,8 +39,12 @@ pub enum Run<'a> {
     Version,
     /// One question of the core. `file` is where a range of the flash goes.
     Ask(Operation, &'a Path),
-    /// Compares a file with the whole flash. The chip makes the MD5 of its side.
-    Compare(&'a Path),
+    /// Compares a file with the flash from an offset on. The chip makes the MD5 of its side.
+    Compare(u32, &'a Path),
+    /// Writes a file to the flash from an offset on. esptool erases the sectors that the file fills, and no other: that
+    /// holds with its stub on the chip, so there is never a `--no-stub`.
+    #[cfg(feature = "install")]
+    Write(u32, &'a Path),
     /// Ends download mode. The command is one that reads: esptool resets the reader after it.
     Restart,
 }
@@ -37,7 +54,9 @@ pub enum Run<'a> {
 pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
-        Run::Ask(..) | Run::Compare(_) => "no-reset",
+        Run::Ask(..) | Run::Compare(..) => "no-reset",
+        #[cfg(feature = "install")]
+        Run::Write(..) => "no-reset",
         Run::Restart => "hard-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();
@@ -53,14 +72,18 @@ pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
             args.extend(numbers);
             args.push(file.into());
         }
-        Run::Compare(file) => {
-            // With another value than keep, esptool changes the image's header before it compares.
-            args.extend(["verify-flash", "--flash-mode", "keep", "--flash-freq", "keep"].map(Into::into));
-            args.extend(["--flash-size", "keep", "0x0"].map(Into::into));
-            args.push(file.into());
-        }
+        Run::Compare(offset, file) => args.extend(with_file("verify-flash", offset, file)),
+        #[cfg(feature = "install")]
+        Run::Write(offset, file) => args.extend(with_file("write-flash", offset, file)),
         Run::Version | Run::Restart | Run::Ask(Operation::FlashId, _) => args.push("flash-id".into()),
     }
+    args
+}
+
+fn with_file(command: &str, offset: u32, file: &Path) -> Vec<OsString> {
+    let mut args = vec![command.into()];
+    args.extend(KEEP.map(Into::into));
+    args.extend([format!("{offset:#x}").into(), file.into()]);
     args
 }
 
@@ -260,11 +283,37 @@ impl<'a> Esptool<'a> {
 
     /// Not tried again: a difference stays one.
     pub(crate) fn compare(&self, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
-        let text = self.start_long(Run::Compare(file), waiting)?;
+        let text = self.start_long(Run::Compare(0, file), waiting)?;
         if text.contains("digest matched") {
             Ok(())
         } else {
             Err(failed("esptool did not say that the chip has the same MD5"))
         }
+    }
+    /// Whether the flash holds these bytes. A question that fails is asked once more, a difference is an answer.
+    #[cfg(feature = "install")]
+    pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
+        let file = self.piece(offset, bytes)?;
+        let mut once = || match self.start_long(Run::Compare(offset, &file), waiting) {
+            Ok(text) if text.contains("digest matched") => Ok(true),
+            Err(Problem::Failed(why)) if why.contains("Verification failed") => Ok(false),
+            Ok(_) => Err(failed("esptool did not say whether the chip has the same MD5")),
+            Err(problem) => Err(problem),
+        };
+        once().or_else(|_| once())
+    }
+
+    /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
+    #[cfg(feature = "install")]
+    pub(crate) fn write(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
+        let file = self.piece(offset, bytes)?;
+        self.start_long(Run::Write(offset, &file), waiting).map(|_| ())
+    }
+
+    #[cfg(feature = "install")]
+    fn piece(&self, offset: u32, bytes: &[u8]) -> Result<PathBuf, Problem> {
+        let file = self.folder.join(format!("{offset:x}.piece"));
+        fs::write(&file, bytes)?;
+        Ok(file)
     }
 }
