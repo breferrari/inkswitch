@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T12:34:41Z'
+updated_date: '2026-12-28T12:35:22Z'
 field_updated_at:
-  content: '2026-12-28T12:34:41.738Z'
   status: '2026-12-28T12:34:41.738Z'
   assignee: '2026-12-28T12:34:41.738Z'
+  content: '2026-12-28T12:35:22.948Z'
 labels:
   - phase-4
   - US5
@@ -90,4 +90,11 @@ From the review of ISW-27: the start of 0x7F0000 is inside our second slot, so i
 From ISW-33: remove also clears the start of our second slot, 0x7D0000. What is left of an app there makes install refuse the next backup, because it looks like an install that was cut.
 
 Split on 2026-12-28: restore is ISW-38, with what was criterion 1 here.
+
+From mind's review of the plan, 2026-12-28:
+- The table on the reader has to be exactly the installed one of a known profile. Then a record that cannot be read does not matter, and the question says that the names could not be read.
+- All that is written comes from the new backup. A run that goes on makes no backup: one of a half-removed reader must never replace the good one.
+- After a cut in the loader or the table, the way back is 'inkswitch restore' with the new backup, and the esptool line.
+- The originals, or the full backup that stands in for them, hold no inkswitch.
+- The contract says what 'removed' means: the menu app's and the record's bytes stay in the end of the shipped second slot, and the kept firmware may be in another slot than before the install.
 <!-- SECTION:NOTES:END -->
