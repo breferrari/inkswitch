@@ -4,6 +4,9 @@ title: Show a version for a firmware whose image names none
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:30:38Z'
+updated_date: '2026-12-28T23:35:21Z'
+field_updated_at:
+  content: '2026-12-28T23:35:21.199Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -23,3 +26,9 @@ The menu shows a version for CrossPoint and none for CrossInk 2.1.0, seen on a r
 <!-- AC:BEGIN -->
 - [ ] #1 After add with CrossInk 2.1.0, the menu shows its version, or the task says why it cannot
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Begin with profiles/firmwares.txt, which says where known firmwares keep their version. An entry there may be enough.
+<!-- SECTION:NOTES:END -->

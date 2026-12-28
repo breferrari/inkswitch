@@ -4,6 +4,9 @@ title: Measure how long a wake takes with inkswitch
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:29:59Z'
+updated_date: '2026-12-28T23:35:18Z'
+field_updated_at:
+  content: '2026-12-28T23:35:18.422Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -24,3 +27,9 @@ Our loader checks the whole image at each start, a wake included. Nobody has tim
 - [ ] #1 The times are written down, with the model, the firmware and how they were taken
 - [ ] #2 The maintainer decided whether a wake skips the check
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The time without inkswitch comes from a try of remove (ISW-21), or from a restore made for it with the owner's yes.
+<!-- SECTION:NOTES:END -->

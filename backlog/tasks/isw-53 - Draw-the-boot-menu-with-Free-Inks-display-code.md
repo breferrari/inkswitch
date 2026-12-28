@@ -4,6 +4,9 @@ title: Draw the boot menu with Free-Ink's display code
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:29:54Z'
+updated_date: '2026-12-28T23:35:24Z'
+field_updated_at:
+  content: '2026-12-28T23:35:24.111Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -28,3 +31,9 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 - [ ] #3 A test shows that the menu writes nothing to nvs
 - [ ] #4 On a reader, the menu opens and starts both firmwares
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Licence and notices of the pinned commit go where the others are. The size counts C++ and its runtime.
+<!-- SECTION:NOTES:END -->

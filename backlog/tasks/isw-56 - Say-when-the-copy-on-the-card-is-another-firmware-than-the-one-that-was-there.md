@@ -4,6 +4,9 @@ title: Say when the copy on the card is another firmware than the one that was t
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:30:10Z'
+updated_date: '2026-12-28T23:35:22Z'
+field_updated_at:
+  content: '2026-12-28T23:35:22.541Z'
 labels: []
 milestone: 001-boot-menu
 dependencies:
@@ -24,4 +27,5 @@ ISW-17 writes a displaced firmware back from a file on the card. Everything that
 <!-- AC:BEGIN -->
 - [ ] #1 In the emulator, the menu tells the same file, another version and a file that cannot be compared apart, before it writes
 - [ ] #2 Nothing is written before the owner confirms
+- [ ] #3 If the record keeps the SHA-256 of the displaced firmware, its format, the test data in C and Rust and an older record without it are covered
 <!-- AC:END -->

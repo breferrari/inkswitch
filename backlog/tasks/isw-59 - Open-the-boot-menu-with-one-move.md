@@ -4,6 +4,9 @@ title: Open the boot menu with one move
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:30:27Z'
+updated_date: '2026-12-28T23:35:19Z'
+field_updated_at:
+  content: '2026-12-28T23:35:19.867Z'
 labels: []
 milestone: 001-boot-menu
 dependencies:
@@ -26,3 +29,9 @@ On the X4 Pro, Reset turns the reader off and leaves the old picture, and Power 
 - [ ] #2 The texts say the shortest way that works
 - [ ] #3 The maintainer decided about the count in SC-002
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Some firmwares have a mode of their own for a held Power, such as CrossPoint with Power and Right at a wake. Watch what the chosen firmware does when Power is still held.
+<!-- SECTION:NOTES:END -->

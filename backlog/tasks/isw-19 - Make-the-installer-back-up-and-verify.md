@@ -83,5 +83,5 @@ To try, for criterion 2, with the owner's yes, because it uses the reader. It on
 
 Shown without a reader: 47 Rust tests, and 25 planted faults that were each caught, two of them only after a test was added. The real esptool 5.7.0 takes the argument list of the comparison, tried on a port that does not exist.
 
-Criterion 2, on 2026-12-29: the file that inkswitch backup made before the first install was compared with the second day's file of proof P1, sector by sector. The loader, the table, otadata, both slots and all behind them are equal. Three sectors of nvs differ, 0x9000, 0xA000 and 0xD000: the reader was used in between. The command took 91 s, and check --backup passed (docs/proofs/install-on-a-reader.md).
+Criterion 2, on 2026-12-29: the file that inkswitch backup made before the first install was compared with the second day's file of proof P1, sector by sector. The loader, the table, otadata, both slots and all behind them are equal. Three sectors of nvs differ, 0x9000, 0xA000 and 0xD000, most likely because the reader was used in between. The command took 91 s, and check --backup passed (docs/proofs/install-on-a-reader.md).
 <!-- SECTION:NOTES:END -->
