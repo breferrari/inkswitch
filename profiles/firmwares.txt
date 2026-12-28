@@ -1,0 +1,11 @@
+# Where a known firmware keeps its version, for the boot menu. A firmware that is not here is a normal case.
+#
+# version "<name in the record>" "<the text right before the version in the image>"
+#     For a firmware whose app description does not say its version. The name has to fit exactly.
+# library "<project name in the app description>"
+#     A library that firmwares are built with. An app description with this name says nothing about the firmware.
+
+library "arduino-lib-builder"
+
+# seen: the release 2.1.0 for the X4 Pro, 2026-12-28
+version "CrossPoint" "CrossPoint version: "

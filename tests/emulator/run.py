@@ -119,7 +119,7 @@ def table_without(gone):
     return kept + b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(kept).digest()
 
 
-def image(slot, slots, damaged, record=(), gone=()):
+def image(slot, slots, damaged, record=(), gone=(), menu=None):
     flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
 
     def put(offset, size, data):
@@ -130,7 +130,7 @@ def image(slot, slots, damaged, record=(), gone=()):
     put(0x0, 0x8000, BUILT["loader"].read_bytes())
     put(0x8000, 0x1000, table_without(gone))
     put(*at["otadata"], otadata(slot))
-    put(*at["menu"], BUILT["menu"].read_bytes())
+    put(*at["menu"], (menu or BUILT["menu"]).read_bytes())
     for i, app in enumerate(slots):
         if app:
             put(*at[f"app{i}"], BUILT[app].read_bytes())
@@ -154,6 +154,11 @@ def said(log):
     return found
 
 
+def starts(log):
+    """What starts, without what the menu app says beside it."""
+    return [line for line in said(log) if not re.match(r"menu: (app\d is|panel|shown|ready|at) ?", line)]
+
+
 def start(qemu, folder, name, case, limit):
     slot, slots, damaged, expected, *more = case
     content = image(slot, slots, damaged, *more)
@@ -172,7 +177,7 @@ def start(qemu, folder, name, case, limit):
     try:
         # Look on for a moment after the last expected line, so that one start too many is seen.
         while time.monotonic() - began < limit and emulator.poll() is None:
-            if ended is None and len(said(log.read_text(errors="replace"))) >= len(expected):
+            if ended is None and len(starts(log.read_text(errors="replace"))) >= len(expected):
                 ended = time.monotonic()
             if ended and time.monotonic() - ended > 2:
                 break
@@ -187,7 +192,7 @@ def start(qemu, folder, name, case, limit):
     text = log.read_text(errors="replace")
     if died is not None:
         text += f"\nThe emulator ended by itself, exit {died}: {output}"
-    got = said(text)[:len(expected)] if more else said(text)
+    got = starts(text)[:len(expected)] if more else starts(text)
     return name, got == expected and died is None, expected, got, text, time.monotonic() - began, written
 
 

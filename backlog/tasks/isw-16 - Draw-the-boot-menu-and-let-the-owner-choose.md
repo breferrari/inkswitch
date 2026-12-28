@@ -1,12 +1,14 @@
 ---
 id: ISW-16
 title: Draw the boot menu and let the owner choose
-status: To Do
+status: To verify
 assignee: []
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T09:16:18Z'
+updated_date: '2026-12-28T09:46:34Z'
 field_updated_at:
-  content: '2026-12-28T09:16:18.526Z'
+  status: '2026-12-28T09:41:19.099Z'
+  assignee: '2026-12-28T09:41:24.021Z'
+  content: '2026-12-28T09:46:34.428Z'
 labels:
   - phase-3
   - US1
@@ -22,6 +24,13 @@ ordinal: 16000
 workflow_history:
   - at: '2026-12-27T22:54:18Z'
     status: To Do
+  - at: '2026-12-28T09:19:40Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-28T09:41:19Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 4]}
 ---
 
 ## Description
@@ -32,11 +41,29 @@ menu/: lists the slots by name and version, marks the chosen one, works with the
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, choosing the other firmware starts it, and it starts again at the next wake
-- [ ] #2 The image fits its partition, checked in CI
+- [x] #1 In the emulator, choosing the other firmware starts it, and it starts again at the next wake
+- [x] #2 The image fits its partition, checked in CI
 - [ ] #3 On a reader, twenty switches leave both firmwares and the card as they were, written down
-- [ ] #4 A new image in a slot shows its own version, or the name alone, and never the version of the image before it
+- [x] #4 A new image in a slot shows its own version, or the name alone, and never the version of the image before it
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. common/, pure and tested on a computer:
+   - isw_version: finds the version in an image. The rules are data, profiles/firmwares.txt, one line for each known firmware: the recorded name, and the text that stands before its version. A second kind of line names the library builders whose app description does not count. The menu app embeds the file. The order: the rule of the recorded name, else the app description unless it names a library builder, else nothing. The text is read in blocks, and a match across two blocks is found.
+   - isw_menu: what a key does, and when the wait is over. State in, state out: the row, whether it still counts down, and what to do (nothing, draw, start slot N, sleep). Left and Right move, Power selects. Any key ends the countdown.
+   - isw_mode_t goes away. The byte is written as 0 and read as 0 or 1.
+2. menu/: main reads the record and the images, a screen file draws, a panel file drives. Portrait, as the maintainer saw it, without the setting's line. Each slot: name, version, and 'last used'. An empty slot says so and cannot be chosen. Two fonts, Spleen, with their notice.
+3. The panel: the reader has one of three controllers (SSD1677, UC8179, UC8279). This task drives the UC8279 after freeink-sdk's driver (MIT), and asks the panel over its bus which one it is, as the SDK does. If it is another, the menu draws nothing, takes no keys, and starts the chosen slot after the wait. A new task brings the other two, and ISW-20 depends on it: nothing is installed on a reader whose screen the menu cannot draw. The emulator has the two UC controllers and not the SSD1677.
+4. A choice: esp_ota_set_boot_partition(), which checks the image first, then the record, then a restart. The loader acts on otadata, so a cut between the two starts what was chosen. If otadata names the slot already, it is not written, and the same for the record. If the image is not good, nothing is written and the menu says so.
+5. A changed hash in a slot: the menu reads the version, keeps the name as plan.md says, and writes the record once. Criterion 4.
+6. No wait without an end: after a slot that did not start, or nothing to start, or a key and then no other, the menu says what is wrong and sleeps after 5 minutes. Power wakes it. That is a wake, so the loader tries the chosen slot, and the menu opens again if it does not start.
+7. Tests in the emulator, run.py: keys by the monitor. Choose the other, both directions, and it starts again after a wake. No key: the chosen one after 30 s. A damaged choice. An empty slot. A changed image with a version, without one, and with a rule. The record and otadata are read back from the flash, and both slots compared. One picture of the screen is compared with a stored one.
+8. tests/emulator/record.py makes the recording from release files that the caller gives, and stores none of them. The recording goes into the README. The proof note says what was seen with CrossPoint 2.1.0 and HA Paper 0.3.1, and whether they restart themselves in normal use.
+
+Criterion 3 needs a reader: To verify at the end.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -50,6 +77,20 @@ From the review of ISW-27, a suggestion: if the rule of an inherited name found 
 From ISW-14: the setting Remember or Always ask is gone, by the maintainer's word of 2026-12-28. Take isw_mode_t out of the code, and keep the byte of the record. The maintainer saw a draft of the screen, without the setting's line, and wants it as shown. If the chosen slot did not start, the menu app says so and waits.
 
 From the review of ISW-14: when the chosen slot did not start, the menu app waits with the chip awake. Let it sleep after a while, or it empties the battery.
+
+Changed from the plan: all three panel controllers are in, because the emulator has the SSD1677 on its X4 Classic, with the same chip and other pins. So no second task, and ISW-20 waits for none. From the reviews: after a key and then no other the slot used last starts, and the menu sleeps only when nothing can start. It waits for the keys to be up before a start, resets the panel after the question, and takes the voltage off it before it leaves.
+
+Seen in the emulator only, docs/proofs/menu-in-the-emulator.md: 13 cases with keys, 12 of starts, and CrossPoint 2.1.0 and HA Paper 0.3.1 from the menu. Neither restarted itself when left alone.
+
+The menu app has 21 KB left in its partition. If it gets too large, the second font goes first.
+
+Which controller the maintainer's reader has is not known: its backup does not hold the vendor's setting. The menu app logs the answer.
+
+To try on a reader, with ISW-7: criterion 3, twenty switches. Look also at the keys, the wake by Power from the menu app's sleep, a ghost of the menu in the firmware that starts, and what the panel answers.
+
+At the first try on a reader, read the log line 'menu: panel' before believing the picture: silence is taken for an SSD1677.
+
+From the review: held pins are released before the panel is asked, a refresh is waited for from its beginning, and two equal answers are needed. At the first try on a reader, watch the glass at a restart too: the SDK notes that a change of GPIO1 starts a refresh.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

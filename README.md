@@ -6,12 +6,16 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 ## Status
 
+![The boot menu starts HA Paper, and after a reset CrossPoint](docs/boot-menu.gif)
+
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one emulated X4 Pro. Recorded with [`record.py`](tests/emulator/record.py), at the speed the emulator gives the reader. They are projects of their own, and not part of this one.
+
 **It cannot be installed yet.** The parts are being built and tried in an emulator of the X4 Pro. Only a full backup and a restore were tried on a real one.
 
 | Part | State |
 |---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Off by the Power button is probably a sleep too, so Reset is the way in |
-| Boot menu | It starts and goes on by itself after 30 seconds. Its screen is next |
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Not tried on a reader. Off by the Power button is probably a sleep too, so Reset is the way in |
+| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
 | Install, add, restore, remove | Not built yet |
@@ -30,7 +34,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included.
 
-The loader and the menu app run in an emulator, without a reader: [`tests/emulator/run.py`](tests/emulator/run.py) says how.
+The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, and [`keys.py`](tests/emulator/keys.py) presses the buttons. Each says how at its top.
 
 ## If you make a firmware
 
@@ -63,7 +67,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first sc
 | [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c) |
 | [`common/`](common) | What both share: the order of a start, the record, images, partition tables | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
 | [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs) |
-| [`profiles/`](profiles) | One reader model per file, and the partition table inkswitch writes | [`xteink-x4-pro.partitions.csv`](profiles/xteink-x4-pro.partitions.csv) |
+| [`profiles/`](profiles) | What is known of each reader model: pins, partition table. And where known firmwares keep their version | [`xteink-x4-pro.toml`](profiles/xteink-x4-pro.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
 | [`specs/`](specs/001-boot-menu) | What it has to do, and the plan with its reasons | [`plan.md`](specs/001-boot-menu/plan.md) |
@@ -77,4 +81,4 @@ The facts it starts from are two research notes in the inkslate repository: [dua
 
 ## Licence
 
-MIT, in [`LICENSE`](LICENSE). The files that come from Spec Kit keep their own MIT notice, in [`.specify/LICENSE`](.specify/LICENSE).
+MIT, in [`LICENSE`](LICENSE). The files that come from Spec Kit keep their own MIT notice, in [`.specify/LICENSE`](.specify/LICENSE). The panel driver follows freeink-sdk (MIT) and the letters are Spleen (BSD-2-Clause): their notices are in [`LICENSES/`](LICENSES).

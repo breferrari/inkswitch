@@ -89,6 +89,7 @@ make -C common test                                    # common/: the shared C c
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
 idf.py -C bootloader build && idf.py -C menu build     # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
 tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
+tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 ```
 

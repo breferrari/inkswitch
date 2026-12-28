@@ -22,8 +22,6 @@ pub struct Record {
     pub sequence: u32,
     /// 0 or 1.
     pub chosen: u8,
-    /// Whether the menu opens at every start, a wake included.
-    pub always_ask: bool,
     /// How often the chosen slot did not start.
     pub failed_starts: u8,
     /// Whether the slots changed since the record was written.
@@ -67,8 +65,8 @@ pub fn decode(sector: &[u8]) -> Sector {
 }
 
 fn fields(sector: &[u8]) -> Option<Record> {
-    let [chosen, mode, failed_starts, layout] = array(sector, 12)?;
-    if chosen > 1 || mode > 1 || layout > 1 {
+    let [chosen, unused, failed_starts, layout] = array(sector, 12)?;
+    if chosen > 1 || unused > 1 || layout > 1 {
         return None;
     }
     let slot = |at: usize| {
@@ -81,7 +79,6 @@ fn fields(sector: &[u8]) -> Option<Record> {
     Some(Record {
         sequence: u32_at(sector, 8)?,
         chosen,
-        always_ask: mode == 1,
         failed_starts,
         layout_changed: layout == 1,
         otadata_seen: [u32_at(sector, 16)?, u32_at(sector, 20)?],
