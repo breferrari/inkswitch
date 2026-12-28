@@ -1,15 +1,15 @@
 ---
 id: ISW-47
 title: Write an image back from the card in the emulator
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T20:07:25Z'
-updated_date: '2026-12-28T20:09:12Z'
+updated_date: '2026-12-28T20:43:22Z'
 field_updated_at:
-  status: '2026-12-28T20:07:30.517Z'
+  status: '2026-12-28T20:43:22.803Z'
   assignee: '2026-12-28T20:07:30.517Z'
-  content: '2026-12-28T20:09:12.489Z'
+  content: '2026-12-28T20:43:22.803Z'
 labels:
   - phase-1
   - US3
@@ -25,6 +25,10 @@ workflow_history:
   - at: '2026-12-28T20:07:30Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T20:43:22Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -35,12 +39,12 @@ The part of ISW-10 that needs no reader. The menu app's code reads a released im
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, from a card with FAT32 and from one with exFAT, the slot equals the file afterwards and the firmware starts
-- [ ] #2 After a cut at each write, the menu opens, the slot is known as not whole or is whole, and a second run finishes
-- [ ] #3 A file that is not a whole firmware for this chip, or does not fit, is refused before the slot is erased, by the rule that the installer goes by, tested against the same data
-- [ ] #4 The other slot, nvs, otadata, the record and the card are the same byte for byte after each run, cut or not
-- [ ] #5 The menu app as it is released has none of this code, and is the same size as before
-- [ ] #6 The size with this code is written down, with the settings it needs
+- [x] #1 In the emulator, from a card with FAT32 and from one with exFAT, the slot equals the file afterwards and the firmware starts
+- [x] #2 After a cut at each write, the menu opens, the slot is known as not whole or is whole, and a second run finishes
+- [x] #3 A file that is not a whole firmware for this chip, or does not fit, is refused before the slot is erased, by the rule that the installer goes by, tested against the same data
+- [x] #4 The other slot, nvs, otadata, the record and the card are the same byte for byte after each run, cut or not
+- [x] #5 The menu app as it is released has none of this code, and is the same size as before
+- [x] #6 The size with this code is written down, with the settings it needs
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -67,3 +71,12 @@ Also here: a line in docs/proofs/p6-emulator.md that the emulated clock runs on 
 Not known, and a question for the maintainer before ISW-17 offers this to anybody: whether exFAT needs a licence from Microsoft for a project like this one. Not looked up yet. Without exFAT the menu would tell owners of such cards that it cannot read them, and the program would be 229,600 bytes.
 Result: docs/proofs/p4-write-back.md, marked as the emulator's part.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Result: docs/proofs/p4-write-back.md. The menu app with this code is 233,760 of 253,952 bytes, the one for a reader 218,368 as before.
+back.py: 862 starts, all as expected. keys.py 40 of 40, run.py 22 of 22, released.py 3 of 3, because card.py, the menu app's build and common/ changed. install.py, add.py, remove.py and chip.py were not run: no list of writes and nothing of the loader's own code changed.
+The code is in menu/card/, a component of its own, and not in menu/main/card/ as the plan says: ESP-IDF needs that for what it requires. CI builds it, and looks that the program cannot write a card and that the menu app for a reader has none of it.
+Two faults that are not found in this task's way: the back-and-forth of a card that is taken out in the middle is tested on a computer only, and the flash is never half erased in the emulator.
+<!-- SECTION:NOTES:END -->

@@ -38,6 +38,10 @@ No start changed a byte of the flash. With the two apps swapped in the image, th
 
 The table above is the loader of ISW-5, which left the choice to ESP-IDF. Since 2026-12-28 the loader chooses, and `run.py` has 12 cases for it, all as expected: a power-on opens the menu app, a restart and a timer wake go on with the chosen slot, and a damaged slot, a damaged menu app, both, and a table without a menu app each start what [plan.md](../../specs/001-boot-menu/plan.md) says. An image that is tried and does not start leaves its bytes in the memory that outlives a sleep.
 
+## The clock of the emulated reader
+
+The scripts read the chip's RTC counter, 136,000 ticks a second. Seen on 2026-12-28: it runs on over a restart, a timer wake, a wake by Power and a reset, and never begins anew. With `sleep=off` it runs several times as fast as a reader's while the chip has nothing to do. With `sleep=on` it is no faster than a reader's. On a busy computer it may stand still for a while. So a script counts what a hand does on this clock, and not on the computer's.
+
 ## What it means for the loader
 
 - **ESP-IDF falls back without a word to the owner.** If the named slot does not start, it tries the slots below it, then the menu app, and then the slots above. So a damaged second firmware ends in the first one, and nobody is told. The loader's own rules (ISW-14, ISW-15) have to come before that.
@@ -48,5 +52,5 @@ The table above is the loader of ISW-5, which left the choice to ESP-IDF. Since 
 
 - How long a start takes on a reader.
 - What the Reset button and the USB connection report on a reader, and whether a button can be read at a wake: that is ISW-9.
-- A wake by the Power button. Only a timer wake was tried here. The emulator's documents say that it has both.
+- A wake by the Power button, in this proof: only a timer wake was tried here. [`keys.py`](../../tests/emulator/keys.py) has one since.
 - Download mode by button, and anything of the installer's USB connection.

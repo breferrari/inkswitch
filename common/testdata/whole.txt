@@ -1,5 +1,6 @@
 # Which images a loader starts. The installer's tests make each of them from an image of their own, and tests/emulator/run.py
-# from a real app, which the real loader then has to start or to refuse. Both have to say what is written here.
+# from a real app, which the real loader then has to start or to refuse. common/test/test_back.c and tests/emulator/back.py do
+# the same for a file on the card. All have to say what is written here.
 # case <name>, then: hash-byte, the byte 23 of the header; hash and checksum, <right|wrong|none>; chip, as the header numbers
 # them; length, <short|slot>, where "slot" is an image that is as long as its slot without the hash; starts <yes|no>.
 

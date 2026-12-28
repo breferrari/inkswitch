@@ -15,6 +15,7 @@ BUILT = {
     "menu": ROOT / "menu/build/inkswitch_menu.bin",
     "one": ROOT / "tests/emulator/app/build/one/isw_test_one.bin",
     "menu for x4c": ROOT / "menu/build/x4c/inkswitch_menu.bin",
+    "menu with the card": ROOT / "menu/build/card/inkswitch_menu.bin",
     "two": ROOT / "tests/emulator/app/build/two/isw_test_two.bin",
 }
 

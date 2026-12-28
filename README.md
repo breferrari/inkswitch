@@ -87,4 +87,4 @@ The facts it starts from are two research notes in the inkslate repository: [dua
 
 ## Licence
 
-MIT, in [`LICENSE`](LICENSE). The files that come from Spec Kit keep their own MIT notice, in [`.specify/LICENSE`](.specify/LICENSE). The panel driver follows freeink-sdk (MIT) and the letters are Spleen (BSD-2-Clause): their notices are in [`LICENSES/`](LICENSES).
+MIT, in [`LICENSE`](LICENSE). The files that come from Spec Kit keep their own MIT notice, in [`.specify/LICENSE`](.specify/LICENSE). The panel driver and the start of the card follow freeink-sdk (MIT) and the letters are Spleen (BSD-2-Clause): their notices are in [`LICENSES/`](LICENSES).

@@ -96,6 +96,10 @@ ESP-IDF has a shorter way for a wake, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_S
 
 Lists the slots by the name in the record and the version read from the image, and marks the chosen one. On a choice it writes otadata, then the record, and restarts. The loader goes by otadata, so a cut between the two starts what was chosen, and the menu marks that as used last. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
 
+Writing back goes in this order: the file is checked whole, by the rule that the installer has for a firmware; the blocks that it needs are erased; all but its first 4 KB are written, read back and compared; the first 4 KB, with the image's header, come last. So a slot that is not whole has no header, and is empty for the menu and the loader. A cut in the last write leaves a header over a wrong hash or checksum, which the loader does not start. The menu app cannot write the card: the code for it is left out. It reads FAT16, FAT32 and exFAT.
+
+This is built and was tried in the emulator ([P4](../../docs/proofs/p4-write-back.md)), but only a build for tests has it. When the menu offers it, and what it says, is ISW-17.
+
 ### Where a name and a version come from
 
 Many released images carry the name of the library they were built with in their app description, not their own ([the test data](../../common/testdata/README.md) has one). So the name is given at install: the installer suggests one, from the app description unless that names a known library builder, or from the data file, and the owner can change it.
