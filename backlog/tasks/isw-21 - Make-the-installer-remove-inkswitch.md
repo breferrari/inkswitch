@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T12:35:22Z'
+updated_date: '2026-12-28T12:36:46Z'
 field_updated_at:
   status: '2026-12-28T12:34:41.738Z'
   assignee: '2026-12-28T12:34:41.738Z'
-  content: '2026-12-28T12:35:22.948Z'
+  content: '2026-12-28T12:36:46.296Z'
 labels:
   - phase-4
   - US5
@@ -97,4 +97,12 @@ From mind's review of the plan, 2026-12-28:
 - After a cut in the loader or the table, the way back is 'inkswitch restore' with the new backup, and the esptool line.
 - The originals, or the full backup that stands in for them, hold no inkswitch.
 - The contract says what 'removed' means: the menu app's and the record's bytes stay in the end of the shipped second slot, and the kept firmware may be in another slot than before the install.
+
+From inkslate's review of the plan, 2026-12-28:
+- Step 1 of the plan is for a first run only. A run that goes on takes a reader that is as the backup, or as a cut of the list leaves it, a damaged table included. Tested at the cut inside the table, and at the one between the table and the loader.
+- Before the copy, the second slot is compared with the backup. Before the second slot is cleared, the first is compared with what the list put there.
+- The record does not count when a run looks for its place in the list, because the menu may have changed it. What counts for it is only that it is gone at the end.
+- A last step after the loader clears the menu app and the record, 0xF90000 to 0xFD0000. So nothing of inkswitch stays, and the note above about its bytes is void.
+- If the owner chose another firmware in the middle, the words say that the reader is fine, and to begin again with a new file.
+- On a reader, the kept firmware's own update is high on the list of the try.
 <!-- SECTION:NOTES:END -->
