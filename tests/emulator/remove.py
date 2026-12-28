@@ -16,7 +16,7 @@ import time
 
 import flash
 import install
-from emulator import Emulator, file_name, keep_log
+from emulator import FAILED, Emulator, file_name, keep_log
 
 # name: the image in each slot as shipped, the slot that is chosen, and the one that stays.
 CASES = {
@@ -81,7 +81,7 @@ def main():
     args.add_argument("--qemu", required=True)
     args.add_argument("--limit", type=float, default=60, help="seconds for each start")
     args.add_argument("--only", default="", help="cases with this text in their name")
-    args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs of failures in")
+    args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
     flash.need("loader", "menu", "one", "two")
     if not install.STOCK.exists():
@@ -96,8 +96,7 @@ def main():
             if got != want:
                 bad = 1
                 print(f"    {got}, and not {want}")
-                if args.logs:
-                    keep_log(args.logs, f"{case} update", log)
+                print(f"      its log: {keep_log(args.logs, f'remove {case} update', log)}")
     sys.exit(bad)
 
 

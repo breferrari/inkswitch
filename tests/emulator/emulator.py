@@ -1,9 +1,9 @@
 """One emulated reader: starts it, presses its buttons, and reads its log and its screen. The other scripts here use it."""
+import pathlib
 import re
 import socket
 import struct
 import subprocess
-import tempfile
 import time
 import zlib
 
@@ -50,9 +50,14 @@ def file_name(name):
 
 # The chip's RTC counter: this many ticks a second in the emulator.
 TICKS = 136000
+# Where the log of a failure goes if nobody names a folder. Git ignores it.
+FAILED = pathlib.Path(__file__).parent / "build" / "failed"
 
 
 class Emulator:
+    """Its clock runs several times as fast as a reader's, and on a busy computer it may stand still for a while. So what
+    a hand does is counted on that clock, which is read through the chip's memory, and never on the computer's."""
+
     def __init__(self, qemu, folder, name, machine, content, extra=(), icount="shift=0,sleep=off"):
         self.base = folder / file_name(name)
         self.keys = f"/machine/{machine.split(',')[0]}-keys"
@@ -63,12 +68,18 @@ class Emulator:
         self.monitor = ours
         self.monitor.settimeout(20)
         self.output = self.base.with_suffix(".out").open("w+")
+        door, ours_too = socket.socketpair()
         self.process = subprocess.Popen(
             [qemu, "-machine", machine, "-display", "none", "-nic", "none", "-icount", icount, *extra,
+             "-chardev", f"socket,id=door,fd={door.fileno()}", "-qtest", "chardev:door", "-qtest-log", "none",
              "-drive", f"file={self.flash},if=mtd,format=raw", "-chardev", f"file,id=log,path={self.log}",
              "-serial", "chardev:log", "-chardev", f"socket,id=mon,fd={theirs.fileno()}", "-mon", "chardev=mon"],
-            stdin=subprocess.DEVNULL, stdout=self.output, stderr=subprocess.STDOUT, pass_fds=[theirs.fileno()])
+            stdin=subprocess.DEVNULL, stdout=self.output, stderr=subprocess.STDOUT, pass_fds=[theirs.fileno(), door.fileno()])
         theirs.close()
+        door.close()
+        ours_too.settimeout(20)
+        self.chip = ours_too.makefile("rw")
+        ours_too.close()  # the file keeps it open
         try:
             self.answer()
         except OSError:
@@ -95,11 +106,38 @@ class Emulator:
     def key(self, name, down):
         self.ask(f"qom-set {self.keys} {name} {'true' if down else 'false'}")
 
-    def press(self, name):
-        time.sleep(0.15)  # until the last key is up for the menu too. The reader's clock runs several times as fast
+    def ticks(self):
+        # Bit 31 latches the counter.
+        self.qtest("writel 0x6000800c 0x80000000")
+        return self.qtest("readl 0x60008010") | self.qtest("readl 0x60008014") << 32
+
+    def qtest(self, line):
+        self.chip.write(line + "\n")
+        self.chip.flush()
+        answer = self.chip.readline().split()
+        return int(answer[1], 16) if len(answer) > 1 else 0
+
+    def wait(self, seconds, patience=5):
+        """Until so many seconds have passed on the reader's clock. Gives how many it were. It ends early if that clock begins
+        anew, or stands still for as long as `patience` on the computer's, as it may in a deep sleep."""
+        began = now = self.ticks()
+        moved = time.monotonic()
+        while began <= now < began + seconds * TICKS and time.monotonic() - moved < patience:
+            time.sleep(0.002)
+            last, now = now, self.ticks()
+            if now != last:
+                moved = time.monotonic()
+        return (now - began) / TICKS
+
+    def hold(self, name, seconds):
+        """Presses a key for so long on the reader's clock."""
         self.key(name, True)
-        time.sleep(0.1)
+        self.wait(seconds)
         self.key(name, False)
+
+    def press(self, name):
+        self.wait(0.2)  # until the last key is up for the menu too
+        self.hold(name, 0.1)
 
     def picture(self):
         path = self.base.with_suffix(".ppm")
@@ -120,42 +158,20 @@ class Emulator:
         self.process.kill()
         self.process.wait()
         self.monitor.close()
+        self.chip.close()
         self.output.close()
 
 
 class WithClock(Emulator):
-    """With the chip's memory open to the script, to read its clock. It runs no faster than a reader's."""
+    """It runs no faster than a reader's, for what a person does with it."""
 
     def __init__(self, qemu, folder, name, machine, content, extra=()):
-        with tempfile.TemporaryDirectory(dir="/tmp") as short:  # the path of a socket may have about 100 letters
-            door = f"{short}/q"
-            super().__init__(qemu, folder, name, machine, content, icount="shift=0,sleep=on",
-                             extra=[*extra, "-qtest", f"unix:{door},server=on,wait=off", "-qtest-log", "none"])
-            line = socket.socket(socket.AF_UNIX)
-            line.connect(door)
-        self.chip = line.makefile("rw")
-
-    def ticks(self):
-        # Bit 31 latches the counter.
-        self.qtest("writel 0x6000800c 0x80000000")
-        return self.qtest("readl 0x60008010") | self.qtest("readl 0x60008014") << 32
-
-    def qtest(self, line):
-        self.chip.write(line + "\n")
-        self.chip.flush()
-        answer = self.chip.readline().split()
-        return int(answer[1], 16) if len(answer) > 1 else 0
-
-    def hold(self, name, seconds):
-        """Presses a key for this long on the reader's own clock. Gives how long it was."""
-        began = self.ticks()
-        self.key(name, True)
-        while (now := self.ticks()) - began < seconds * TICKS and now >= began:
-            time.sleep(0.01)
-        self.key(name, False)
-        return (self.ticks() - began) / TICKS
+        super().__init__(qemu, folder, name, machine, content, extra, icount="shift=0,sleep=on")
 
 
 def keep_log(folder, name, text):
+    """Gives the file that it is in."""
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / (file_name(name) + ".log")).write_text(text)
+    path = folder / (file_name(name) + ".log")
+    path.write_text(text)
+    return path

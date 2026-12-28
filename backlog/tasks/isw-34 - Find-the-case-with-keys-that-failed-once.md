@@ -1,15 +1,15 @@
 ---
 id: ISW-34
 title: Find the case with keys that failed once
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:36:39Z'
-updated_date: '2026-12-28T18:07:34Z'
+updated_date: '2026-12-28T19:26:17Z'
 field_updated_at:
-  status: '2026-12-28T17:52:01.319Z'
+  status: '2026-12-28T19:26:17.923Z'
   assignee: '2026-12-28T17:52:01.319Z'
-  content: '2026-12-28T18:07:34.082Z'
+  content: '2026-12-28T19:26:17.923Z'
 labels: []
 dependencies: []
 ordinal: 32000
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2026-12-28T17:52:01Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T19:26:17Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -29,8 +33,8 @@ On 2026-12-28 one run of tests/emulator/keys.py passed 23 of 24 cases. Which one
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A case that fails leaves its name and its whole log in a file, without an option
-- [ ] #2 The cause is found and fixed, or 50 runs beside a compiler are clean and the task says so
+- [x] #1 A case that fails leaves its name and its whole log in a file, without an option
+- [x] #2 The cause is found and fixed, or 50 runs beside a compiler are clean and the task says so
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -41,5 +45,16 @@ What was found, before any change: with three busy loops for each core, two of t
 2. A case that fails leaves its name and its whole log in tests/emulator/build/failed/, without an option, and the line of the failure names the file. The same for run.py, install.py, add.py and remove.py, whose --logs gets that folder as its default. build/ is not in git.
 3. Check: the three cases 300 times under 30 loops, ten full runs of keys.py under them, and one full run of each script that uses emulator.py.
 Not known: whether the case that failed on 2026-12-28 was one of these. It ran beside compilers, which fits.
-Not changed: the menu. On a reader, a key that goes down within 60 ms after another went up is not seen either, but there nobody is that fast.
+Not changed: the menu. What a quick second press does on a reader is looked at in ISW-9.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The cause: press() counted on the computer's clock. On a busy computer the emulator may not run at all in that time, so the menu never saw the key go down. Now each press, and each wait in released.py, counts on the reader's clock.
+Checked under 30 busy loops on 10 cores: the three cases that had failed, 300 times, and ten full runs of keys.py, with no failure. Before the change 4 of 90 and two of three full runs failed. released.py was clean three times under that load.
+Checked without load: released.py, run.py 22 of 22, install.py 106 of 106, add.py 78 of 78, remove.py 132 of 132, chip.py 39 of 39 twice, record.py once.
+The first criterion: run.py, keys.py, install.py, add.py and remove.py were made to fail with a time limit of 0.1 seconds, and each kept its logs. That of chip.py was not made to fail.
+The new case for the shortest press fails on a menu that takes a key at one look, and on one that looks every 60 ms.
+Which case failed on the morning of 2026-12-28 was never found out. That it was a lost press is likely, not proven.
+<!-- SECTION:NOTES:END -->
