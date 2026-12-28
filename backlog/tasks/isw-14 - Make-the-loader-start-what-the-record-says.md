@@ -95,5 +95,5 @@ To try on a reader, with ISW-7: criterion 3, twenty starts, and the reset reason
 
 From ISW-29: the loader no longer reads the record, the flash chip's id or a table of its own. That closes the notes here on the 8 KB read at each start, on the size byte of the chip's id, on a damaged table and on a record of a later version, which the menu app handles. ESP-IDF still reads the table and otadata. Criterion 3 is open as before.
 
-Seen on a reader on 2026-12-28, see docs/proofs/install-on-a-reader.md: a wake by Power goes back to the firmware, and Reset opens the menu. Criterion 3, twenty measured starts, is still open.
+Seen on a reader on 2026-12-28, see docs/proofs/install-on-a-reader.md: a wake by Power goes back to the firmware, and the menu opened after Reset and Power were pressed. Whether Reset alone does it was not seen. Criterion 3, twenty measured starts, is still open.
 <!-- SECTION:NOTES:END -->

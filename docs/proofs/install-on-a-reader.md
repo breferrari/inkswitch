@@ -30,14 +30,17 @@ From the owner's words and a video of 63 s, looked at in steps of a fifth of a s
 | Left, Right and Power | They move and choose |
 | The firmware used before | It starts, and opens the book at a page in the middle, as a reader does that knows its settings and its card |
 | Sleep, and a wake by Power | The firmware is back where it was. The boot menu does not open |
-| Reset while the firmware runs | The boot menu opens. The first picture came 2 to 3 s after the screen's light went out |
+| Reset, with Power pressed too, while the firmware runs | The boot menu opens. The first picture came 2 to 3 s after the screen's light went out |
 | The other firmware | It starts and shows its own version, 2.1.0-dev+5666388. Its home screen has the same book |
 | From "Starting" to that firmware's first picture | About 4 s |
 
 ## Not known yet
 
+- Whether a firmware showed on the screen between two commands of one run. The owner was asked to look, and nothing about it was written down.
 - Whether Reset alone opens the menu every time. The owner pressed Reset and Power, and the video does not show which of them did it.
-- How long the same firmware takes to start without inkswitch. So it is not known what inkswitch adds, neither to a start nor to a wake.
+- How long the same firmware takes to start without inkswitch. So it is not known what inkswitch adds to a start. The wake was seen and not timed, neither before the install nor after it: ISW-9.
+- Sleep and wake of the second firmware, right after it was chosen.
+- A firmware as it is released. Both were builds from CrossPoint's development.
 - Twenty starts and twenty switches: ISW-14 and ISW-16.
 - `add`, `remove` and `inkswitch restore` on a reader, and an update by a firmware itself.
 - What the panel said that it is. The log was not read.
