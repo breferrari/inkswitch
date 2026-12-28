@@ -1,15 +1,23 @@
 ---
 id: ISW-34
 title: Find the case with keys that failed once
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T10:36:39Z'
+updated_date: '2026-12-28T17:52:01Z'
+field_updated_at:
+  status: '2026-12-28T17:52:01.319Z'
+  assignee: '2026-12-28T17:52:01.319Z'
 labels: []
 dependencies: []
 ordinal: 32000
 workflow_history:
   - at: '2026-12-28T10:36:41Z'
     status: To Do
+  - at: '2026-12-28T17:52:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
