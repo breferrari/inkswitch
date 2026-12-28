@@ -66,7 +66,10 @@ pub(super) fn explain(
         writeln!(out, "  The names that you gave could not be read, so these are what the firmwares call themselves.")?;
     }
     if !new.has_hash {
-        writeln!(out, "  The file carries no hash, so nobody can tell whether it was damaged on its way.")?;
+        writeln!(
+            out,
+            "  The file carries no hash, only a checksum of one byte. That does not show every damage on its way."
+        )?;
     }
     writeln!(out, "  The loader, the partition table and the card stay as they are.")?;
     writeln!(

@@ -1,7 +1,6 @@
 use sha2::{Digest, Sha256};
 
 use crate::bytes::{array, text, u16_at, u32_at};
-use crate::chip::CHIPS;
 
 const HEADER: u32 = 24;
 const SEGMENT_HEADER: u32 = 8;
@@ -27,12 +26,29 @@ pub struct Image {
 }
 
 impl Image {
-    /// Whether a loader would start it, from its `length` bytes: it is for a chip that this crate knows, and its bytes
-    /// fit the hash that it carries. One without a hash is taken as it is. ESP-IDF adds one unless told not to.
-    pub(crate) fn starts(&self, bytes: &[u8]) -> bool {
+    /// Whether the loader of a reader with this chip would start it, from its `length` bytes. As ESP-IDF's loader does,
+    /// it asks for the chip, the checksum, and the hash if there is one. With a debugger on the chip the loader leaves
+    /// the last two out. It also asks for the chip's revision and the segments' addresses, and this does not: to call a
+    /// firmware that works damaged is worse than the other way round.
+    pub(crate) fn starts(&self, bytes: &[u8], chip: Option<u16>) -> bool {
         let fits = |hash: [u8; 32]| bytes.split_last_chunk::<32>().is_some_and(|(b, _)| Sha256::digest(b)[..] == hash);
-        CHIPS.iter().any(|c| c.id == self.chip) && self.sha256.is_none_or(fits)
+        chip == Some(self.chip) && checksum_fits(bytes, self.sha256.is_some()) && self.sha256.is_none_or(fits)
     }
+}
+
+/// Whether the byte before the hash is the XOR of 0xEF and all the segments' data, without their headers.
+fn checksum_fits(image: &[u8], hashed: bool) -> bool {
+    let end = image.len().checked_sub(if hashed { HASH as usize + 1 } else { 1 });
+    let mut rest = image.get(HEADER as usize..).unwrap_or_default();
+    let mut sum = 0xEF;
+    for _ in 0..image.get(1).copied().unwrap_or(0) {
+        let Some((header, behind)) = rest.split_at_checked(SEGMENT_HEADER as usize) else { return false };
+        let length = u32_at(header, 4).and_then(|l| usize::try_from(l).ok());
+        let Some((data, next)) = length.and_then(|l| behind.split_at_checked(l)) else { return false };
+        sum = data.iter().fold(sum, |sum, byte| sum ^ byte);
+        rest = next;
+    }
+    end.and_then(|at| image.get(at)) == Some(&sum)
 }
 
 /// The part of the app description that names a firmware. Many carry the name of a library here.
@@ -98,13 +114,14 @@ pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>,
             first = length;
         }
     }
-    // One byte of checksum ends the last block of 16 bytes. The hash follows.
-    let end = 16 - at % 16 + if hashed == 1 { HASH } else { 0 };
+    // One byte of checksum ends the last block of 16 bytes. The hash follows, for any byte but 0, as ESP-IDF has it.
+    let hashed = hashed != 0;
+    let end = 16 - at % 16 + if hashed { HASH } else { 0 };
     if slot_size - at < end {
         return Ok(Content::Broken);
     }
     at += end;
-    let sha256 = if hashed == 1 { array(&read(at - HASH, HASH)?, 0) } else { None };
+    let sha256 = if hashed { array(&read(at - HASH, HASH)?, 0) } else { None };
 
     let mut details = None;
     if first >= DETAILS_READ {

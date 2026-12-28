@@ -4,7 +4,7 @@ use std::ops::Range;
 
 use crate::backup::CheckedBackup;
 use crate::check::{inside, is_menu};
-use crate::chip::CHIPS;
+use crate::chip::id_of;
 pub use crate::held::Held;
 use crate::held::{latest, name, steps, whole, List};
 use crate::image::{self, Content};
@@ -135,12 +135,12 @@ impl Released {
             Content::Broken => return Err(AddRefusal::Damaged),
             Content::None => return Err(AddRefusal::NotAnImage),
         };
-        let chip = CHIPS.iter().find(|c| c.name == profile.chip).ok_or(AddRefusal::Profile)?;
-        if image.chip != chip.id {
+        let chip = id_of(&profile.chip).ok_or(AddRefusal::Profile)?;
+        if image.chip != chip {
             return Err(AddRefusal::OtherChip);
         }
         let (bytes, behind) = file.split_at_checked(image.length as usize).ok_or(AddRefusal::Damaged)?;
-        if !image.starts(bytes) {
+        if !image.starts(bytes, Some(chip)) {
             return Err(AddRefusal::Damaged);
         }
         let Some(details) = &image.details else { return Err(AddRefusal::NoApp) };
@@ -162,7 +162,7 @@ impl Released {
         Ok(Self { bytes: bytes.to_vec(), sha256: image.sha256, own_name: details.name.clone() })
     }
 
-    /// Whether the image carries a hash. Without one nobody can tell whether it was damaged on its way.
+    /// Whether the image carries a hash. Without one only a checksum of one byte says whether it was damaged on its way.
     #[must_use]
     pub fn has_hash(&self) -> bool {
         self.sha256.is_some()
@@ -218,7 +218,8 @@ impl Addition {
     /// A firmware in the slot that goes and that no backup has: a run before put another file there, and was cut after
     /// it. `reader` is what the reader holds now, `rules` the text of `profiles/firmwares.txt`.
     ///
-    /// Without a hash nobody can tell a whole image from a piece of one. Then only a piece of this very file is left out.
+    /// Without a hash a piece of an image passes for a whole one if its checksum of one byte fits by chance. Then only a
+    /// piece of this very file is left out.
     #[must_use]
     pub fn unsaved(&self, backup: &CheckedBackup, released: &Released, reader: &[u8], rules: &str) -> Option<Held> {
         let now = reader.get(self.room.clone())?;
@@ -227,7 +228,7 @@ impl Addition {
         else {
             return None;
         };
-        let bytes = now.get(..image.length as usize).filter(|b| image.starts(b))?;
+        let bytes = now.get(..image.length as usize).filter(|b| image.starts(b, id_of(&backup.chip)))?;
         let same_start = |other: &[u8]| bytes.iter().zip(other).take(4096).all(|(a, b)| a == b);
         let known = backup.flash().get(self.room.clone()).is_some_and(|b| b.starts_with(bytes))
             || released.bytes == bytes

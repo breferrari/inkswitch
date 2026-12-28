@@ -1,15 +1,15 @@
 ---
 id: ISW-45
 title: Call only those images whole that the loader starts
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T15:57:23Z'
-updated_date: '2026-12-28T16:23:14Z'
+updated_date: '2026-12-28T16:39:45Z'
 field_updated_at:
-  status: '2026-12-28T16:22:22.147Z'
+  status: '2026-12-28T16:39:37.163Z'
   assignee: '2026-12-28T16:22:22.147Z'
-  content: '2026-12-28T16:23:14.966Z'
+  content: '2026-12-28T16:39:45.544Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -21,6 +21,10 @@ workflow_history:
   - at: '2026-12-28T16:22:22Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T16:39:37Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -31,10 +35,10 @@ From inkslate's review of ISW-44, read in ESP-IDF v5.5.5. The installer calls so
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An image whose hash byte is neither 0 nor 1 is taken as one with a hash, as ESP-IDF does
-- [ ] #2 An image without a hash is checked by its checksum
-- [ ] #3 An image for another chip than the reader's is not whole
-- [ ] #4 The shared C code and the Rust code agree on each case, on the same test data
+- [x] #1 An image whose hash byte is neither 0 nor 1 is taken as one with a hash, as ESP-IDF does
+- [x] #2 An image without a hash is checked by its checksum
+- [x] #3 An image for another chip than the reader's is not whole
+- [x] #4 The shared C code and the Rust code agree on each case, on the same test data
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -57,4 +61,13 @@ add_lists.txt must not change. The made images of the tests get a right checksum
 
 <!-- SECTION:NOTES:BEGIN -->
 Read the usage text and the contract of add again when this is built: 'the one without a whole firmware' uses the installer's own meaning of whole.
+
+- The loader checks the checksum of every image, also of one with a hash. So the installer does too.
+- common/testdata/whole.txt has ten kinds of image. The installer's tests and run.py both make them, and the installer and the real loader agree on each. docs/proofs/what-counts-as-whole.md has the table, what each command does with an image that is not whole, and what was not shown.
+- Criterion 4: the C code and the Rust code agree on the header's byte, in images.txt. The C code reads no whole image, so it has no checksum: ESP-IDF checks the image when the owner chooses it in the menu.
+- add_lists.txt changed in one commit of its own, in hashes only, when the made images got a right checksum. The rules changed no line of it.
+- A piece of a firmware without a hash is now told from a whole one by its checksum, but for one in about 256. The rule for that chance stays, and add's sentence about a file without a hash says what the checksum is worth.
+- The usage text and the contract of add were read again: whole now means what the loader starts, so they stay as they are.
+
+- The contract says once what whole means, and what the loader asks beyond that.
 <!-- SECTION:NOTES:END -->

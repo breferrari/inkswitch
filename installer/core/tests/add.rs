@@ -288,18 +288,34 @@ fn a_firmware_that_no_backup_has() {
         reader[NEW_SECOND..NEW_SECOND + there.len()].copy_from_slice(there);
         got.unsaved(&backup, &released, &reader, "")
     };
-    let half = |image: &[u8]| image[..image.len() / 2].to_vec();
+    // The place was erased, and half of the image is written.
+    let half = |image: &[u8]| {
+        let mut seen = image[..image.len() / 2].to_vec();
+        seen.resize(image.len(), 0xFF);
+        seen
+    };
     let known = Held { slot: 1, name: Some("a_library".to_owned()) };
     assert_eq!(unsaved(&new(), &four), Some(known.clone()));
     assert_eq!(unsaved(&new(), &without_hash(four.clone())), Some(known.clone()));
-    // Nobody can tell that this is a piece. To say too much is better here than to say nothing.
-    assert_eq!(unsaved(&new(), &half(&without_hash(four.clone()))), Some(known));
+    // A piece whose checksum fits by chance. To say too much is better here than to say nothing.
+    let lucky = |image: Vec<u8>| {
+        let mut image = without_hash(image);
+        let segment = u32::from_le_bytes(image[28..32].try_into().unwrap()) as usize;
+        // The checksum's byte is erased in the piece.
+        image[1000] ^= half(&image)[32..32 + segment].iter().fold(0xEF ^ 0xFF, |sum, byte| sum ^ byte);
+        let end = image.len() - 1;
+        image[end] = image[32..32 + segment].iter().fold(0xEF, |sum, byte| sum ^ byte);
+        image
+    };
+    assert_eq!(unsaved(&new(), &half(&lucky(four.clone()))), Some(known));
     for (what, file, there) in [
         ("as in the backup", new(), images()[1].clone()),
         ("the given file", new(), new()),
         ("a piece of the given file", new(), half(&new())),
         ("a piece of another file", new(), half(&four)),
         ("a piece of the given file, which has no hash", without_hash(new()), half(&without_hash(new()))),
+        ("the same, and its checksum fits by chance", lucky(new()), half(&lucky(new()))),
+        ("a piece of another file, which has no hash", new(), half(&without_hash(four))),
         ("erased", new(), vec![0xFF; 0x2_0000]),
     ] {
         assert_eq!(unsaved(&file, &there), None, "{what}");

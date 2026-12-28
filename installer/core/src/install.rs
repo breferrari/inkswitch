@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
-use crate::chip::FlashRange;
+use crate::chip::{id_of, FlashRange};
 use crate::image::{self, Content};
 use crate::list::{self, Firmware, Places};
 use crate::names;
@@ -215,10 +215,11 @@ fn whole_firmwares<'a>(
     places: &Places,
 ) -> Result<(Vec<Firmware<'a>>, Vec<u8>), InstallRefusal> {
     let (mut whole, mut broken) = (Vec::new(), Vec::new());
+    let chip = id_of(&backup.chip);
     for (from, (slot, place)) in (0u8..).zip(inside.slots.iter().zip(places.shipped)) {
         let image = match &slot.content {
             Content::None => continue,
-            Content::Image(image) if backup.part(place.0, image.length).is_some_and(|b| image.starts(b)) => image,
+            Content::Image(image) if backup.part(place.0, image.length).is_some_and(|b| image.starts(b, chip)) => image,
             _ => {
                 broken.push(from);
                 continue;

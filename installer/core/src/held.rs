@@ -1,6 +1,6 @@
 //! What the slots hold once inkswitch is there, and the writes that change what starts.
 use crate::backup::CheckedBackup;
-use crate::chip::FlashRange;
+use crate::chip::{id_of, FlashRange};
 use crate::image::{Content, Image};
 use crate::list::{choice, Places};
 use crate::names;
@@ -52,7 +52,7 @@ pub(crate) fn name(
 pub(crate) fn whole(backup: &CheckedBackup, places: &Places, content: &Content, slot: u8) -> Option<Piece> {
     let Content::Image(image) = content else { return None };
     let offset = places.slots.get(usize::from(slot))?.offset;
-    let bytes = backup.part(offset, image.length).filter(|b| image.starts(b))?;
+    let bytes = backup.part(offset, image.length).filter(|b| image.starts(b, id_of(&backup.chip)))?;
     Some(Piece { offset, bytes: bytes.to_vec() })
 }
 

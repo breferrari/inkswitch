@@ -1,0 +1,84 @@
+# Which images a loader starts. The installer's tests make each of them from an image of their own, and tests/emulator/run.py
+# from a real app, which the real loader then has to start or to refuse. Both have to say what is written here.
+# case <name>, then: hash-byte, the byte 23 of the header; hash and checksum, <right|wrong|none>; chip, as the header numbers
+# them; length, <short|slot>, where "slot" is an image that is as long as its slot without the hash; starts <yes|no>.
+
+case as-esptool-makes-it
+hash-byte 1
+hash right
+checksum right
+chip 9
+length short
+starts yes
+
+case the-hash-is-wrong
+hash-byte 1
+hash wrong
+checksum right
+chip 9
+length short
+starts no
+
+case the-hash-fits-over-a-wrong-checksum
+hash-byte 1
+hash right
+checksum wrong
+chip 9
+length short
+starts no
+
+case another-byte-says-that-there-is-a-hash
+hash-byte 2
+hash right
+checksum right
+chip 9
+length short
+starts yes
+
+case another-byte-and-the-hash-is-wrong
+hash-byte 2
+hash wrong
+checksum right
+chip 9
+length short
+starts no
+
+case without-a-hash
+hash-byte 0
+hash none
+checksum right
+chip 9
+length short
+starts yes
+
+case without-a-hash-and-the-checksum-is-wrong
+hash-byte 0
+hash none
+checksum wrong
+chip 9
+length short
+starts no
+
+case for-another-chip
+hash-byte 1
+hash right
+checksum right
+chip 5
+length short
+starts no
+
+case it-fills-its-slot
+hash-byte 0
+hash none
+checksum right
+chip 9
+length slot
+starts yes
+
+case the-hash-would-be-behind-the-slot
+hash-byte 2
+hash none
+checksum right
+chip 9
+length slot
+starts no

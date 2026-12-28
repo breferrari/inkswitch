@@ -2,7 +2,7 @@
 
 use crate::bytes::padded;
 use crate::check::{is_menu, is_our_loader, START_BYTES, TABLE_AT};
-use crate::chip::FlashRange;
+use crate::chip::{id_of, FlashRange};
 use crate::image::{self, Content};
 use crate::install::{Built, InstallRefusal, Kept};
 use crate::otadata::Otadata;
@@ -92,12 +92,12 @@ pub(crate) fn of(
         list.writes.push(Write { needs, ..write });
     }
 
-    list.add(Part::Menu, places.menu.offset, menu(built, places)?);
+    list.add(Part::Menu, places.menu.offset, menu(profile, built, places)?);
     list.record(0, 0)?;
 
     // In between, our loader meets the shipped table, which it starts like any other loader. The other way round, the
     // shipped loader would meet our table, and nobody saw that.
-    list.add(Part::Loader, 0, loader(built)?);
+    list.add(Part::Loader, 0, loader(profile, built)?);
     list.add(Part::Table, TABLE_AT, table);
 
     if chosen != 0 {
@@ -151,9 +151,9 @@ impl List<'_> {
 }
 
 /// The whole place before the table, so that nothing of the shipped loader stays.
-fn loader(built: &Built) -> Result<Vec<u8>, InstallRefusal> {
+fn loader(profile: &Profile, built: &Built) -> Result<Vec<u8>, InstallRefusal> {
     let refused = InstallRefusal::Built(Part::Loader);
-    if !is_our_loader(&built.loader) || !whole(&built.loader, TABLE_AT) {
+    if !is_our_loader(&built.loader) || !whole(profile, &built.loader, TABLE_AT) {
         return Err(refused);
     }
     let mut bytes = built.loader.clone();
@@ -161,9 +161,9 @@ fn loader(built: &Built) -> Result<Vec<u8>, InstallRefusal> {
     Ok(bytes)
 }
 
-fn menu(built: &Built, places: &Places) -> Result<Vec<u8>, InstallRefusal> {
+fn menu(profile: &Profile, built: &Built, places: &Places) -> Result<Vec<u8>, InstallRefusal> {
     match read(&built.menu, places.menu.size) {
-        Some(image) if is_menu(&image) && whole(&built.menu, places.menu.size) => Ok(built.menu.clone()),
+        Some(image) if is_menu(&image) && whole(profile, &built.menu, places.menu.size) => Ok(built.menu.clone()),
         _ => Err(InstallRefusal::Built(Part::Menu)),
     }
 }
@@ -176,6 +176,6 @@ fn read(bytes: &[u8], room: u32) -> Option<image::Image> {
     }
 }
 
-fn whole(bytes: &[u8], room: u32) -> bool {
-    read(bytes, room).is_some_and(|i| i.length as usize == bytes.len() && i.starts(bytes))
+fn whole(profile: &Profile, bytes: &[u8], room: u32) -> bool {
+    read(bytes, room).is_some_and(|i| i.length as usize == bytes.len() && i.starts(bytes, id_of(&profile.chip)))
 }
