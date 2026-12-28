@@ -1,15 +1,15 @@
 ---
 id: ISW-35
 title: Make the installer add a firmware
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:52:15Z'
-updated_date: '2026-12-28T13:15:32Z'
+updated_date: '2026-12-28T13:55:10Z'
 field_updated_at:
-  status: '2026-12-28T13:15:32.718Z'
+  status: '2026-12-28T13:55:10.659Z'
   assignee: '2026-12-28T13:15:32.718Z'
-  content: '2026-12-28T13:15:32.718Z'
+  content: '2026-12-28T13:55:10.659Z'
 labels:
   - phase-4
   - US2
@@ -23,6 +23,10 @@ workflow_history:
   - at: '2026-12-28T13:15:32Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T13:55:10Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 3]}
 ---
 
 ## Description
@@ -33,9 +37,9 @@ installer/core and installer/cli: 'add', as the contract has it. It writes a rel
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test shows no esptool write command is issued without a checked backup and a yes
+- [x] #1 A test shows no esptool write command is issued without a checked backup and a yes
 - [ ] #2 On a reader, after add both firmwares are in the boot menu, and the one that was there starts with its books and settings
-- [ ] #3 In the emulator, each cut between two steps of add leaves a firmware that starts
+- [x] #3 In the emulator, each cut between two steps of add leaves a firmware that starts
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -68,3 +72,18 @@ Tests first, as for remove: the list for each slot, each cut, a second run, each
 
 Criterion 2 needs a try on the maintainer's reader. So the task ends in To verify.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+What to try on the reader, with a yes for the run, and after the tries of ISW-20 and ISW-38:
+1. inkswitch check. inkswitch has to be whole.
+2. inkswitch add <released image> --backup <new file>, in a build with --features install. Read the question, then type yes.
+3. The reader restarts into the boot menu. Both firmwares are listed with name and version. The one from before starts, with its books and settings. After a Reset the new one starts too.
+4. Start the first one again: are its settings and its network still there after the other one ran? Both use the same nvs.
+Write down what was seen, and the firmwares with their versions.
+
+Evidence, 2026-12-28: the command's tests see no write before the backup and the yes, for criterion 1. tests/emulator/add.py for criterion 3. docs/proofs/add-in-the-emulator.md has the numbers, and two released firmwares.
+
+Open until the maintainer answers, and the merge waits for it: add makes its own backup in place of taking one, and the copy on the card moves to ISW-17. The description of this task still names the copy.
+<!-- SECTION:NOTES:END -->
