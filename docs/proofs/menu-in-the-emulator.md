@@ -19,6 +19,8 @@ eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app i
 - **An update that overwrote the other firmware** is noticed, and the menu names the firmware that is gone.
 - **A key that is stuck** does not keep the menu from starting the one used last.
 - **With nothing to start,** the menu app sleeps after 5 minutes. Power wakes the reader into the menu.
+- **With good images and no slot named by otadata,** the menu says "Choose what to start." and nothing starts by itself. The first slot that has an image is marked, and none is "last used". Power on a row writes otadata as any choice does.
+- **After an update that did not confirm itself,** the menu names the firmware that starts instead, if there is one.
 - **The picture** is the same on UC8279, UC8179 and SSD1677. The emulator has the SSD1677 only on its X4 Classic, which has the same chip and other pins.
 
 ## Two released firmwares

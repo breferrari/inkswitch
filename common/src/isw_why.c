@@ -1,0 +1,13 @@
+#include "isw_why.h"
+
+isw_why_t isw_menu_why(const isw_seen_t *seen)
+{
+    bool starts = (seen->last == 0 || seen->last == 1) && seen->usable[seen->last];
+    if (!seen->usable[0] && !seen->usable[1]) return ISW_WHY_EMPTY;
+    if (starts && !seen->by_hand) return seen->crashes ? ISW_WHY_CRASHES : ISW_WHY_NO_START;
+    if (seen->unconfirmed >= 0) {
+        return starts && seen->last != seen->unconfirmed ? ISW_WHY_UPDATE_INSTEAD : ISW_WHY_UPDATE;
+    }
+    if (!starts) return ISW_WHY_NONE_CHOSEN;
+    return seen->displaced ? ISW_WHY_DISPLACED : ISW_WHY_NOTHING;
+}

@@ -2,7 +2,7 @@
 if(NOT ISW_BOARD)
     set(ISW_BOARD "${CMAKE_CURRENT_LIST_DIR}/../../profiles/xteink-x4-pro/pins.h")
 endif()
-idf_component_register(SRCS "menu_main.c" "keys.c" "slots.c" "screen/screen.c"
+idf_component_register(SRCS "menu_main.c" "keys.c" "slots.c" "screen/screen.c" "screen/words.c"
                             "panel/panel.c" "panel/wires.c" "panel/uc8179.c" "panel/uc8279.c" "panel/ssd1677.c"
                        PRIV_INCLUDE_DIRS "."
                        EMBED_TXTFILES "../../profiles/firmwares.txt"
