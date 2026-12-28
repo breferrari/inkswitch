@@ -9,7 +9,7 @@
 # 5887504 bytes, sha256:1a293e1ef9879b6802dff0fafcd853785bb9cce15f180276c48d0e9aa960ae60
 # Licence: MIT
 case released-names-itself-1
-slot 8126464
+slot 7995392
 state ok
 chip 9
 length 5887504
@@ -30,7 +30,7 @@ version 2.1.0-yacp.10521-x4pro-tiny
 # 4349600 bytes, sha256:ed1b49616998c1f6d87144fe9d9875a757ea4aac44ed65bcac3537a7a15d42a1
 # Licence: MIT
 case released-names-itself-2
-slot 8126464
+slot 7995392
 state ok
 chip 9
 length 4349600
@@ -51,7 +51,7 @@ version 0.3.1
 # 5360960 bytes, sha256:e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771
 # Licence: MIT for its own code. Its builds as a whole are under GPL-3.0
 case released-does-not-name-itself
-slot 8126464
+slot 7995392
 state ok
 chip 9
 length 5360960

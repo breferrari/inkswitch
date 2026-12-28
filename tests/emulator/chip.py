@@ -9,7 +9,7 @@ The chip is in download mode, behind a socket on this computer, so no USB port i
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
 same again with the emulator killed in the middle of a write, and a second run with the same backup, and with the
 installer itself killed there: then the second run also removes the pieces of firmware that the first left. After that the backup
-is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
+is restored: over inkswitch, over the table of another build, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image.
 
@@ -36,6 +36,10 @@ from emulator import FAILED, keep_log
 
 CASES = ("one, second", "two, the second starts")
 OWN = ((0x9000, 0xE000), (0xFD0000, 0x1000000))  # nvs, littlefs and coredump
+# The table that inkswitch wrote until 2026-12-28.
+EARLIER = ((1, 2, 0x9000, 0x5000, "nvs"), (1, 0, 0xE000, 0x2000, "otadata"), (0, 16, 0x10000, 0x7C0000, "app0"),
+           (0, 17, 0x7D0000, 0x7C0000, "app1"), (0, 0, 0xF90000, 0x3E000, "menu"), (1, 0x40, 0xFCE000, 0x2000, "iswrec"),
+           (1, 0x82, 0xFD0000, 0x14000, "littlefs"), (1, 3, 0xFE4000, 0x1C000, "coredump"))
 # The installer starts nothing that is not named esptool.
 WRAPPER = """#!{python}
 import subprocess, sys
@@ -220,6 +224,21 @@ def restored(args, name, tools, folder, given):
     yield "the flash is the backup", chip_file.read_bytes() == sold, ""
 
 
+def another_table(args, name, tools, folder, given):
+    """The reader has inkswitch from a build whose table this one does not know. Only restore writes to it."""
+    program, _, esptool = tools
+    earlier = flash.table(EARLIER)
+    now = given.installed[:0x8000] + earlier + given.installed[0x8000 + len(earlier):]
+    _, chip_file, backup = own_copy(folder, "another-table", now)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, "install", "--backup", backup, *given.build), "yes\n")
+        yield "an install says what to do", code == 2 and "another build of inkswitch" in log, log
+        yield "and writes nothing", chip_file.read_bytes() == now, ""
+        code, log = ran(command(program, chip, esptool, "restore", backup), "yes\n")
+    yield "the restore ends well", code == 0, log
+    yield "the flash is the backup", chip_file.read_bytes() == given.sold, ""
+
+
 def restore_cut(args, name, tools, folder, given):
     """The emulator is killed while the backup is written, and the same command runs again."""
     program, _, esptool = tools
@@ -298,7 +317,7 @@ def add_cut(args, name, tools, folder, given):
     """The emulator is killed inside the new image, and the same command runs again."""
     program, _, esptool = tools
     _, chip_file, line = addition(folder, "add-cut", given)
-    slot, at = ("first", 0x10000) if name == CASES[1] else ("second", 0x7D0000)
+    slot, at = ("first", 0x10000) if name == CASES[1] else ("second", flash.offsets()["app1"][0])
     with Chip(args.qemu, chip_file) as chip:
         code, log = killed(chip, chip_file, command(program, chip, esptool, *line), f"a firmware into the {slot} slot", at)
     left = chip_file.read_bytes()
@@ -310,7 +329,7 @@ def add_cut(args, name, tools, folder, given):
     yield "and ends in the same flash", chip_file.read_bytes() == given.added, ""
 
 
-PARTS = (straight, cut, program_cut, restored, restore_cut, removed, remove_cut, added, add_cut)
+PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, removed, remove_cut, added, add_cut)
 
 
 def together(args, tools, folder):

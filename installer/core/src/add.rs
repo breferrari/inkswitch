@@ -41,7 +41,12 @@ pub enum AddRefusal {
     /// Something is behind the image in its file.
     MoreBehind,
     /// The image is longer than a slot.
-    TooLong,
+    TooLong {
+        /// Its length.
+        bytes: usize,
+        /// What a slot holds.
+        room: u32,
+    },
     /// A name has 1 to 32 characters of plain ASCII, or the menu cannot show it.
     Name(String),
     /// The other firmware has this name already.
@@ -80,7 +85,7 @@ impl fmt::Display for AddRefusal {
             Self::MoreBehind => f.write_str(
                 "there is more in the file than one image. Take the project's file for an update, without a signature",
             ),
-            Self::TooLong => f.write_str("the image is longer than a slot"),
+            Self::TooLong { bytes, room } => write!(f, "the image has {bytes} bytes, and a slot holds {room}"),
             Self::Name(name) => write!(f, "{name:?} is no name that the menu can show: 1 to 32 plain characters"),
             Self::SameName => f.write_str("the other firmware has this name already. Choose another with --name"),
             Self::OtherNotWhole(slot) => write!(
@@ -124,7 +129,7 @@ impl Released {
     /// Says why it may not be written.
     pub fn new(profile: &Profile, revision: &str, file: &[u8]) -> Result<Self, AddRefusal> {
         let room = Places::of(profile).ok_or(AddRefusal::Profile)?.slots.iter().map(|s| s.size).min().unwrap_or(0);
-        let size = u32::try_from(file.len()).map_err(|_| AddRefusal::TooLong)?;
+        let size = u32::try_from(file.len()).map_err(|_| AddRefusal::TooLong { bytes: file.len(), room })?;
         // Nothing is read behind `size`: an image that does not end inside its file is broken.
         let read = |at: u32, n: u32| {
             let bytes = file.get(at as usize..).and_then(|b| b.get(..n as usize));
@@ -152,7 +157,7 @@ impl Released {
             return Err(AddRefusal::MoreBehind);
         }
         if image.length > room {
-            return Err(AddRefusal::TooLong);
+            return Err(AddRefusal::TooLong { bytes: image.length as usize, room });
         }
         let is = number(revision).ok_or(AddRefusal::UnknownRevision)?;
         let [lowest, highest] = image.revisions;

@@ -79,7 +79,7 @@ fn an_install() {
     let (end, out, log) = it.install(YES, &["One", "Two"]);
     assert_eq!(end, End::Success, "{out}");
     let asked = &out[..out.find("Type yes").unwrap()];
-    has(asked, &["This was tried on one reader so far", "on the cable", "\"One\"", "\"Two\"", "does not start"]);
+    has(asked, &["This was tested on a reader", "on the cable", "\"One\"", "\"Two\"", "does not start"]);
     has(asked, &["write-flash --flash-mode keep --flash-freq keep --flash-size keep 0 '", &it.file]);
 
     // What the list gives, the way the core's own tests make it.
@@ -87,7 +87,7 @@ fn an_install() {
     let (_, checked, _) = it.bench.check(&[port("/dev/reader")], &[]);
     has(&checked, &["inkswitch:  installed", "Loader:     inkswitch's"]);
     assert!(
-        flash[0x7D_0000..].starts_with(&firmware("two", 9000)) && flash[0x1_0000..].starts_with(&firmware("one", 5000))
+        flash[0x7B_0000..].starts_with(&firmware("two", 9000)) && flash[0x1_0000..].starts_with(&firmware("one", 5000))
     );
     for own in [0x9000..0xE000, 0xFD_0000..0x100_0000] {
         assert!(flash[own.clone()] == reader.flash[own], "what is the firmwares' own was touched");
@@ -199,6 +199,14 @@ fn every_refusal_writes_nothing() {
         assert!(it.flash() == before, "{name}");
         has(&out, &[why]);
     }
+    let mut other = Try::new(&two());
+    let mut now = Reader::installed();
+    now.put(0x8000, &support::earlier_table());
+    fs::write(other.bench.folder.join("flash"), &now.flash).unwrap();
+    let (end, out, log) = other.install(YES, &["One", "Two"]);
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["another build of inkswitch", "brings it back as it was"]);
+
     let mut locked = Try::new(&two()).say("flags", "0x00000001");
     let (end, out, log) = locked.install(YES, &["One", "Two"]);
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
@@ -267,7 +275,7 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
 fn the_first_slot_is_compared_before_the_second_moves() {
     let mut it = Try::new(&two());
     let (_, out, log) = it.install(YES, &["One", "Two"]);
-    let moved = log.iter().position(|l| l.contains("write-flash") && l.contains(" 0x7d0000 ")).unwrap();
+    let moved = log.iter().position(|l| l.contains("write-flash") && l.contains(" 0x7b0000 ")).unwrap();
     assert!(log[moved - 1].contains("verify-flash") && log[moved - 1].contains(" 0x10000 "), "{out}\n{log:#?}");
 }
 
