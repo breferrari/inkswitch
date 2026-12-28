@@ -2,6 +2,7 @@
 
 use std::io::{self, Write};
 
+use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use crate::backup::Place;
@@ -23,6 +24,28 @@ pub(super) fn way_back<'a>(
     let (keep, file) = (KEEP.join(" "), quoted(&place.file.to_string_lossy()));
     writeln!(out, "  esptool --port {} write-flash {keep} 0 {file}", quoted(&port.name))?;
     say::download_mode(profiles, out)
+}
+
+/// The slots as the owner reads them.
+pub(super) fn slot(number: u8) -> &'static str {
+    if number == 0 {
+        "first"
+    } else {
+        "second"
+    }
+}
+
+pub(super) fn what(part: Part) -> String {
+    match part {
+        Part::Firmware(to) => format!("a firmware into the {} slot", slot(to)),
+        Part::Choice(to) => format!("the entry that starts the {} slot", slot(to)),
+        Part::Menu => "the menu app".to_owned(),
+        Part::Record => "the names".to_owned(),
+        Part::Loader => "the loader".to_owned(),
+        Part::Table => "the partition table".to_owned(),
+        Part::Old => "the place of the second slot, emptied".to_owned(),
+        Part::Rest => "the places of the menu app and the names, emptied".to_owned(),
+    }
 }
 
 /// After a write that failed.

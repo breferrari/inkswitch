@@ -22,6 +22,9 @@ print("esptool v" + said["version"])
 if args == ["version"]: sys.exit()
 assert args[:3] == ["--chip", "auto", "--port"] and args[4] == "--before" and args[6] == "--after", args
 after, command, rest = args[7], args[8], args[9:]
+# With "swap", another reader is on the cable from that start of esptool on.
+starts = sum(1 for line in file("log") if "--chip" in line)
+mac = "1a:2b:3c:4d:5e:" + ("70" if starts >= int(said.get("swap", 1 << 30)) else "6f")
 # Only the first start may reset the reader, and one after a start that failed.
 mark = os.path.join(here, "in-download-mode")
 known = os.path.exists(mark)
@@ -30,11 +33,11 @@ calls = sum(1 for line in file("log") if command in line)
 fail = said.get("fail", "").split()
 if command in fail or (command + ":once" in fail and calls == 1) or ("restart" in fail and after == "hard-reset"):
     if known: os.remove(mark)
-    print("MAC:                1a:2b:3c:4d:5e:6f")
-    print("A fatal error occurred: Failed to connect, MAC 1a:2b:3c:4d:5e:6f", file=sys.stderr)
+    print("MAC:                " + mac)
+    print("A fatal error occurred: Failed to connect, MAC " + mac, file=sys.stderr)
     print("A fatal error occurred: No serial data received.", file=sys.stderr)
     sys.exit(2)
-print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                1a:2b:3c:4d:5e:6f\n")
+print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                " + mac + "\n")
 if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
 if command == "get-security-info":
@@ -71,6 +74,11 @@ elif command == "write-flash":
     with file("flash", "r+b") as flash:
         flash.seek(at)
         if cut != "before": flash.write(b"\0" + data[1:] if cut == "wrong" else data)
+        # With "rot", a byte somewhere else changes during that write.
+        number, place = (said.get("rot", "0 0")).split(" ")
+        if calls == int(number):
+            flash.seek(int(place, 0))
+            flash.write(b"\x5a")
     if cut and cut != "wrong": sys.exit("A fatal error occurred: the cable is out")
     print("Hash of data verified.")
 else: sys.exit("the stand-in does not know " + command)
@@ -134,6 +142,13 @@ impl Bench {
         assert!(!out.to_lowercase().contains("1a:2b"), "the MAC address is shown:\n{out}");
         (end, out, log.lines().map(str::to_owned).collect())
     }
+}
+
+/// The start of esptool with which a command looks last at which reader it is, before its first write.
+pub fn last_look(log: &[String]) -> usize {
+    let starts: Vec<&String> = log.iter().filter(|l| l.contains("--chip")).collect();
+    let write = starts.iter().position(|l| l.contains("write-flash")).expect("nothing was written");
+    1 + starts[..write].iter().rposition(|l| l.contains("flash-id")).expect("it did not look")
 }
 
 pub fn port(name: &str) -> Port {

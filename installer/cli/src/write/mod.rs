@@ -1,7 +1,9 @@
 //! The commands that have a reader written to. The core decides what is written.
 
 pub(crate) mod install;
+pub(crate) mod remove;
 pub(crate) mod restore;
+mod steps;
 mod words;
 
 use std::fs::OpenOptions;
@@ -15,10 +17,14 @@ use crate::esptool::Esptool;
 use crate::files::{create, date, there, with_ending};
 use crate::{say, End, Port};
 
+/// What is known of firmwares that inkswitch met.
+const FIRMWARES: &str = include_str!("../../../../profiles/firmwares.txt");
+
 /// A command, with all that it needs beside a reader.
 pub(crate) enum Task {
     Install(Box<install::Ready>),
     Restore(Box<restore::Ready>),
+    Remove(Box<remove::Ready>),
 }
 
 /// The reader, and the profiles to know it by.
@@ -46,6 +52,7 @@ pub(crate) fn run(task: &Task, reader: Reader, input: &mut dyn BufRead, out: &mu
     let outcome = match task {
         Task::Install(ready) => install::run(reader, ready, input, out),
         Task::Restore(ready) => restore::run(reader, ready, input, out),
+        Task::Remove(ready) => remove::run(reader, ready, input, out),
     };
     if let Ok(Outcome::Stopped) = outcome {
         // No restart: a firmware that runs now may change otadata, and then the list of an install cannot go on. And after
@@ -83,10 +90,10 @@ fn waiting(out: &mut dyn Write) -> impl FnMut(u64) + '_ {
     }
 }
 
-/// Tells whoever finds the backup later that a newer one may hold inkswitch. It has the date and the step, and nothing
+/// Tells whoever finds the backup later, and the next run, what began from it. It has the date and the step, and nothing
 /// about the reader.
-fn note(place: &Place, step: &str) -> io::Result<()> {
-    let path = with_ending(&place.file, ".install");
+fn note(place: &Place, ending: &str, step: &str) -> io::Result<()> {
+    let path = with_ending(&place.file, ending);
     let mut file = if there(&path) { OpenOptions::new().append(true).open(&path)? } else { create(&path)? };
     writeln!(file, "{} {step}", date(SystemTime::now()))
 }

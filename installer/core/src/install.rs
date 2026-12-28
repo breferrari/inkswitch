@@ -1,43 +1,16 @@
 use std::fmt;
-use std::ops::Range;
 
-use crate::backup::{BackupFault, Description, Hashes};
+use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::FlashRange;
 use crate::image::{self, Content};
 use crate::list::{self, Firmware, Places};
-pub use crate::list::{Part, Write};
 use crate::names;
 use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::report::{Layout, Loader, Report};
 pub use crate::settings::Settings;
-
-/// A backup that is the one its description describes.
-pub struct CheckedBackup {
-    flash: Vec<u8>,
-    chip: String,
-    model: String,
-}
-
-impl CheckedBackup {
-    /// # Errors
-    /// Says why the file does not pass.
-    pub fn new(description: &Description, flash: Vec<u8>) -> Result<Self, BackupFault> {
-        description.compare(&Hashes::of(&flash))?;
-        Ok(Self { flash, chip: description.chip.clone(), model: description.model.clone() })
-    }
-
-    /// The bytes at a range of the flash. Empty if the backup is shorter.
-    #[must_use]
-    pub fn bytes(&self, range: FlashRange) -> &[u8] {
-        self.part(range.offset(), range.length()).unwrap_or_default()
-    }
-
-    fn part(&self, offset: u32, length: u32) -> Option<&[u8]> {
-        self.flash.get(offset as usize..offset.checked_add(length)? as usize)
-    }
-}
+use crate::steps::{Part, Steps};
 
 /// What inkswitch's own build gives.
 pub struct Built {
@@ -121,7 +94,7 @@ pub struct Kept {
     pub to: u8,
 }
 
-/// What install would do. It gives its writes only for a yes.
+/// What install would do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Plan {
     /// Each firmware that stays.
@@ -132,69 +105,8 @@ pub struct Plan {
     pub chosen: u8,
     /// The original loader and table, to be saved before the first write.
     pub originals: Vec<u8>,
-    /// The firmware that is in the first slot when a second one moves. It has to be whole then, because until the end of
-    /// the list nothing else can start.
-    pub first: Piece,
-    writes: Vec<Write>,
-    compared: Vec<FlashRange>,
-}
-
-/// Bytes and their place in the flash.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Piece {
-    /// Where they begin.
-    pub offset: u32,
-    /// What they are.
-    pub bytes: Vec<u8>,
-}
-
-impl Plan {
-    /// The writes, in their order, for what the owner typed after they saw the plan. `None` if it is no yes.
-    #[must_use]
-    pub fn writes(&self, typed: &str) -> Option<&[Write]> {
-        is_yes(typed).then_some(self.writes.as_slice())
-    }
-
-    /// The ranges that [`Plan::done`] looks at: all that install reads or writes. nvs, littlefs and coredump are not in
-    /// them, because a firmware may have changed its own partitions since the backup.
-    #[must_use]
-    pub fn compared(&self) -> &[FlashRange] {
-        &self.compared
-    }
-
-    /// Where to go on: how many writes are done already. 0 for a reader that is as the backup has it, and `None` for one
-    /// that is neither that nor what a cut of this very plan leaves: then somebody else wrote to it since.
-    ///
-    /// `reader` is as long as the flash, and only its bytes in [`Plan::compared`] count.
-    #[must_use]
-    pub fn done(&self, backup: &CheckedBackup, reader: &[u8]) -> Option<usize> {
-        let own = self.compared.iter().map(|r| r.offset() as usize..(r.offset() + r.length()) as usize);
-        let own: Vec<Range<usize>> = own.collect();
-        if reader.len() != backup.flash.len() {
-            return None;
-        }
-        let same = |flash: &[u8], but: &Range<usize>| {
-            own.iter().all(|r| {
-                let left = r.start..r.end.min(but.start).max(r.start);
-                let right = r.start.max(but.end).min(r.end)..r.end;
-                [left, right].into_iter().all(|p| flash.get(p.clone()) == reader.get(p))
-            })
-        };
-        // A write that was cut leaves anything in its own place, and the rest as it was before it.
-        let mut flash = backup.flash.clone();
-        let mut found = None;
-        for (i, write) in self.writes.iter().enumerate() {
-            if same(&flash, &write.range()) {
-                found = Some(i);
-            }
-            write.apply(&mut flash);
-        }
-        if same(&flash, &(0..0)) {
-            Some(self.writes.len())
-        } else {
-            found
-        }
-    }
+    /// What is written.
+    pub steps: Steps,
 }
 
 /// Each whole firmware of the backup, in the order that [`plan`] wants the names in: its slot, 0 or 1, and a name to
@@ -212,12 +124,6 @@ pub fn firmwares(
     Ok(found.iter().map(|f| (f.from, names::suggest(f.name.as_deref(), f.bytes, rules).filter(|n| shown(n)))).collect())
 }
 
-/// Whether what the owner typed is the yes that a write needs.
-#[must_use]
-pub fn is_yes(typed: &str) -> bool {
-    typed.trim().eq_ignore_ascii_case("yes")
-}
-
 /// Whether the menu can show it.
 fn shown(name: &str) -> bool {
     (1..=32).contains(&name.len()) && name.bytes().all(|b| (b' '..=b'~').contains(&b)) && name.trim() == name
@@ -227,7 +133,7 @@ type Look<'a> = (Places, Vec<Firmware<'a>>, Vec<u8>);
 
 /// What the backup holds, if an install may begin from it on this reader.
 fn look<'a>(profile: &Profile, reader: &Report, backup: &'a CheckedBackup) -> Result<Look<'a>, InstallRefusal> {
-    let inside = inside(std::slice::from_ref(profile), &backup.chip, backup.flash.clone());
+    let inside = inside(std::slice::from_ref(profile), &backup.chip, backup.flash().to_vec());
     if !reader.refusals.is_empty() || !inside.refusals.is_empty() {
         return Err(InstallRefusal::Checked);
     }
@@ -291,20 +197,7 @@ pub fn plan(
     let originals = backup.part(0, START_BYTES).ok_or(InstallRefusal::Profile)?.to_vec();
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     let compared = compared.ok_or(InstallRefusal::Profile)?;
-    // Whatever the list says: nothing outside of what was compared is ever written.
-    let inside = |w: &Write| {
-        let range = w.range();
-        let shared = |r: &FlashRange| {
-            let end = (r.offset() + r.length()) as usize;
-            range.end.min(end).saturating_sub(range.start.max(r.offset() as usize))
-        };
-        compared.iter().map(shared).sum::<usize>() == range.len()
-    };
-    if !writes.iter().all(inside) {
-        return Err(InstallRefusal::Profile);
-    }
-    let first =
-        Piece { offset: places.slots[0].offset, bytes: firmwares.first().map_or(Vec::new(), |f| f.bytes.to_vec()) };
+    let steps = Steps::new(writes, compared, 0..0).ok_or(InstallRefusal::Profile)?;
     let (shipped, ours) = (Settings::of(&originals), Settings::of(&built.loader));
     if ours.is_none_or(|s| s.flash_bytes() < Some(profile.flash_bytes)) {
         return Err(InstallRefusal::Built(Part::Loader));
@@ -312,7 +205,7 @@ pub fn plan(
     if let Some((shipped, ours)) = shipped.zip(ours).filter(|(shipped, ours)| shipped != ours) {
         return Err(InstallRefusal::Settings(shipped, ours));
     }
-    Ok(Plan { kept, broken, chosen, originals, first, writes, compared })
+    Ok(Plan { kept, broken, chosen, originals, steps })
 }
 
 /// The whole firmwares of the backup, and the slots with something that is not whole.

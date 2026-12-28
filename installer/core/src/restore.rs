@@ -34,8 +34,7 @@ impl fmt::Display for RestoreRefusal {
 /// # Errors
 /// Says why nothing may be written.
 pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -> Result<FlashRange, RestoreRefusal> {
-    let repaired = |r: &Refusal| matches!(r, Refusal::TableFault(_) | Refusal::TableChecksum | Refusal::UnknownTable);
-    let why: Vec<Refusal> = reader.refusals.iter().filter(|r| !repaired(r)).cloned().collect();
+    let why = beyond_the_table(reader);
     if !why.is_empty() {
         return Err(RestoreRefusal::Reader(why));
     }
@@ -43,4 +42,10 @@ pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -
         return Err(RestoreRefusal::Chip);
     }
     flash.filter(|f| u64::from(f.length()) == backup.hashes.bytes).ok_or(RestoreRefusal::Length)
+}
+
+/// The reasons to refuse that a new table does not take away.
+pub(crate) fn beyond_the_table(reader: &Report) -> Vec<Refusal> {
+    let table = |r: &Refusal| matches!(r, Refusal::TableFault(_) | Refusal::TableChecksum | Refusal::UnknownTable);
+    reader.refusals.iter().filter(|r| !table(r)).cloned().collect()
 }

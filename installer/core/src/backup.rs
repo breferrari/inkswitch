@@ -4,6 +4,8 @@ use md5::Md5;
 use sha2::{Digest, Sha256};
 use toml::{Table, Value};
 
+use crate::chip::FlashRange;
+
 const FORMAT: i64 = 1;
 const FIRST_LINE: &str = "# Private, like the backup beside it: it has the address by which networks know this reader.";
 
@@ -144,5 +146,35 @@ impl Description {
         } else {
             Err(BackupFault::Content)
         }
+    }
+}
+
+/// A backup that is the one its description describes.
+pub struct CheckedBackup {
+    flash: Vec<u8>,
+    pub(crate) chip: String,
+    pub(crate) model: String,
+}
+
+impl CheckedBackup {
+    /// # Errors
+    /// Says why the file does not pass.
+    pub fn new(description: &Description, flash: Vec<u8>) -> Result<Self, BackupFault> {
+        description.compare(&Hashes::of(&flash))?;
+        Ok(Self { flash, chip: description.chip.clone(), model: description.model.clone() })
+    }
+
+    /// The bytes at a range of the flash. Empty if the backup is shorter.
+    #[must_use]
+    pub fn bytes(&self, range: FlashRange) -> &[u8] {
+        self.part(range.offset(), range.length()).unwrap_or_default()
+    }
+
+    pub(crate) fn flash(&self) -> &[u8] {
+        &self.flash
+    }
+
+    pub(crate) fn part(&self, offset: u32, length: u32) -> Option<&[u8]> {
+        self.flash.get(offset as usize..offset.checked_add(length)? as usize)
     }
 }

@@ -1,6 +1,7 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
-// "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute, "confirm" for a restart after it said that it works, or "done". The orders are words
-// in the partition coredump, one for each start.
+// "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute, "confirm"
+// for a restart after it said that it works, "update" for an update with a copy of itself, and a restart, or "done". The
+// orders are words in the partition coredump, one for each start.
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,6 +34,25 @@ static void find_order(char *order, size_t size)
     if (word) strlcpy(order, word, size);
 }
 
+// As a firmware does it: into the next OTA slot, and then it lets otadata name that one.
+static void update(void)
+{
+    static char piece[4096];
+    const esp_partition_t *from = esp_ota_get_running_partition(), *to = esp_ota_get_next_update_partition(NULL);
+    const size_t size = 256 * 1024; // longer than this app
+    esp_ota_handle_t handle;
+    ESP_ERROR_CHECK(esp_ota_begin(to, size, &handle));
+    for (size_t at = 0; at < size; at += sizeof piece) {
+        ESP_ERROR_CHECK(esp_partition_read(from, at, piece, sizeof piece));
+        ESP_ERROR_CHECK(esp_ota_write(handle, piece, sizeof piece));
+    }
+    ESP_ERROR_CHECK(esp_ota_end(handle));
+    ESP_ERROR_CHECK(esp_ota_set_boot_partition(to));
+    printf("test app: updated\n");
+    fflush(stdout);
+    esp_restart();
+}
+
 void app_main(void)
 {
     esp_reset_reason_t reason = esp_reset_reason();
@@ -48,6 +68,7 @@ void app_main(void)
     char order[16] = "done";
     find_order(order, sizeof order);
     if (!strcmp(order, "late")) vTaskDelay(pdMS_TO_TICKS(61 * 1000));
+    if (!strcmp(order, "update")) update();
     if (!strcmp(order, "confirm")) esp_ota_mark_app_valid_cancel_rollback();
     if (!strcmp(order, "crash") || !strcmp(order, "late")) abort();
     if (!strcmp(order, "keep")) {

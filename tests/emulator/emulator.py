@@ -7,8 +7,9 @@ import time
 import zlib
 
 def said(log):
-    """The lines that count, in order, with the loader's shortened."""
+    """The lines that count, in order, with the loader's shortened. Not the last one while it is still being written."""
     found = []
+    log = log[:log.rfind("\n") + 1]
     for line in log.splitlines():
         if m := re.search(r"inkswitch loader: reset reason (\d+, (?:by hand|restart|wake))", line):
             found.append(f"loader {m[1]}")

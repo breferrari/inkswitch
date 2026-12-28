@@ -1,9 +1,11 @@
 //! Readers whose firmwares are whole, so that install can plan with them.
 
-use inkswitch_core::install::Built;
+use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
+use inkswitch_core::install::{plan, Built};
+use inkswitch_core::steps::Write;
 use sha2::{Digest, Sha256};
 
-use super::{image, Reader};
+use super::{image, profile, Reader};
 
 pub const FIRST: usize = 0x1_0000;
 pub const SECOND: usize = 0x7F_0000;
@@ -61,4 +63,54 @@ pub fn built() -> Built {
         image[body..].copy_from_slice(&hash);
     }
     Built { loader, menu }
+}
+
+pub fn described(flash: &[u8]) -> Description {
+    let text = String::new;
+    Description {
+        model: profile().model,
+        chip: profile().chip,
+        revision: text(),
+        mac: text(),
+        date: text(),
+        esptool: text(),
+        hashes: Hashes::of(flash),
+    }
+}
+
+pub fn backup(flash: &[u8]) -> CheckedBackup {
+    CheckedBackup::new(&described(flash), flash.to_vec()).unwrap()
+}
+
+pub fn after(flash: &[u8], writes: &[Write]) -> Vec<u8> {
+    let mut flash = flash.to_vec();
+    writes.iter().for_each(|w| w.apply(&mut flash));
+    flash
+}
+
+/// The slot that otadata names, told as ESP-IDF does.
+pub fn named(flash: &[u8]) -> Option<u32> {
+    let word = |at: usize| u32::from_le_bytes(flash[at..at + 4].try_into().unwrap());
+    let counts = |at: &usize| {
+        let (sequence, state) = (word(*at), word(at + 24));
+        sequence != u32::MAX && state != 3 && state != 4 && flash[*at..at + 32] == entry(sequence, state)[..]
+    };
+    [OTADATA, OTADATA + 0x1000].iter().filter(|at| counts(at)).map(|at| word(*at)).max().map(|s| (s - 1) % 2)
+}
+
+/// The firmwares of [`installed`].
+pub fn images() -> [Vec<u8>; 2] {
+    // The first is longer than the second in one slot, and long enough to run through the second's shipped place.
+    [firmware("one", 0x3_0000), firmware("two", 9000)]
+}
+
+/// The flash of a reader as sold and after an install, with this slot chosen.
+pub fn installed(slots: [bool; 2], chosen: u32) -> (Vec<u8>, Vec<u8>) {
+    let images = images();
+    let slot = |i: usize| slots[i].then_some(&images[i][..]);
+    let reader = sold([slot(0), slot(1)], [Some((chosen + 3, u32::MAX)), None]);
+    let names: Vec<String> = ["One", "Two"].iter().zip(slots).filter(|s| s.1).map(|s| s.0.to_string()).collect();
+    let plan = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names).unwrap();
+    let flash = after(&reader.flash, plan.steps.writes("yes").unwrap());
+    (reader.flash, flash)
 }

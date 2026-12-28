@@ -1,5 +1,4 @@
 //! The writes of an install, and their order.
-use std::ops::Range;
 
 use crate::bytes::padded;
 use crate::check::{is_menu, is_our_loader, START_BYTES, TABLE_AT};
@@ -9,56 +8,11 @@ use crate::install::{Built, InstallRefusal, Kept};
 use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::record::{self, Identity, Record};
+use crate::steps::{Part, Piece, Write};
 use crate::table::{self, Partition};
 
 const SECTOR: usize = 4096;
 const SECTOR_BYTES: u32 = 4096;
-
-/// A part of the flash that install writes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part {
-    /// A firmware, into the first or the second slot of the new table.
-    Firmware(u8),
-    /// The entry that says which slot starts, and that slot.
-    Choice(u8),
-    /// The menu app.
-    Menu,
-    /// inkswitch's record.
-    Record,
-    /// The loader.
-    Loader,
-    /// The partition table.
-    Table,
-}
-
-/// One write. It begins on a flash sector and fills whole ones.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Write {
-    /// What it is.
-    pub part: Part,
-    /// Where it begins.
-    pub offset: u32,
-    /// What the flash holds there afterwards.
-    pub bytes: Vec<u8>,
-}
-
-impl Write {
-    /// The part of the flash that it fills.
-    #[must_use]
-    pub fn range(&self) -> Range<usize> {
-        let begin = self.offset as usize;
-        begin..begin + self.bytes.len()
-    }
-
-    /// Does what a chip does with it, to a flash in memory.
-    ///
-    /// Leaves the flash as it is if the write does not fit into it, which no write of a plan does.
-    pub fn apply(&self, flash: &mut [u8]) {
-        if let Some(place) = flash.get_mut(self.range()) {
-            place.copy_from_slice(&self.bytes);
-        }
-    }
-}
 
 /// The parts of the flash that install reads or writes. nvs, littlefs and coredump are the firmwares' own.
 pub(crate) struct Places {
@@ -66,8 +20,8 @@ pub(crate) struct Places {
     /// Offset and size of each slot as shipped.
     pub(crate) shipped: [(u32, u32); 2],
     pub(crate) slots: [Partition; 2],
-    menu: Partition,
-    record: Partition,
+    pub(crate) menu: Partition,
+    pub(crate) record: Partition,
 }
 
 impl Places {
@@ -132,8 +86,10 @@ pub(crate) fn of(
         list.choose(0)?;
     }
     // The second slot's new place runs through the start of its old one. From here on only the first firmware starts.
-    if let [_, moved] = firmwares {
-        list.add(Part::Firmware(1), places.slots[1].offset, moved.bytes.to_vec());
+    if let [first, moved] = firmwares {
+        let needs = Some(Piece { offset: places.slots[0].offset, bytes: first.bytes.to_vec() });
+        let write = Write::new(Part::Firmware(1), places.slots[1].offset, moved.bytes.to_vec());
+        list.writes.push(Write { needs, ..write });
     }
 
     list.add(Part::Menu, places.menu.offset, menu(built, places)?);
@@ -151,6 +107,12 @@ pub(crate) fn of(
     Ok(list.writes)
 }
 
+/// Lets otadata name `slot`. `None` if it is at its end.
+pub(crate) fn choice(places: &Places, otadata: &mut Otadata, slot: u8) -> Option<Write> {
+    let (sector, bytes) = otadata.name(slot)?;
+    Some(Write::new(Part::Choice(slot), places.otadata.offset + if sector == 0 { 0 } else { SECTOR_BYTES }, bytes))
+}
+
 struct List<'a> {
     places: &'a Places,
     /// As it is after the writes so far.
@@ -161,13 +123,11 @@ struct List<'a> {
 
 impl List<'_> {
     fn add(&mut self, part: Part, offset: u32, bytes: Vec<u8>) {
-        self.writes.push(Write { part, offset, bytes: padded(bytes, SECTOR) });
+        self.writes.push(Write::new(part, offset, bytes));
     }
 
     fn choose(&mut self, slot: u8) -> Result<(), InstallRefusal> {
-        let (sector, bytes) = self.otadata.name(slot).ok_or(InstallRefusal::Profile)?;
-        let offset = self.places.otadata.offset + if sector == 0 { 0 } else { SECTOR_BYTES };
-        self.add(Part::Choice(slot), offset, bytes);
+        self.writes.push(choice(self.places, &mut self.otadata, slot).ok_or(InstallRefusal::Profile)?);
         Ok(())
     }
 

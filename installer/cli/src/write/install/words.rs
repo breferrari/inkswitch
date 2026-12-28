@@ -2,31 +2,13 @@
 
 use std::io::{self, BufRead, Write};
 
-use inkswitch_core::install::{Kept, Part, Plan};
+use inkswitch_core::install::{Kept, Plan};
+use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{quoted, still_in_download_mode, way_back};
+use crate::write::words::{quoted, slot, still_in_download_mode, way_back};
 use crate::Port;
-
-fn slot(number: u8) -> &'static str {
-    if number == 0 {
-        "first"
-    } else {
-        "second"
-    }
-}
-
-pub(super) fn what(part: Part) -> String {
-    match part {
-        Part::Firmware(to) => format!("a firmware into the {} slot", slot(to)),
-        Part::Choice(to) => format!("the entry that starts the {} slot", slot(to)),
-        Part::Menu => "the menu app".to_owned(),
-        Part::Record => "the names".to_owned(),
-        Part::Loader => "the loader".to_owned(),
-        Part::Table => "the partition table".to_owned(),
-    }
-}
 
 pub(super) fn ask_names(
     found: &[(u8, Option<String>)],

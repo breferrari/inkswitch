@@ -3,12 +3,12 @@
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::Description;
-use inkswitch_core::install::is_yes;
 use inkswitch_core::restore::range;
+use inkswitch_core::steps::is_yes;
 use inkswitch_core::{inside, FlashRange, Inkswitch, Report};
 
 use super::words::{quoted, still_in_download_mode, way_back};
-use super::{note, typed, waiting, Outcome, Reader};
+use super::{install, note, remove, typed, waiting, Outcome, Reader};
 use crate::backup::{load, Place};
 use crate::esptool::Problem;
 use crate::files::{there, with_ending};
@@ -70,9 +70,11 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         let _ = go_on(reader, ready, out);
         return Ok(Outcome::Stopped);
     }
-    // An install from this backup is undone now. Whoever finds its files later should know.
-    if there(&with_ending(&ready.place.file, ".install")) {
-        let _ = note(&ready.place, "restored");
+    // What began from this backup is undone now. Whoever finds its files later should know.
+    for ending in [install::NOTE, remove::NOTE] {
+        if there(&with_ending(&ready.place.file, ending)) {
+            let _ = note(&ready.place, ending, "restored");
+        }
     }
     let _ = writeln!(out, "The reader has the whole backup: its chip has the same MD5.");
     Ok(Outcome::Done)
