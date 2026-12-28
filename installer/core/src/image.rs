@@ -22,6 +22,8 @@ pub struct Image {
     pub sha256: Option<[u8; 32]>,
     /// `None` if the image has no app description.
     pub details: Option<Details>,
+    /// The lowest and the highest chip revision it is for, major times 100 plus minor. `None` where it names none.
+    pub revisions: [Option<u16>; 2],
 }
 
 impl Image {
@@ -113,5 +115,7 @@ pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>,
             details = Some(Details { name: text(name), version: text(version) });
         }
     }
-    Ok(Content::Image(Image { chip, length: at, sha256, details }))
+    // ESP-IDF takes both values for one that is not set.
+    let revision = |at| u16_at(&header, at).filter(|r| ![0, u16::MAX].contains(r));
+    Ok(Content::Image(Image { chip, length: at, sha256, details, revisions: [revision(15), revision(17)] }))
 }

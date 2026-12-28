@@ -125,7 +125,7 @@ pub fn firmwares(
 }
 
 /// Whether the menu can show it.
-fn shown(name: &str) -> bool {
+pub(crate) fn shown(name: &str) -> bool {
     (1..=32).contains(&name.len()) && name.bytes().all(|b| (b' '..=b'~').contains(&b)) && name.trim() == name
 }
 

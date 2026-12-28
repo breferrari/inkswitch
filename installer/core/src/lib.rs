@@ -5,6 +5,7 @@
 //!
 //! [`check`] is given what a reader has answered so far. It returns the next question, or the report.
 
+pub mod add;
 mod answers;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
@@ -12,6 +13,7 @@ mod bytes;
 mod check;
 mod chip;
 mod crc;
+mod held;
 /// App images, as ESP-IDF lays them out.
 pub mod image;
 /// The list of writes that installs inkswitch.
