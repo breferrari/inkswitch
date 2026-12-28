@@ -92,8 +92,9 @@ idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; C
 tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader
+tests/emulator/add.py --qemu <file>                    # after a change to the list of an addition, or to the loader
 tests/emulator/remove.py --qemu <file>                 # after a change to the list of a removal, or to the loader
-tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, restore, remove or to how esptool is started; takes some minutes
+tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, restore, remove or to how esptool is started; takes some minutes
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 ```
 

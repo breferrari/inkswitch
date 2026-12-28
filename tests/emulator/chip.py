@@ -9,7 +9,8 @@ The chip is in download mode, behind a socket on this computer, so no USB port i
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
 same again with the emulator killed in the middle of a write, and a second run with the same backup. After that the backup
 is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
-removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other.
+removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
+firmware is added too, with a kill inside its image.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
 of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
@@ -27,6 +28,7 @@ import sys
 import tempfile
 import time
 
+import add
 import flash
 import install
 
@@ -48,6 +50,7 @@ class Given:
     sold: bytes
     installed: bytes
     removed: bytes
+    added: bytes
     build: list
     menu: int
     keep: str
@@ -102,6 +105,10 @@ def ready(args, name, tools, folder):
     gone, keep = want, len(names) - 1
     for _, offset, data in install.list_writes(writer, "remove", folder / "remove", want, folder / "chip.bin", str(keep)):
         gone = install.applied(gone, offset, data)
+    (folder / "third.bin").write_bytes(add.third())
+    added = want
+    for _, offset, data in install.list_writes(writer, "add", folder / "add", want, folder / "third.bin", "New"):
+        added = install.applied(added, offset, data)
     build = folder / "build"
     build.mkdir()
     shutil.copy(flash.BUILT["loader"], build / "bootloader.bin")
@@ -111,7 +118,7 @@ def ready(args, name, tools, folder):
     made = code == 0 and (folder / "backup.bin").read_bytes() == sold
     line = ["--build", str(build), *(x for n in names for x in ("--name", n))]
     menu = next(offset for part, offset, _ in steps if part == "Menu")
-    return Given(sold, want, gone, line, menu, str(keep + 1), made, log)
+    return Given(sold, want, gone, added, line, menu, str(keep + 1), made, log)
 
 
 def own_copy(folder, name, sold):
@@ -245,7 +252,43 @@ def remove_cut(args, name, tools, folder, given):
     yield "and ends in the same flash", chip_file.read_bytes() == given.removed, ""
 
 
-PARTS = (straight, cut, restored, restore_cut, removed, remove_cut)
+def addition(folder, name, given):
+    """A chip with inkswitch, and the command that adds a third firmware."""
+    own, chip_file, _ = own_copy(folder, name, given.installed)
+    return own, chip_file, ["add", str(folder / "third.bin"), "--backup", str(own / "new.bin"), "--name", "New"]
+
+
+def added(args, name, tools, folder, given):
+    """An addition that nobody cuts. The firmware that was chosen still starts after it."""
+    program, _, esptool = tools
+    own, chip_file, line = addition(folder, "added", given)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    got = chip_file.read_bytes()
+    yield "the addition ends well", code == 0, log
+    yield "it made a backup of the reader as it was", (own / "new.bin").read_bytes() == given.installed, ""
+    yield "the flash is what the core's list gives", got == given.added, ""
+    _, saw, planned, log = install.start(args.qemu, own, "start", got, install.CASES[name][2][2], True, args.limit)
+    yield f"it starts: {saw}, and not {planned}", saw == planned, log
+
+
+def add_cut(args, name, tools, folder, given):
+    """The emulator is killed inside the new image, and the same command runs again."""
+    program, _, esptool = tools
+    _, chip_file, line = addition(folder, "add-cut", given)
+    slot, at = ("first", 0x10000) if name == CASES[1] else ("second", 0x7D0000)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), f"a firmware into the {slot} slot", at)
+    left = chip_file.read_bytes()
+    yield "the cut addition says so", code == 1 and "Stopped at" in log and "run this again" in log, log
+    yield "the cut was inside the addition", left not in (given.installed, given.added), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second addition goes on", code == 0 and "goes on where it stopped" in log, log
+    yield "and ends in the same flash", chip_file.read_bytes() == given.added, ""
+
+
+PARTS = (straight, cut, restored, restore_cut, removed, remove_cut, added, add_cut)
 
 
 def together(args, tools, folder):

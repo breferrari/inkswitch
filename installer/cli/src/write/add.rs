@@ -76,7 +76,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return refused(&why, out);
     }
     let Some(backup) = own.backup(reader, &asked, out)? else { return Ok(Outcome::Refused) };
-    let (description, backup) = &*backup;
+    let (description, backup) = backup;
     let addition = match plan(profile, backup, &released, &name, ready.slot, FIRMWARES) {
         Ok(addition) => addition,
         Err(why) => {

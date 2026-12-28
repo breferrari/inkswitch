@@ -40,9 +40,10 @@ if command in fail or (command + ":once" in fail and calls == 1) or ("restart" i
 print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                " + mac + "\n")
 if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
-# nvs holds the owner's networks. What covers it lies beside a backup, and never in the temporary folder.
+# nvs holds the owner's networks, and littlefs and coredump may hold anything. What covers them lies beside a backup, and
+# never in the temporary folder.
 def private(at, size, path):
-    if at < 0xE000 and at + size > 0x9000: assert os.path.dirname(path) == here, "the owner's data in " + path
+    if (at < 0xE000 and at + size > 0x9000) or at + size > 0xFD0000: assert os.path.dirname(path) == here, "the owner's data in " + path
 # With "changes", a file changes when a command starts for the nth time.
 number, when, path = said.get("changes", "0 - -").split(" ", 2)
 if command == when and calls == int(number):

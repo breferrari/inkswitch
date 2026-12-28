@@ -281,7 +281,7 @@ pub fn plan(
         let is = Identity { name: given.to_owned(), version: String::new(), sha256 };
         *record.slots.get_mut(usize::from(slot)).ok_or(refused.clone())? = is;
     }
-    list.note().ok_or(refused.clone())?;
+    list.note_alone().ok_or(refused.clone())?;
 
     let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
     let steps = steps(list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;

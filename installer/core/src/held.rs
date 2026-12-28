@@ -83,6 +83,19 @@ impl List<'_> {
         self.note()
     }
 
+    /// Writes the record as it is by now, and empties its other sector. The menu app may have written the record after a
+    /// cut, and then its own could be the later one.
+    pub(crate) fn note_alone(&mut self) -> Option<()> {
+        let Some((sector, record)) = &mut self.record else { return Some(()) };
+        *sector = 0;
+        record.sequence = record.sequence.checked_add(1)?;
+        record.otadata_seen = self.otadata.seen();
+        let mut bytes = record::encode(record)?;
+        bytes.resize(self.places.record.size as usize, 0xFF);
+        self.writes.push(Write::new(Part::Record, self.places.record.offset, bytes));
+        Some(())
+    }
+
     /// Writes the record as it is by now, into the sector that does not count.
     pub(crate) fn note(&mut self) -> Option<()> {
         let Some((sector, record)) = &mut self.record else { return Some(()) };

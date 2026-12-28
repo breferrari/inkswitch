@@ -1,6 +1,6 @@
 //! A change of a reader that has inkswitch: it begins with a backup of its own, and a later run goes on from that one.
 
-use std::borrow::Cow;
+use std::cell::OnceCell;
 use std::fs;
 use std::io::{self, BufRead, Write};
 
@@ -41,6 +41,8 @@ pub(super) enum Went {
 pub(super) struct Own {
     pub(super) place: Place,
     earlier: Option<Backup>,
+    /// What this run made, if there was none.
+    made: OnceCell<Backup>,
     /// All of the change was there when the last run ended.
     finished: bool,
 }
@@ -69,11 +71,16 @@ impl Own {
         let note = with_ending(&place.file, change.note);
         // Without the note the file is somebody's backup, and a backup is never written over.
         if !there(&note) {
-            return Ok(place.is_free(out)?.then_some(Self { place, earlier: None, finished: false }));
+            return Ok(place.is_free(out)?.then_some(Self {
+                place,
+                earlier: None,
+                made: OnceCell::new(),
+                finished: false,
+            }));
         }
         let Some(earlier) = checked(&place, out)? else { return Ok(None) };
         let finished = fs::read_to_string(&note)?.trim_end().ends_with(&format!(" {}", change.done));
-        Ok(Some(Self { place, earlier: Some(earlier), finished }))
+        Ok(Some(Self { place, earlier: Some(earlier), made: OnceCell::new(), finished }))
     }
 
     pub(super) fn earlier(&self) -> Option<&Backup> {
@@ -81,16 +88,16 @@ impl Own {
     }
 
     /// Makes the backup, unless an earlier run did. `None` if it was told why there is none.
-    pub(super) fn backup(&self, reader: Reader, asked: &Asked, out: &mut dyn Write) -> io::Result<Option<Cow<Backup>>> {
+    pub(super) fn backup(&self, reader: Reader, asked: &Asked, out: &mut dyn Write) -> io::Result<Option<&Backup>> {
         if let Some(earlier) = &self.earlier {
-            return Ok(Some(Cow::Borrowed(earlier)));
+            return Ok(Some(earlier));
         }
         writeln!(out, "First, a full backup of the reader as it is now. It takes some minutes.")?;
         let Reader { esptool, port, profiles } = reader;
         let Some((description, bytes)) = make_now(esptool, port, profiles, &self.place, asked, out)? else {
             return Ok(None);
         };
-        Ok(passed(&self.place, description, bytes, out)?.map(Cow::Owned))
+        Ok(passed(&self.place, description, bytes, out)?.map(|made| self.made.get_or_init(|| made)))
     }
 
     /// Says that the backup stays, if this run made it and nothing began from it.

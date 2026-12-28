@@ -55,7 +55,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return Ok(Outcome::Refused);
     }
     let Some(backup) = own.backup(reader, &asked, out)? else { return Ok(Outcome::Refused) };
-    let (description, backup) = &*backup;
+    let (description, backup) = backup;
     let removal = match plan(profile, backup, &ready.originals.1 .1, ready.keep, FIRMWARES) {
         Ok(removal) => removal,
         Err(why) => {

@@ -12,7 +12,7 @@ use inkswitch_core::steps::is_yes;
 use inkswitch_core::{inside, FlashRange, Inkswitch, Report};
 
 use super::words::{quoted, still_in_download_mode, way_back};
-use super::{install, note, remove, typed, waiting, Outcome, Reader};
+use super::{add, install, note, remove, typed, waiting, Outcome, Reader};
 use crate::backup::{load, Place};
 use crate::esptool::Problem;
 use crate::files::{there, with_ending};

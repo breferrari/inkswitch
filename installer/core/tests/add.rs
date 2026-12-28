@@ -1,0 +1,297 @@
+//! The list of writes of an addition, on a flash in memory.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod support;
+
+use inkswitch_core::add::{check_name, plan, AddRefusal, Addition, Held, Released};
+use inkswitch_core::record::{decode, encode, Record, Sector};
+use inkswitch_core::steps::{Part, Write};
+use inkswitch_core::{inside, Inkswitch};
+use sha2::{Digest, Sha256};
+use support::made::{after, backup, built, entry, firmware, images, installed, named, FIRST, NEW_SECOND, OTADATA};
+use support::profile;
+
+const RECORD: usize = 0xFC_E000;
+const SLOTS: [usize; 2] = [FIRST, NEW_SECOND];
+const UNDEFINED: u32 = u32::MAX;
+
+fn new() -> Vec<u8> {
+    firmware("three", 0x2_0000)
+}
+
+fn released(file: &[u8]) -> Result<Released, AddRefusal> {
+    Released::new(&profile(), "v0.2", file)
+}
+
+fn addition(now: &[u8], slot: Option<u8>) -> Result<Addition, AddRefusal> {
+    plan(&profile(), &backup(now), &released(&new()).unwrap(), "Three", slot, "")
+}
+
+fn writes(addition: &Addition) -> &[Write] {
+    addition.steps.writes("yes").unwrap()
+}
+
+fn held(slot: u8, name: &str) -> Held {
+    Held { slot, name: Some(name.to_owned()) }
+}
+
+/// The record that counts, and its place.
+fn record(flash: &[u8]) -> Option<(usize, Record)> {
+    let read = |at: usize| match decode(&flash[at..at + 4096]) {
+        Sector::Valid(record) => Some((at, *record)),
+        _ => None,
+    };
+    [RECORD, RECORD + 4096].into_iter().filter_map(read).max_by_key(|(_, r)| r.sequence)
+}
+
+fn with_record(flash: &mut [u8], change: impl FnOnce(&mut Record)) {
+    let (at, mut record) = record(flash).unwrap();
+    change(&mut record);
+    let bytes = encode(&record).unwrap();
+    flash[at..at + bytes.len()].copy_from_slice(&bytes);
+}
+
+/// With its hash made to fit again.
+fn changed(mut image: Vec<u8>, change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
+    change(&mut image);
+    let body = image.len() - 32;
+    let hash = Sha256::digest(&image[..body]);
+    image[body..].copy_from_slice(&hash);
+    image
+}
+
+#[test]
+fn the_order_for_each_slot() {
+    use Part::{Choice, Firmware, Record};
+    let cases = [
+        (0, None, 1, vec![Firmware(1), Record]),
+        (1, None, 0, vec![Firmware(0), Record]),
+        (0, Some(1), 1, vec![Firmware(1), Record]),
+        (0, Some(0), 0, vec![Choice(1), Record, Firmware(0), Record]),
+        (1, Some(1), 1, vec![Choice(0), Record, Firmware(1), Record]),
+    ];
+    for (chosen, asked, slot, order) in cases {
+        let (_, now) = installed([true, true], chosen);
+        let got = addition(&now, asked).unwrap();
+        let parts: Vec<Part> = writes(&got).iter().map(|w| w.part).collect();
+        assert_eq!(parts, order, "chosen {chosen}, asked for {asked:?}");
+        let names = [held(0, "One"), held(1, "Two")];
+        let (to, other) = (usize::from(slot), usize::from(1 - slot));
+        assert_eq!((got.slot, &got.stays, got.goes.as_ref()), (slot, &names[other], Some(&names[to])));
+        assert_eq!((got.unchosen, got.named), (order.len() == 4, true));
+
+        let flash = after(&now, writes(&got));
+        assert!(flash[SLOTS[to]..].starts_with(&new()));
+        assert_eq!(named(&flash), Some(u32::from(1 - slot)), "what starts is not the firmware that stays");
+        let (_, record) = record(&flash).unwrap();
+        assert_eq!((record.chosen, record.slots[to].name.as_str()), (1 - slot, "Three"));
+        assert_eq!(record.slots[to].sha256[..], new()[new().len() - 32..]);
+        assert!(flash[SLOTS[other]..].starts_with(&images()[other]) && !record.slots[other].name.is_empty());
+        // The loader and the table, nvs, the other slot, the menu app, and the partitions at the end.
+        let end = [0x7D_0000, 0xF9_0000][other];
+        for own in [0..OTADATA, SLOTS[other]..end, 0xF9_0000..RECORD, 0xFD_0000..0x100_0000] {
+            assert!(flash[own.clone()] == now[own.clone()], "{own:x?} was touched");
+        }
+        assert_eq!(inside(&[profile()], "ESP32-S3", flash).inkswitch, Some(Inkswitch::Whole));
+    }
+}
+
+/// The new one is in none of the states the one that starts, and the one that stays is whole in all of them.
+#[test]
+fn the_firmware_that_stays_starts_after_each_cut() {
+    for (chosen, asked) in [(0, None), (1, None), (0, Some(0)), (1, Some(1))] {
+        let (_, now) = installed([true, true], chosen);
+        let got = addition(&now, asked).unwrap();
+        let mut flash = now.clone();
+        for write in writes(&got) {
+            assert_eq!(write.needs.is_some(), matches!(write.part, Part::Firmware(_)), "{:?}", write.part);
+            if let Some(needs) = &write.needs {
+                assert!(flash[needs.offset as usize..].starts_with(&needs.bytes), "{:?}", write.part);
+            }
+            for part in [0, 16, 4096, write.bytes.len() / 2, write.bytes.len()] {
+                let (mut cut, range) = (flash.clone(), write.range());
+                let part = part.min(range.len());
+                cut[range.clone()].fill(0xFF);
+                cut[range.start..range.start + part].copy_from_slice(&write.bytes[..part]);
+                let starts = named(&cut).expect("otadata names no slot") as usize;
+                assert!(cut[SLOTS[starts]..].starts_with(&images()[starts]), "{:?} cut at {part}", write.part);
+                assert!(!matches!(write.part, Part::Firmware(slot) if usize::from(slot) == starts));
+                assert!(got.steps.done(&backup(&now), &cut).is_some(), "no run goes on after {:?}", write.part);
+            }
+            write.apply(&mut flash);
+        }
+        assert_eq!(got.steps.done(&backup(&now), &flash), Some(got.steps.count()));
+    }
+}
+
+/// After a cut before the last write the menu app may open, and write the record as often as it likes.
+#[test]
+fn a_record_that_the_menu_wrote_in_the_middle_does_not_count() {
+    for (chosen, asked) in [(0, None), (1, Some(1))] {
+        let (_, now) = installed([true, true], chosen);
+        let got = addition(&now, asked).unwrap();
+        let (last, first) = writes(&got).split_last().unwrap();
+        let mut flash = after(&now, first);
+        for sector in [RECORD, RECORD + 4096] {
+            let (_, mut wrong) = record(&flash).unwrap();
+            wrong.sequence += 5;
+            "Wrong".clone_into(&mut wrong.slots[usize::from(got.slot)].name);
+            let bytes = encode(&wrong).unwrap();
+            flash[sector..sector + bytes.len()].copy_from_slice(&bytes);
+        }
+        assert_eq!(got.steps.done(&backup(&now), &flash), Some(first.len()));
+        last.apply(&mut flash);
+        assert!(flash == after(&now, writes(&got)));
+        assert_eq!(record(&flash).unwrap().1.slots[usize::from(got.slot)].name, "Three");
+    }
+}
+
+#[test]
+fn into_an_empty_slot() {
+    let (_, now) = installed([true, false], 0);
+    let got = addition(&now, None).unwrap();
+    assert_eq!((got.slot, got.stays, got.goes), (1, held(0, "One"), None));
+    assert_eq!(addition(&now, Some(0)), Err(AddRefusal::OtherNotWhole(1)));
+}
+
+/// With no entry that counts, ESP-IDF starts the first slot. Then nothing says what starts once that one is written.
+#[test]
+fn otadata_that_names_no_slot() {
+    let (_, mut now) = installed([true, true], 0);
+    now[OTADATA..OTADATA + 0x2000].fill(0xFF);
+    for asked in [None, Some(0), Some(1)] {
+        let got = addition(&now, asked).unwrap();
+        assert_eq!(got.slot, asked.unwrap_or(1));
+        assert_eq!(writes(&got)[0].part, Part::Choice(1 - got.slot));
+        assert_eq!(named(&after(&now, writes(&got))), Some(u32::from(1 - got.slot)));
+    }
+}
+
+#[test]
+fn a_record_that_is_damaged_or_later() {
+    let (_, now) = installed([true, true], 0);
+    let mut gone = now.clone();
+    gone[RECORD..RECORD + 0x2000].fill(0);
+    let got = addition(&gone, None).unwrap();
+    assert!(!got.named);
+    let (_, new) = record(&after(&gone, writes(&got))).unwrap();
+    assert_eq!((new.chosen, new.slots[1].name.as_str()), (0, "Three"));
+    assert_eq!(new.slots[0].name, got.stays.name.unwrap());
+    assert_eq!(new.slots[0].sha256[..], images()[0][images()[0].len() - 32..]);
+
+    let mut later = now;
+    // Beside ours, which still counts for the loader.
+    let at = if record(&later).unwrap().0 == RECORD { RECORD + 4096 } else { RECORD };
+    let ours = if at == RECORD { RECORD + 4096 } else { RECORD };
+    later.copy_within(ours..ours + 252, at);
+    later[at + 4] = 2;
+    let crc = inkswitch_core::crc32(&later[at..at + 248]).to_le_bytes();
+    later[at + 248..at + 252].copy_from_slice(&crc);
+    assert_eq!(addition(&later, None), Err(AddRefusal::RecordLater));
+}
+
+/// Both slots get what their owner wants in them, so the menu tells of no loss any more.
+#[test]
+fn a_firmware_that_an_update_had_overwritten_is_forgotten() {
+    let (_, mut now) = installed([true, true], 0);
+    with_record(&mut now, |record| {
+        record.layout_changed = true;
+        "Lost".clone_into(&mut record.displaced);
+    });
+    let got = addition(&now, None).unwrap();
+    let (_, record) = record(&after(&now, writes(&got))).unwrap();
+    assert_eq!((record.layout_changed, record.displaced.as_str()), (false, ""));
+}
+
+#[test]
+fn what_is_no_image_to_add() {
+    let good = new();
+    let word = |at: usize, value: u16| changed(new(), |i| i[at..at + 2].copy_from_slice(&value.to_le_bytes()));
+    let with = |more: &[u8]| [&good[..], more].concat();
+    let mut damaged = good.clone();
+    damaged[5000] ^= 1;
+    let cases = [
+        (vec![], AddRefusal::NotAnImage),
+        (b"PK and more, as in an archive".to_vec(), AddRefusal::NotAnImage),
+        (good[..good.len() - 1].to_vec(), AddRefusal::Damaged),
+        (good[..1000].to_vec(), AddRefusal::Damaged),
+        (damaged, AddRefusal::Damaged),
+        (word(12, 5), AddRefusal::OtherChip),
+        // Its lowest and its highest revision.
+        (word(15, 3), AddRefusal::OtherRevision),
+        (word(17, 1), AddRefusal::OtherRevision),
+        (changed(new(), |i| i[32..36].fill(0)), AddRefusal::NoApp),
+        (built().menu, AddRefusal::Menu),
+        (with(&[0xFF, 0xFF, 0]), AddRefusal::MoreBehind),
+        (firmware("long", 0x7C_0000), AddRefusal::TooLong),
+    ];
+    for (file, why) in cases {
+        assert_eq!(released(&file), Err(why));
+    }
+    for sound in [with(&[0xFF; 100]), word(15, 2), word(17, 2), word(17, u16::MAX), word(17, 199)] {
+        assert!(released(&sound).unwrap().has_hash());
+    }
+    // What fills the file up is not written.
+    let (_, now) = installed([true, true], 0);
+    let filled = released(&with(&[0xFF; 100])).unwrap();
+    let got = plan(&profile(), &backup(&now), &filled, "Three", None, "").unwrap();
+    assert_eq!(got, addition(&now, None).unwrap());
+    for unknown in ["", "0.2", "v0", "vx.y", "v700.0"] {
+        assert_eq!(Released::new(&profile(), unknown, &good), Err(AddRefusal::OtherRevision), "{unknown}");
+    }
+}
+
+#[test]
+fn an_image_without_a_hash() {
+    let mut image = new();
+    image[23] = 0;
+    image.truncate(image.len() - 32);
+    let image = released(&image).unwrap();
+    assert!(!image.has_hash());
+    let (_, now) = installed([true, true], 0);
+    let got = plan(&profile(), &backup(&now), &image, "Three", None, "").unwrap();
+    let (_, record) = record(&after(&now, writes(&got))).unwrap();
+    assert_eq!((record.slots[1].name.as_str(), record.slots[1].sha256), ("Three", [0; 32]));
+}
+
+#[test]
+fn a_reader_that_is_not_ready() {
+    let (sold, now) = installed([true, true], 0);
+    assert_eq!(addition(&sold, None), Err(AddRefusal::NoInkswitch));
+    let mut damaged = now.clone();
+    damaged[FIRST + 5000] ^= 1;
+    assert_eq!(addition(&damaged, None), Err(AddRefusal::OtherNotWhole(0)));
+    // The damaged one is chosen, and may be replaced.
+    assert_eq!(addition(&damaged, Some(0)).unwrap().stays, held(1, "Two"));
+    for state in [0, 1] {
+        let mut trial = now.clone();
+        trial[OTADATA..OTADATA + 32].copy_from_slice(&entry(40, state));
+        assert_eq!(addition(&trial, None), Err(AddRefusal::OnTrial(1)), "state {state}");
+        trial[OTADATA..OTADATA + 32].copy_from_slice(&entry(40, UNDEFINED));
+        assert_eq!(addition(&trial, None).unwrap().slot, 0);
+    }
+}
+
+#[test]
+fn a_name() {
+    let (_, now) = installed([true, true], 0);
+    let named = |name: &str, slot| plan(&profile(), &backup(&now), &released(&new()).unwrap(), name, slot, "");
+    assert_eq!(named("One", None), Err(AddRefusal::SameName));
+    assert!(named("Two", None).is_ok(), "the one that goes may give its name");
+    for bad in ["", "a name that is longer than 32 letters", "Lesegerät", "two\nlines"] {
+        assert_eq!(check_name(bad), Err(AddRefusal::Name(bad.to_owned())));
+        assert_eq!(named(bad, None), Err(AddRefusal::Name(bad.to_owned())));
+    }
+    let own = |name: &str| {
+        let at = 32 + 48;
+        released(&changed(new(), |i| {
+            i[at..at + 32].fill(0);
+            i[at..at + name.len()].copy_from_slice(name.as_bytes());
+        }))
+        .unwrap()
+    };
+    let rules = "library \"a_library\"\nversion \"Known\" \"three\"\n";
+    assert_eq!(own("its-own").suggested(rules).as_deref(), Some("its-own"));
+    assert_eq!(own("a_library").suggested(rules).as_deref(), Some("Known"));
+    assert_eq!(own("a_library").suggested("library \"a_library\"").as_deref(), None);
+}

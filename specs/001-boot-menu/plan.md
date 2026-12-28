@@ -153,6 +153,20 @@ A write of otadata goes to the sector that does not count, with the next sequenc
 
 **What was shown, and with which loader.** [`install.py`](../../tests/emulator/install.py) starts the flash after each step and after cuts inside it. ESP-IDF's own loader stands for the shipped one, which is only in a private backup. So steps 2 to 5 are shown under a loader of that kind, and not under the shipped one. That is for a try on a reader (ISW-20). [`chip.py`](../../tests/emulator/chip.py) runs the command itself, through the real esptool, against an emulated chip in download mode.
 
+### How a firmware is added
+
+`add` makes a full backup first, as `remove` does: the firmware that is written over is only in there afterwards. Then it goes in this order:
+
+1. Only if the owner named the chosen slot: otadata, then the record, name the other one.
+2. The image, into the slot that nothing names. The other slot is compared right before this, because nothing else starts from here on.
+3. The record, with the new name and the image's hash. One write for both of its sectors: the menu app may have written the record after a cut, and then its own could be the later one.
+
+What was chosen stays chosen. So after a cut anywhere the other firmware starts, and the same command goes on from its backup. Between 2 and 3 the menu app takes the new image for an update, and gives it the name of the firmware that ran. Step 3 puts that right. Once an addition is done, its backup is not taken for another one: it does not have what came to the reader since.
+
+A record that says which firmware an update had written over is cleared of that, because both slots now hold what the owner put there. A damaged record is written new, with the name that the other firmware has itself.
+
+[`add.py`](../../tests/emulator/add.py) starts the flash after each step and after cuts inside it.
+
 ### Why updates are handled this way
 
 No fixed table keeps two self-updating firmwares apart: each installs into the next OTA slot of the one table, and that is the other firmware. The other ways are in [research.md](./research.md), question 3, and in [decision-2](../../backlog/decisions/Let-a-hosted-firmware-update-itself-and-put-the-displaced-firmware-back-afterwards.md): a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. Here an update works as its project intends, and costs one rewrite of the other firmware afterwards.
@@ -216,7 +230,7 @@ specs/001-boot-menu/
 - **P2 fails.** A released firmware does not start under a self-built bootloader. Then the design has no base, and the plan goes back to the maintainer.
 - **A hosted firmware's install from a computer replaces the bootloader and the table.** That removes inkswitch. The documentation says so, and `inkswitch check` detects it.
 - **Both firmwares share nvs and the card.** One may write what the other reads wrongly. Out of scope in the spec, and noted in the documentation for each pair that was tried.
-- **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes the copy by default.
+- **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes no copy: a reader in download mode does not reach its card. How a copy gets there is for ISW-17.
 
 - **Writing the originals back is not proven.** If a cut between two steps leaves a reader that does not start, and neither the order nor the loader can close it, `remove` asks for the full backup from the install instead, and FR-015 goes back to the maintainer.
 

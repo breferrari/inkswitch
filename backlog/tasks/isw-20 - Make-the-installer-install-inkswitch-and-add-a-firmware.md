@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T11:29:47Z'
+updated_date: '2026-12-28T13:51:13Z'
 field_updated_at:
   status: '2026-12-28T11:18:06.863Z'
   assignee: '2026-12-28T10:52:19.861Z'
-  content: '2026-12-28T11:29:47.686Z'
+  content: '2026-12-28T13:51:13.668Z'
 labels:
   - phase-4
   - US2
@@ -132,4 +132,6 @@ The order of the try, which replaces the one above, from the review:
 Since the review: only the first start of esptool resets the chip. The loader is built with the flash clock that the shipped loader has in its header, 40 MHz, and install refuses a build with other flash settings. After a failure the words say what a reset does. A reader that has inkswitch whole, and whose record the menu app wrote since, is told so.
 
 Since the second review: esptool's stub keeps running between two starts (--after no-reset-stub), so nothing resets the chip between the first start and the last. A plain no-reset ends the stub with a reset by software. What check shows on a reader, in this order: that the second start connects at all, since that rests on the running stub, and that no firmware appears on the screen before the end. If either is not so, install must not be run.
+
+To measure at the try too, from the review of PR 30: the time from Reset to the first picture of the menu, with a firmware whose version is found and with one whose version rule finds nothing.
 <!-- SECTION:NOTES:END -->
