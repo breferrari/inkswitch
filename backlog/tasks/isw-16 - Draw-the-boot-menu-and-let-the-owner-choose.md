@@ -1,12 +1,15 @@
 ---
 id: ISW-16
 title: Draw the boot menu and let the owner choose
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T09:16:18Z'
+updated_date: '2026-12-28T09:19:40Z'
 field_updated_at:
   content: '2026-12-28T09:16:18.526Z'
+  status: '2026-12-28T09:19:40.396Z'
+  assignee: '2026-12-28T09:19:40.396Z'
 labels:
   - phase-3
   - US1
@@ -22,6 +25,9 @@ ordinal: 16000
 workflow_history:
   - at: '2026-12-27T22:54:18Z'
     status: To Do
+  - at: '2026-12-28T09:19:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
