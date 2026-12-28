@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:45:26Z'
+updated_date: '2026-12-28T10:47:42Z'
 field_updated_at:
-  content: '2026-12-28T10:45:26.042Z'
+  content: '2026-12-28T10:47:42.404Z'
 labels:
   - phase-4
   - US2
@@ -58,4 +58,6 @@ From the review of ISW-27: compare a moved firmware with the backup's bytes befo
 Split on 2026-12-28: ISW-33 makes the list of writes and rehearses it in the emulator, which is criterion 4 and the part of 1 and 3 that needs no reader. Here stay the adapter that writes, the question and the yes, add, and the try on a reader. Nothing here runs on a reader without the maintainer's own yes for that run.
 
 From ISW-33: installer/core/src/install.rs gives the plan, its writes for a typed yes, and where to go on after a cut. To do here: compare the parts of the reader with the backup before the first write, and the first slot again before a second firmware moves. Look first whether esptool can ask the chip for the MD5 of a region. The loader is written before the table, so there is a place to stop and see whether it starts: decide whether to use it.
+
+From the review of ISW-33: the question before the yes names each slot in Plan::broken, and says that its content may be overwritten and stays in the backup. Whether the shipped loader starts an image whose hash does not fit is unverified.
 <!-- SECTION:NOTES:END -->

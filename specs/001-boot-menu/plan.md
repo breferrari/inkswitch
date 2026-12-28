@@ -141,11 +141,11 @@ This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-
 
 A write of otadata goes to the sector that does not count, with the next sequence that names the slot, computed from the backup.
 
-**After a cut between two steps,** or inside any step but 6, a firmware starts. With two firmwares it can be the one that was not chosen. **A cut inside step 6** leaves a reader that does not start: download mode and the backup bring it back. The question before the yes says both.
+**After a cut between two steps,** or inside any step but 6, a firmware starts. That was seen in the emulator, with the place of a write erased, half written and written. A real flash chip can leave a sector half erased, so a reader has to confirm it. With two firmwares it can be the one that was not chosen. **A cut inside step 6** leaves a reader that does not start: download mode and the backup bring it back. The question before the yes says both.
 
 **The run after a cut** takes the same backup. The core compares the reader with what each step leaves, and goes on at the step that was cut. If the reader is neither as the backup has it nor as a cut leaves it, somebody wrote to it since, and nothing is written. nvs, littlefs and coredump are not compared, because a firmware may have changed them. A new backup made after a cut is refused, if it has our loader, our table, or an app at the new place of the second slot: it would hold the damage.
 
-**Refused too:** no whole firmware, a firmware longer than a new slot, an update that has not said yet that it works. A firmware whose bytes do not fit its own hash does not start today either. It is named, and may be overwritten.
+**Refused too:** no whole firmware, a firmware longer than a new slot, an update that has not said yet that it works. A firmware whose bytes do not fit its own hash is not kept. ESP-IDF's loader does not start such an image. Whether the shipped loader does is unverified, so the question before the yes names it, and says that it may be overwritten and stays in the backup. The owner decides.
 
 **What was shown, and with which loader.** [`install.py`](../../tests/emulator/install.py) starts the flash after each step and after cuts inside it. ESP-IDF's own loader stands for the shipped one, which is only in a private backup. So steps 2 to 5 are shown under a loader of that kind, and not under the shipped one. That is for a try on a reader (ISW-20).
 

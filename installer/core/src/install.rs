@@ -109,7 +109,7 @@ pub struct Kept {
 pub struct Plan {
     /// Each firmware that stays.
     pub kept: Vec<Kept>,
-    /// The slots of the backup whose content is not whole. It does not start now either, and may be overwritten.
+    /// The slots of the backup whose content is not whole. ESP-IDF's loader would not start it, and a write may go over it: the owner has to be told.
     pub broken: Vec<u8>,
     /// Which of the new slots starts, 0 or 1.
     pub chosen: u8,
