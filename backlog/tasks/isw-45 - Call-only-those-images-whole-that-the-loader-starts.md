@@ -4,6 +4,9 @@ title: Call only those images whole that the loader starts
 status: To Do
 assignee: []
 created_date: '2026-12-28T15:57:23Z'
+updated_date: '2026-12-28T16:13:16Z'
+field_updated_at:
+  content: '2026-12-28T16:13:16.966Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -27,3 +30,9 @@ From inkslate's review of ISW-44, read in ESP-IDF v5.5.5. The installer calls so
 - [ ] #3 An image for another chip than the reader's is not whole
 - [ ] #4 The shared C code and the Rust code agree on each case, on the same test data
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Read the usage text and the contract of add again when this is built: 'the one without a whole firmware' uses the installer's own meaning of whole.
+<!-- SECTION:NOTES:END -->

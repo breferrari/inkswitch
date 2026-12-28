@@ -79,7 +79,7 @@ pub(super) fn go_on(
         writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
     } else {
         writeln!(out, "You may reset it: that starts a firmware, or the boot menu, and you can still run this again later. But if")?;
-        writeln!(out, "another firmware is chosen or one updates itself in between, only the way back below is left.")?;
+        writeln!(out, "another firmware is chosen or one updates itself in between, this install cannot go on.")?;
     }
     writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
     way_back(port, std::iter::once(profile), &ready.place, out)
