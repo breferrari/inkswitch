@@ -55,7 +55,7 @@ The owner updates one of the firmwares the way that firmware offers: over Wi-Fi,
 
 1. **Given** two firmwares, **When** one updates itself, **Then** the other still starts and is the version it was.
 2. **Given** an update that inkswitch could not keep from overwriting something, **When** the reader starts next, **Then** the boot menu opens by itself, names what is missing, and offers what can be done on the reader, or names the command to run on a computer.
-3. **Given** a firmware updated itself, **When** the boot menu lists it, **Then** it shows the new version.
+3. **Given** a firmware updated itself, **When** the boot menu lists it, **Then** it shows the new version, or the name alone if none is found in the image.
 
 ---
 
@@ -103,7 +103,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 - **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the boot menu, unless the owner set the boot menu to ask at every start.
 - **FR-002**: The added time to start a firmware MUST be small enough that an owner does not notice it. The plan sets the number, and it is measured on a reader.
-- **FR-003**: The boot menu MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by a name and a version read from its image.
+- **FR-003**: The boot menu MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by the name saved when it was installed and the version read from its image. The installer suggests the name, and the owner can change it. Where no version is found in the image, the boot menu MUST show the name alone, and never the version of an earlier image.
 - **FR-004**: The boot menu MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
 - **FR-006**: The boot menu MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
@@ -116,7 +116,8 @@ The owner decides they do not want it. One command puts the reader back to a sin
 - **FR-012**: inkswitch MUST NOT burn an eFuse, enable secure boot or flash encryption, or close the download mode. (Principle II)
 - **FR-013**: The second firmware MUST be replaceable without a write to the first, to its settings, or to the card.
 - **FR-014**: After an update of a hosted firmware by that firmware's own means, both firmwares MUST still start. Where that cannot be guaranteed for one way of updating, inkswitch MUST detect the damage at the next start and say what to do, and the documentation MUST name that way. (Principle IV)
-- **FR-015**: The reader MUST be removable from inkswitch to one firmware and that firmware's own layout, without the backup.
+- **FR-015**: The reader MUST be removable from inkswitch to one firmware and that firmware's own layout, without the full backup from the install. For that, the installer MUST save the original loader and partition table, byte for byte as they were read, in a small file of their own. A removal MUST name the firmware that goes, and the owner says which one stays. It makes a full backup of its own first (FR-008).
+- **FR-020**: Neither an install nor a removal that is cut off between two writes, or while a firmware is being moved, may leave a reader on which no firmware starts. A cut inside the write of the loader or the table can, and the installer MUST then say how to finish or undo it over USB. (Principle II)
 - **FR-016**: The code that runs at every start MUST NOT use the network or the card, and MUST NOT write to the flash unless the owner chose something or a failed start is being counted. (Principle VII)
 - **FR-017**: A reader model MUST be described by a profile, and no model or firmware MUST be named in the logic. The Xteink X4 Pro is the first profile. (Principle V)
 - **FR-018**: Each claim about a reader or a firmware in the documentation MUST say on which model, firmware and version it was seen, or be marked unverified. (Principle VI)
@@ -125,7 +126,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 - **Reader profile**: one model. Its chip, flash size, layout as shipped, the button that opens the boot menu, and what is needed to draw on its screen.
 - **Place**: a part of the flash that holds one firmware. It has a size and a state: empty, holds a firmware that starts, holds something that does not.
-- **Hosted firmware**: what is in a place. A name and a version read from the image, and its size.
+- **Hosted firmware**: what is in a place. The name saved when it was installed, the version read from its image, and its size.
 - **Choice**: which place starts next, and how often it failed in a row.
 - **Backup**: the whole flash in a file, with a checksum and what it was read from.
 

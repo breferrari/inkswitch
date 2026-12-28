@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T00:06:18Z'
+updated_date: '2026-12-28T08:35:36Z'
 field_updated_at:
-  content: '2026-12-28T00:06:18.400Z'
+  content: '2026-12-28T08:35:36.136Z'
 labels:
   - phase-4
   - US2
@@ -21,6 +21,8 @@ documentation:
   - doc-1
 decisions:
   - decision-4
+  - decision-7
+  - decision-6
 ordinal: 20000
 workflow_history:
   - at: '2026-12-27T22:54:28Z'
@@ -37,6 +39,8 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 <!-- AC:BEGIN -->
 - [ ] #1 A test shows no esptool write command is issued without a checked backup and a yes
 - [ ] #2 On a reader, after install the firmware it had starts with its books and settings, and after add both are in the boot menu
+- [ ] #3 The originals are saved before the first write, equal the backup's first bytes up to the end of the table, never reach nvs, and are not made from a reader that has our loader
+- [ ] #4 In the emulator, each cut between two steps of install, or while a firmware is moved, leaves a firmware that starts
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +49,6 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 From the review of ISW-18: the battery cannot be read over USB, and a write at 0x0 that is cut off can leave a reader that does not start. The question before a write has to say "charged and on the cable".
 
 From the review of ISW-18 and ISW-19: check knows our loader by the text "inkswitch loader: ", which another loader could carry. Before install or remove decides from that, use the description that ESP-IDF puts into a bootloader. A write gets a function of its own that never tries again. A backup counts only if check --backup passes it, and its MAC address is that of the reader.
+
+From ISW-27: a firmware in the shipped second slot, 0x7F0000, moves to 0x7D0000. The places overlap, so the source is the backup. If that firmware is the only one or the one that runs, the plan has to say what starts while it is moved. Ask for a name for each firmware, and suggest one. Say that the originals file belongs with the backup. The profile's loader_as_shipped is not needed any more (decision-7): take it out, or say what still uses it.
 <!-- SECTION:NOTES:END -->

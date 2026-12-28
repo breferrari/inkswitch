@@ -4,9 +4,9 @@ title: Make the installer restore and remove
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-27T22:58:22Z'
+updated_date: '2026-12-28T08:35:35Z'
 field_updated_at:
-  content: '2026-12-27T22:58:22.070Z'
+  content: '2026-12-28T08:35:35.526Z'
 labels:
   - phase-4
   - US5
@@ -20,6 +20,7 @@ documentation:
   - doc-1
 decisions:
   - decision-4
+  - decision-7
 ordinal: 21000
 workflow_history:
   - at: '2026-12-27T22:54:30Z'
@@ -29,11 +30,19 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-installer/core and installer/cli: 'restore' and 'remove --keep', as the contract has them. The list of writes comes from the core (FR-011, FR-015).
+installer/core and installer/cli: 'restore' and 'remove', as the contract and plan.md have them. The list of writes comes from the core (FR-011, FR-015, FR-020).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 On a reader, after restore a new backup equals the old one
 - [ ] #2 After remove, the kept firmware starts and its own update works
+- [ ] #3 In the emulator, each cut between two steps of remove leaves a firmware that starts, whichever slot was kept
+- [ ] #4 On a reader, after remove the loader and the table equal the originals byte for byte
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-27: remove is offered only after both new criteria are met. What is left at the shipped place of the second slot, 0x7F0000, must not look like an image. A failed write is never tried again by itself.
+<!-- SECTION:NOTES:END -->

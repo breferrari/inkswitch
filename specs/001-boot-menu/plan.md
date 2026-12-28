@@ -36,7 +36,7 @@ The facts are in [research.md](./research.md) (bootloader, layout, buttons) and 
 | II. The reader always comes back | No eFuse, no secure boot, no encryption. Phase 1 proves the restore before any other write is built. The bootloader region is written once at install, never at a start | Pass, on proof P1 |
 | III. Yes and backup first | The installer cannot reach a write without a checked backup and a yes. Work on the maintainer's reader follows the same rule, task by task | Pass |
 | IV. Updates do not break it | An update succeeds as the firmware intends. The bootloader sees that the layout changed, the boot menu says so and puts the displaced firmware back from its kept copy, or names the installer command | Pass, on proofs P3 and P4 |
-| V. Neutral | A profile file per reader. A firmware is known by what its image header says. No name in the logic | Pass |
+| V. Neutral | A profile file per reader. What the logic knows of a firmware comes from its image: chip, size, hash, version. Its name is a label the owner gave, and where a known firmware keeps its version is data in `profiles/`. No name in the logic | Pass |
 | VI. Seen on hardware | Every fact from the research is a proof task with a written result before something is built on it | Pass |
 | VII. Small, one job | The bootloader chooses and starts. Drawing, the card and repair are in the menu app, which runs only when asked or when something is wrong. Install and backup are on the computer | Pass |
 
@@ -73,7 +73,34 @@ The bootloader writes the record only in cases 4 and 5 and after a choice (FR-01
 
 ### What the menu app does
 
-Lists the slots by the name and version in each image header, and marks the chosen one. On a choice it writes the record and otadata and restarts. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
+Lists the slots by the name in the record and the version read from the image, and marks the chosen one. On a choice it writes the record and otadata and restarts. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
+
+### Where a name and a version come from
+
+Many released images carry the name of the library they were built with in their app description, not their own ([the test data](../../common/testdata/README.md) has one). So the name is given at install: the installer suggests one, from the app description unless that names a known library builder, or from the data file, and the owner can change it.
+
+The version is read from the image. A data file in `profiles/` says for a known firmware which text comes before its version. The rule is picked by the recorded name, so a fork gets its parent's rule only if the owner named it so. Without a rule, the app description's version counts, unless that names a library builder. If nothing is found, the menu shows the name alone. A firmware without an entry is a normal case, not a fault.
+
+The menu app looks for the version, never the loader, and only when the hash an image carries differs from the one in the record. When the image in a slot is a new one, the firmware that ran before wrote it, so it gets that firmware's name, unless its hash is one the record knows. That is wrong when one firmware installs an image of another: then the name is given again with the installer.
+
+This is [decision-6](../../backlog/decisions/Save-a-firmwares-name-at-install-and-read-its-version-from-the-image.md).
+
+### How inkswitch is removed
+
+`install` saves the original loader and table in a small file, the originals: the flash from 0 to the end of the table, 36 KB on the X4 Pro, where nvs begins. The bytes stay as they were read. On the one reader seen, the hash in the shipped loader does not fit its bytes, because the header's flash frequency was changed without a new hash, and the reader starts with exactly that.
+
+`remove` goes in this order:
+
+1. A full backup, made now and checked.
+2. If the kept firmware is in the second slot, a copy of it to the first, compared. The second still starts until then.
+3. otadata names the first slot, compared.
+4. The original table, then the original loader, each compared.
+
+Between any two steps one firmware starts, if the loader starts what otadata names when it finds no record and no menu partition. That is a rule for the loader. A cut inside step 4 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, and the whole on a reader, before `remove` is offered.
+
+`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap, so the source is the backup and not the flash. ISW-20 plans the order.
+
+This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-loader-and-table-saved-at-install.md).
 
 ### Why updates are handled this way
 
@@ -127,6 +154,8 @@ specs/001-boot-menu/
 - **A hosted firmware's install from a computer replaces the bootloader and the table.** That removes inkswitch. The documentation says so, and `inkswitch check` detects it.
 - **Both firmwares share nvs and the card.** One may write what the other reads wrongly. Out of scope in the spec, and noted in the documentation for each pair that was tried.
 - **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes the copy by default.
+
+- **Writing the originals back is not proven.** If a cut between two steps leaves a reader that does not start, and neither the order nor the loader can close it, `remove` asks for the full backup from the install instead, and FR-015 goes back to the maintainer.
 
 ## Complexity Tracking
 

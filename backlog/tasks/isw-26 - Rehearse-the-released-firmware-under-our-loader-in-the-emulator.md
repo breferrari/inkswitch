@@ -4,6 +4,9 @@ title: Rehearse the released firmware under our loader in the emulator
 status: To Do
 assignee: []
 created_date: '2026-12-27T23:32:30Z'
+updated_date: '2026-12-28T08:35:38Z'
+field_updated_at:
+  content: '2026-12-28T08:35:38.603Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -20,12 +23,18 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Before ISW-7 writes to a reader: start CrossPoint from a private flash backup under inkswitch's loader and the table of plan.md, in the emulator of docs/proofs/p6-emulator.md. It runs on a computer only and never in CI. The image stays outside every repository, because it holds saved networks, and the emulator gets no network device. Nobody runs it before the maintainer said yes to it themselves. It does not replace ISW-7: an emulator shows how code behaves, not how a reader does.
+Before ISW-7 writes to a reader: start CrossPoint's public release for the X4 Pro under inkswitch's loader and the table of plan.md, in the emulator of docs/proofs/p6-emulator.md. The image is fetched from its release and checked against its SHA-256, never committed, and the emulator gets no network device. No private backup is used, so the state is a made one: empty nvs, and no history of updates. It does not replace ISW-7: an emulator shows how code behaves, not how a reader does.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The maintainer said yes to running their backup in the emulator
+- [ ] #1 The release is fetched by its address and hash, and the run is skipped with a plain line when it cannot be
 - [ ] #2 The released firmware starts, sleeps and wakes under our loader and the new table, or the note says what failed
-- [ ] #3 A note in docs/proofs/ says what was seen, without anything private from the image
+- [ ] #3 A note in docs/proofs/ says what was seen, which release it was, and that it was not a reader's own state
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+A first try on 2026-12-28, by hand, without a card: crosspoint-2.1.0-x4pro.bin, sha256 e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771, was loaded from both slots and began to run. In 75 seconds it said only that no card answered, restarted nothing and wrote nothing to the flash. Its screen, sleep and wake were not seen. An emulated card is the next step.
+<!-- SECTION:NOTES:END -->
