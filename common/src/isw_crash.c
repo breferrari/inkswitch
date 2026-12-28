@@ -27,7 +27,9 @@ static uint32_t count_of(uint32_t word)
 
 uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now)
 {
-    bool same = kept >> 24 == MARK && (int)(kept >> 23 & 1) == slot;
+    if (kept && kept >> 24 != MARK) return kept; // a firmware keeps something of its own there
+
+    bool same = kept && (int)(kept >> 23 & 1) == slot;
     bool soon = ((now - kept) & TIME_MASK) < ISW_CRASH_SOON_S;
     // After the limit the menu app ran, so that count is used up.
     uint32_t count = crashed && same && soon && !isw_crash_too_many(kept) ? count_of(kept) + 1 : 0;

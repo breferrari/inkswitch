@@ -44,7 +44,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 
 - **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
 - **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first.
-- **The register `RTC_CNTL_STORE0`** is written at each start, a wake included: the loader counts crashes there. Keep nothing in it over a restart or a sleep. ESP-IDF calls it reserved.
+- **The register `RTC_CNTL_STORE0`** is where the loader counts crashes, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone and counts nothing. ESP-IDF calls the register reserved. [The plan](specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
 - **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included. What that costs on a reader is not measured.
 
 **In the flash**

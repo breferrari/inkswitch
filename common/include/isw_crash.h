@@ -14,7 +14,8 @@
 bool isw_crash_was_one(int reason, uint32_t note);
 
 // The new word for a start of `slot`, 0 or 1, at `now` in seconds of a clock that a reset does not stop. `kept` is the word
-// of the start before, or anything.
+// of the start before. 0 is an unused register. Any other word without our mark is a firmware's: it comes back as it is,
+// and nothing is counted.
 uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now);
 
 // Whether the word says that the slot crashed too often. Then the menu app starts in its place.
