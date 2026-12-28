@@ -258,7 +258,7 @@ def run_case(qemu, folder, name, limit, save):
         wrong = f"written: {sorted(changed)}, and not {sorted(written)}"
     if not wrong and chosen is not None:
         wrong = wrong_choice(after, chosen, bool(kept) or "iswrec" in written, state)
-    return name, wrong, log, time.monotonic() - began
+    return name, emulator.why(wrong), log, time.monotonic() - began
 
 
 # In seconds. The menu looks every 20 ms, and takes a key that was down at two looks one after the other.
