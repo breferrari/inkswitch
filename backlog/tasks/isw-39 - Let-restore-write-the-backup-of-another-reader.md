@@ -4,9 +4,9 @@ title: Let restore write the backup of another reader
 status: To Do
 assignee: []
 created_date: '2026-12-28T12:21:19Z'
-updated_date: '2026-12-28T12:21:21Z'
+updated_date: '2026-12-28T12:34:39Z'
 field_updated_at:
-  content: '2026-12-28T12:21:21.703Z'
+  content: '2026-12-28T12:34:39.083Z'
 labels:
   - phase-4
   - US5
@@ -31,6 +31,12 @@ The contract has 'restore --other-reader'. ISW-38 builds restore for the same re
 - [ ] #2 Another model, chip or flash size is refused, with the option too
 - [ ] #3 The reader that is written to is protected as the maintainer decides
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From inkslate's review of ISW-38: install refuses a backup of another reader, so after such a restore the owner needs a new backup before an install. The question should say that too.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
