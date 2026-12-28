@@ -18,7 +18,8 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 | Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
-| Install, add, restore, remove | Not built yet |
+| `inkswitch install` | Half built. The list of writes is made and was tried in the emulator: after each step, and after a power cut inside most of them, a firmware still starts. The code that writes to a reader is not built |
+| Add, restore, remove | Not built yet |
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 
@@ -34,7 +35,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included.
 
-The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, and [`keys.py`](tests/emulator/keys.py) presses the buttons. Each says how at its top.
+The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, and [`install.py`](tests/emulator/install.py) starts the flash after each step of an install. Each says how at its top.
 
 ## If you make a firmware
 
@@ -50,6 +51,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 **In the flash**
 
 - **Your image,** the app image and not a merged file that begins at 0, will be written byte for byte as you release it. It has to fit 8,126,464 bytes. The command for it is not built yet.
+- **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
 - **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 128 KB smaller, so the second one begins at 0x7D0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
 - **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried.
 
@@ -68,7 +70,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first sc
 | [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
 | [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c), [`panel/`](menu/main/panel) |
 | [`common/`](common) | The C of both that decides and touches no hardware, tested on a computer: the order of a start, the count of crashes, the record, images | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
-| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs) |
+| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs) |
 | [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And where known firmwares keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |

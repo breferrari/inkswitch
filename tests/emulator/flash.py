@@ -49,12 +49,21 @@ def otadata(slot):
     return entry(slot + 2).ljust(0x1000, b"\xff") + entry(slot + 3, state)
 
 
+def with_md5(entries):
+    return entries + b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(entries).digest()
+
+
+def table(partitions):
+    """A table from type, subtype, offset, size and name of each partition."""
+    return with_md5(b"".join(b"\xaa\x50" + struct.pack("<BBII16sI", kind, subtype, offset, size, name.encode(), 0)
+                             for kind, subtype, offset, size, name in partitions))
+
+
 def table_without(gone):
     """The table that was built, without some partitions, and with the right MD5 behind it."""
     built = BUILT["table"].read_bytes()
     entries = [built[i:i + 32] for i in range(0, len(built), 32) if built[i:i + 2] == b"\xaa\x50"]
-    kept = b"".join(e for e in entries if e[12:28].rstrip(b"\0").decode() not in gone)
-    return kept + b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(kept).digest()
+    return with_md5(b"".join(e for e in entries if e[12:28].rstrip(b"\0").decode() not in gone))
 
 
 def image(slot, slots, damaged, record=(), gone=(), menu="menu", orders="restart sleep done"):

@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:36:57Z'
+updated_date: '2026-12-28T10:45:26Z'
 field_updated_at:
-  content: '2026-12-28T10:36:57.655Z'
+  content: '2026-12-28T10:45:26.042Z'
 labels:
   - phase-4
   - US2
@@ -56,4 +56,6 @@ From ISW-27: a firmware in the shipped second slot, 0x7F0000, moves to 0x7D0000.
 From the review of ISW-27: compare a moved firmware with the backup's bytes before the table changes. check says which names were inherited after an update and not given, because they are guesses. The originals and their description are for their owner only, and the program never prints the MAC address.
 
 Split on 2026-12-28: ISW-33 makes the list of writes and rehearses it in the emulator, which is criterion 4 and the part of 1 and 3 that needs no reader. Here stay the adapter that writes, the question and the yes, add, and the try on a reader. Nothing here runs on a reader without the maintainer's own yes for that run.
+
+From ISW-33: installer/core/src/install.rs gives the plan, its writes for a typed yes, and where to go on after a cut. To do here: compare the parts of the reader with the backup before the first write, and the first slot again before a second firmware moves. Look first whether esptool can ask the chip for the MD5 of a region. The loader is written before the table, so there is a place to stop and see whether it starts: decide whether to use it.
 <!-- SECTION:NOTES:END -->

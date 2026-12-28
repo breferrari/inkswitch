@@ -1,15 +1,14 @@
 ---
 id: ISW-33
 title: Plan the writes of install and rehearse them in the emulator
-status: In Progress
-assignee:
-  - '@breferrari'
+status: Done
+assignee: []
 created_date: '2026-12-28T10:36:37Z'
-updated_date: '2026-12-28T10:37:54Z'
+updated_date: '2026-12-28T10:45:31Z'
 field_updated_at:
-  status: '2026-12-28T10:36:57.021Z'
-  assignee: '2026-12-28T10:36:57.021Z'
-  content: '2026-12-28T10:37:54.144Z'
+  status: '2026-12-28T10:45:31.410Z'
+  assignee: '2026-12-28T10:45:31.410Z'
+  content: '2026-12-28T10:45:26.639Z'
 labels:
   - phase-4
   - US2
@@ -22,6 +21,11 @@ workflow_history:
   - at: '2026-12-28T10:36:57Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T10:45:26Z'
+    checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-28T10:45:31Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -32,10 +36,10 @@ The part of install that needs no reader. installer/core makes the list of write
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The core makes no list without a backup that passed its check, a name for each firmware and a yes, and refuses what check refuses
-- [ ] #2 No write in the list touches nvs, littlefs or coredump, and the original loader and table are in the list of what to save before the first write
-- [ ] #3 In the emulator, the flash after each step of the list starts a firmware, for a firmware in the first slot, in the second, and in both, with each one chosen
-- [ ] #4 The list, run again from the same backup after a cut at any step, ends in the same flash
+- [x] #1 The core makes no list without a backup that passed its check, a name for each firmware and a yes, and refuses what check refuses
+- [x] #2 No write in the list touches nvs, littlefs or coredump, and the original loader and table are in the list of what to save before the first write
+- [x] #3 In the emulator, the flash after each step of the list starts a firmware, for a firmware in the first slot, in the second, and in both, with each one chosen
+- [x] #4 The list, run again from the same backup after a cut at any step, ends in the same flash
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -77,4 +81,6 @@ From the review of the plan:
 - The list picks the sector of otadata that does not count, with the sequence number and checksum that ESP-IDF expects. The rehearsal cuts inside that write too.
 - plan.md says which loader stands for the shipped one. The reader's own is in a private backup and stays out, so the step between the table and the loader is confirmed only on a reader.
 - What install shows before the yes, and the README for the makers of a firmware, say that a single firmware from the second slot ends in the first.
+
+Changed from the plan after inkslate's review: the loader comes before the table, otadata is written whenever it does not name the first slot, the record follows otadata, and a second run goes on where the first was cut. Built with 8 tests of the list and 106 starts in the emulator. Not shown: the shipped loader, a real flash chip, released firmwares.
 <!-- SECTION:NOTES:END -->

@@ -90,6 +90,7 @@ make -C common test                                    # common/: the shared C c
 idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
 tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
+tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 ```
 
