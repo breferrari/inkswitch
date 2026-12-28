@@ -1,14 +1,14 @@
 # The boot menu in an emulator
 
-Tasks ISW-16, ISW-15 and ISW-32, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
+Tasks ISW-16, ISW-15, ISW-32 and ISW-31, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
 
 ## What it was run with
 
-eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 216,848 bytes of its 253,952.
+eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 217,408 bytes of its 253,952.
 
 ## What was seen
 
-[`keys.py`](../../tests/emulator/keys.py) has 24 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
+[`keys.py`](../../tests/emulator/keys.py) has 26 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
 
 - **A choice** in both directions starts the other firmware, and it starts again after its own restart and after a sleep. Only otadata and the record are written. To start the one used last writes nothing.
 - **A damaged image** is refused before anything is written, and the menu says so. Then the one used last starts.
