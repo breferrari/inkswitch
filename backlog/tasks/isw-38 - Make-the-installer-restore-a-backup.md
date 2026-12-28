@@ -1,15 +1,15 @@
 ---
 id: ISW-38
 title: Make the installer restore a backup
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T12:20:20Z'
-updated_date: '2026-12-28T12:21:22Z'
+updated_date: '2026-12-28T12:30:35Z'
 field_updated_at:
-  status: '2026-12-28T12:20:42.749Z'
+  status: '2026-12-28T12:30:35.520Z'
   assignee: '2026-12-28T12:20:42.749Z'
-  content: '2026-12-28T12:21:22.326Z'
+  content: '2026-12-28T12:30:35.520Z'
 labels:
   - phase-4
   - US5
@@ -23,6 +23,10 @@ workflow_history:
   - at: '2026-12-28T12:20:42Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T12:30:35Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -33,8 +37,8 @@ installer/core and installer/cli: 'restore', as the contract has it (FR-011). Sp
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Without a backup that passes its check, the same reader and a yes, no esptool write command is started
-- [ ] #2 Against an emulated chip, the flash equals the backup after an install, after a damaged table, and after a restore that was cut and run again
+- [x] #1 Without a backup that passes its check, the same reader and a yes, no esptool write command is started
+- [x] #2 Against an emulated chip, the flash equals the backup after an install, after a damaged table, and after a restore that was cut and run again
 - [ ] #3 On a reader, after restore a new backup equals the old one
 <!-- AC:END -->
 
@@ -68,4 +72,16 @@ From mind's review of the plan:
 - After a failure the words say that running it again is safe, and writes all of it once more.
 - After a restore, the note beside the backup gets the line 'restored', if an install began it.
 - The order of the try on a reader: check first, as for install.
+
+Evidence, 2026-12-28:
+- Criterion 1: installer/cli/tests/restore.rs and installer/core/tests/restore.rs, with a stand-in for esptool. Five deliberate faults (a lock ignored, another chip or reader accepted, no comparison, no yes) each made a test fail.
+- Criterion 2: tests/emulator/chip.py, 34 of 34, with the real esptool 5.7.0. See docs/proofs/install-through-esptool.md.
+- Without a test: the look at the reader's address a second time, after the yes.
+
+To try, for criterion 3, on the maintainer's reader and with their own yes for that run:
+1. inkswitch check. If its second question fails, or a firmware shows on the screen before the end, stop: restore must not be run.
+2. A new backup, and check --backup on it.
+3. Change something on the reader that a firmware keeps in the flash.
+4. In a build with the feature install: inkswitch restore with that backup.
+5. A second backup right after it, before a firmware runs if that can be done. Compare the two. A firmware that ran in between changes nvs or otadata, which is no fault of the restore.
 <!-- SECTION:NOTES:END -->
