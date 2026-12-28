@@ -1,12 +1,15 @@
 ---
 id: ISW-26
 title: Rehearse the released firmware under our loader in the emulator
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T23:32:30Z'
-updated_date: '2026-12-28T10:14:42Z'
+updated_date: '2026-12-28T14:03:06Z'
 field_updated_at:
   content: '2026-12-28T10:14:42.535Z'
+  status: '2026-12-28T14:03:06.782Z'
+  assignee: '2026-12-28T14:03:06.782Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -18,6 +21,9 @@ ordinal: 25000
 workflow_history:
   - at: '2026-12-27T23:32:32Z'
     status: To Do
+  - at: '2026-12-28T14:03:06Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
