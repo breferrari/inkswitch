@@ -14,8 +14,8 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 
 | Part | State |
 |---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Off by the Power button is probably a sleep too, so Reset is the way in |
-| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. It draws on the three kinds of panel the X4 Pro is sold with |
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Not tried on a reader. Off by the Power button is probably a sleep too, so Reset is the way in |
+| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
 | Install, add, restore, remove | Not built yet |

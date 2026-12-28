@@ -4,7 +4,7 @@ Task ISW-16, done on 2026-12-28. No reader was used, so nothing here is a claim 
 
 ## What it was run with
 
-eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 232,000 bytes of its 253,952.
+eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 232,656 bytes of its 253,952.
 
 ## What was seen
 
@@ -29,5 +29,5 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 
 - How any of this looks on a real panel, and how long it takes there.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.
-- What a real panel answers. An SSD1677 is concluded from silence.
+- What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.
 - An update by one of the two firmwares, or its sleep: that is ISW-26.
