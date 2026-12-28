@@ -75,6 +75,9 @@ CASES = {
     "one firmware": (
         "x4pro", 0, ("one", None), (), record(0, ONE, ("", "", None)),
         ["menu: ready", "[down]", "menu: at 0", "[power]", "menu: start app0"], (), 0),
+    "Power is stuck": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: shown", "[+power]", "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
     "nothing to start, and Power wakes the reader": (
         "x4pro", None, (None, None), (), b"",
         [f"menu: {NOTHING}", "menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready"], (), None),
@@ -174,7 +177,9 @@ def follow(emulator, steps, limit, save):
     """The first thing that is not as the steps say, or None."""
     seen, began = 0, time.monotonic()
     for step in steps:
-        if step.startswith("["):
+        if step.startswith("[+"):  # and never up again
+            emulator.ask(f"qom-set {emulator.keys} {step.strip('[+]')} true")
+        elif step.startswith("["):
             emulator.press(step.strip("[]"))
         elif step.startswith("<"):
             name = step.strip("<>")

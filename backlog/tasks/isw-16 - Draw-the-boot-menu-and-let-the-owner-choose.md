@@ -4,11 +4,11 @@ title: Draw the boot menu and let the owner choose
 status: To verify
 assignee: []
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T09:42:52Z'
+updated_date: '2026-12-28T09:46:34Z'
 field_updated_at:
   status: '2026-12-28T09:41:19.099Z'
   assignee: '2026-12-28T09:41:24.021Z'
-  content: '2026-12-28T09:42:52.417Z'
+  content: '2026-12-28T09:46:34.428Z'
 labels:
   - phase-3
   - US1
@@ -89,6 +89,8 @@ Which controller the maintainer's reader has is not known: its backup does not h
 To try on a reader, with ISW-7: criterion 3, twenty switches. Look also at the keys, the wake by Power from the menu app's sleep, a ghost of the menu in the firmware that starts, and what the panel answers.
 
 At the first try on a reader, read the log line 'menu: panel' before believing the picture: silence is taken for an SSD1677.
+
+From the review: held pins are released before the panel is asked, a refresh is waited for from its beginning, and two equal answers are needed. At the first try on a reader, watch the glass at a restart too: the SDK notes that a change of GPIO1 starts a refresh.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

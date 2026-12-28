@@ -62,8 +62,9 @@ static void ask(uint8_t command, uint8_t *answer, int length)
     gpio_set_level(ISW_PIN_CS, 1);
 }
 
-// Command 0x70 gives 0, a byte that varies, and the id of the panel. An SSD1677 does not know it and leaves the line
-// alone, so five equal bytes are taken for one. That is a conclusion and not an answer.
+// Command 0x70 gives 0, a byte that is 0 on the readers the SDK saw and 0x0F in the emulator, and the id of the panel.
+// An SSD1677 does not know it and leaves the line alone, so five equal bytes are taken for one. That is a conclusion and
+// not an answer: the SDK knows a UC8279 of another reader that is silent too.
 static int which(const uint8_t answer[5])
 {
     static const uint8_t uc8179[] = {0x01, 0x40}, uc8279[] = {0x02, 0x03, 0x41, 0x42, 0x67, 0x68, 0x69};
@@ -75,31 +76,52 @@ static int which(const uint8_t answer[5])
     return answer[0] == 0x00 || answer[0] == 0xFF ? SSD1677 : NO_PANEL;
 }
 
+// The panel listens while CS is low. By hand, as the firmwares do it: the emulator does not see it from the SPI driver.
+static void listen(bool on)
+{
+    gpio_set_level(ISW_PIN_CS, on ? 0 : 1);
+}
+
 static void send(int is_data, size_t length)
 {
     spi_transaction_t t = {.length = length * 8, .tx_buffer = line};
     gpio_set_level(ISW_PIN_DC, is_data);
-    gpio_set_level(ISW_PIN_CS, 0); // by hand, as the firmwares do it: the emulator does not see it from the SPI driver
     ESP_ERROR_CHECK(spi_device_polling_transmit(spi, &t));
-    gpio_set_level(ISW_PIN_CS, 1);
 }
 
 static void command(uint8_t code, const void *data, size_t length)
 {
+    listen(true);
     line[0] = code;
     send(0, 1);
-    if (!length) return;
-    memcpy(line, data, length);
-    send(1, length);
+    if (length) {
+        memcpy(line, data, length);
+        send(1, length);
+    }
+    listen(false);
 }
 
 #define COMMAND(code, ...) command(code, (const uint8_t[]){__VA_ARGS__}, sizeof(const uint8_t[]){__VA_ARGS__})
 
+static int busy_level(void)
+{
+    return panel == SSD1677 ? 1 : 0;
+}
+
 static void ready(void)
 {
-    int busy = panel == SSD1677 ? 1 : 0;
+    int busy = busy_level();
     wait_ms(10); // the line may need a moment to say so
     for (int waited = 0; waited < 10000 && gpio_get_level(ISW_PIN_BUSY) == busy; waited += 10) wait_ms(10);
+}
+
+// Starts a refresh and waits for its end. The panel may take a while to say that it has begun, and what is sent before
+// that would go into the running refresh.
+static void refresh(uint8_t code)
+{
+    command(code, NULL, 0);
+    for (int waited = 0; waited < 100 && gpio_get_level(ISW_PIN_BUSY) != busy_level(); waited++) esp_rom_delay_us(1000);
+    ready();
 }
 
 static void send_rows(const uint8_t *frame, int from, int step, int count)
@@ -115,10 +137,12 @@ static void send_rows(const uint8_t *frame, int from, int step, int count)
 static void uc_plane(uint8_t code, const uint8_t *frame)
 {
     command(code, NULL, 0);
+    listen(true); // for the whole plane, as the SDK does
     if (panel == UC8279) send_rows(NULL, 0, 0, UC_HIDDEN_GATES);
     if (panel == UC8279) send_rows(frame, 0, 1, PANEL_HEIGHT);
     else send_rows(frame, PANEL_HEIGHT - 1, -1, PANEL_HEIGHT);
     if (panel == UC8179) send_rows(NULL, 0, 0, UC_HIDDEN_GATES);
+    listen(false);
 }
 
 static void uc_begin(void)
@@ -158,8 +182,7 @@ static void uc_show(const uint8_t *frame, bool whole)
         if (panel == UC8279) COMMAND(0x90, 0x00, 0x00, 0x03, 0x1F, 0x00, 0x78, 0x02, 0x57, 0x01);
     }
     if (panel == UC8279) COMMAND(0x00, 0x17, 0x48); // it takes this one only with the power on
-    command(0x12, NULL, 0);
-    ready();
+    refresh(0x12);
     if (!whole) command(0x92, NULL, 0);
     if (panel == UC8179) COMMAND(0x50, 0xA9, 0x07);
     uc_plane(0x10, frame); // what the next frame is compared with
@@ -173,7 +196,9 @@ static void ssd_plane(uint8_t code, const uint8_t *frame)
     COMMAND(0x4E, 0x00, 0x00);
     COMMAND(0x4F, 0xDF, 0x01);
     command(code, NULL, 0);
+    listen(true);
     send_rows(frame, 0, 1, PANEL_HEIGHT);
+    listen(false);
 }
 
 static void ssd_begin(void)
@@ -194,8 +219,7 @@ static void ssd_show(const uint8_t *frame, bool whole)
     COMMAND(0x3C, 0xC0);
     if (whole) COMMAND(0x1A, 0x5A);
     COMMAND(0x22, whole ? 0xD7 : 0xFC);
-    command(0x20, NULL, 0);
-    ready();
+    refresh(0x20);
     powered = !whole; // 0xD7 ends with the power off
     if (!whole) ssd_plane(0x26, frame);
 }
@@ -216,11 +240,14 @@ bool panel_open(void)
     gpio_set_level(ISW_PIN_RAIL, 1);
     wait_ms(50);
 
-    uint8_t answer[5] = {0};
+    // One answer may be noise. Two that are equal are believed.
+    uint8_t answer[5] = {0}, again[5] = {0};
     for (int tries = 0; tries < 3 && !panel; tries++) {
         reset();
         ask(0x70, answer, sizeof answer);
-        panel = which(answer);
+        reset();
+        ask(0x70, again, sizeof again);
+        if (memcmp(answer, again, sizeof answer) == 0) panel = which(answer);
     }
     printf("menu: panel %s, it says %02x %02x %02x %02x %02x\n", names[panel], answer[0], answer[1], answer[2],
            answer[3], answer[4]);

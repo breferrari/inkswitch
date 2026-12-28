@@ -4,11 +4,11 @@ Task ISW-16, done on 2026-12-28. No reader was used, so nothing here is a claim 
 
 ## What it was run with
 
-eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 232,656 bytes of its 253,952.
+eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 233,440 bytes of its 253,952.
 
 ## What was seen
 
-[`keys.py`](../../tests/emulator/keys.py) has 13 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
+[`keys.py`](../../tests/emulator/keys.py) has 14 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
 
 - **A choice** in both directions starts the other firmware, and it starts again after its own restart and after a sleep. Only otadata and the record are written. To start the one used last writes nothing.
 - **A damaged image** is refused before anything is written, and the menu says so. Then the one used last starts.
@@ -27,6 +27,8 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 
 ## What it cannot show
 
+- Pins that a firmware holds for its sleep. The menu app releases them first, as freeink-sdk does.
+- How soon a real panel says that a refresh has begun. The menu app waits for that up to 100 ms.
 - How any of this looks on a real panel, and how long it takes there.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.
 - What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.

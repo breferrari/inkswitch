@@ -18,6 +18,7 @@
 #include ISW_BOARD_FILE
 
 #define TICK_MS 20
+#define STUCK_MS (10 * 1000) // a key that is down for so long does not hold the reader up
 #define KEYS (1ULL << ISW_PIN_PREVIOUS | 1ULL << ISW_PIN_NEXT | 1ULL << ISW_PIN_POWER)
 
 extern const char rules[] asm("_binary_firmwares_txt_start");
@@ -102,6 +103,17 @@ static int slot_used_last(void)
     return -1;
 }
 
+// A firmware holds pins at their level for its sleep, and that outlives the wake. The menu app may run right after one.
+static void release_held_pins(void)
+{
+    static const gpio_num_t pins[] = {
+        ISW_PIN_PREVIOUS, ISW_PIN_NEXT, ISW_PIN_POWER, ISW_PIN_RAIL, ISW_PIN_SCLK, ISW_PIN_MOSI,
+        ISW_PIN_CS, ISW_PIN_DC, ISW_PIN_RESET, ISW_PIN_BUSY,
+    };
+    gpio_deep_sleep_hold_dis();
+    for (size_t i = 0; i < sizeof pins / sizeof *pins; i++) gpio_hold_dis(pins[i]);
+}
+
 static isw_key_t key_held(void)
 {
     if (!gpio_get_level(ISW_PIN_POWER)) return ISW_KEY_SELECT;
@@ -111,12 +123,15 @@ static isw_key_t key_held(void)
 }
 
 // So that one press counts once, and that the firmware that starts next does not take it for its own.
-static void wait_for_release(void)
+// False if a key stays down.
+static bool wait_for_release(void)
 {
-    for (int up = 0; up < 3;) {
+    for (int up = 0, waited = 0; up < 3; waited += TICK_MS) {
+        if (waited >= STUCK_MS) return false;
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
         up = key_held() == ISW_KEY_NONE ? up + 1 : 0;
     }
+    return true;
 }
 
 // A key counts when it is held for two looks.
@@ -149,13 +164,14 @@ static void start(int slot, int last)
 static void sleep_until_power(void)
 {
     panel_close();
-    wait_for_release();
+    bool wakes = wait_for_release();
     printf("menu: sleep\n");
     fflush(stdout);
     esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON); // for the pull-up
     rtc_gpio_pullup_en(ISW_PIN_POWER);
     rtc_gpio_pulldown_dis(ISW_PIN_POWER);
-    esp_sleep_enable_ext1_wakeup_io(1ULL << ISW_PIN_POWER, ESP_EXT1_WAKEUP_ANY_LOW);
+    // With a key that is stuck the reader would wake at once, for ever. Reset still wakes it.
+    if (wakes) esp_sleep_enable_ext1_wakeup_io(1ULL << ISW_PIN_POWER, ESP_EXT1_WAKEUP_ANY_LOW);
     esp_deep_sleep_start();
 }
 
@@ -166,6 +182,7 @@ void app_main(void)
     isw_menu_t menu;
 
     printf("inkswitch boot menu\n");
+    release_held_pins();
     gpio_config_t keys = {.pin_bit_mask = KEYS, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
     gpio_config(&keys);
     read_record();
