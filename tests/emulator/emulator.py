@@ -3,6 +3,7 @@ import re
 import socket
 import struct
 import subprocess
+import tempfile
 import time
 import zlib
 
@@ -45,6 +46,10 @@ def png(picture):
 
 def file_name(name):
     return re.sub(r"\W+", "-", name)
+
+
+# The chip's RTC counter: this many ticks a second in the emulator.
+TICKS = 136000
 
 
 class Emulator:
@@ -116,6 +121,39 @@ class Emulator:
         self.process.wait()
         self.monitor.close()
         self.output.close()
+
+
+class WithClock(Emulator):
+    """With the chip's memory open to the script, to read its clock. It runs no faster than a reader's."""
+
+    def __init__(self, qemu, folder, name, machine, content, extra=()):
+        with tempfile.TemporaryDirectory(dir="/tmp") as short:  # the path of a socket may have about 100 letters
+            door = f"{short}/q"
+            super().__init__(qemu, folder, name, machine, content, icount="shift=0,sleep=on",
+                             extra=[*extra, "-qtest", f"unix:{door},server=on,wait=off", "-qtest-log", "none"])
+            line = socket.socket(socket.AF_UNIX)
+            line.connect(door)
+        self.chip = line.makefile("rw")
+
+    def ticks(self):
+        # Bit 31 latches the counter.
+        self.qtest("writel 0x6000800c 0x80000000")
+        return self.qtest("readl 0x60008010") | self.qtest("readl 0x60008014") << 32
+
+    def qtest(self, line):
+        self.chip.write(line + "\n")
+        self.chip.flush()
+        answer = self.chip.readline().split()
+        return int(answer[1], 16) if len(answer) > 1 else 0
+
+    def hold(self, name, seconds):
+        """Presses a key for this long on the reader's own clock. Gives how long it was."""
+        began = self.ticks()
+        self.key(name, True)
+        while (now := self.ticks()) - began < seconds * TICKS and now >= began:
+            time.sleep(0.01)
+        self.key(name, False)
+        return (self.ticks() - began) / TICKS
 
 
 def keep_log(folder, name, text):

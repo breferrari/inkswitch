@@ -16,7 +16,7 @@ The boot menu opened each time, with a version for each firmware. In all states 
 
 ## Two released firmwares
 
-By hand, with the files as their projects release them: CrossPoint 2.1.0 for the X4 Pro (SHA-256 `e815cb53`...) on a reader with inkswitch, and HA Paper 0.3.1 (`ed1b4961`...) added beside it. The boot menu listed both by name and version. Started from there, HA Paper came up at its first setup screen. CrossPoint started, and went to sleep after a while without a key. Neither slot was changed by it. The files are not in this repository.
+By hand, with the files as their projects release them: CrossPoint 2.1.0 for the X4 Pro (SHA-256 `e815cb53`...) on a reader with inkswitch, and HA Paper 0.3.1 (`ed1b4961`...) added beside it. The boot menu listed both by name and version. Started from there, HA Paper came up at its first setup screen. CrossPoint started too, but this run had no card, so it only showed "SD card error". [With a card](released-firmware-in-the-emulator.md) it was tried afterwards, without `add`. Neither slot was changed. The files are not in this repository.
 
 ## Not shown
 

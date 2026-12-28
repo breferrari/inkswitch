@@ -21,7 +21,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 | `inkswitch install` | Built, not tried on a reader, and left out of the normal build until it is. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
 | `inkswitch restore` | Built, not tried on a reader, and left out of the normal build like `install`. Writes a backup back to the reader that it is from, also when the reader's loader or partition table is damaged. It ran against an emulated chip. The same write was done on a reader with esptool alone |
 | `inkswitch remove` | Built, not tried on a reader, and left out of the normal build like `install`. Takes inkswitch off and keeps the firmware you name, after a backup of its own. In the emulator the reader was started after each step, and the firmware that stayed updated itself afterwards |
-| `inkswitch add` | Built, not tried on a reader, and left out of the normal build like `install`. Puts a firmware's released file into the slot you don't use, after a backup of its own. In the emulator the firmware that stayed started after each step and after each cut, and CrossPoint 2.1.0 and HA Paper 0.3.1 both started afterwards |
+| `inkswitch add` | Built, not tried on a reader, and left out of the normal build like `install`. Puts a firmware's released file into the slot you don't use, after a backup of its own. In the emulator the firmware that stayed started after each step and after each cut, and CrossPoint 2.1.0 and HA Paper 0.3.1 both started afterwards. CrossPoint had no card there, and got as far as saying so |
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 
@@ -37,7 +37,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included. inkswitch makes no other copy of the whole. While it runs, pieces of firmware lie in your temporary folder, for your eyes only. A firmware that you built yourself can have a password built in, so if inkswitch was killed, delete the folders there whose names begin with `inkswitch-`.
 
-The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py), [`add.py`](tests/emulator/add.py) and [`remove.py`](tests/emulator/remove.py) start the flash after each step of their command, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
+The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py), [`add.py`](tests/emulator/add.py) and [`remove.py`](tests/emulator/remove.py) start the flash after each step of their command, [`released.py`](tests/emulator/released.py) reads a book in a released firmware, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
 
 ## If you make a firmware
 
@@ -63,7 +63,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 - **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. Seen in the emulator only.
 - **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware. Not tried.
 
-CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator.
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator. There CrossPoint also slept in an open book and woke on the same page, without the menu. [What was seen, and what an emulator cannot show](docs/proofs/released-firmware-in-the-emulator.md).
 
 ## Where is what
 

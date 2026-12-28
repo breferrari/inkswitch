@@ -4,9 +4,9 @@ title: Record what each update path of the hosted firmware writes
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:57Z'
-updated_date: '2026-12-27T22:55:02Z'
+updated_date: '2026-12-28T14:25:25Z'
 field_updated_at:
-  content: '2026-12-27T22:55:02.838Z'
+  content: '2026-12-28T14:25:25.140Z'
 labels:
   - phase-1
   - US3
@@ -35,3 +35,9 @@ Proof P3. With the loader of P2 on the reader: before and after an update over W
 - [ ] #1 For each update path the note lists every range of flash that changed
 - [ ] #2 It says whether anything outside the firmware's own partitions and otadata was written
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From inkslate's review of ISW-26, read in CrossPoint's main branch: Power held together with Down at a wake enters a recovery mode, whose comment speaks of a second app slot to flash into. What it writes was not read. Under inkswitch that slot is the other firmware.
+<!-- SECTION:NOTES:END -->

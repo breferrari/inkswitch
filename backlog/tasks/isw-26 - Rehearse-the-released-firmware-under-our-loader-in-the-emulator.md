@@ -1,15 +1,15 @@
 ---
 id: ISW-26
 title: Rehearse the released firmware under our loader in the emulator
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T23:32:30Z'
-updated_date: '2026-12-28T14:06:30Z'
+updated_date: '2026-12-28T14:25:23Z'
 field_updated_at:
-  status: '2026-12-28T14:03:06.782Z'
+  status: '2026-12-28T14:25:23.341Z'
   assignee: '2026-12-28T14:03:06.782Z'
-  content: '2026-12-28T14:06:30.082Z'
+  content: '2026-12-28T14:25:23.341Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -24,6 +24,10 @@ workflow_history:
   - at: '2026-12-28T14:03:06Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T14:25:23Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -34,9 +38,9 @@ Before ISW-7 writes to a reader: start CrossPoint's public release for the X4 Pr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The release is fetched by its address and hash, and the run is skipped with a plain line when it cannot be
-- [ ] #2 The released firmware starts, sleeps and wakes under our loader and the new table, or the note says what failed
-- [ ] #3 A note in docs/proofs/ says what was seen, which release it was, and that it was not a reader's own state
+- [x] #1 The released firmware starts, sleeps and wakes under our loader and the new table, or the note says what failed
+- [x] #2 A note in docs/proofs/ says what was seen, which release it was, and that it was not a reader's own state
+- [x] #3 The script starts only the pinned release, says where to get it, and says 'not run' without it
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -60,4 +64,8 @@ No new CI job: it needs the emulator and a third party's download.
 A first try on 2026-12-28, by hand, without a card: crosspoint-2.1.0-x4pro.bin, sha256 e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771, was loaded from both slots and began to run. In 75 seconds it said only that no card answered, restarted nothing and wrote nothing to the flash. Its screen, sleep and wake were not seen. An emulated card is the next step.
 
 From the reviews of ISW-16: the menu app releases the pins that a firmware held for its sleep, the panel's power among them. Look at what the firmware finds when it starts after that.
+
+Changed from the plan and from the first criterion: the script takes a file and downloads nothing. mind's review: a test that reaches the network fails for reasons that are not ours, and a script in a public repository should not fetch and run a third party's binary. The card is written by the script too, tests/emulator/card.py, since eink-qemu's own tool needs programs that a Mac does not have.
+
+Evidence, 2026-12-28: released.py 3 of 3, in under three minutes. It fails with a loader that opens the menu at a wake. docs/proofs/released-firmware-in-the-emulator.md.
 <!-- SECTION:NOTES:END -->
