@@ -8,13 +8,17 @@
 #include "esp_sleep.h"
 #include "esp_system.h"
 
-// Kept over a software reset and a deep sleep, and random after a power-on.
-static RTC_NOINIT_ATTR uint32_t starts;
+#define KEPT 0x15377E57u
+
+// Kept over a software reset and a deep sleep, and anything after a power-on.
+static RTC_NOINIT_ATTR uint32_t mark, starts;
 
 void app_main(void)
 {
     esp_reset_reason_t reason = esp_reset_reason();
-    starts = reason == ESP_RST_POWERON ? 1 : starts + 1;
+    // The menu app may run first, so the first start need not be a power-on.
+    starts = mark == KEPT ? starts + 1 : 1;
+    mark = KEPT;
 
     printf("test app: name=%s partition=%s start=%u reason=%d wake=%d\n", esp_app_get_description()->project_name,
            esp_ota_get_running_partition()->label, (unsigned)starts, (int)reason, (int)esp_sleep_get_wakeup_cause());

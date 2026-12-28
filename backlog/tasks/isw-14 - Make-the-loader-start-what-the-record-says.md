@@ -1,15 +1,14 @@
 ---
 id: ISW-14
 title: Make the loader start what the record says
-status: In Progress
-assignee:
-  - '@breferrari'
+status: To verify
+assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-28T09:09:14Z'
+updated_date: '2026-12-28T09:14:33Z'
 field_updated_at:
-  content: '2026-12-28T09:09:14.852Z'
-  status: '2026-12-28T09:09:14.852Z'
-  assignee: '2026-12-28T09:09:14.852Z'
+  status: '2026-12-28T09:14:19.495Z'
+  assignee: '2026-12-28T09:14:33.754Z'
+  content: '2026-12-28T09:14:19.495Z'
 labels:
   - phase-2
   - US1
@@ -31,6 +30,10 @@ workflow_history:
   - at: '2026-12-28T09:09:14Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T09:14:19Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 4, 5]}
 ---
 
 ## Description
@@ -41,11 +44,11 @@ bootloader/: the override of the main component. Reads reset reason, record and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, a wake starts the chosen slot and a reset starts the menu app
-- [ ] #2 The image is under 32 KB, checked in CI
+- [x] #1 In the emulator, a wake starts the chosen slot and a reset starts the menu app
+- [x] #2 The image is under 32 KB, checked in CI
 - [ ] #3 On a reader, twenty starts add no more than the plan's number, written down
-- [ ] #4 In the emulator, with no record and no menu partition, the loader starts the slot that otadata names
-- [ ] #5 In the emulator, with no record, no menu partition and an empty or invalid otadata, the loader starts the first slot
+- [x] #4 In the emulator, with no record and no menu partition, the loader starts the slot that otadata names
+- [x] #5 In the emulator, with no record, no menu partition and an empty or invalid otadata, the loader starts the first slot
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -83,4 +86,10 @@ From the review of ISW-13: a table that is damaged has to mean "no record" once 
 From ISW-27: that criterion is what lets remove be cut between the table and the loader. ISW-21 and ISW-20 build on it.
 
 From the review of ISW-27, a suggestion and no condition: if the table cannot be read, the loader could try the image at the first slot's place from its build settings. Then only a cut inside the write of the loader needs USB. It costs bytes.
+
+Changed from the plan, on the maintainer's word of 2026-12-28: the boot menu opens only after a full power cycle or a reset, there is no setting for it, and sleep goes back to the book. So a restart by software starts the chosen slot, which is also how the menu app starts it, and the note in a register is not needed. From the reviews: the other slot is the last try, not no try. ESP-IDF's own function still reads otadata. Rollback is off in our loader, as it was: whether the shipped loader has it on is not known, and ISW-15 has to settle it, because an image marked as new then ends differently.
+
+Seen in the emulator only: 12 of 12 cases, and 7 checks of isw_start_order() on a computer. The loader is under 32 KB.
+
+To try on a reader, with ISW-7: criterion 3, twenty starts, and the reset reason of the Reset button, a power cycle, the installer's reset and a wake by Power.
 <!-- SECTION:NOTES:END -->
