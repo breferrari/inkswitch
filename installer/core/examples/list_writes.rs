@@ -1,12 +1,14 @@
-//! Writes the list of an install or a removal to files, for the scripts in `tests/emulator`. It opens no port and knows
+//! Writes the list of an install, an addition or a removal to files, for the scripts in `tests/emulator`. It opens no port and knows
 //! no reader.
 //!
 //! `list_writes install <profile folder> <folder for the writes> <flash> <loader> <menu app> <name>...`
 //! `list_writes remove <profile folder> <folder for the writes> <flash> <flash before the install> <slot to keep, 0 or 1>`
+//! `list_writes add <profile folder> <folder for the writes> <flash> <image> <name> [<slot, 0 or 1>]`
 use std::error::Error;
 use std::fmt::Write as _;
 use std::{env, fs, path::Path};
 
+use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
 use inkswitch_core::{inside, remove, Profile};
@@ -43,6 +45,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("remove", [sold, keep]) => {
             let sold = backup(&profile, fs::read(sold)?)?;
             remove::plan(&profile, &backup(&profile, flash)?, &sold, keep.parse()?, "")?.steps
+        }
+        ("add", [image, name, slot @ ..]) => {
+            let released = Released::new(&profile, "v0.2", &fs::read(image)?)?;
+            let slot = slot.first().map(|s| s.parse()).transpose()?;
+            add::plan(&profile, &backup(&profile, flash)?, &released, name, slot, "")?.steps
         }
         _ => return Err("see the head of this file".into()),
     };

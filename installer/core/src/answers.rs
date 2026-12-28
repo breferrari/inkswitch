@@ -48,6 +48,12 @@ impl Answers {
         FlashRange::new(0, size, size)
     }
 
+    /// The revision of the main chip, such as `v0.2`.
+    #[must_use]
+    pub fn revision(&self) -> Option<&str> {
+        self.known_flash_id().map(|id| id.revision.as_str())
+    }
+
     /// Bytes from an answer that is there, or whole sectors to ask for.
     pub(crate) fn bytes(&self, offset: u32, length: u32, flash_size: u32) -> Result<&[u8], Stop> {
         let end = offset.checked_add(length).ok_or(Stop::Unreadable)?;

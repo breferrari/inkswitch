@@ -12,7 +12,7 @@ use inkswitch_core::steps::is_yes;
 use inkswitch_core::{inside, FlashRange, Inkswitch, Report};
 
 use super::words::{quoted, still_in_download_mode, way_back};
-use super::{install, note, remove, typed, waiting, Outcome, Reader};
+use super::{add, install, note, remove, typed, waiting, Outcome, Reader};
 use crate::backup::{load, Place};
 use crate::esptool::Problem;
 use crate::files::{there, with_ending};
@@ -79,7 +79,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return Ok(Outcome::Stopped);
     }
     // What began from this backup is undone now. Whoever finds its files later should know.
-    for ending in [install::NOTE, remove::NOTE] {
+    for ending in [install::NOTE, remove::CHANGE.note, add::CHANGE.note] {
         if there(&with_ending(&ready.place.file, ending)) {
             let _ = note(&ready.place, ending, "restored");
         }

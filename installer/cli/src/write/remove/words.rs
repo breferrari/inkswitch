@@ -2,21 +2,14 @@
 
 use std::io::{self, Write};
 
-use inkswitch_core::remove::{Held, Removal};
+use inkswitch_core::remove::Removal;
 use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
 use crate::backup::Place;
-use crate::write::words::{quoted, slot, still_in_download_mode, way_back};
+use crate::write::words::{back, firmware, quoted, still_in_download_mode};
 use crate::Port;
-
-fn firmware(held: &Held) -> String {
-    match &held.name {
-        Some(name) => format!("\"{name}\", in the {} slot,", slot(held.slot)),
-        None => format!("The firmware in the {} slot", slot(held.slot)),
-    }
-}
 
 /// What the owner reads before the yes.
 pub(super) fn explain(
@@ -61,7 +54,7 @@ pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, o
         out,
         "  inkswitch remove --keep {} --backup {} --originals {}",
         ready.keep + 1,
-        path(&ready.place),
+        path(&ready.own.place),
         path(&ready.originals.0)
     )?;
     writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
@@ -75,7 +68,7 @@ pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, o
         writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
     }
     writeln!(out, "If running it again does not help, this brings back the reader with inkswitch:")?;
-    back(port, profile, &ready.place, out)
+    back(port, profile, &ready.own.place, out)
 }
 
 pub(super) fn done(removal: &Removal, place: &Place, out: &mut dyn Write) -> io::Result<()> {
@@ -84,10 +77,4 @@ pub(super) fn done(removal: &Removal, place: &Place, out: &mut dyn Write) -> io:
         writeln!(out, "The firmware that went is in {}. Keep it if you may want it again.", place.file.display())?;
     }
     Ok(())
-}
-
-fn back(port: &Port, profile: &Profile, place: &Place, out: &mut dyn Write) -> io::Result<()> {
-    writeln!(out, "  inkswitch restore {}", quoted(&place.file.to_string_lossy()))?;
-    writeln!(out, "Or without inkswitch:")?;
-    way_back(port, std::iter::once(profile), place, out)
 }

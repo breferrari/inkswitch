@@ -1,0 +1,237 @@
+//! `inkswitch add`, against the stand-in, which writes to a file. No test here can reach a reader.
+#![cfg(all(unix, feature = "install"))]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod bench;
+#[path = "../../core/tests/support/mod.rs"]
+mod support;
+
+use std::fs;
+
+use bench::{has, last_look, port, Bench};
+use inkswitch::End;
+use support::made::{firmware, images, installed};
+use support::Reader;
+
+const YES: &str = "yes\n";
+
+struct Try {
+    bench: Bench,
+    file: String,
+    image: String,
+    more: Vec<&'static str>,
+}
+
+impl Try {
+    /// A reader with inkswitch and two firmwares, the first one chosen, and a third one in a file.
+    fn new(more: &[&'static str]) -> Self {
+        let mut reader = Reader::as_sold();
+        reader.flash = installed([true, true], 0).1;
+        let bench = Bench::new(&reader);
+        let path = |name: &str| bench.folder.join(name).to_str().unwrap().to_owned();
+        let (file, image) = (path("new.bin"), path("it's three.bin"));
+        fs::write(&image, firmware("three", 0x2_0000)).unwrap();
+        Self { bench, file, image, more: more.to_vec() }
+    }
+
+    fn named() -> Self {
+        Self::new(&["--name", "Three"])
+    }
+
+    fn say(mut self, key: &str, value: &str) -> Self {
+        self.bench = self.bench.say(key, value);
+        self
+    }
+
+    fn add(&mut self, typed: &str) -> (End, String, Vec<String>) {
+        typed.clone_into(&mut self.bench.typed);
+        let _ = fs::remove_file(self.bench.folder.join("log"));
+        let args = [&[&self.image[..], "--backup", &self.file], &self.more[..]].concat();
+        self.bench.run("add", &[port("/dev/reader")], &args)
+    }
+
+    fn flash(&self) -> Vec<u8> {
+        fs::read(self.bench.folder.join("flash")).unwrap()
+    }
+
+    fn put(&self, flash: &[u8]) {
+        fs::write(self.bench.folder.join("flash"), flash).unwrap();
+    }
+}
+
+fn count(log: &[String], command: &str) -> usize {
+    log.iter().filter(|l| l.contains(command)).count()
+}
+
+#[test]
+fn an_addition() {
+    let mut it = Try::new(&[]);
+    let before = it.flash();
+    let (end, out, log) = it.add("Three\nyes\n");
+    assert_eq!(end, End::Success, "{out}");
+    let asked = &out[..out.find("Type yes").unwrap()];
+    has(
+        asked,
+        &[
+            "A name for the new firmware",
+            "Enter alone takes \"a_library\"",
+            "\"Three\" goes into the second slot",
+            "\"Two\", in the second slot, goes. After this it is only in the new backup",
+            "\"One\", in the first slot, stays. It is still the one that starts",
+            "cannot tell whether the file was made for this reader",
+            "settings and networks in the same place",
+            "Nobody has tried this on a reader yet",
+            "inkswitch restore '",
+            "write-flash --flash-mode keep",
+        ],
+    );
+    assert!(!asked.contains("carries no hash"));
+    assert!(fs::read(&it.file).unwrap() == before, "the new backup is not the reader as it was");
+    let first = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(first("read-flash 0x0 0x1000000") < first("write-flash"), "it wrote before there was a backup");
+    assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (2, 1));
+    let flash = it.flash();
+    assert!(flash[0x7D_0000..].starts_with(&firmware("three", 0x2_0000)) && flash[..0x7D_0000] == before[..0x7D_0000]);
+    let note = fs::read_to_string(format!("{}.add", it.file)).unwrap();
+    assert!(note.trim_end().ends_with(" added") && !note.contains("1a:2b") && !note.contains("Three"), "{note}");
+
+    let (end, out, log) = it.add("Three\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Success, 0), "{out}");
+    has(&out, &["on the reader already"]);
+}
+
+/// The backup of an addition that is done does not have what came to the reader since.
+#[test]
+fn another_firmware_with_the_backup_of_the_last_one() {
+    let mut it = Try::named();
+    assert_eq!(it.add(YES).0, End::Success);
+    let before = it.flash();
+    fs::write(&it.image, firmware("four", 0x2_0000)).unwrap();
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["An addition from this backup is done", "new name"]);
+    assert!(it.flash() == before);
+}
+
+#[test]
+fn into_the_chosen_slot() {
+    let mut it = Try::new(&["--name", "Three", "--slot", "1"]);
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Success, 4), "{out}");
+    has(&out, &["\"One\", in the first slot, goes", "\"Two\", in the second slot, stays. It starts from now on"]);
+}
+
+#[test]
+fn nothing_is_written_without_a_yes() {
+    for typed in ["", "y\n", "no\n"] {
+        let mut it = Try::named();
+        let before = it.flash();
+        let (end, out, log) = it.add(typed);
+        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{typed:?}: {out}");
+        assert!(it.flash() == before && !fs::exists(format!("{}.add", it.file)).unwrap());
+        has(&out, &["Nothing was written", "needs a new name"]);
+        let made = fs::read(&it.file).unwrap();
+        let (end, out, log) = it.add(YES);
+        assert_eq!((end, log.len()), (End::Refusal, 0), "{out}");
+        assert!(fs::read(&it.file).unwrap() == made, "a backup was written over");
+    }
+}
+
+/// Each write fails in turn, in four ways. The same command goes on, and makes no second backup.
+#[test]
+fn a_cut_at_each_write() {
+    let more = ["--name", "Three", "--slot", "1"];
+    let mut clean = Try::new(&more);
+    let (_, _, log) = clean.add(YES);
+    let (want, writes) = (&clean.flash(), count(&log, "write-flash"));
+    std::thread::scope(|threads| {
+        for how in ["before", "middle", "after", "wrong"] {
+            threads.spawn(move || {
+                for number in 1..=writes {
+                    let mut it = Try::new(&more).say("cut", &format!("{number} {how}"));
+                    let (end, out, log) = it.add(YES);
+                    assert_eq!((end, count(&log, "write-flash")), (End::Failure, number), "{number} {how}: {out}");
+                    assert_eq!(count(&log, "hard-reset"), 0);
+                    has(
+                        &out,
+                        &["should be in download mode", r"it'\''s three.bin' --backup", "--name 'Three' --slot 1"],
+                    );
+                    let made = fs::read(&it.file).unwrap();
+                    it = it.say("cut", "0 ");
+                    let (end, out, log) = it.add(YES);
+                    let backups = count(&log, "read-flash 0x0 0x1000000");
+                    assert_eq!((end, backups), (End::Success, 0), "{number} {how}: {out}");
+                    assert!(it.flash() == *want, "{number} {how}");
+                    assert!(fs::read(&it.file).unwrap() == made, "the good backup was replaced");
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn every_refusal_writes_nothing() {
+    type Change = fn(&mut Try);
+    let cases: [(Change, bool, &str); 9] = [
+        (|t| fs::remove_file(&t.image).unwrap(), false, "cannot be read"),
+        (|t| fs::write(&t.file, "mine").unwrap(), false, "never overwrites"),
+        (|t| fs::write(&t.image, &images()[0][..5000]).unwrap(), false, "damaged or cut off"),
+        (|t| fs::write(&t.image, "no image").unwrap(), false, "no firmware image"),
+        (|t| t.put(&installed([true, true], 0).0), false, "inkswitch is not whole on this reader"),
+        (|t| t.more = vec!["--name", ""], false, "no name that the menu can show"),
+        (|t| t.more = vec!["--name", "One"], true, "has this name already"),
+        (
+            |t| {
+                let mut flash = t.flash();
+                flash[0x8000..0x8C00].fill(0);
+                t.put(&flash);
+            },
+            false,
+            "the partition table is damaged",
+        ),
+        (
+            |t| {
+                let mut flash = t.flash();
+                flash[0x1_0000 + 5000] ^= 1;
+                t.put(&flash);
+            },
+            true,
+            "the first slot holds no whole firmware",
+        ),
+    ];
+    for (change, after_the_backup, why) in cases {
+        let mut it = Try::named();
+        change(&mut it);
+        let before = it.flash();
+        let (end, out, log) = it.add(YES);
+        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{why}: {out}");
+        assert!(it.flash() == before, "{why}");
+        has(&out, &[why]);
+        assert_eq!(count(&log, "read-flash 0x0 0x1000000") == 1, after_the_backup, "{why}");
+        assert_eq!(out.contains("needs a new name"), after_the_backup, "{why}");
+    }
+    for more in [&["--slot", "3"][..], &["--name", "a", "--name", "b"], &["--keep", "1"]] {
+        assert_eq!(Try::new(more).add(YES).0, End::Failure, "{more:?}");
+    }
+}
+
+/// The question may stand there for hours. The reader that answers after it has to be the one from before.
+#[test]
+fn another_reader_after_the_yes() {
+    let look = last_look(&Try::named().add(YES).2).to_string();
+    let mut it = Try::named().say("swap", &look);
+    let (end, out, log) = it.add(YES);
+    assert!(out.contains("Type yes"), "{out}");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["from another reader", "Nothing was written"]);
+}
+
+/// Nothing else starts while the image is written, so the other firmware is looked at right before that.
+#[test]
+fn a_firmware_that_changed_is_not_left_alone() {
+    let mut it = Try::new(&["--name", "Three", "--slot", "1"]).say("rot", "2 0x7d0100");
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Failure, 2), "{out}");
+    has(&out, &["Stopped at 3 of", "has to be whole now"]);
+    assert!(it.flash()[0x1_0000..].starts_with(&images()[0]), "the last whole firmware is gone");
+}

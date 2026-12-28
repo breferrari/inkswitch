@@ -12,6 +12,6 @@ void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, 
 // Brings what `answer` says of a slot in line with the image in it. True if that changed the record in `answer`.
 // An image that the record knows keeps its name, and gets its version if the record has none yet.
 // An image that the record does not know was written by the firmware that ran before, as its own update, so it gets that
-// one's name. The name that was there is kept as that of the displaced firmware, if no slot has it now. Without a record it gets the name in its app description, or none if that is a library's.
+// one's name. Of two images without a hash one cannot tell which is which: then the name in the record stays. The name that was there is kept as that of the displaced firmware, if no slot has it now. Without a record it gets the name in its app description, or none if that is a library's.
 bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *image, const char *rules,
                          isw_answer_t *answer, int slot);

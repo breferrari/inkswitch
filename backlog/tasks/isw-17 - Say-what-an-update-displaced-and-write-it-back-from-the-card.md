@@ -4,9 +4,9 @@ title: Say what an update displaced and write it back from the card
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T10:14:41Z'
+updated_date: '2026-12-28T13:51:12Z'
 field_updated_at:
-  content: '2026-12-28T10:14:41.901Z'
+  content: '2026-12-28T13:51:12.863Z'
 labels:
   - phase-3
   - US3
@@ -45,4 +45,8 @@ menu/: when the layout changed, name the displaced firmware and offer to write i
 From the review of ISW-15: after a rollback, the slot that the updated firmware left is in use again by its old version. The restore must know that case and not write over it.
 
 From ISW-15: the record holds the name of the displaced firmware, and layout_changed says that there is one. This task clears both after the firmware is back or the owner gives it up. Until then the menu names it at each opening.
+
+From ISW-35: add writes no copy to the card, because a reader in download mode does not reach it, and nothing reads such a copy yet. So this task also decides how a copy gets into /inkswitch/, under which name, and who writes it, such as the owner on a computer. Until then the way back for a firmware that was written over is add again, from the computer.
+
+From the review of PR 30: a firmware with a version rule in profiles/firmwares.txt whose text is not found has its whole image read at each opening of the menu. If that is too slow on a reader, let the rule say how far to look.
 <!-- SECTION:NOTES:END -->

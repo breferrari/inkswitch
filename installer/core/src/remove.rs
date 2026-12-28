@@ -3,13 +3,14 @@ use std::fmt;
 
 use crate::backup::CheckedBackup;
 use crate::check::{inside, layout, loader_kind, START_BYTES, TABLE_AT};
-use crate::chip::{FlashRange, CHIPS};
-use crate::image::{Content, Image};
-use crate::list::{choice, Places};
-use crate::names;
+use crate::chip::CHIPS;
+pub use crate::held::Held;
+use crate::held::{latest, name, steps, whole, List};
+use crate::image::Content;
+use crate::list::Places;
 use crate::otadata::Otadata;
 use crate::profile::Profile;
-use crate::record::{self, Record, Sector};
+use crate::record::Record;
 use crate::report::{Layout, Loader, Refusal, Report, Slot};
 use crate::restore::beyond_the_table;
 use crate::steps::{Part, Piece, Steps, Write};
@@ -60,15 +61,6 @@ impl fmt::Display for RemoveRefusal {
 }
 
 impl std::error::Error for RemoveRefusal {}
-
-/// A slot with something in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Held {
-    /// 0 or 1.
-    pub slot: u8,
-    /// The name that its owner gave it, or its own. `None` if neither can be told.
-    pub name: Option<String>,
-}
 
 /// What remove would do.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -140,10 +132,7 @@ pub fn plan(
     let (stays, goes) = if keep == 0 { (first, second) } else { (second, first) };
     let (stays, goes) = stays.zip(goes).ok_or(refused.clone())?;
 
-    let not_whole = RemoveRefusal::NotWhole(keep);
-    let Content::Image(image) = &stays.content else { return Err(not_whole) };
-    let at = places.slots.get(usize::from(keep)).ok_or(refused.clone())?.offset;
-    let kept = backup.part(at, image.length).filter(|b| image.starts(b)).ok_or(not_whole)?;
+    let kept = whole(backup, &places, &stays.content, keep).ok_or(RemoveRefusal::NotWhole(keep))?.bytes;
 
     let bytes = backup.part(places.otadata.offset, places.otadata.size).ok_or(refused.clone())?;
     let otadata = Otadata::read(bytes).ok_or(refused.clone())?;
@@ -157,9 +146,8 @@ pub fn plan(
         |slot: u8, content: &Slot| Held { slot, name: name(slot, content, record.as_ref(), backup, &places, rules) };
     let removal = (held(keep, stays), (goes.content != Content::None).then(|| held(1 - keep, goes)));
     let named = record.is_some();
-    let writes = List { places: &places, otadata, record, writes: Vec::new() }
-        .of(keep, kept, originals)
-        .ok_or(refused.clone())?;
+    let list = List { places: &places, otadata, record, writes: Vec::new() };
+    let writes = writes(list, keep, &kept, originals).ok_or(refused.clone())?;
 
     let ranges = [
         (0, START_BYTES),
@@ -169,93 +157,39 @@ pub fn plan(
         (places.menu.offset, places.menu.size),
         (places.record.offset, places.record.size),
     ];
-    let compared: Option<Vec<FlashRange>> =
-        ranges.iter().map(|(at, size)| FlashRange::new(*at, *size, profile.flash_bytes)).collect();
-    let loose = places.record.offset as usize..(places.record.offset + places.record.size) as usize;
-    let steps = Steps::new(writes, compared.ok_or(refused.clone())?, loose).ok_or(refused)?;
+    let steps = steps(writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
     Ok(Removal { stays: removal.0, goes: removal.1, named, steps })
 }
 
-/// The record that counts, and the sector it is in.
-fn latest(sectors: &[u8]) -> Option<(u32, Record)> {
-    let read = |(i, bytes): (u32, &[u8])| match record::decode(bytes) {
-        Sector::Valid(record) => Some((i, *record)),
-        _ => None,
-    };
-    (0..).zip(sectors.chunks(SECTOR as usize)).filter_map(read).max_by_key(|(_, record)| record.sequence)
-}
-
-/// The owner's name counts for the very image it was given to. An update that the menu has not seen yet is another one.
-fn name(
-    slot: u8,
-    content: &Slot,
-    record: Option<&(u32, Record)>,
-    backup: &CheckedBackup,
-    places: &Places,
-    rules: &str,
-) -> Option<String> {
-    let Content::Image(Image { length, sha256, details, .. }) = &content.content else { return None };
-    let given = record.and_then(|(_, r)| r.slots.get(usize::from(slot)));
-    if let Some(given) = given.filter(|g| Some(g.sha256) == *sha256 && !g.name.is_empty()) {
-        return Some(given.name.clone());
+/// The order is the point: after each write there is a firmware that starts. plan.md has the reasons.
+fn writes(mut list: List, keep: u8, kept: &[u8], originals: &[u8]) -> Option<Vec<Write>> {
+    let [first, second] = &list.places.slots;
+    let (first, second) = (first.offset, second.offset);
+    if list.otadata.slot() != Some(keep) {
+        list.choose(keep)?;
     }
-    let bytes = backup.part(places.slots.get(usize::from(slot))?.offset, *length)?;
-    names::suggest(details.as_ref().map(|d| d.name.as_str()), bytes, rules)
-}
-
-struct List<'a> {
-    places: &'a Places,
-    /// As it is after the writes so far.
-    otadata: Otadata,
-    /// `None` if there is none that this version reads. Then it is left alone: the loader goes by otadata.
-    record: Option<(u32, Record)>,
-    writes: Vec<Write>,
-}
-
-impl List<'_> {
-    /// The order is the point: after each write there is a firmware that starts. plan.md has the reasons.
-    fn of(mut self, keep: u8, kept: &[u8], originals: &[u8]) -> Option<Vec<Write>> {
-        let [first, second] = &self.places.slots;
-        let (first, second) = (first.offset, second.offset);
-        if self.otadata.slot() != Some(keep) {
-            self.choose(keep)?;
+    if keep != 0 {
+        let needs = Some(Piece { offset: second, bytes: kept.to_vec() });
+        list.writes.push(Write { needs, ..Write::new(Part::Firmware(0), first, kept.to_vec()) });
+        if let Some((_, Record { slots: [first, second], .. })) = &mut list.record {
+            first.clone_from(second);
         }
-        if keep != 0 {
-            let needs = Some(Piece { offset: second, bytes: kept.to_vec() });
-            self.writes.push(Write { needs, ..Write::new(Part::Firmware(0), first, kept.to_vec()) });
-            if let Some((_, Record { slots: [first, second], .. })) = &mut self.record {
-                first.clone_from(second);
-            }
-            self.choose(0)?;
-        }
-        // From here to the end only the first slot can start. Neither place of the second one may look like a firmware:
-        // the original loader looks at the one, and a later install at the other.
-        let needs = Some(Piece { offset: first, bytes: kept.to_vec() });
-        let empty = vec![0xFF; SECTOR as usize];
-        self.writes.push(Write { needs, ..Write::new(Part::Old, second, empty.clone()) });
-        self.writes.push(Write::new(Part::Old, self.places.shipped[1].0, empty));
-        // The table first, for the same state in between that an install goes through: our loader with the shipped table,
-        // where it starts what otadata names. Nobody saw the shipped loader with our table.
-        let (loader, table) = originals.split_at_checked(TABLE_AT as usize)?;
-        self.writes.push(Write::new(Part::Table, TABLE_AT, table.to_vec()));
-        self.writes.push(Write::new(Part::Loader, 0, loader.to_vec()));
-        // One write for both, so that a run that goes on cannot take one of them for all.
-        let (menu, record) = (&self.places.menu, &self.places.record);
-        let rest =
-            (menu.offset + menu.size == record.offset).then(|| vec![0xFF; (menu.size + record.size) as usize])?;
-        self.writes.push(Write::new(Part::Rest, menu.offset, rest));
-        Some(self.writes)
+        list.choose(0)?;
     }
-
-    fn choose(&mut self, slot: u8) -> Option<()> {
-        self.writes.push(choice(self.places, &mut self.otadata, slot)?);
-        let Some((sector, record)) = &mut self.record else { return Some(()) };
-        *sector = 1 - *sector;
-        record.sequence = record.sequence.checked_add(1)?;
-        record.chosen = slot;
-        record.otadata_seen = self.otadata.seen();
-        let offset = self.places.record.offset + *sector * SECTOR;
-        self.writes.push(Write::new(Part::Record, offset, record::encode(record)?));
-        Some(())
-    }
+    // From here to the end only the first slot can start. Neither place of the second one may look like a firmware:
+    // the original loader looks at the one, and a later install at the other.
+    let needs = Some(Piece { offset: first, bytes: kept.to_vec() });
+    let empty = vec![0xFF; SECTOR as usize];
+    list.writes.push(Write { needs, ..Write::new(Part::Old, second, empty.clone()) });
+    list.writes.push(Write::new(Part::Old, list.places.shipped[1].0, empty));
+    // The table first, for the same state in between that an install goes through: our loader with the shipped table,
+    // where it starts what otadata names. Nobody saw the shipped loader with our table.
+    let (loader, table) = originals.split_at_checked(TABLE_AT as usize)?;
+    list.writes.push(Write::new(Part::Table, TABLE_AT, table.to_vec()));
+    list.writes.push(Write::new(Part::Loader, 0, loader.to_vec()));
+    // One write for both, so that a run that goes on cannot take one of them for all.
+    let (menu, record) = (&list.places.menu, &list.places.record);
+    let rest = (menu.offset + menu.size == record.offset).then(|| vec![0xFF; (menu.size + record.size) as usize])?;
+    list.writes.push(Write::new(Part::Rest, menu.offset, rest));
+    Some(list.writes)
 }

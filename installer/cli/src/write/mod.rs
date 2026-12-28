@@ -1,6 +1,8 @@
 //! The commands that have a reader written to. The core decides what is written.
 
+pub(crate) mod add;
 pub(crate) mod install;
+mod own;
 pub(crate) mod remove;
 pub(crate) mod restore;
 mod steps;
@@ -25,6 +27,7 @@ pub(crate) enum Task {
     Install(Box<install::Ready>),
     Restore(Box<restore::Ready>),
     Remove(Box<remove::Ready>),
+    Add(Box<add::Ready>),
 }
 
 /// The reader, and the profiles to know it by.
@@ -53,6 +56,7 @@ pub(crate) fn run(task: &Task, reader: Reader, input: &mut dyn BufRead, out: &mu
         Task::Install(ready) => install::run(reader, ready, input, out),
         Task::Restore(ready) => restore::run(reader, ready, input, out),
         Task::Remove(ready) => remove::run(reader, ready, input, out),
+        Task::Add(ready) => add::run(reader, ready, input, out),
     };
     if let Ok(Outcome::Stopped) = outcome {
         // No restart: a firmware that runs now may change otadata, and then the list of an install cannot go on. And after

@@ -21,7 +21,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 | `inkswitch install` | Built, not tried on a reader, and left out of the normal build until it is. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
 | `inkswitch restore` | Built, not tried on a reader, and left out of the normal build like `install`. Writes a backup back to the reader that it is from, also when the reader's loader or partition table is damaged. It ran against an emulated chip. The same write was done on a reader with esptool alone |
 | `inkswitch remove` | Built, not tried on a reader, and left out of the normal build like `install`. Takes inkswitch off and keeps the firmware you name, after a backup of its own. In the emulator the reader was started after each step, and the firmware that stayed updated itself afterwards |
-| `inkswitch add` | Not built yet |
+| `inkswitch add` | Built, not tried on a reader, and left out of the normal build like `install`. Puts a firmware's released file into the slot you don't use, after a backup of its own. In the emulator the firmware that stayed started after each step and after each cut, and CrossPoint 2.1.0 and HA Paper 0.3.1 both started afterwards |
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 
@@ -37,7 +37,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included. inkswitch makes no other copy of the whole. While it runs, pieces of firmware lie in your temporary folder, for your eyes only. A firmware that you built yourself can have a password built in, so if inkswitch was killed, delete the folders there whose names begin with `inkswitch-`.
 
-The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py) and [`remove.py`](tests/emulator/remove.py) start the flash after each step of an install and of a removal, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
+The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py), [`add.py`](tests/emulator/add.py) and [`remove.py`](tests/emulator/remove.py) start the flash after each step of their command, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
 
 ## If you make a firmware
 
@@ -52,7 +52,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 
 **In the flash**
 
-- **Your image,** the app image and not a merged file that begins at 0, will be written byte for byte as you release it. It has to fit 8,126,464 bytes. The command for it is not built yet.
+- **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 8,126,464 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it. Not tried on a reader.
 - **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
 - **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 128 KB smaller, so the second one begins at 0x7D0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
 - **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried.
@@ -72,7 +72,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first sc
 | [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
 | [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c), [`panel/`](menu/main/panel) |
 | [`common/`](common) | The C of both that decides and touches no hardware, tested on a computer: the order of a start, the count of crashes, the record, images | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
-| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs), [`remove.rs`](installer/core/src/remove.rs) |
+| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs), [`add.rs`](installer/core/src/add.rs), [`remove.rs`](installer/core/src/remove.rs) |
 | [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And where known firmwares keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
