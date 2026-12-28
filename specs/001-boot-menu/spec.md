@@ -155,6 +155,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 Unverified, each to be seen on a reader by a task of its own. None is a question for the maintainer.
 
 - Does CrossPoint as released start under a replaced first stage, on an X4 Pro, and does its own update still work there?
+- Does any firmware cut the power when it is turned off with the Power button? By its source, CrossPoint goes into deep sleep there ([research](./research.md), question 5). Then turning it on again is a wake, and the way into the boot menu is the Reset button.
 - Can a button be read early enough at a start, and at a wake from sleep, without slowing the start?
 - What does each way of updating each firmware write, and where?
 - Does a firmware whose install from a computer replaces the flash layout leave anything of inkswitch?

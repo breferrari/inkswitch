@@ -10,7 +10,7 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 | Part | State |
 |---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used |
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Off by the Power button is probably a sleep too, so Reset is the way in |
 | Boot menu | It starts and goes on by itself after 30 seconds. Its screen is next |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
