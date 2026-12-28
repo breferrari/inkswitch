@@ -55,20 +55,35 @@ impl Place {
     }
 }
 
-/// The flash before it was compared with the chip. It goes away with this, whatever happens.
-/// Only [`Unchecked::create`] makes one, so that a file of somebody else is never removed.
-struct Unchecked<'a>(&'a Path, File);
+/// A file that this run made. It goes away with this, whatever happens, unless it is kept.
+/// Only [`Own::create`] makes one, so that a file of somebody else is never removed.
+struct Own<'a> {
+    path: &'a Path,
+    file: File,
+    keep: bool,
+}
 
-impl<'a> Unchecked<'a> {
+impl<'a> Own<'a> {
     fn create(path: &'a Path) -> io::Result<Self> {
-        create(path).map(|file| Self(path, file))
+        create(path).map(|file| Self { path, file, keep: false })
     }
 }
 
-impl Drop for Unchecked<'_> {
+impl Drop for Own<'_> {
     fn drop(&mut self) {
-        let _ = fs::remove_file(self.0);
+        if !self.keep {
+            let _ = fs::remove_file(self.path);
+        }
     }
+}
+
+/// The new file is there with all that `write` puts into it, or not at all.
+fn write_whole(path: &Path, write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
+    let mut own = Own::create(path)?;
+    write(&mut own.file)?;
+    own.file.sync_all()?;
+    own.keep = true;
+    Ok(())
 }
 
 /// Makes a file that was not there, for its owner only from the first byte. Only Unix has such rights.
@@ -81,6 +96,7 @@ fn create(path: &Path) -> io::Result<File> {
 }
 
 /// Fails if the new name exists by now. A plain rename would replace that file.
+/// The folder is not synced: after a power cut the name may be gone, and the backup has to be made again.
 fn give_name(from: &Path, to: &Path) -> io::Result<()> {
     match fs::hard_link(from, to) {
         Err(e) if e.kind() != io::ErrorKind::AlreadyExists && !there(to) => fs::rename(from, to), // no links on this disk
@@ -117,20 +133,31 @@ pub(crate) fn make(
     let read = read(esptool, port, profiles, place, out);
     // Whatever happened before: a reader that stays in download mode looks broken to its owner.
     let restarted = esptool.restart();
-    say::restarted(&restarted, out)?;
-    let Some((description, unchecked)) = read? else {
-        writeln!(out, "There is no backup.")?;
-        return Ok(End::Failure);
+    if restarted.is_ok() {
+        say::restarted(&restarted, out)?;
+    }
+    let end = match read? {
+        Some((description, unchecked)) => settle(&description, unchecked, place, out)?,
+        None => {
+            writeln!(out, "There is no backup.")?;
+            End::Failure
+        }
     };
+    if restarted.is_err() {
+        // Last, because the owner has something to do.
+        say::restarted(&restarted, out)?;
+        return Ok(End::Failure);
+    }
+    Ok(end)
+}
 
+/// Gives a compared backup its name and its description.
+fn settle(description: &Description, unchecked: Own, place: &Place, out: &mut dyn Write) -> io::Result<End> {
     let finished = give_name(&place.unchecked, &place.file).and_then(|()| {
         drop(unchecked);
-        let written = create(&place.description).and_then(|mut file| {
-            file.write_all(description.to_text().as_bytes())?;
-            file.sync_all()
-        });
         // Without its description the file is no backup, and it was ours a moment ago.
-        written.inspect_err(|_| drop(fs::remove_file(&place.file)))
+        write_whole(&place.description, |file| file.write_all(description.to_text().as_bytes()))
+            .inspect_err(|_| drop(fs::remove_file(&place.file)))
     });
     if let Err(e) = finished {
         writeln!(out, "The backup could not be put in its place: {e}. There is no backup.")?;
@@ -139,7 +166,7 @@ pub(crate) fn make(
     writeln!(out, "The backup is whole: the reader's chip has the same MD5.")?;
     writeln!(out, "  {}\n  {}", place.file.display(), place.description.display())?;
     writeln!(out, "Keep both, and share neither: they hold your saved networks and passwords.")?;
-    Ok(if restarted.is_ok() { End::Success } else { End::Failure })
+    Ok(End::Success)
 }
 
 /// Everything that needs the reader. `None` if it was told why there is no backup.
@@ -149,7 +176,7 @@ fn read<'a>(
     profiles: &[Profile],
     place: &'a Place,
     out: &mut dyn Write,
-) -> io::Result<Option<(Description, Unchecked<'a>)>> {
+) -> io::Result<Option<(Description, Own<'a>)>> {
     let asked = ask(esptool, profiles, out)?;
     let report = &asked.report;
     say::report(report, "inkswitch cannot be installed on this reader, because", out)?;
@@ -165,17 +192,17 @@ fn read<'a>(
         return Ok(None);
     };
     if report.refusals.contains(&Refusal::Locked(Lock::FlashEncryption)) {
-        writeln!(out, "The file will hold the encrypted bytes. Nobody can read your data from them.")?;
+        writeln!(out, "The file will hold the encrypted bytes. They are of use on this reader only.")?;
     }
 
-    let mut attempt = || -> Result<(String, Hashes, Unchecked<'a>), Problem> {
+    let mut attempt = || -> Result<(String, Hashes, Own<'a>), Problem> {
         let mac = esptool.mac()?;
-        let unchecked = Unchecked::create(&place.unchecked)?;
+        let unchecked = Own::create(&place.unchecked)?;
         let mut waiting = |what: &str, seconds: u64| {
             let _ = writeln!(out, "{what}, {seconds} seconds").and_then(|()| out.flush());
         };
         esptool.whole_flash(range, &place.unchecked, &mut |s| waiting("Reading", s))?;
-        unchecked.1.sync_all()?;
+        unchecked.file.sync_all()?;
         // Before the comparison: a file that changes after this no longer has these hashes.
         let hashes = Hashes::of(&fs::read(&place.unchecked)?);
         if hashes.bytes != u64::from(range.length()) {
@@ -243,9 +270,28 @@ pub(crate) fn check(place: &Place, profiles: &[Profile], out: &mut dyn Write) ->
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn a_file_is_written_whole_or_not_at_all() {
+        let folder = std::env::temp_dir().join(format!("inkswitch-whole-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("description");
+        let full = |file: &mut File| {
+            file.write_all(b"half of")?;
+            Err(io::ErrorKind::StorageFull.into())
+        };
+        assert_eq!(write_whole(&path, full).unwrap_err().kind(), io::ErrorKind::StorageFull);
+        assert!(!there(&path));
+        write_whole(&path, |file| file.write_all(b"all of it")).unwrap();
+        // A file that was there is not ours to remove.
+        assert_eq!(write_whole(&path, full).unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(fs::read(&path).unwrap(), b"all of it");
+        fs::remove_dir_all(&folder).unwrap();
+    }
 
     #[test]
     fn days() {

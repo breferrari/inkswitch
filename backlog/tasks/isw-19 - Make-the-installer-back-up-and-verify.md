@@ -77,5 +77,5 @@ To try, for criterion 2, with the owner's yes, because it uses the reader. It on
 2. Compare the file with that of proof P1, sector by sector. They can only be equal byte for byte if the reader was not used in between: P1 itself saw nvs change through normal use. So every sector outside nvs and otadata has to be equal, unless a firmware was updated, and a difference has to be explained.
 3. Run `inkswitch check --backup <file>`, and write down how long the backup took.
 
-Shown without a reader: 45 Rust tests, and 22 planted faults that were each caught, two of them only after a test was added. The real esptool 5.7.0 takes the argument list of the comparison, tried on a port that does not exist.
+Shown without a reader: 47 Rust tests, and 25 planted faults that were each caught, two of them only after a test was added. The real esptool 5.7.0 takes the argument list of the comparison, tried on a port that does not exist.
 <!-- SECTION:NOTES:END -->

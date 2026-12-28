@@ -117,6 +117,17 @@ fn nothing_is_left_of_a_backup_that_fails() {
 }
 
 #[test]
+fn a_backup_whose_reader_does_not_restart() {
+    let (bench, file) = bench(&Reader::as_sold());
+    let bench = bench.say("fail", "restart");
+    let (end, out, _) = bench.run("backup", &[port("/dev/reader")], &[&file]);
+    assert_eq!((end, left(&bench).len()), (End::Failure, 2));
+    let (whole, restart) = (out.find("The backup is whole").unwrap(), out.find("could not be restarted").unwrap());
+    assert!(whole < restart, "{out}");
+    assert_eq!(check(&file).0, End::Success);
+}
+
+#[test]
 fn a_file_that_is_there_stays() {
     for ending in ["", ".toml", ".unchecked"] {
         let (bench, file) = bench(&Reader::as_sold());
