@@ -9,17 +9,17 @@
 
 ### User Story 1 - Choose a firmware at start (Priority: P1)
 
-A reader holds two firmwares. Its owner starts it as always and gets the firmware they used last, as fast as before. When they hold a button while it starts, a small screen lists what is installed, and they pick the other one. From then on the reader starts that one, until they choose again.
+A reader holds two firmwares. Its owner wakes it as always and is back where they were, as fast as before. After a full power cycle or a reset, a small screen lists what is installed, with the one used last selected, and they pick one. From then on the reader wakes into that one, until they choose again.
 
 **Why this priority**: This is the whole point. Everything else exists to make this safe.
 
-**Independent Test**: On a reader prepared by hand with two firmwares, start it ten times without a button and ten times with one, and switch in both directions.
+**Independent Test**: On a reader prepared by hand with two firmwares, wake it ten times and reset it ten times, and switch in both directions.
 
 **Acceptance Scenarios**:
 
-1. **Given** two installed firmwares and no button held, **When** the reader starts or wakes, **Then** the firmware chosen last runs, and the owner sees no boot menu.
-2. **Given** two installed firmwares, **When** the owner holds the boot menu button while the reader starts, **Then** the boot menu lists both by name and version and marks the one chosen last.
-3. **Given** the boot menu is open, **When** the owner picks the other firmware, **Then** that firmware starts, and it starts again at the next start without a button.
+1. **Given** two installed firmwares, **When** the reader wakes from sleep, or the firmware restarts it, **Then** the firmware chosen last runs, and the owner sees no boot menu.
+2. **Given** two installed firmwares, **When** the owner turns the power off and on, or resets the reader, **Then** the boot menu lists both by name and version, with the one chosen last selected.
+3. **Given** the boot menu is open, **When** the owner picks the other firmware, **Then** that firmware starts, and it is the one that wakes from sleep.
 4. **Given** the boot menu is open, **When** the owner does nothing for a set time, **Then** the firmware chosen last starts.
 5. **Given** a hosted firmware puts the reader to sleep, **When** the reader wakes, **Then** the same firmware comes back, as it would without inkswitch.
 
@@ -61,7 +61,7 @@ The owner updates one of the firmwares the way that firmware offers: over Wi-Fi,
 
 ### User Story 4 - Try a build without touching the one you read on (Priority: P4)
 
-Somebody who tests firmware builds puts a test build in the second place, starts it, tries it, and goes back to their daily firmware with the button. They replace the test build as often as they like. Their daily firmware, its settings and their books are never part of it.
+Somebody who tests firmware builds puts a test build in the second place, starts it, tries it, and goes back to their daily firmware with a reset and the boot menu. They replace the test build as often as they like. Their daily firmware, its settings and their books are never part of it.
 
 **Why this priority**: It is a second use of the same mechanism, and it comes nearly free once stories 1 and 2 hold.
 
@@ -70,7 +70,7 @@ Somebody who tests firmware builds puts a test build in the second place, starts
 **Acceptance Scenarios**:
 
 1. **Given** two firmwares, **When** the owner replaces the second with another image, **Then** the first is the same, byte for byte.
-2. **Given** a test build that does not start, **When** the reader is started with the button held, **Then** the boot menu still opens and the daily firmware can be chosen.
+2. **Given** a test build that does not start, **When** the reader is reset, **Then** the boot menu still opens and the daily firmware can be chosen.
 
 ---
 
@@ -101,14 +101,14 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 ### Functional Requirements
 
-- **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the boot menu, unless the owner set the boot menu to ask at every start.
+- **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the boot menu. So MUST a restart that the firmware makes itself, such as after its own update.
 - **FR-002**: The added time to start a firmware MUST be small enough that an owner does not notice it. The plan sets the number, and it is measured on a reader.
-- **FR-003**: The boot menu MUST open after a reset that is not a wake from sleep, and when its gesture is held at a wake if the reader's profile has one. It MUST list each installed firmware by the name saved when it was installed and the version read from its image. The installer suggests the name, and the owner can change it. Where no version is found in the image, the boot menu MUST show the name alone, and never the version of an earlier image.
+- **FR-003**: The boot menu MUST open after a full power cycle and after a reset from outside, and only then, unless FR-006 opens it or its gesture is held at a wake, if the reader's profile has one. There is no setting for this. If nobody chooses, the firmware chosen last starts after a set time. It MUST list each installed firmware by the name saved when it was installed and the version read from its image. The installer suggests the name, and the owner can change it. Where no version is found in the image, the boot menu MUST show the name alone, and never the version of an earlier image.
 - **FR-004**: The boot menu MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
 - **FR-006**: The boot menu MUST open by itself when the chosen firmware failed to start a set number of times in a row, or when something it expects is missing.
 - **FR-007**: A hosted firmware MUST run as its project released it. inkswitch MUST NOT change an image it installs. (Principle I)
-- **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A held button is the way into the boot menu, and a request from inside a running firmware is out of scope. (Principle I)
+- **FR-019**: Nothing in this feature MUST need a change in a hosted firmware or in an app runtime. A power cycle or a reset is the way into the boot menu, and a request from inside a running firmware is out of scope. (Principle I)
 - **FR-008**: The installer MUST make and check a full backup before the first write, and MUST refuse to write without it. (Principle III)
 - **FR-009**: The installer MUST show what it will change and wait for a yes. A flag for use in scripts may give that yes, and nothing else may.
 - **FR-010**: The installer MUST refuse a reader it does not know, or whose state it cannot read, before writing. (Principles II and V)
@@ -135,8 +135,8 @@ The owner decides they do not want it. One command puts the reader back to a sin
 ### Measurable Outcomes
 
 - **SC-001**: On an X4 Pro, an owner who has never seen inkswitch goes from one firmware to two, with a checked backup, by following the README alone.
-- **SC-002**: Switching takes one held button and one press, and the other firmware is on screen within the time the plan sets.
-- **SC-003**: A start without the button is not slower than before by more than the plan's number, measured over twenty starts.
+- **SC-002**: Switching takes one reset and two presses, and the other firmware is on screen within the time the plan sets.
+- **SC-003**: A wake is not slower than before by more than the plan's number, measured over twenty starts.
 - **SC-004**: Twenty switches in a row leave both firmwares, their settings and the card as they were.
 - **SC-005**: After each way of updating that each hosted firmware offers, both firmwares start, or the boot menu says what is missing. There is no way that leaves a reader that only a USB flash brings back.
 - **SC-006**: A restore gives a flash equal to the backup.
@@ -155,6 +155,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 Unverified, each to be seen on a reader by a task of its own. None is a question for the maintainer.
 
 - Does CrossPoint as released start under a replaced first stage, on an X4 Pro, and does its own update still work there?
+- Does any firmware cut the power when it is turned off with the Power button? By its source, CrossPoint goes into deep sleep there ([research](./research.md), question 5). Then turning it on again is a wake, and the way into the boot menu is the Reset button.
 - Can a button be read early enough at a start, and at a wake from sleep, without slowing the start?
 - What does each way of updating each firmware write, and where?
 - Does a firmware whose install from a computer replaces the flash layout leave anything of inkswitch?

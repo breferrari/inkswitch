@@ -13,7 +13,7 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 | length | 6 | 2 | Of the whole record with its CRC, so that the CRC of a later format can be checked |
 | sequence | 8 | 4 | Higher is newer, and 0 follows the highest number |
 | chosen | 12 | 1 | The slot the owner chose last, 0 or 1 |
-| mode | 13 | 1 | 0 is Remember, 1 is Always ask |
+| mode | 13 | 1 | 0. It was for a setting that is gone: 1 is still valid, and nothing depends on it |
 | failed starts | 14 | 1 | How often the chosen slot was started without confirming |
 | layout changed | 15 | 1 | Set by the bootloader, cleared by the menu app |
 | otadata seen | 16 | 2 x 4 | The sequence numbers of otadata as last seen, to notice an update |

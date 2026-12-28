@@ -6,7 +6,68 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 ## Status
 
-Nothing works on a reader yet. The first feature, the boot menu, is shaped and being built: [its spec](specs/001-boot-menu/spec.md), [its plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
+**It cannot be installed yet.** The parts are being built and tried in an emulator of the X4 Pro. Only a full backup and a restore were tried on a real one.
+
+| Part | State |
+|---|---|
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. Off by the Power button is probably a sleep too, so Reset is the way in |
+| Boot menu | It starts and goes on by itself after 30 seconds. Its screen is next |
+| `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
+| `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
+| Install, add, restore, remove | Not built yet |
+
+More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
+
+## Try what is there
+
+The two commands need Rust and [esptool](https://github.com/espressif/esptool) 5.7 or later:
+
+```sh
+cd installer
+cargo run -p inkswitch -- check             # looks at the reader on USB
+cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
+```
+
+Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included.
+
+The loader and the menu app run in an emulator, without a reader: [`tests/emulator/run.py`](tests/emulator/run.py) says how.
+
+## If you make a firmware
+
+inkswitch asks for no change in your firmware: no other build, no call, no library. This is what your app meets. The starts were seen in the emulator only. What is not built or not tried says so.
+
+**At a start**
+
+- **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise.
+- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is off in it. It checks the whole image at each start, a wake included. What that costs on a reader is not measured.
+
+**In the flash**
+
+- **Your image,** the app image and not a merged file that begins at 0, will be written byte for byte as you release it. It has to fit 8,126,464 bytes. The command for it is not built yet.
+- **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 128 KB smaller, so the second one begins at 0x7D0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried.
+
+**At an update**
+
+- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu will offer to put it back from a copy on the card. That is not built, and no update was tried.
+- **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware. Not tried.
+
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator.
+
+## Where is what
+
+| Folder | What is in it | Start with |
+|---|---|---|
+| [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
+| [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c) |
+| [`common/`](common) | What both share: the order of a start, the record, images, partition tables | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
+| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs) |
+| [`profiles/`](profiles) | One reader model per file, and the partition table inkswitch writes | [`xteink-x4-pro.partitions.csv`](profiles/xteink-x4-pro.partitions.csv) |
+| [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
+| [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
+| [`specs/`](specs/001-boot-menu) | What it has to do, and the plan with its reasons | [`plan.md`](specs/001-boot-menu/plan.md) |
+| [`backlog/`](backlog) | Tasks and decisions | `tools/backlog board` |
 
 The facts it starts from are two research notes in the inkslate repository: [dual boot on the X4 Pro](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot.md) and its [follow-up](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot-followup.md).
 

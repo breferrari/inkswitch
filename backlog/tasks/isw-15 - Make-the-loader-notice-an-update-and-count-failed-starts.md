@@ -4,9 +4,9 @@ title: Make the loader notice an update and count failed starts
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-27T23:32:34Z'
+updated_date: '2026-12-28T09:14:22Z'
 field_updated_at:
-  content: '2026-12-27T23:32:34.148Z'
+  content: '2026-12-28T09:14:22.869Z'
 labels:
   - phase-2
   - US3
@@ -41,4 +41,6 @@ bootloader/: cases 4 and 5 of plan.md. otadata or an image differs from the reco
 
 <!-- SECTION:NOTES:BEGIN -->
 From ISW-5 and the review of ISW-12: the loader does not write the record on a wake, or a sector wears with every sleep. ESP-IDF's own fallback starts another slot without telling anybody, so our rules come before it (docs/proofs/p6-emulator.md).
+
+From ISW-14: a restart by software goes on with otadata's slot, so an update finishes without the boot menu. A firmware that crashes at every start never reaches the menu by itself until the count of this task is there. The Reset button does open it. Settle the rollback: CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE is off in our loader.
 <!-- SECTION:NOTES:END -->

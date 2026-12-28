@@ -4,7 +4,7 @@
 
 ## Summary
 
-Three parts. The loader, a replaced second-stage bootloader, reads one button and one small record, and starts a firmware. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Its rules are one Rust core that a web installer will use too. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
+Three parts. The loader, a replaced second-stage bootloader, reads why the chip started and one small record, and starts a firmware or the menu app. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Its rules are one Rust core that a web installer will use too. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
 
 The facts are in [research.md](./research.md) (bootloader, layout, buttons) and [research-installer.md](./research-installer.md) (tools, locked readers, emulators). Nothing in them was tried on a reader. So the first phase proves the facts the design stands on, and the build starts only after it.
 
@@ -63,9 +63,9 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 
 ### What happens at a start
 
-1. The bootloader reads the reset reason, the button, otadata and its record.
-2. No button, record and otadata agree: it starts that slot. This is every normal start and every wake.
-3. The reset was not a wake from sleep, or the profile's gesture is held: it starts the menu app. In the mode Remember, a reset that the bootloader itself asked for after a choice starts the chosen slot.
+1. The bootloader reads the reset reason, otadata and its record.
+2. A wake from sleep, or a restart by the running software: it starts the slot that otadata names. This is every normal start, and also how the menu app starts what was chosen.
+3. A power-on, or a reset from outside: it starts the menu app.
 4. otadata names another slot than the record expects, or the image in a slot is not the one the record knows: a firmware updated itself. The bootloader starts what otadata names, so the update finishes as that firmware intends, and notes in the record that the layout changed. At the next start that is not a wake from sleep, it starts the menu app.
 5. The chosen slot failed to start three times in a row: it starts the menu app.
 
@@ -113,12 +113,18 @@ No fixed table keeps two self-updating firmwares apart: each installs into the n
 
 ### When the boot menu opens
 
-The record holds a mode, set in the boot menu:
+After a full power cycle and after a reset from outside, such as the Reset button or the installer. Never after a wake: who reads a book gets back to the book. A restart that the firmware makes itself does not open it either. There is no setting. The maintainer decided this on 2026-12-28.
 
-- **Remember** (the default): a wake from sleep starts the firmware chosen last, with no boot menu. This is what pressing Power on a sleeping reader does, many times a day.
-- **Always ask**: every start that is not a wake from sleep opens the boot menu.
+The bootloader tells these apart by the reset reason, so this way in needs no button timing. Proof P5 confirms what each of them reports on a reader. ESP-IDF gives a brownout the same number as a power-on in one of its two forms, so a nearly empty battery can open the boot menu.
 
-In both modes the boot menu opens after a reset that is not a wake: the Reset button, a loss of power, a restart by the installer. The bootloader tells these apart by the reset reason, so this way in needs no button timing at all. Proof P5 confirms what each of them reports on a reader.
+If what should start does not, the next in the list does:
+
+| Start | First | Then | Last |
+|---|---|---|---|
+| Wake or restart | the slot otadata names | the menu app | the other slot |
+| Power-on or reset | the menu app | the slot otadata names | the other slot |
+
+So the other firmware never starts in place of the chosen one while the menu app works, and a reader with one good image starts something. Without a menu app in the table, as while inkswitch is removed, the loader does what ESP-IDF does. The menu app starts the chosen slot after 30 seconds without a key. If that slot did not start, the menu app waits for the owner.
 
 A gesture that opens the boot menu at a wake is a convenience on top, and not settled by reading. Left is a boot strap and enters download mode when held through a reset. Right with Power is taken by a hosted firmware's own recovery. Power is the wake pin. The candidates are Power held past a set time, and Right alone. Proof P5 tries them, and the profile then names one, or none.
 

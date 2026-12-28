@@ -34,6 +34,10 @@ Each test app restarts itself once and then sleeps once on a timer. The loader's
 
 No start changed a byte of the flash. With the two apps swapped in the image, the test fails.
 
+## Since ISW-14
+
+The table above is the loader of ISW-5, which left the choice to ESP-IDF. Since 2026-12-28 the loader chooses, and `run.py` has 12 cases for it, all as expected: a power-on opens the menu app, a restart and a timer wake go on with the chosen slot, and a damaged slot, a damaged menu app, both, and a table without a menu app each start what [plan.md](../../specs/001-boot-menu/plan.md) says. An image that is tried and does not start leaves its bytes in the memory that outlives a sleep.
+
 ## What it means for the loader
 
 - **ESP-IDF falls back without a word to the owner.** If the named slot does not start, it tries the slots below it, then the menu app, and then the slots above. So a damaged second firmware ends in the first one, and nobody is told. The loader's own rules (ISW-14, ISW-15) have to come before that.
