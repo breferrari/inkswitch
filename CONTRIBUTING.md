@@ -13,7 +13,7 @@ If you make a firmware, tell us where inkswitch would get in your way. [What it 
 - **A small fix,** of a bug or of wording: open a pull request from a fork. It needs no issue.
 - **Anything larger:** open an issue first. It becomes a task, and you can say there that you want to build it. Then open a draft pull request early, so that others see it is taken.
 
-One pull request does one thing. [How work moves](AGENTS.md#how-work-moves) has the whole way, and [Rules for code](AGENTS.md#checks) what the code has to keep to. That file is written for people and for coding agents.
+One pull request does one thing. [How work moves](AGENTS.md#how-work-moves) has the whole way, and the rules for code, under [Checks](AGENTS.md#checks), what the code has to keep to. That file is written for people and for coding agents.
 
 ## Try it without a reader
 
@@ -21,7 +21,7 @@ You need no reader. The shared C code and the installer are tested on a computer
 
 ## What never goes into the repository
 
-- **A firmware image,** not even a released one. The tests take the path of a file you have.
+- **A firmware image,** not even a released one. The tests take the path of a file you have. The few header bytes in the [test data](common/testdata/README.md) are the exception.
 - **A backup of a reader, or a part of one.** It holds saved networks and their passwords.
 - **Code from another project without its notice.** Say where it came from, and add its licence to [`LICENSES/`](LICENSES).
 
