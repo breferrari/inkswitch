@@ -1,12 +1,15 @@
 ---
 id: ISW-28
 title: Split the menu app into one file per job
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T09:53:08Z'
-updated_date: '2026-12-28T09:53:19Z'
+updated_date: '2026-12-28T09:57:16Z'
 field_updated_at:
   content: '2026-12-28T09:53:19.471Z'
+  status: '2026-12-28T09:57:16.394Z'
+  assignee: '2026-12-28T09:57:16.394Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -14,6 +17,9 @@ ordinal: 27000
 workflow_history:
   - at: '2026-12-28T09:53:10Z'
     status: To Do
+  - at: '2026-12-28T09:57:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
