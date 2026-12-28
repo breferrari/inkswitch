@@ -89,12 +89,7 @@ fn a_removal() {
         has(asked, &[&format!("{stays} slot, stays"), &format!("{goes} slot, goes"), "only in the new backup"]);
         has(
             asked,
-            &[
-                "This was tested on an emulated reader",
-                "does not start",
-                "inkswitch restore '",
-                "write-flash --flash-mode keep",
-            ],
+            &["and not on a real one yet", "does not start", "inkswitch restore '", "write-flash --flash-mode keep"],
         );
         assert!(fs::read(&it.file).unwrap() == before, "the new backup is not the reader as it was");
         assert!(

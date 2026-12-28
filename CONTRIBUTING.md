@@ -27,7 +27,7 @@ You need no reader. The shared C code and the installer are tested on a computer
 
 ## Try it on a reader
 
-`check` and `backup` only read, and what they say about your reader helps. The commands that write are not in the normal build yet. If you build them yourself, make a backup first, and keep it.
+`check` and `backup` only read, and what they say about your reader helps. The commands that write are not in the normal build yet. If you build them yourself, make a backup first, and keep it: they ran on one reader so far.
 
 ## Licence
 

@@ -28,4 +28,4 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 - What two firmwares do to each other's settings.
 - How long the check of the image takes at a start and at a wake on a reader.
 
-CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator, with a card in it. That is [the recording in the README](../README.md). In another run, beside a test app, CrossPoint slept in an open book and woke on the same page, without the menu. [What was seen, and what an emulator cannot show](proofs/released-firmware-in-the-emulator.md).
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator, with a card in it. That is [this recording](boot-menu.gif). In another run, beside a test app, CrossPoint slept in an open book and woke on the same page, without the menu. [What was seen, and what an emulator cannot show](proofs/released-firmware-in-the-emulator.md).

@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-28T23:18:01Z'
+updated_date: '2026-12-28T23:21:00Z'
 field_updated_at:
-  content: '2026-12-28T23:18:01.363Z'
+  content: '2026-12-28T23:21:00.836Z'
 labels:
   - phase-1
   - US1
@@ -53,4 +53,6 @@ Correction, 2026-12-28, to the note about Arduino's builder: it does not apply t
 From ISW-34, to look at in the same try: the shortest press that the menu sees on a reader, and whether a quick second press is lost there. In the emulator the menu saw each press of 42 ms or more and none below 18 ms, and by its code it takes a key as up only after three looks, 60 ms.
 
 Seen on one reader on 2026-12-29: Reset alone turns it off and leaves the last picture, and Power then opens the boot menu. To try: hold Power, tap Reset, keep holding.
+
+The start and the wake without inkswitch were not timed between the restore and the install of 2026-12-29. The next chance is the try of remove, ISW-21.
 <!-- SECTION:NOTES:END -->

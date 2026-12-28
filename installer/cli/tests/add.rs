@@ -80,7 +80,7 @@ fn an_addition() {
             "\"One\", in the first slot, stays.\n  It is still the one that starts",
             "cannot tell whether the file was made for this reader",
             "settings and networks in the same place",
-            "This was tested on an emulated reader",
+            "This was tested on a reader",
             "inkswitch restore '",
             "write-flash --flash-mode keep",
         ],

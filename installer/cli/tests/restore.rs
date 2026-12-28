@@ -68,7 +68,7 @@ fn a_restore() {
             asked,
             &["Everything on the reader is replaced", "networks", "The card stays", "minutes", "does not start"],
         );
-        has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "This was tested on an emulated reader"]);
+        has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "This was tested on a reader"]);
         assert!(!asked.contains("holds inkswitch"), "{out}");
         assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (1, 1), "{log:#?}");
         let write = log.iter().position(|l| l.contains("write-flash")).unwrap();

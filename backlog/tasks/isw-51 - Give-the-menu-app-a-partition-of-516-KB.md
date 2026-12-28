@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T22:18:18Z'
-updated_date: '2026-12-28T23:14:46Z'
+updated_date: '2026-12-28T23:21:02Z'
 field_updated_at:
   status: '2026-12-28T23:14:46.629Z'
   assignee: '2026-12-28T22:18:27.820Z'
-  content: '2026-12-28T23:14:46.629Z'
+  content: '2026-12-28T23:21:02.396Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -78,4 +78,6 @@ In chip.py the restore over another build's table went wrong in the test at firs
 CrossPoint 2.1.0 from the second slot, by hand in the emulator: it starts and shows its home. The script of released.py does not get into the book from there, with the earlier table neither. Not explained: the picture shows the home screen after the tap on the file.
 
 On the maintainer's reader on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
+
+The contracts hold no size and no offset of a slot, so none changed (criterion 4).
 <!-- SECTION:NOTES:END -->

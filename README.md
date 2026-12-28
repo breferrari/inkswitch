@@ -2,9 +2,9 @@
 
 **Dual boot for e-ink readers.** Two firmwares on one reader, and a boot menu to pick from.
 
-![The boot menu starts HA Paper, and after a reset CrossPoint](docs/boot-menu.gif)
+<img src="docs/on-a-reader.webp" width="400" alt="An Xteink X4 Pro in a hand: the boot menu lists CrossPoint and CrossInk, CrossInk is chosen, starts, and opens the book">
 
-Love your reading firmware, and want to try another one? Today that means flashing back and forth. With inkswitch both stay on the reader: press Reset and Power, pick one, and read on.
+Love your reading firmware, and want to try another one? Today that means flashing back and forth. With inkswitch both stay on the reader: press Reset, then Power, pick one, and read on.
 
 Made for the Xteink X4 Pro first, and built so that other readers can follow.
 
@@ -13,8 +13,9 @@ Made for the Xteink X4 Pro first, and built so that other readers can follow.
 - **A boot menu on the reader itself.** Press Reset, then Power, to open it. Left and Right move, Power starts. Touch nothing, and the firmware you used last starts after 30 seconds.
 - **Your book, right where you left it.** Sleep and wake go straight back to your firmware, and never pass the menu.
 - **Firmwares as they are released.** No special builds and no patches. inkswitch sits outside them.
-- **Room for both.** Each firmware gets a slot of 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
+- **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
 - **A safety net.** If a firmware crashes three times right after its start, the menu opens, and you pick the other one.
+- **Updates as you know them.** A firmware still updates itself. The update goes into the other slot and replaces the firmware there, and `inkswitch add` puts that one back.
 - **A way back.** Before anything is written, a full copy of your reader is made and checked. One command brings it back.
 
 ## How it works
@@ -79,7 +80,7 @@ The facts it starts from are two research notes in the inkslate repository: [dua
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) is the page to start with. [`AGENTS.md`](AGENTS.md) says how work moves here: specs with [GitHub Spec Kit](https://github.com/github/spec-kit), tasks in [Backlog.md](https://github.com/MrLesk/Backlog.md), one task to one pull request.
 
-The recording shows CrossPoint 2.1.0 and HA Paper 0.3.1 as their projects release them, on an emulated X4 Pro. They are projects of their own, and not part of this one.
+The recording shows CrossPoint and CrossInk. They are projects of their own, and not part of this one.
 
 ## Licence
 
