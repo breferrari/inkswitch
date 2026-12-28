@@ -60,6 +60,11 @@ The steps are Spec Kit's own, changed where they read or write what belongs in t
 
 Run the steps where the maintainer can answer. The full cycle in `.specify/workflows` cannot run through in one go here: `/speckit-implement` stops until the pull request of the "Shape ..." task is merged. Run it again after the merge.
 
+**Commit messages, and the titles and texts of pull requests and issues, are imperative.** No prose.
+
+- Title or subject: one short command that names the change, such as "Fix the order of writes in remove". Not "Say that ..." and not a sentence about the change.
+- Text: a short list, each line a command. Then what was checked, what was not, and the task. A commit needs a text only when the subject does not say enough.
+
 The skills are in `.claude/skills`, and `.agents/skills` is a link to it.
 
 ## Commands
