@@ -38,4 +38,5 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 - What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.
 - A reset by a watchdog. A firmware that hangs with interrupts off was not reset in 25 seconds. The rules for it are tested on a computer only.
 - Whether a reader keeps the register with the count over a crash, and whether a hosted firmware uses it.
+- Which slow clock a firmware uses on a reader. With a 32 kHz crystal the 60 seconds for a crash become about four minutes.
 - An update by one of the two firmwares, or its sleep: that is ISW-26.

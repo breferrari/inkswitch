@@ -70,7 +70,7 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 
 The bootloader does not write the record. ESP-IDF's part of it writes otadata, and only for an update on trial.
 
-**How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. The 60 seconds go by the nominal rate of the chip's slow clock.
+**How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. The 60 seconds go by the nominal rate of the chip's internal slow clock. If a firmware switches that clock to a 32 kHz crystal, they become about four minutes, and later crashes count too.
 
 Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases. If a firmware uses the register itself, the count begins anew each time, and the menu does not open by itself.
 
