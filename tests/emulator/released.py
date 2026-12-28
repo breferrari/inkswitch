@@ -20,7 +20,7 @@ import time
 
 import card
 import flash
-from emulator import TICKS, WithClock, file_name, keep_log, png
+from emulator import FAILED, TICKS, WithClock, file_name, keep_log, png
 
 NAME, VERSION = "CrossPoint", "2.1.0"
 SHA256 = "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771"
@@ -68,7 +68,7 @@ class Reader(WithClock):
         while not true():
             if passed > limit or time.monotonic() - began > 5 * limit:
                 raise Fault(f"never came: {what}")
-            passed += max(0, self.wait(pause))
+            passed += self.wait(pause)
 
     def screen(self, kind, not_this=None, limit=40):
         """Waits for this kind of screen, until it stays the same for half a second. Gives its picture."""
@@ -158,19 +158,18 @@ def run(qemu, folder, name, content, keep):
     reader, fault = Reader(qemu, folder, name, content), None
     try:
         COURSES[name](reader)
-    except Fault as e:
+    except (Fault, OSError) as e:
         fault = str(e)
     finally:
-        said, log = reader.said(), reader.text()
         reader.end()
     changed = flash.changed(content, reader.flash.read_bytes())
     if touched := set(changed) & {"loader", "table", "otadata", "menu", "iswrec", "app0", "app1"}:
         fault = fault or f"{', '.join(sorted(touched))} changed"
+    kept = keep_log(keep or FAILED, f"released {name}", reader.text()) if keep or fault else None
     if keep:
-        keep_log(keep, name, log)
         for i, (what, picture) in enumerate(reader.pictures):
             (keep / f"{file_name(name)}-{i:02}-{file_name(what)}.png").write_bytes(png(picture))
-    return name, fault, changed, said
+    return name, reader.why(fault), changed, reader.said(), kept
 
 
 def main():
@@ -178,7 +177,7 @@ def main():
     args.add_argument("--qemu", required=True)
     args.add_argument("--firmware", type=pathlib.Path, help=f"{NAME} {VERSION} for the X4 Pro, as released")
     args.add_argument("--only", default="", help="courses with this text in their name")
-    args.add_argument("--keep", type=pathlib.Path, help="a folder for the logs and the pictures, outside the repository")
+    args.add_argument("--keep", type=pathlib.Path, help="a folder for all logs and the pictures, outside the repository")
     args = args.parse_args()
     if not args.firmware or not args.firmware.exists():
         print(f"not run: this needs the file of {NAME} {VERSION}. The head of this script says where it is.")
@@ -193,11 +192,11 @@ def main():
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(len(COURSES)) as pool:
         jobs = [pool.submit(run, args.qemu, pathlib.Path(folder), name, content, args.keep)
                 for name in COURSES if args.only in name]
-        for name, fault, changed, said in (job.result() for job in jobs):
+        for name, fault, changed, said, kept in (job.result() for job in jobs):
             print(f"{'FAIL' if fault else 'ok  '} {name}. Changed in the flash: {', '.join(changed) or 'nothing'}")
             if fault:
                 bad += 1
-                print(f"    {fault}\n    " + "\n    ".join(said[-8:]))
+                print(f"    {fault}\n    its log: {kept}\n    " + "\n    ".join(said[-8:]))
     sys.exit(1 if bad else 0)
 
 

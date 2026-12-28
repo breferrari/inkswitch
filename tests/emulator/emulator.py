@@ -65,6 +65,7 @@ class Emulator:
         self.flash.write_bytes(content)
         self.log.touch()
         ours, theirs = socket.socketpair()
+        self.short = []  # what ended before its time, in words
         self.monitor = ours
         self.monitor.settimeout(20)
         self.output = self.base.with_suffix(".out").open("w+")
@@ -115,14 +116,16 @@ class Emulator:
         self.chip.write(line + "\n")
         self.chip.flush()
         answer = self.chip.readline().split()
+        if not answer:
+            raise OSError(f"the emulator is gone: {self.complaint()}")
         return int(answer[1], 16) if len(answer) > 1 else 0
 
     def wait(self, seconds, patience=5):
-        """Until so many seconds have passed on the reader's clock. Gives how many it were. It ends early if that clock begins
-        anew, or stands still for as long as `patience` on the computer's, as it may in a deep sleep."""
+        """Until so many seconds have passed on the reader's clock. Gives how many it were. It ends early if that clock
+        stands still for as long as `patience` on the computer's, as it may in a deep sleep. A reset does not set it back."""
         began = now = self.ticks()
         moved = time.monotonic()
-        while began <= now < began + seconds * TICKS and time.monotonic() - moved < patience:
+        while now < began + seconds * TICKS and time.monotonic() - moved < patience:
             time.sleep(0.002)
             last, now = now, self.ticks()
             if now != last:
@@ -132,12 +135,17 @@ class Emulator:
     def hold(self, name, seconds):
         """Presses a key for so long on the reader's clock."""
         self.key(name, True)
-        self.wait(seconds)
+        self.note(f"{name} was down", self.wait(seconds), seconds)
         self.key(name, False)
 
     def press(self, name):
-        self.wait(0.2)  # until the last key is up for the menu too
+        self.note(f"the wait before {name} was", self.wait(0.2), 0.2)  # until the last key is up for the menu too
         self.hold(name, 0.1)
+
+    def note(self, what, passed, asked):
+        """No failure by itself: a press that puts the reader to sleep ends so too."""
+        if passed < asked:
+            self.short.append(f"{what} {passed:.3f} s of {asked}, then the clock stood still")
 
     def picture(self):
         path = self.base.with_suffix(".ppm")
@@ -160,6 +168,13 @@ class Emulator:
         self.monitor.close()
         self.chip.close()
         self.output.close()
+        if self.short:
+            with self.log.open("a") as log:
+                log.write("\n" + "".join(f"script: {line}\n" for line in self.short))
+
+    def why(self, wrong):
+        """What went wrong, with each press that was shorter than asked."""
+        return "; ".join([wrong, *self.short]) if wrong else wrong
 
 
 class WithClock(Emulator):

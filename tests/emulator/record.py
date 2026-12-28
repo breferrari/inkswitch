@@ -25,17 +25,13 @@ from emulator import TICKS, WithClock
 class Film:
     def __init__(self, emulator, folder):
         self.emulator, self.folder = emulator, folder
-        self.frames, self.gone, self.before, self.running = [], 0, 0, True
+        self.frames, self.running = [], True
         self.lock = threading.Lock()
         self.thread = threading.Thread(target=self.take)
 
     def clock(self):
-        """Seconds the reader has run. A reset sets its counter to 0."""
-        now = self.emulator.ticks()
-        if now < self.before:
-            self.gone += self.before
-        self.before = now
-        return (self.gone + now) / TICKS
+        """Seconds the reader has run. A reset does not set its counter back."""
+        return self.emulator.ticks() / TICKS
 
     def take(self):
         while self.running:
