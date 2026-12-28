@@ -71,6 +71,8 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 
 The bootloader writes the record only in cases 4 and 5 and after a choice (FR-016).
 
+ESP-IDF has a shorter way for a wake, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`: it starts the last app without a check of its image. The loader leaves it out on purpose, because it goes past the order above. If a wake turns out too slow on a reader (FR-002), this is the place to look, and it needs the order built into it.
+
 ### What the menu app does
 
 Lists the slots by the name in the record and the version read from the image, and marks the chosen one. On a choice it writes otadata, then the record, and restarts. The loader goes by otadata, so a cut between the two starts what was chosen, and the menu marks that as used last. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
