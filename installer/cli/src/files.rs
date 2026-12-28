@@ -57,6 +57,20 @@ pub(crate) fn create(path: &Path) -> io::Result<File> {
     options.open(path)
 }
 
+/// Whether the system says that somebody beside the owner has the right to read it. Some disks do not keep the rights that
+/// a file was made with. Access lists and the rights of the folder are not looked at.
+#[cfg(unix)]
+pub(crate) fn others_can_read(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    fs::metadata(path).is_ok_and(|found| found.mode() & 0o044 != 0)
+}
+
+/// Without such rights there is nothing to look at.
+#[cfg(not(unix))]
+pub(crate) fn others_can_read(_: &Path) -> bool {
+    false
+}
+
 /// Fails if the new name exists by now. A plain rename would replace that file.
 /// The folder is not synced: after a power cut the name may be gone, and the backup has to be made again.
 pub(crate) fn give_name(from: &Path, to: &Path) -> io::Result<()> {

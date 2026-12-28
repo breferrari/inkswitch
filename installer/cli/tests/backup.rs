@@ -57,6 +57,21 @@ fn a_backup_and_its_check() {
 }
 
 #[test]
+fn a_backup_that_others_can_read_says_so() {
+    for (rights, wide) in [("644", true), ("640", true), ("604", true), ("600", false), ("700", false)] {
+        let (bench, file) = bench(&Reader::as_sold());
+        let bench = bench.say("rights", rights);
+        let (end, out, _) = bench.run("backup", &[port("/dev/reader")], &[&file]);
+        assert_eq!(end, End::Success, "{rights}: the backup is whole\n{out}");
+        assert_eq!(out.contains("can read"), wide, "{rights}: {out}");
+        if wide {
+            has(&out, &["saved networks and passwords", "Move both files to another disk"]);
+            assert!(out.find("Keep both").unwrap() < out.find("can read").unwrap(), "{out}");
+        }
+    }
+}
+
+#[test]
 fn a_backup_that_was_changed_does_not_pass() {
     let (bench, file) = bench(&Reader::as_sold());
     assert_eq!(bench.run("backup", &[port("/dev/reader")], &[&file]).0, End::Success);

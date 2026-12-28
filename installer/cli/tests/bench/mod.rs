@@ -66,6 +66,8 @@ elif command == "read-flash":
         flash.seek(at)
         data = flash.read(size)
     with open(out, "wb") as f: f.write(data[:-1] if "short" in fail else data)
+    # With "rights", the file has those, as on a disk that does not keep the ones it was made with.
+    if "rights" in said: os.chmod(out, int(said["rights"], 8))
 elif command == "verify-flash":
     if "silent" in fail: sys.exit()
     assert rest[:6] == KEEP and len(rest) == 8, rest
