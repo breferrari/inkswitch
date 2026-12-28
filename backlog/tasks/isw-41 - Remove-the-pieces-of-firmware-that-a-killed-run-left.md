@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T13:24:33Z'
-updated_date: '2026-12-28T14:39:02Z'
+updated_date: '2026-12-28T14:39:59Z'
 field_updated_at:
-  content: '2026-12-28T13:31:28.325Z'
   status: '2026-12-28T14:39:02.859Z'
   assignee: '2026-12-28T14:39:02.859Z'
+  content: '2026-12-28T14:39:59.025Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -40,7 +40,22 @@ esptool gets pieces of firmware as files in a folder of the program, in the comp
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-From the first plan of ISW-40: each run holds a file lock in its folder, which the system frees when it ends, also when it is killed. A run takes the lock of a left-over folder before it removes anything in it. A folder without a lock file is left alone. The tests have a temporary folder of their own.
+Taken: the other way, from mind's review of PR 29, with a lock. No code looks through the temporary folder.
+
+What esptool gets as a file today:
+- check, backup, and the first look of each other command: at most the table's sector, otadata, headers, versions and hashes. No piece of a firmware's code or data. They stay in a new folder in the temporary folder, as now. restore gives esptool the backup itself.
+- install, add and remove: whole firmwares, and up to 1 MB at a time read back. These are the pieces this task is about.
+
+1. cli/src/pieces.rs, one job: the folder for the files that esptool gets. Pieces::temporary() as now. Pieces::beside(backup) is '<backup>.pieces' beside the backup, for the owner only.
+2. install, add and remove use the one beside their backup. Whoever finds it there finds the backup next to it, which holds more. If the folder cannot be made, the command refuses before it asks the reader anything.
+3. A file named lock in it is locked for as long as the run lives. The system frees it, also after a kill. If another run has the lock, the command refuses and touches nothing.
+4. With the lock, a run first removes what a killed run left: only plain files whose names this program gives, '<hex>.piece' and '<hex>.read'. Anything else stays, and then the folder does too. A '<backup>.pieces' that is a link or a file is refused.
+5. At the end the same names go, then the lock, then the empty folder with remove_dir. remove_dir_all goes from the program.
+6. Each file is made new, with rights for the owner only, so a link that somebody put there is not followed.
+
+Tests first: a run after a killed one leaves nothing; a folder whose lock is held is untouched and the command refuses before esptool starts; a link, a file, and a stranger's file inside stay; no piece of install, add or remove lies in the temporary folder; nothing is left after success, after a refusal and after a stop. Planted faults for each. chip.py for the parts that cut a run.
+
+What it does not do: if a run is killed and nobody runs a command with that backup again, the pieces stay beside the backup. They are in a folder that says what it belongs to. The README says so in one sentence, in place of the request to delete folders.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
