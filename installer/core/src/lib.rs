@@ -14,7 +14,11 @@ mod chip;
 mod crc;
 /// App images, as ESP-IDF lays them out.
 pub mod image;
+/// The list of writes that installs inkswitch.
+pub mod install;
+mod list;
 mod locks;
+mod otadata;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Starts the flash as it is after each write of an install, and after a cut inside each write, in an emulator.
+
+Build first what run.py says, and the loader that stands for the shipped one, which is ESP-IDF's own:
+
+    idf.py -C tests/emulator/app -B tests/emulator/app/build/one -DISW_APP_NAME=one bootloader
+
+Then: tests/emulator/install.py --qemu <path to qemu-system-xtensa of eink-qemu>
+
+The writes come from installer/core, so this needs cargo. It uses no reader and no network, and writes to files only.
+A cut inside the loader or the table is not started: then a reader needs its backup, and the plan says so.
+"""
+import argparse
+import concurrent.futures
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+
+import flash
+from emulator import Emulator, keep_log
+
+PROFILE = flash.TABLE.parent
+STOCK = flash.ROOT / "tests/emulator/app/build/one/bootloader/bootloader.bin"
+KINDS = {"nvs": (1, 2), "otadata": (1, 0), "app0": (0, 0x10), "app1": (0, 0x11), "littlefs": (1, 0x82), "coredump": (1, 3)}
+
+# name: the image in each slot as shipped, the sequences in otadata's two sectors, and which firmware starts before the
+# first write, while the list runs, and at its end. The app says which image it is.
+CASES = {
+    "one, first": (("one", None), (1, None), ("one", "one", "one")),
+    "one, first, and otadata names the empty slot": (("one", None), (3, 4), ("one", "one", "one")),
+    "one, second": ((None, "two"), (3, 4), ("two", "two", "two")),
+    "one, second, and otadata is empty": ((None, "two"), (None, None), ("two", "two", "two")),
+    "two, the first starts": (("one", "two"), (5, 4), ("one", "one", "one")),
+    "two, the second starts": (("one", "two"), (None, 2), ("two", "one", "two")),
+    "two, and otadata is empty": (("one", "two"), (None, None), ("one", "one", "one")),
+}
+
+
+def as_sold(slots, sequences):
+    table = tomllib.loads((PROFILE / "reader.toml").read_text())["table_as_shipped"]
+    content = bytearray(b"\xff" * flash.FLASH_BYTES)
+
+    def put(offset, data):
+        content[offset:offset + len(data)] = data
+
+    put(0, STOCK.read_bytes())
+    put(0x8000, flash.table((*KINDS[name], p["offset"], p["size"], name) for name, p in table.items()))
+    for i, sequence in enumerate(sequences):
+        put(table["otadata"]["offset"] + i * 0x1000, flash.entry(sequence) if sequence else b"")
+    for name, app in zip(("app0", "app1"), slots):
+        put(table[name]["offset"], flash.BUILT[app].read_bytes() if app else b"")
+    put(table["coredump"]["offset"], b"done\0")
+    return bytes(content)
+
+
+def writes(program, folder, content, names):
+    (folder / "sold.bin").write_bytes(content)
+    ran = subprocess.run([program, PROFILE, folder / "sold.bin", flash.BUILT["loader"], flash.BUILT["menu"], folder, *names],
+                         capture_output=True, text=True)
+    if ran.returncode:
+        sys.exit(f"The core made no list: {ran.stderr}")
+    lines = [line.split(maxsplit=2) for line in (folder / "list.txt").read_text().splitlines()]
+    return [(part, int(offset, 0), (folder / f"{i}.bin").read_bytes()) for i, offset, part in lines]
+
+
+def applied(content, offset, data, upto=None):
+    """The flash after a write, or after one that was cut: everything erased, and written up to there."""
+    done = data if upto is None else data[:upto].ljust(len(data), b"\xff")
+    return content[:offset] + done + content[offset + len(data):]
+
+
+def states(case, program, folder):
+    """Each flash that a cut can leave: a name, the content, the firmware that has to start, and whether the menu opens."""
+    slots, sequences, (before, during, end) = CASES[case]
+    content = as_sold(slots, sequences)
+    steps = writes(program, folder, content, [f"Firmware {app}" for app in slots if app])
+    now, menu = before, False
+    yield f"{case}: before", content, now, menu
+    for i, (part, offset, data) in enumerate(steps):
+        if part == "Table":
+            # Not a step of the list: the shipped loader with our table, which the other order would leave. The menu does
+            # not open then. It says only what ESP-IDF's own loader does, and not the one that a reader is sold with.
+            other = applied(content, 0, STOCK.read_bytes().ljust(0x8000, b"\xff"))
+            yield f"{case}: the table before the loader", applied(other, offset, data), now, False
+        if part not in ("Loader", "Table"):
+            # An entry of otadata has 32 bytes. Elsewhere the middle is as good as any place.
+            middle = 16 if part.startswith("Choice") else len(data) // 2
+            yield f"{case}: {i} {part}, erased", applied(content, offset, data, 0), now, menu
+            yield f"{case}: {i} {part}, half", applied(content, offset, data, middle), now, menu
+        content = applied(content, offset, data)
+        now, menu = {"Choice(0)": during, "Choice(1)": end}.get(part, now), menu or part == "Table"
+        yield f"{case}: {i} {part}, done", content, now, menu
+
+
+def start(qemu, folder, name, content, app, menu, limit):
+    """Presses nothing. A menu that opens starts the chosen firmware by itself after its wait."""
+    began, emulator = time.monotonic(), Emulator(qemu, folder, name, "x4pro", content)
+    try:
+        while not (said := [s for s in emulator.said() if s.startswith("test app: name=")]):
+            if time.monotonic() - began > limit or emulator.process.poll() is not None:
+                break
+            time.sleep(0.1)
+        log = emulator.text() + emulator.complaint()
+    finally:
+        emulator.end()
+        emulator.flash.unlink()
+    got = said[0].split()[2].removeprefix("name=isw_test_") if said else "nothing"
+    opened = "inkswitch boot menu" in log
+    return name, (got, opened), (app, menu), log
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("--qemu", required=True)
+    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--only", default="", help="cases with this text in their name")
+    args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs of failures in")
+    args = args.parse_args()
+    flash.need("loader", "menu", "one", "two")
+    if not STOCK.exists():
+        sys.exit("ESP-IDF's own loader is not built yet. See --help.")
+    installer = flash.ROOT / "installer"
+    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch-core", "--example", "install_writes"], cwd=installer, check=True)
+    program = installer / "target/debug/examples/install_writes"
+
+    count = bad = 0
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(6) as pool:
+        folder = pathlib.Path(folder)
+        for case in (c for c in CASES if args.only in c):
+            jobs = [pool.submit(start, args.qemu, folder, name, content, app, menu, args.limit)
+                    for name, content, app, menu in states(case, program, folder)]
+            wrong = [r for r in (job.result() for job in jobs) if r[1] != r[2]]
+            print(f"{'FAIL' if wrong else 'ok  '} {case}: {len(jobs) - len(wrong)} of {len(jobs)} starts")
+            for name, got, want, log in wrong:
+                print(f"    {name}: (firmware, menu opened) is {got}, and not {want}")
+                if args.logs:
+                    keep_log(args.logs, name, log)
+            count, bad = count + len(jobs), bad + len(wrong)
+    print(f"install: {count - bad} of {count} starts as expected")
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

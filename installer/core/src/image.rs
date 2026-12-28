@@ -1,4 +1,7 @@
+use sha2::{Digest, Sha256};
+
 use crate::bytes::{array, text, u16_at, u32_at};
+use crate::chip::CHIPS;
 
 const HEADER: u32 = 24;
 const SEGMENT_HEADER: u32 = 8;
@@ -21,6 +24,15 @@ pub struct Image {
     pub details: Option<Details>,
 }
 
+impl Image {
+    /// Whether a loader would start it, from its `length` bytes: it is for a chip that this crate knows, and its bytes
+    /// fit the hash that it carries. One without a hash is taken as it is. ESP-IDF adds one unless told not to.
+    pub(crate) fn starts(&self, bytes: &[u8]) -> bool {
+        let fits = |hash: [u8; 32]| bytes.split_last_chunk::<32>().is_some_and(|(b, _)| Sha256::digest(b)[..] == hash);
+        CHIPS.iter().any(|c| c.id == self.chip) && self.sha256.is_none_or(fits)
+    }
+}
+
 /// The part of the app description that names a firmware. Many carry the name of a library here.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Details {
@@ -39,6 +51,11 @@ pub enum Content {
     Broken,
     /// An image that ends inside its slot.
     Image(Image),
+}
+
+/// Whether an app with a description begins here, be it whole or not.
+pub(crate) fn begins(bytes: &[u8]) -> bool {
+    bytes.first() == Some(&0xE9) && u32_at(bytes, DETAILS_AT as usize) == Some(DETAILS_MAGIC)
 }
 
 /// Reads the image in a slot of `slot_size` bytes. `read` gives `length` bytes at an offset of the slot.

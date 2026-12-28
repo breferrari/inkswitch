@@ -123,9 +123,31 @@ Steps 2 to 5 rest on a fact of the profile: the first slot and otadata begin at 
 
 So between any two steps one firmware starts, if the loader starts what otadata names when it finds no menu partition. That is a rule for the loader. A cut inside step 5 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
 
-`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap, so the source is the backup and not the flash, and what was written is compared with the backup before the table changes. ISW-20 plans the order.
+`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap. [The order of an install](#the-order-of-an-install) deals with that.
 
 This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-loader-and-table-saved-at-install.md).
+
+### The order of an install
+
+`installer/core` makes the list, and nothing else decides what is written. Every byte comes from the checked backup or from our build, never from the reader, so the list can be run again after a cut.
+
+1. The originals are saved. This writes nothing to the reader.
+2. **One firmware, in the second slot:** it is written to the first slot. Its old place stays whole until otadata names the new one. So a single firmware always ends in the first slot.
+3. otadata names the first slot, unless it does already. That includes an otadata with no valid entry: with our table, such a start opens the menu, and nothing starts by itself.
+4. **Two firmwares:** the second is written to its new place, which runs through the start of its old one. From here until step 6 only the first firmware can start. ISW-20 compares the first slot with the backup before this step.
+5. The menu app, then the record, which names the first slot. Both lie in the end of the shipped second slot.
+6. The loader, then the table. In between, our loader meets the shipped table and starts what otadata names, as it does while inkswitch is removed.
+7. **If the second firmware was the one that starts:** otadata, then the record, name the second slot.
+
+A write of otadata goes to the sector that does not count, with the next sequence that names the slot, computed from the backup.
+
+**After a cut between two steps,** or inside any step but 6, a firmware starts. That was seen in the emulator, with the place of a write erased, half written and written. A real flash chip can leave a sector half erased, so a reader has to confirm it. With two firmwares it can be the one that was not chosen. **A cut inside step 6** leaves a reader that does not start: download mode and the backup bring it back. The question before the yes says both.
+
+**The run after a cut** takes the same backup. The core compares the reader with what each step leaves, and goes on at the step that was cut. If the reader is neither as the backup has it nor as a cut leaves it, somebody wrote to it since, and nothing is written. nvs, littlefs and coredump are not compared, because a firmware may have changed them. A new backup made after a cut is refused, if it has our loader, our table, or an app at the new place of the second slot: it would hold the damage.
+
+**Refused too:** no whole firmware, a firmware longer than a new slot, an update that has not said yet that it works. A firmware whose bytes do not fit its own hash is not kept. ESP-IDF's loader does not start such an image. Whether the shipped loader does is unverified, so the question before the yes names it, and says that it may be overwritten and stays in the backup. The owner decides.
+
+**What was shown, and with which loader.** [`install.py`](../../tests/emulator/install.py) starts the flash after each step and after cuts inside it. ESP-IDF's own loader stands for the shipped one, which is only in a private backup. So steps 2 to 5 are shown under a loader of that kind, and not under the shipped one. That is for a try on a reader (ISW-20).
 
 ### Why updates are handled this way
 

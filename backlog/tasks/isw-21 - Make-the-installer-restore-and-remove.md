@@ -4,9 +4,9 @@ title: Make the installer restore and remove
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T08:37:22Z'
+updated_date: '2026-12-28T10:45:25Z'
 field_updated_at:
-  content: '2026-12-28T08:37:22.734Z'
+  content: '2026-12-28T10:45:25.467Z'
 labels:
   - phase-4
   - US5
@@ -47,4 +47,6 @@ installer/core and installer/cli: 'restore' and 'remove', as the contract and pl
 From ISW-27: remove is offered only after both new criteria are met. What is left at the shipped place of the second slot, 0x7F0000, must not look like an image. A failed write is never tried again by itself.
 
 From the review of ISW-27: the start of 0x7F0000 is inside our second slot, so it is wiped only after otadata and the record name the first slot, and before the table is written.
+
+From ISW-33: remove also clears the start of our second slot, 0x7D0000. What is left of an app there makes install refuse the next backup, because it looks like an install that was cut.
 <!-- SECTION:NOTES:END -->

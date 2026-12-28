@@ -4,16 +4,17 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T08:37:23Z'
+updated_date: '2026-12-28T10:48:27Z'
 field_updated_at:
-  content: '2026-12-28T08:37:23.415Z'
+  content: '2026-12-28T10:48:27.963Z'
 labels:
   - phase-4
   - US2
 milestone: 001-boot-menu
 dependencies:
-  - ISW-19
   - ISW-16
+  - ISW-19
+  - ISW-33
 references:
   - specs/001-boot-menu/spec.md
   - specs/001-boot-menu/plan.md
@@ -53,4 +54,15 @@ From the review of ISW-18 and ISW-19: check knows our loader by the text "inkswi
 From ISW-27: a firmware in the shipped second slot, 0x7F0000, moves to 0x7D0000. The places overlap, so the source is the backup. If that firmware is the only one or the one that runs, the plan has to say what starts while it is moved. Ask for a name for each firmware, and suggest one. Say that the originals file belongs with the backup. The profile's loader_as_shipped is not needed any more (decision-7): take it out, or say what still uses it.
 
 From the review of ISW-27: compare a moved firmware with the backup's bytes before the table changes. check says which names were inherited after an update and not given, because they are guesses. The originals and their description are for their owner only, and the program never prints the MAC address.
+
+Split on 2026-12-28: ISW-33 makes the list of writes and rehearses it in the emulator, which is criterion 4 and the part of 1 and 3 that needs no reader. Here stay the adapter that writes, the question and the yes, add, and the try on a reader. Nothing here runs on a reader without the maintainer's own yes for that run.
+
+From ISW-33: installer/core/src/install.rs gives the plan, its writes for a typed yes, and where to go on after a cut. To do here: compare the parts of the reader with the backup before the first write, and the first slot again before a second firmware moves. Look first whether esptool can ask the chip for the MD5 of a region. The loader is written before the table, so there is a place to stop and see whether it starts: decide whether to use it.
+
+From the review of ISW-33: the question before the yes names each slot in Plan::broken, and says that its content may be overwritten and stays in the backup. Whether the shipped loader starts an image whose hash does not fit is unverified.
+
+From inkslate's review of ISW-33:
+- Leave a note beside the backup when an install begins from it. If the move of the second firmware is cut right after the erase, a new backup looks like a reader with one firmware, and nothing tells the owner that the second is only in the old backup.
+- Confirm that esptool's erase before a write stays inside the sectors of that write. Going on after a cut rests on it.
+- Rehearse once with an image longer than 0x20000, so that the overlap of the second firmware with its old place is seen in the emulator too.
 <!-- SECTION:NOTES:END -->

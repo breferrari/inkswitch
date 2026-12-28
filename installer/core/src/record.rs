@@ -5,7 +5,7 @@ const VERSION: u16 = 1;
 const BYTES: usize = 252;
 
 /// What a slot held when it was last seen.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Identity {
     /// As its image gives it.
     pub name: String,
@@ -67,6 +67,32 @@ fn whole(sector: &[u8]) -> Option<Sector> {
         return None;
     }
     fields(sector).map(|record| Sector::Valid(Box::new(record)))
+}
+
+/// The bytes of a record. `None` if it holds what no record can: another slot than 0 or 1, or a text over 32 bytes.
+#[must_use]
+pub fn encode(record: &Record) -> Option<Vec<u8>> {
+    let mut out = b"ISWR".to_vec();
+    out.extend(VERSION.to_le_bytes());
+    out.extend(u16::try_from(BYTES).ok()?.to_le_bytes());
+    out.extend(record.sequence.to_le_bytes());
+    out.extend([(record.chosen <= 1).then_some(record.chosen)?, 0, 0, u8::from(record.layout_changed)]);
+    for seen in record.otadata_seen {
+        out.extend(seen.to_le_bytes());
+    }
+    let field = |text: &str| {
+        let mut bytes = text.as_bytes().to_vec();
+        (bytes.len() <= 32).then(|| bytes.resize(32, 0))?;
+        Some(bytes)
+    };
+    for slot in &record.slots {
+        out.extend(field(&slot.name)?);
+        out.extend(field(&slot.version)?);
+        out.extend(slot.sha256);
+    }
+    out.extend(field(&record.displaced)?);
+    out.extend(crc32(&out).to_le_bytes());
+    Some(out)
 }
 
 fn fields(sector: &[u8]) -> Option<Record> {
