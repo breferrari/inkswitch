@@ -1,0 +1,31 @@
+# If you make a firmware
+
+inkswitch asks for no change in your firmware: no other build, no call, no library. This is what your app meets. What is still open is at the end.
+
+## At a start
+
+- **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first.
+- **The register `RTC_CNTL_STORE0`** is where the loader counts crashes, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone and counts nothing. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
+- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included.
+
+## In the flash
+
+- **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.
+- **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
+- **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 256 KB smaller, so the second one begins at 0x7B0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart. A fork may use the same folder on the card as its origin: CrossInk 2.1.0 has its settings and the reading progress in `/.crosspoint`, as CrossPoint has.
+
+## At an update
+
+- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu names it the next time it opens. Next, it will offer to put it back from a copy on the card.
+- **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. The boot menu tells the owner once.
+- **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware.
+
+## Still open
+
+- An update by a released firmware, and an install from a computer over inkswitch.
+- What two firmwares do to each other's settings.
+- How long the check of the image takes at a start and at a wake on a reader.
+
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator, with a card in it. That is [the recording in the README](../README.md). In another run, beside a test app, CrossPoint slept in an open book and woke on the same page, without the menu. [What was seen, and what an emulator cannot show](proofs/released-firmware-in-the-emulator.md).

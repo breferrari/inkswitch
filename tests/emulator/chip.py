@@ -231,7 +231,7 @@ def another_table(args, name, tools, folder, given):
     now = given.installed[:0x8000] + earlier + given.installed[0x8000 + len(earlier):]
     _, chip_file, backup = own_copy(folder, "another-table", now)
     with Chip(args.qemu, chip_file) as chip:
-        code, log = ran(command(program, chip, esptool, "install", backup, *given.build), "yes\n")
+        code, log = ran(command(program, chip, esptool, "install", "--backup", backup, *given.build), "yes\n")
         yield "an install says what to do", code == 2 and "another build of inkswitch" in log, log
         yield "and writes nothing", chip_file.read_bytes() == now, ""
         code, log = ran(command(program, chip, esptool, "restore", backup), "yes\n")

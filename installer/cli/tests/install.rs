@@ -79,7 +79,7 @@ fn an_install() {
     let (end, out, log) = it.install(YES, &["One", "Two"]);
     assert_eq!(end, End::Success, "{out}");
     let asked = &out[..out.find("Type yes").unwrap()];
-    has(asked, &["This was tried on one reader so far", "on the cable", "\"One\"", "\"Two\"", "does not start"]);
+    has(asked, &["This was tested on a reader", "on the cable", "\"One\"", "\"Two\"", "does not start"]);
     has(asked, &["write-flash --flash-mode keep --flash-freq keep --flash-size keep 0 '", &it.file]);
 
     // What the list gives, the way the core's own tests make it.

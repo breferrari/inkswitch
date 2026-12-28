@@ -90,7 +90,7 @@ fn a_removal() {
         has(
             asked,
             &[
-                "Nobody has tried this on a reader yet",
+                "This was tested on an emulated reader",
                 "does not start",
                 "inkswitch restore '",
                 "write-flash --flash-mode keep",

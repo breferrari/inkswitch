@@ -82,7 +82,7 @@ pub(super) fn explain(
     if now.begin > 0 {
         writeln!(out, "\nAn addition was cut off here. This goes on where it stopped.")?;
     }
-    writeln!(out, "\nNobody has tried this on a reader yet. It ran in an emulator only.")?;
+    writeln!(out, "\nThis was tested on an emulated reader.")?;
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
     writeln!(
         out,

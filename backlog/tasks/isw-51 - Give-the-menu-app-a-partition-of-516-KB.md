@@ -1,15 +1,15 @@
 ---
 id: ISW-51
 title: Give the menu app a partition of 516 KB
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T22:18:18Z'
-updated_date: '2026-12-28T22:33:11Z'
+updated_date: '2026-12-28T23:04:37Z'
 field_updated_at:
-  status: '2026-12-28T22:18:27.820Z'
+  status: '2026-12-28T22:50:53.481Z'
   assignee: '2026-12-28T22:18:27.820Z'
-  content: '2026-12-28T22:33:11.606Z'
+  content: '2026-12-28T23:04:37.126Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -24,6 +24,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-28T22:33:11Z'
     checked: {ac: [1]}
+  - at: '2026-12-28T22:50:53Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [2, 3, 4]}
 ---
 
 ## Description
@@ -35,9 +39,9 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The profile's table has the menu at 0xF50000 with 0x7E000, and two slots of 0x7A0000 at 0x10000 and 0x7B0000
-- [ ] #2 install, add and remove work with it in the emulator, each with its cuts, and the released CrossPoint starts from both slots
-- [ ] #3 check on a reader with the earlier table says what it is, and install, add and remove write nothing to it
-- [ ] #4 The README, the plan and the contract say the new sizes
+- [x] #2 install, add and remove work with it in the emulator, each with its cuts, and the released CrossPoint starts from both slots
+- [x] #3 check on a reader with the earlier table says what it is, and install, add and remove write nothing to it
+- [x] #4 The README, the plan and the contract say the new sizes
 - [ ] #5 On the maintainer's reader, restore brings back the state before inkswitch, and install writes the new table
 <!-- AC:END -->
 
@@ -62,4 +66,10 @@ Room: a slot has 7,995,392 bytes. The largest X4 Pro image in the research has 6
 
 <!-- SECTION:NOTES:BEGIN -->
 check on a reader with the table of another build says so, and what to do: restore the backup from before that install, then install again. It knows the other build by its loader, so no old table is kept in the installer. In the emulator the restore of this branch brought such a chip back to its backup, see another_table in chip.py. add_lists.txt changed in 23 of 240 lines, and in those only the offset of the second slot.
+
+In the emulator, all as expected: run.py 22 cases, keys.py 40, install.py 106 starts, add.py 78, back.py 862 with 404 cuts, and remove.py, released.py and chip.py. released.py has CrossPoint 2.1.0 in the first slot. The second slot with the new offset was started with the test apps.
+To try on the reader: point 5 of the plan.
+
+In chip.py the restore over another build's table went wrong in the test at first: it called install without --backup. Corrected, 5 of 5 in both cases, and the rest of that run had no other fault.
+CrossPoint 2.1.0 from the second slot, by hand in the emulator: it starts and shows its home. The script of released.py does not get into the book from there, with the earlier table neither. Not explained: the picture shows the home screen after the tap on the file.
 <!-- SECTION:NOTES:END -->
