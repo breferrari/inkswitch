@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T13:04:59Z'
+updated_date: '2026-12-28T23:32:07Z'
 field_updated_at:
   status: '2026-12-28T13:04:59.782Z'
   assignee: '2026-12-28T12:34:41.738Z'
-  content: '2026-12-28T13:04:59.782Z'
+  content: '2026-12-28T23:32:07.812Z'
 labels:
   - phase-4
   - US5
@@ -122,4 +122,6 @@ To try, for criteria 1 and 2, on the maintainer's reader and with their own yes 
 3. Look whether the kept firmware starts, with its settings.
 4. inkswitch backup again. Its first 36,864 bytes have to equal the .originals file.
 5. Let that firmware update itself, and look whether it starts.
+
+What it waited for is there: ISW-20 and ISW-38 were tried on the reader on 2026-12-29. Criteria 1 and 2 can be tried now, with the owner's yes. Time a start and a wake without inkswitch right after it, for ISW-54.
 <!-- SECTION:NOTES:END -->

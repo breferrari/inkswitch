@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-28T23:21:00Z'
+updated_date: '2026-12-28T23:35:33Z'
 field_updated_at:
-  content: '2026-12-28T23:21:00.836Z'
+  content: '2026-12-28T23:35:33.922Z'
 labels:
   - phase-1
   - US1
@@ -55,4 +55,6 @@ From ISW-34, to look at in the same try: the shortest press that the menu sees o
 Seen on one reader on 2026-12-29: Reset alone turns it off and leaves the last picture, and Power then opens the boot menu. To try: hold Power, tap Reset, keep holding.
 
 The start and the wake without inkswitch were not timed between the restore and the install of 2026-12-29. The next chance is the try of remove, ISW-21.
+
+The time of a start and a wake is ISW-54 now, and holding Power through a Reset is ISW-59.
 <!-- SECTION:NOTES:END -->

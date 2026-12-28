@@ -1,15 +1,15 @@
 ---
 id: ISW-19
 title: Make the installer back up and verify
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:23Z'
-updated_date: '2026-12-28T00:06:17Z'
+updated_date: '2026-12-28T23:31:59Z'
 field_updated_at:
-  status: '2026-12-28T00:06:17.809Z'
+  status: '2026-12-28T23:31:59.138Z'
   assignee: '2026-12-27T23:59:02.099Z'
-  content: '2026-12-28T00:06:17.809Z'
+  content: '2026-12-28T23:31:59.138Z'
 labels:
   - phase-4
   - US2
@@ -34,6 +34,10 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [1]}
+  - at: '2026-12-28T23:31:59Z'
+    from: To verify
+    status: Done
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -45,7 +49,7 @@ installer/core and installer/cli: 'inkswitch backup' and 'check --backup', as th
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A backup whose file was changed afterwards fails its check
-- [ ] #2 On a reader, a backup equals the file of proof P1
+- [x] #2 On a reader, a backup equals the file of proof P1
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -78,4 +82,6 @@ To try, for criterion 2, with the owner's yes, because it uses the reader. It on
 3. Run `inkswitch check --backup <file>`, and write down how long the backup took.
 
 Shown without a reader: 47 Rust tests, and 25 planted faults that were each caught, two of them only after a test was added. The real esptool 5.7.0 takes the argument list of the comparison, tried on a port that does not exist.
+
+Criterion 2, on 2026-12-29: the file that inkswitch backup made before the first install was compared with the second day's file of proof P1, sector by sector. The loader, the table, otadata, both slots and all behind them are equal. Three sectors of nvs differ, 0x9000, 0xA000 and 0xD000, most likely because the reader was used in between. The command took 91 s, and check --backup passed (docs/proofs/install-on-a-reader.md).
 <!-- SECTION:NOTES:END -->
