@@ -1,12 +1,15 @@
 ---
 id: ISW-20
 title: Make the installer install inkswitch and add a firmware
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:48:27Z'
+updated_date: '2026-12-28T10:52:19Z'
 field_updated_at:
-  content: '2026-12-28T10:48:27.963Z'
+  content: '2026-12-28T10:52:19.861Z'
+  status: '2026-12-28T10:52:19.861Z'
+  assignee: '2026-12-28T10:52:19.861Z'
 labels:
   - phase-4
   - US2
@@ -28,6 +31,9 @@ ordinal: 20000
 workflow_history:
   - at: '2026-12-27T22:54:28Z'
     status: To Do
+  - at: '2026-12-28T10:52:19Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -43,6 +49,34 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 - [ ] #3 The originals are saved before the first write, equal the backup's first bytes up to the end of the table, never reach nvs, and are not made from a reader that has our loader
 - [ ] #4 In the emulator, each cut between two steps of install, or while a firmware is moved, leaves a firmware that starts
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+This task is install. add is a task of its own since 2026-12-28, with the part of criterion 2 that is about it.
+
+What esptool 5.7.0 does, read in its source: verify-flash asks the chip for the MD5 of a region, so a comparison takes seconds. write-flash says which sectors it erases, from the first to the last one of the write, and compares the MD5 after it. Every write of the list begins on a sector and fills whole ones, so nothing beside it is erased. The stub on the chip erases as it writes; its own source was not read.
+
+The command: inkswitch install --backup <file> --build <folder>. The folder has the loader and the menu app of a build, until a release carries them. --name gives a name, once for each firmware. Without it the command asks, and suggests one.
+
+1. The backup passes check, and check finds no reason to refuse the reader. The MAC address of both is the same.
+2. The core makes the plan. It says what is on the reader, what moves, what is not whole and may be overwritten, that nobody tried this on a reader yet, that it has to be charged and stay on the cable, and what a cut does.
+3. A typed yes. --yes gives it in a script.
+4. The originals are written beside the backup, with a description, for the owner only. A note beside the backup says that an install began.
+5. The parts that install touches are compared with the backup by the chip. If they are the same, it begins at the first write. If not, they are read, and the core says where to go on, or that somebody else wrote to the reader. Then nothing is written.
+6. Each write is one start of esptool, never tried again, and compared by a second start. Before a second firmware moves, the first slot is compared again.
+7. The reader restarts. After a failure the last line says: run it again with the same backup.
+There is no stop after the loader: a firmware that starts in the middle may change otadata, and then the list cannot go on.
+
+Tests first, against the stand-in for esptool, which gets a flash that it writes to:
+- no write-flash in its log without a checked backup, the same reader and a yes, for each refusal
+- the whole argument list of a write: keep for mode, frequency and size, and never force, erase or encrypt
+- the flash at the end is what the core's list gives, and nvs, littlefs and coredump are as they were
+- esptool fails at each write in turn, before and in the middle of it: the second run ends in the same flash
+- the originals are the first bytes of the backup, are there before the first write, and are not made from a reader with our loader
+
+Where the emulator ends: everything above runs against the stand-in, on a file. No command of this task is started with a real port by an agent. Criterion 2 is the try on the maintainer's reader. It needs their own yes for that run, in this session, and a new checked backup. So the task ends in To verify.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
