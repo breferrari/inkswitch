@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T09:55:41Z'
+updated_date: '2026-12-28T09:56:11Z'
 field_updated_at:
   status: '2026-12-28T09:49:54.994Z'
   assignee: '2026-12-28T09:49:54.994Z'
-  content: '2026-12-28T09:55:41.249Z'
+  content: '2026-12-28T09:56:11.433Z'
 labels:
   - phase-2
   - US3
@@ -84,4 +84,13 @@ From mind's review of the plan, to build with it:
 - That the shipped loader has the option is a conclusion from comparing builds. plan.md marks it unverified, and no byte or listing of that loader goes into the repository.
 - The proof note says that watchdog resets were tested on a computer only.
 - FR-006 does not define a failed start. Whether three crashes within 60 seconds each is what it means is put to the maintainer, and criterion 2 follows the answer.
+
+From inkslate's review of the plan, to build with it:
+- The note of a crash counts only with PANIC, INT_WDT or TASK_WDT. BROWNOUT leaves one too and does not count: test it. The loader checks the top bit and both copies, and never clears the note.
+- A start by the menu app while the entry in otadata is PENDING_VERIFY: the loader would abort it and start the other slot, although the menu says otherwise. So the menu app first sets that entry back to NEW, and the image gets its trial again. NEW is 0 and PENDING_VERIFY is 1, so this clears one bit and erases nothing. The test names the slot that starts.
+- menu/sdkconfig.defaults says that the rollback option is off. In the emulator, after a choice the entry's state is UNDEFINED, and a firmware that never confirms still starts after two restarts.
+- Not counted: a firmware that hangs before it stops the RTC watchdog of the bootloader. That reset clears STORE0 and the clock too. Reset by hand opens the menu. plan.md says which loops are counted.
+- 60 seconds by the nominal rate of the slow clock, which is good enough here.
+- For a crash loop the menu says 'keeps crashing', not 'does not start': a book that is broken may be the cause.
+- The menu app notices an update, so the owner learns of it when the menu opens next. FR-014 says 'at the next start', and that is put to the maintainer.
 <!-- SECTION:NOTES:END -->
