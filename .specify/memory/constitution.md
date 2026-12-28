@@ -1,9 +1,7 @@
 <!--
 Sync Impact Report
-Version: 1.0.0 -> 1.1.2
-Principle I gains a rule: no dependency on a change that only another project can make
-Principle V: a hosted firmware is also described by the name its owner gave it, as decision-6 has it
-Wording: the screen is called the boot menu, and the code that runs at every start the loader
+Version: 1.1.2 -> 2.0.0
+Principle IV: damage by an update is noticed when the boot menu opens next, no longer at the next start. A wake and a restart go past the menu. As FR-014 and decision-9 have it
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
 Follow-up: none
 -->
@@ -32,7 +30,7 @@ Why: the reader holds what its owner reads, and the backup is the way back that 
 
 ### IV. Updates do not break it
 
-A hosted firmware's own update MUST NOT silently remove the boot menu or the other firmware. Where inkswitch cannot prevent that, it MUST notice it at the next start, say so on the screen, and offer a repair. The documentation MUST say, for each firmware, what its update does.
+A hosted firmware's own update MUST NOT silently remove the boot menu or the other firmware. Where inkswitch cannot prevent that, it MUST notice it when the boot menu opens next, say so on the screen, and offer a repair. The documentation MUST say, for each firmware, what its update does.
 
 Why: every firmware installs into the slot it is not running from, and with two slots that is where the other firmware lives.
 
@@ -66,4 +64,4 @@ inkswitch is released under the MIT licence. Code taken from another project kee
 
 This constitution comes before every other document of the project. The maintainer decides it. A change needs a pull request that says what changes and why, and a new version: a new or removed principle or a changed meaning is a major version, an added rule or section a minor one, and wording a patch. A change that goes against a principle waits until the principle is changed first.
 
-**Version**: 1.1.2 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-28
+**Version**: 2.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-28
