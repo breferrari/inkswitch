@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T13:24:33Z'
-updated_date: '2026-12-28T14:39:59Z'
+updated_date: '2026-12-28T14:40:24Z'
 field_updated_at:
   status: '2026-12-28T14:39:02.859Z'
   assignee: '2026-12-28T14:39:02.859Z'
-  content: '2026-12-28T14:39:59.025Z'
+  content: '2026-12-28T14:40:24.234Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -62,4 +62,11 @@ What it does not do: if a run is killed and nobody runs a command with that back
 
 <!-- SECTION:NOTES:BEGIN -->
 Another way, from mind's review of PR 29, to look at before the sweep is built: keep the pieces beside the backup, in a folder of this program's name with rights for the owner only. Every byte of a piece that comes from the reader is in that backup already, so one that stays there after a kill tells nobody more than the file next to it, and the next run writes over it by name. Only pieces of the build's own loader and menu app would stay in the temporary folder, and those are public. If something stands against it, such as a backup on a slow or read-only card, say so here and build the sweep.
+
+From mind's review of the plan, all taken:
+- A '<backup>.pieces' that is there as a link, with another owner or with wider rights is refused, never repaired.
+- A second run with the same backup is refused before it looks at the reader, and is told that another run holds this backup.
+- The stand-in for esptool lets a file over nvs or littlefs pass when it lies beside a backup. With the pieces there, only the backup's own file may pass, and a piece never.
+- The run removes the lock file with the pieces, while it still holds the lock.
+- The README names '<backup>.pieces' as the place to look after a kill, and says what still goes through the temporary folder.
 <!-- SECTION:NOTES:END -->
