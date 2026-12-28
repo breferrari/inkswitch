@@ -10,7 +10,7 @@ enum {
     AT_LENGTH = 6,
     AT_SEQUENCE = 8,
     AT_CHOSEN = 12,
-    AT_MODE = 13,
+    AT_UNUSED = 13,
     AT_FAILED = 14,
     AT_LAYOUT = 15,
     AT_OTADATA = 16,
@@ -36,14 +36,14 @@ static void put32(uint8_t *at, uint32_t v)
 
 bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES])
 {
-    if (record->chosen > 1 || record->mode > ISW_MODE_ALWAYS_ASK) return false;
+    if (record->chosen > 1) return false;
 
     memcpy(out, magic, sizeof magic);
     put16(out + AT_VERSION, ISW_RECORD_VERSION);
     put16(out + AT_LENGTH, ISW_RECORD_BYTES);
     put32(out + AT_SEQUENCE, record->sequence);
     out[AT_CHOSEN] = record->chosen;
-    out[AT_MODE] = record->mode;
+    out[AT_UNUSED] = 0;
     out[AT_FAILED] = record->failed_starts;
     out[AT_LAYOUT] = record->layout_changed ? 1 : 0;
     for (int i = 0; i < 2; i++) {
@@ -67,13 +67,12 @@ isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_rec
     if (isw_get32(sector + length - 4) != isw_crc32(sector, length - 4u)) return ISW_SECTOR_UNUSABLE;
     if (version > ISW_RECORD_VERSION) return ISW_SECTOR_LATER;
 
-    if (length != ISW_RECORD_BYTES || sector[AT_CHOSEN] > 1 || sector[AT_MODE] > ISW_MODE_ALWAYS_ASK ||
+    if (length != ISW_RECORD_BYTES || sector[AT_CHOSEN] > 1 || sector[AT_UNUSED] > 1 ||
         sector[AT_LAYOUT] > 1) {
         return ISW_SECTOR_UNUSABLE;
     }
     record->sequence = isw_get32(sector + AT_SEQUENCE);
     record->chosen = sector[AT_CHOSEN];
-    record->mode = sector[AT_MODE];
     record->failed_starts = sector[AT_FAILED];
     record->layout_changed = sector[AT_LAYOUT] == 1;
     for (int i = 0; i < 2; i++) {

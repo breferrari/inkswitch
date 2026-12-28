@@ -73,7 +73,7 @@ The bootloader writes the record only in cases 4 and 5 and after a choice (FR-01
 
 ### What the menu app does
 
-Lists the slots by the name in the record and the version read from the image, and marks the chosen one. On a choice it writes the record and otadata and restarts. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
+Lists the slots by the name in the record and the version read from the image, and marks the chosen one. On a choice it writes otadata, then the record, and restarts. The loader goes by otadata, so a cut between the two starts what was chosen, and the menu marks that as used last. When the layout changed, it says which firmware was displaced, and offers to write it back from `/inkswitch/<name>.bin` on the card into the slot the updated firmware left. Without a copy on the card it names the installer command. It never writes the bootloader or the table.
 
 ### Where a name and a version come from
 
@@ -124,7 +124,13 @@ If what should start does not, the next in the list does:
 | Wake or restart | the slot otadata names | the menu app | the other slot |
 | Power-on or reset | the menu app | the slot otadata names | the other slot |
 
-So the other firmware never starts in place of the chosen one while the menu app works, and a reader with one good image starts something. Without a menu app in the table, as while inkswitch is removed, the loader does what ESP-IDF does. The menu app starts the chosen slot after 30 seconds without a key. If that slot did not start, the menu app waits for the owner.
+So the other firmware never starts in place of the chosen one while the menu app works, and a reader with one good image starts something. Without a menu app in the table, as while inkswitch is removed, the loader does what ESP-IDF does. The menu app starts the chosen slot after 30 seconds without a key, and after 5 minutes if a key was pressed and then no other. If that slot did not start, or there is none, it says so, waits 5 minutes and sleeps until Power is pressed. Both times are defines in `isw_menu.h`.
+
+Before anything starts, the menu app waits until all keys are up, so that the firmware does not take the press for its own, and takes the high voltage off the panel.
+
+### How the menu app draws
+
+The X4 Pro is sold with one of three panel controllers: SSD1677, UC8179 or UC8279. The menu app asks the panel, which writes nothing to it, and pulses its reset line afterwards. The two UC parts answer with an id. The SSD1677 does not know the question, so it is taken from the silence. With an answer that is not known, the menu app draws nothing, ignores the keys and starts the chosen slot after 30 seconds. The sequences are those of freeink-sdk. All three draw the same picture in the emulator, the SSD1677 on another model there. None was tried on a reader.
 
 A gesture that opens the boot menu at a wake is a convenience on top, and not settled by reading. Left is a boot strap and enters download mode when held through a reset. Right with Power is taken by a hosted firmware's own recovery. Power is the wake pin. The candidates are Power held past a set time, and Right alone. Proof P5 tries them, and the profile then names one, or none.
 

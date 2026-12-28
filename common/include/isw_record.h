@@ -12,16 +12,11 @@
 //
 //   0  magic "ISWR"        8  sequence         14  failed starts    24  slot 0: name, version, SHA-256
 //   4  version, 16 bits   12  chosen slot      15  layout changed  120  slot 1: the same
-//   6  length, 16 bits    13  mode             16  otadata, twice  216  CRC
+//   6  length, 16 bits    13  unused, 0 or 1   16  otadata, twice  216  CRC
 #define ISW_RECORD_VERSION 1
 #define ISW_RECORD_BYTES 220
 #define ISW_SECTOR_BYTES 4096
 #define ISW_RECORD_SUBTYPE 0x40 // of its partition, whose type is data
-
-typedef enum {
-    ISW_MODE_REMEMBER = 0,   // a wake starts the chosen slot, any other start opens the boot menu
-    ISW_MODE_ALWAYS_ASK = 1,
-} isw_mode_t;
 
 // As the image has them: filled up with zero bytes, and without one if the text is 32 bytes long.
 typedef struct {
@@ -33,7 +28,6 @@ typedef struct {
 typedef struct {
     uint32_t sequence;
     uint8_t chosen; // 0 or 1
-    uint8_t mode;   // isw_mode_t
     uint8_t failed_starts;
     bool layout_changed;
     uint32_t otadata_seen[2];

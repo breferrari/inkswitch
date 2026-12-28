@@ -61,7 +61,7 @@ static void test_shared_data(void)
     if (f) fclose(f);
     CHECK("the shared record has the length of the format", n == ISW_RECORD_BYTES);
 
-    isw_record_t r = {0}, w = {.sequence = 0x01020304, .chosen = 1, .mode = ISW_MODE_ALWAYS_ASK, .failed_starts = 2,
+    isw_record_t r = {0}, w = {.sequence = 0x01020304, .chosen = 1, .failed_starts = 2,
                                .layout_changed = true, .otadata_seen = {7, 8}};
     memcpy(w.slot[0].name, "first-firmware", 14);
     memcpy(w.slot[0].version, "1.2.3", 5);
@@ -153,7 +153,7 @@ static void test_damage(void)
     CHECK("too few bytes are no record", isw_record_decode(s, ISW_RECORD_BYTES - 1, &r) == ISW_SECTOR_UNUSABLE);
 
     const struct { const char *name; int at; uint8_t value; } wrong[] = {
-        {"slot 2 is refused", 12, 2}, {"mode 2 is refused", 13, 2}, {"layout 2 is refused", 15, 2},
+        {"slot 2 is refused", 12, 2}, {"2 in the unused byte is refused", 13, 2}, {"layout 2 is refused", 15, 2},
         {"version 0 is refused", 4, 0}, {"another length is refused", 6, 219},
     };
     for (size_t i = 0; i < sizeof wrong / sizeof *wrong; i++) {
@@ -167,9 +167,11 @@ static void test_damage(void)
     uint8_t out[ISW_RECORD_BYTES];
     isw_record_t bad = sample(5, 2);
     CHECK("slot 2 is not written", !isw_record_encode(&bad, out));
-    bad = sample(5, 0);
-    bad.mode = 2;
-    CHECK("mode 2 is not written", !isw_record_encode(&bad, out));
+    put(s, sample(5, 0));
+    s[13] = 1;
+    uint32_t crc = isw_crc32(s, 216);
+    for (int b = 0; b < 4; b++) s[216 + b] = (uint8_t)(crc >> 8 * b);
+    CHECK("1 in the unused byte is read", isw_record_decode(s, sizeof s, &r) == ISW_SECTOR_VALID);
 }
 
 static void expect(const char *name, const sector_t a, const sector_t b, isw_found_t found, int current, int next)
