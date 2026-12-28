@@ -46,6 +46,12 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 2. A test for a reader with the earlier table and inkswitch's loader: check names it, and install, add and remove refuse before any write.
 3. Emulator, all of it again: install.py, add.py, remove.py, back.py, released.py, chip.py, run.py, keys.py. The second slot now moves 256 KB down instead of 128 KB, and still overlaps its old place, so install's order stays and its cuts are tried again.
 4. Documents: plan.md, README, the contract. The proofs keep the sizes they were made with.
-5. The one reader that has the earlier table gets no migration in the installer. It goes back with 'restore' and the backup from before inkswitch, by the installer that wrote it, and then gets a normal install. That is also the try of ISW-38. Each write there needs the owner's own yes, and a new checked backup first. A cut in the restore leaves download mode, from which it is run again.
-Room: the largest X4 Pro image in the research has 6.79 MB, CrossInk 2.1.0 5,870,176 and CrossPoint 2.1.0 5,360,960 bytes. A slot has 7,995,392.
+5. The one reader that has the earlier table gets no migration in the installer. The order there, each write with the owner's own yes:
+   a. Two backups: the one from before the install, checked against its sum again on the day, is what is written back. A new one of the reader as it is now is made before the first write.
+   b. `restore` with the first one, by the installer that wrote the table. It is also the try of ISW-38. What nvs and littlefs hold goes back to the time before the install. The card is not touched.
+   c. Without inkswitch: a video of a start and of a wake, with the same firmware and the same book. This is the baseline of ISW-9.
+   d. A normal install with the new table. The same two videos, and Reset alone, without Power.
+   If the restore is cut: a reader whose loader is damaged shows itself in download mode or is brought there with Left and Reset. One that starts something is reached as today, when esptool found it with a firmware running. Then `restore` again. Behind it stands esptool alone with the same file, as ISW-3 did it on this reader.
+6. What a build with the new table does on a reader with the earlier one. The loader and the menu take every offset from the table on the reader, so neither carries one. `check` calls the table unknown. `restore` leaves a refusal because of the table aside, so it is the command that still works there. A test covers it, next to those of point 2.
+Room: a slot has 7,995,392 bytes. The largest X4 Pro image in the research has 6.79 MB, so 1.2 MB are left over it. CrossInk 2.1.0 has 5,870,176 bytes and CrossPoint 2.1.0 has 5,360,960. This margin goes into plan.md too, because more room for the menu is taken from it.
 <!-- SECTION:PLAN:END -->
