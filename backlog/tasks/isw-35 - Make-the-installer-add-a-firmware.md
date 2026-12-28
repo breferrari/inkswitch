@@ -5,17 +5,19 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:52:15Z'
-updated_date: '2026-12-28T13:55:10Z'
+updated_date: '2026-12-28T13:55:47Z'
 field_updated_at:
   status: '2026-12-28T13:55:10.659Z'
   assignee: '2026-12-28T13:15:32.718Z'
-  content: '2026-12-28T13:55:10.659Z'
+  content: '2026-12-28T13:55:47.726Z'
 labels:
   - phase-4
   - US2
 milestone: 001-boot-menu
 dependencies:
   - ISW-20
+decisions:
+  - decision-11
 ordinal: 33000
 workflow_history:
   - at: '2026-12-28T10:52:17Z'
@@ -32,7 +34,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-installer/core and installer/cli: 'add', as the contract has it. It writes a released image into the slot that is not chosen, with a name for it, and a copy to the card's folder when the card is reachable (FR-013). Split from ISW-20, which installs.
+installer/core and installer/cli: 'add', as the contract has it. It makes a full backup, and writes a released image into the slot that is not chosen, with a name for it (FR-013). The copy on the card is for ISW-17. Split from ISW-20, which installs.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -86,4 +88,6 @@ Write down what was seen, and the firmwares with their versions.
 Evidence, 2026-12-28: the command's tests see no write before the backup and the yes, for criterion 1. tests/emulator/add.py for criterion 3. docs/proofs/add-in-the-emulator.md has the numbers, and two released firmwares.
 
 Open until the maintainer answers, and the merge waits for it: add makes its own backup in place of taking one, and the copy on the card moves to ISW-17. The description of this task still names the copy.
+
+Answered by the maintainer on 2026-12-28: yes to both, decision-11.
 <!-- SECTION:NOTES:END -->
