@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:36:37Z'
-updated_date: '2026-12-28T10:36:57Z'
+updated_date: '2026-12-28T10:37:54Z'
 field_updated_at:
   status: '2026-12-28T10:36:57.021Z'
   assignee: '2026-12-28T10:36:57.021Z'
-  content: '2026-12-28T10:36:57.021Z'
+  content: '2026-12-28T10:37:54.144Z'
 labels:
   - phase-4
   - US2
@@ -68,3 +68,13 @@ d. plan.md gets the order in place of 'ISW-20 plans the order'.
 
 Where the emulator ends: this task has no code that writes to a reader. The adapter for esptool, the question and the yes, and add are ISW-20. Nothing of that runs on a reader without the maintainer's own yes, given for that run, after a new backup that was checked.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From the review of the plan:
+- Refuse a backup whose loader is ours or whose table is not the shipped one: one made after a cut passes its own check, and holds the half-installed state. After a cut the message says: run it again with the same backup, and do not make a new one.
+- The list picks the sector of otadata that does not count, with the sequence number and checksum that ESP-IDF expects. The rehearsal cuts inside that write too.
+- plan.md says which loader stands for the shipped one. The reader's own is in a private backup and stays out, so the step between the table and the loader is confirmed only on a reader.
+- What install shows before the yes, and the README for the makers of a firmware, say that a single firmware from the second slot ends in the first.
+<!-- SECTION:NOTES:END -->
