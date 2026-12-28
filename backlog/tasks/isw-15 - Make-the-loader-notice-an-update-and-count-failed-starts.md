@@ -1,14 +1,13 @@
 ---
 id: ISW-15
 title: Make the loader notice an update and count failed starts
-status: In Progress
-assignee:
-  - '@breferrari'
+status: Done
+assignee: []
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T10:14:43Z'
+updated_date: '2026-12-28T10:15:02Z'
 field_updated_at:
-  status: '2026-12-28T09:49:54.994Z'
-  assignee: '2026-12-28T09:49:54.994Z'
+  status: '2026-12-28T10:15:02.016Z'
+  assignee: '2026-12-28T10:15:02.016Z'
   content: '2026-12-28T10:14:43.215Z'
 labels:
   - phase-2
@@ -33,6 +32,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-28T10:14:43Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-28T10:15:02Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
