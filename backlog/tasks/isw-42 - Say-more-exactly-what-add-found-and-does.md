@@ -1,15 +1,15 @@
 ---
 id: ISW-42
 title: Say more exactly what add found and does
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T14:03:07Z'
-updated_date: '2026-12-28T15:24:48Z'
+updated_date: '2026-12-28T15:35:53Z'
 field_updated_at:
-  status: '2026-12-28T15:24:10.516Z'
+  status: '2026-12-28T15:35:53.988Z'
   assignee: '2026-12-28T15:24:10.516Z'
-  content: '2026-12-28T15:24:48.080Z'
+  content: '2026-12-28T15:35:53.988Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -22,6 +22,10 @@ workflow_history:
   - at: '2026-12-28T15:24:10Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T15:35:53Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -32,10 +36,10 @@ From the reviews of PR 31. None of it is a fault in what is written, only in wha
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A chip revision that cannot be read is not called another revision
-- [ ] #2 With nothing named in otadata, the question does not announce a change of what starts
-- [ ] #3 If an addition was cut after its image was whole, and another image is given, the question says that a whole firmware goes that no backup has
-- [ ] #4 After a cut in the last write, it says that the menu may show the firmwares by their own names until it is run again
+- [x] #1 A chip revision that cannot be read is not called another revision
+- [x] #2 If an addition was cut after its image was whole, and another image is given, the question says that a whole firmware goes that no backup has
+- [x] #3 With nothing named in otadata, the question says that the boot menu opened at each start, and that the firmware that stays is chosen from now on
+- [x] #4 After a cut in the last write, it says that the menu may show other names than the given ones until it is run again
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -52,3 +56,13 @@ Tests first, in the core and with the stand-in: each sentence where it belongs, 
 
 With it, from the reviews of PR 33: the unit test for a backup without a folder in its name no longer makes a folder in the checkout.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Two criteria were changed while building, because the first wording was not true:
+- With nothing named in otadata our loader starts no firmware by itself. The boot menu opens at each start, also after a sleep (common/src/isw_start.c). So what starts does change, and the question says so. Found in inkslate's review of the plan.
+- After a cut in the last write the menu gives the new firmware the name of the one that ran before, as for an update. So the names it shows are 'other names', and not always the firmware's own.
+
+Evidence, 2026-12-28: core/tests/add.rs and cli/tests/add.rs. Eleven planted faults, all caught. The lists of writes for 42 flashes and slots are the same as before this change, byte for byte.
+<!-- SECTION:NOTES:END -->

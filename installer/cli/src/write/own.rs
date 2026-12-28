@@ -8,7 +8,7 @@ use inkswitch_core::backup::{BackupFault, CheckedBackup, Description};
 
 use crate::backup::{load, make_now, Place};
 use crate::files::{there, with_ending};
-use crate::write::steps::{Job, Stopped};
+use crate::write::steps::{Found, Job, Stopped};
 use crate::write::{note, typed, Reader};
 use crate::Asked;
 
@@ -108,18 +108,19 @@ impl Own {
         Ok(())
     }
 
-    /// Asks, and does the writes. `explain` says what they are, and gets the one to begin with. `whole` is whether
+    /// Asks, and does the writes. `explain` says what they are, and gets what is on the reader now. `whole` is whether
     /// inkswitch is whole on the reader now.
     pub(super) fn carry_out(
         &self,
         job: &Job,
         change: &Change,
         whole: bool,
-        explain: &dyn Fn(usize, &mut dyn Write) -> io::Result<()>,
+        explain: &dyn Fn(&Found, &mut dyn Write) -> io::Result<()>,
         input: &mut dyn BufRead,
         out: &mut dyn Write,
     ) -> io::Result<Went> {
-        let Some(begin) = begin(job, change, whole, out)? else { return Ok(Went::Refused) };
+        let Some(found) = begin(job, change, whole, out)? else { return Ok(Went::Refused) };
+        let begin = found.begin;
         if begin == job.steps.count() {
             writeln!(out, "{}. There is nothing to write.", change.already)?;
             return Ok(Went::Already);
@@ -129,13 +130,13 @@ impl Own {
             writeln!(out, "{} from this backup is done. Take a new name for the next backup.", capital(change.a))?;
             return Ok(Went::Refused);
         }
-        explain(begin, out)?;
+        explain(&found, out)?;
         let Some(writes) = job.steps.writes(&typed(input, out)?) else {
             self.stays(out)?;
             return Ok(Went::Refused);
         };
         // The question may have stood there for hours, and the reader may have run or be another one since.
-        if self::begin(job, change, whole, out)? != Some(begin) {
+        if self::begin(job, change, whole, out)?.map(|f| f.begin) != Some(begin) {
             writeln!(out, "The reader changed while the question was open. Run it again.")?;
             return Ok(Went::Refused);
         }
@@ -159,10 +160,10 @@ fn capital(text: &str) -> String {
     chars.next().map(|c| c.to_ascii_uppercase()).into_iter().chain(chars).collect()
 }
 
-/// With which write to begin. `None` if it was told why there is none.
-fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Result<Option<usize>> {
+/// What is there, and with which write to begin. `None` if it was told why there is none.
+fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Result<Option<Found>> {
     match job.begin(out) {
-        Ok(Some(begin)) => return Ok(Some(begin)),
+        Ok(Some(found)) => return Ok(Some(found)),
         Ok(None) => {
             writeln!(
                 out,
