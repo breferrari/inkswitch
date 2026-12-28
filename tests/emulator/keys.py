@@ -31,6 +31,9 @@ ONE, TWO = ("First firmware", "2.1.0", "one"), ("Second firmware", "0.3.1", "two
 BOTH = ("one", "two")
 
 
+KEPT = "test app: its own value is still in the register"
+
+
 def app(slot, start):
     """The line of the test app in this slot, at its start with this number."""
     return f"test app: name=isw_test_{BOTH[slot]} partition=app{slot} start={start} *"
@@ -91,6 +94,10 @@ CASES = {
     "a crash after a minute does not count": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
+    "a firmware that uses the loader's register": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 2), KEPT, app(0, 3), KEPT, app(0, 7), KEPT, "test app: done",
+         "!keeps crashing"], (), 0, "keep sleep crash crash crash crash done"),
     "a choice is not on trial": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[down]", "menu: at 1", "[power]", app(1, 3), "test app: done", "[reset]", "menu: ready",

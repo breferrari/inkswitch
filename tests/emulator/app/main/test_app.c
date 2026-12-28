@@ -1,5 +1,5 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
-// "late" for a crash after a minute, "confirm" for a restart after it said that it works, or "done". The orders are words
+// "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute, "confirm" for a restart after it said that it works, or "done". The orders are words
 // in the partition coredump, one for each start.
 #include <stdint.h>
 #include <stdio.h>
@@ -14,8 +14,11 @@
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "soc/rtc_cntl_reg.h"
+#include "soc/soc.h"
 
 #define KEPT 0x15377E57u
+#define OWN_VALUE 0x12345678u
 
 // Kept over a software reset and a deep sleep, and anything after a power-on.
 static RTC_NOINIT_ATTR uint32_t mark, starts;
@@ -39,6 +42,7 @@ void app_main(void)
 
     printf("test app: name=%s partition=%s start=%u reason=%d wake=%d\n", esp_app_get_description()->project_name,
            esp_ota_get_running_partition()->label, (unsigned)starts, (int)reason, (int)esp_sleep_get_wakeup_cause());
+    if (REG_READ(RTC_CNTL_STORE0_REG) == OWN_VALUE) printf("test app: its own value is still in the register\n");
     fflush(stdout);
 
     char order[16] = "done";
@@ -46,6 +50,10 @@ void app_main(void)
     if (!strcmp(order, "late")) vTaskDelay(pdMS_TO_TICKS(61 * 1000));
     if (!strcmp(order, "confirm")) esp_ota_mark_app_valid_cancel_rollback();
     if (!strcmp(order, "crash") || !strcmp(order, "late")) abort();
+    if (!strcmp(order, "keep")) {
+        REG_WRITE(RTC_CNTL_STORE0_REG, OWN_VALUE);
+        esp_restart();
+    }
     if (!strcmp(order, "restart") || !strcmp(order, "confirm")) esp_restart();
     if (!strcmp(order, "sleep")) esp_deep_sleep(200 * 1000);
     printf("test app: done\n");

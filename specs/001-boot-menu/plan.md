@@ -72,9 +72,14 @@ The bootloader does not write the record. ESP-IDF's part of it writes otadata, a
 
 **How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. The 60 seconds go by the nominal rate of the chip's internal slow clock. If a firmware switches that clock to a 32 kHz crystal, they become about four minutes, and later crashes count too.
 
-Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases. If a firmware uses the register itself, the count begins anew each time, and the menu does not open by itself.
+Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases.
 
-It goes the other way too: the bootloader writes the register at each start that goes on with a firmware, a wake included. So a firmware that keeps a value there over a restart or a sleep loses it. A code search of the default branches of arduino-esp32, freeink-sdk and CrossPoint on 2026-12-28 found no use of it. Such a search does not see other branches or prebuilt libraries. The README tells the makers of a firmware.
+**If a firmware uses the register itself,** it keeps its value. The bootloader writes the register only while it holds 0, as after a power-on, or a word with the bootloader's mark. While it holds anything else, crashes are not counted, and do not open the menu. That lasts until the RTC domain is reset, as by a power-on, also if the value is a stray one. Two cases remain:
+
+- One value in 256 begins with the mark by chance. It is overwritten, and may be read as a count: at worst the menu opens after one crash.
+- A 0 that a firmware wrote cannot be told from an unused register, and is overwritten.
+
+A code search of the default branches of arduino-esp32, freeink-sdk and CrossPoint on 2026-12-28 found no use of it. Such a search does not see other branches or prebuilt libraries.
 
 **Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Three rules follow:
 

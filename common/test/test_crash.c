@@ -33,7 +33,11 @@ int main(void)
     CHECK_EQUAL("so does the other slot", COUNT(isw_crash_count(two, true, 1, 106)), 0);
     CHECK_EQUAL("a crash after 59 seconds counts", COUNT(isw_crash_count(two, true, 0, 104 + 59)), 3);
     CHECK_EQUAL("one after 60 does not", COUNT(isw_crash_count(two, true, 0, 104 + 60)), 0);
-    CHECK_EQUAL("a word that is not ours", COUNT(isw_crash_count(0xFFFFFFFF, true, 0, 1)), 0);
+    CHECK_EQUAL("a firmware's own word stays", isw_crash_count(0x12345678, false, 0, 1), 0x12345678);
+    uint32_t foreign = 0xFFFFFFFF;
+    for (uint32_t i = 1; i <= 4; i++) foreign = isw_crash_count(foreign, true, 0, i);
+    CHECK("also over crashes, which do not count then", foreign == 0xFFFFFFFF && !isw_crash_too_many(foreign));
+    CHECK("the 0 of a power-on is written", isw_crash_count(0, false, 0, 1) != 0);
     CHECK("and it says nothing", !isw_crash_too_many(0xFFFFFFFF) && !isw_crash_too_many(0));
 
     w = isw_crash_count(0, false, 1, 0x1FFFFE); // the time in the word begins again
