@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T20:53:24Z'
+updated_date: '2026-12-28T20:53:27Z'
 field_updated_at:
-  content: '2026-12-28T20:09:13.262Z'
   status: '2026-12-28T20:53:24.525Z'
   assignee: '2026-12-28T20:53:24.525Z'
+  content: '2026-12-28T20:53:27.713Z'
 labels:
   - phase-3
   - US3
@@ -44,6 +44,23 @@ menu/: when the layout changed, name the displaced firmware and offer to write i
 - [ ] #2 Without a copy it names the command and writes nothing
 - [ ] #3 On a reader, after a real update of the hosted firmware both start again, written down
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+In the emulator, behind a switch of the build. The maintainer says yes to the merge.
+
+1. The file: /inkswitch/<file name>.bin. The file name is made from the name in the record: ASCII letters in lower case and digits stay, each run of anything else becomes one "-", none at the ends. "HA Paper" is ha-paper.bin. One rule in common/ and in installer/core, tested against the same data. A name that leaves nothing has no file. install and add print the file name at their end, and warn if both firmwares would get the same one.
+2. When there is a third row, "Put <name> back": the record is ours and says that a firmware was displaced; no update is on trial; the slot to write is not the one that starts, and is empty, damaged, or has the same name as the one that starts, so nothing else is lost; the file is there and its header is an app for this chip that fits. This is one function in common/. The card is looked at only when the rest holds, so no other opening switches its power.
+3. The row is never marked at the opening and never starts by itself. Power on it reads the whole file and checks it, then says the version found in the file and which firmware goes. Nothing is written yet. Power again is the yes. Left or Right goes back. The full check is not done at the opening, because it reads the whole file and would hold up each start.
+4. The record keeps the name of what was overwritten and not its hash, so the menu cannot say whether the file is the same version. It shows the version from the file. A new format of the record is not worth it for that.
+5. The order: check the file and the chip's revisions, with ESP-IDF's own function; erase; write and compare all but the first 4 KB; write the record with the name, version and hash of the file for this slot, "displaced" still set; write the first 4 KB and compare; write the record with "displaced" cleared. Without the record before the header, a cut after the header would leave an image that the record does not know, and it would get the name of the updated firmware. At an opening, a displaced name that a whole slot has again is cleared, without a second write of the slot. otadata stays.
+6. The screen: "Checking", then the question, then "Putting <name> back. Do not switch off.", then the result or why not. Without a copy, the message names the file that is missing and `inkswitch add`.
+7. The message stays until the firmware is back or another is added. The maintainer is asked.
+8. Principle III: the press is the yes. The backup before the first write is the one of install, which makes no record without it. restore --other-reader is the gap, and is ISW-39. Principle II: the way back from a write that ends badly is the same row again, or add on a computer. Both were tried in the emulator, with a cut at each step.
+9. The switch: ISW_PUT_BACK, off in the menu app of a release until ISW-10 has the time and the battery on a reader, and the maintainer has answered on exFAT and the asserts. It takes the place of the trial's build. CI builds both, and goes on looking that the one without has no code for the card. The trial's orders stay for tests only, in a build of their own.
+10. Tests first: C tests for the rule of the row, the file name, the third row in isw_menu and the end of "displaced"; the same names in Rust. back.py: a simulated update, then the row by keys, with FAT32 and exFAT; a cut at each write, with the names right after each; no copy; another version; an update on trial, where the row must be missing, and a planted fault that takes that rule out; a file for another chip revision. keys.py and install, add, remove, chip as far as they are touched. Pictures of each screen for the maintainer.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
