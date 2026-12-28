@@ -103,7 +103,7 @@ static int slot_named(const bootloader_state_t *bs)
     return active < 0 ? INVALID_INDEX : (int)((entries[active].ota_seq - 1) % bs->app_count);
 }
 
-// The count is in a register that ESP-IDF v5.5.5 calls reserved and does not use. Every reset keeps it but a power-on and
+// The count is in a register that ESP-IDF v5.5.5 calls reserved and does not use. Only a reset of the RTC domain clears it, as a power-on and
 // that of the RTC watchdog, which guards a firmware until it has come up.
 static bool keeps_crashing(int slot)
 {

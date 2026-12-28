@@ -1,4 +1,4 @@
-/// CRC-32 as the loader computes it over its record: polynomial `0xEDB88320`,
+/// CRC-32 as the menu app computes it over its record: polynomial `0xEDB88320`,
 /// initial value and final XOR `0xFFFFFFFF`.
 #[must_use]
 pub fn crc32(data: &[u8]) -> u32 {
