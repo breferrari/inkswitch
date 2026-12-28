@@ -1,7 +1,8 @@
 <!--
 Sync Impact Report
-Version: 1.0.0 -> 1.1.1
+Version: 1.0.0 -> 1.1.2
 Principle I gains a rule: no dependency on a change that only another project can make
+Principle V: a hosted firmware is also described by the name its owner gave it, as decision-6 has it
 Wording: the screen is called the boot menu, and the code that runs at every start the loader
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
 Follow-up: none
@@ -37,7 +38,7 @@ Why: every firmware installs into the slot it is not running from, and with two 
 
 ### V. Neutral about firmware and board
 
-inkswitch MUST NOT name a firmware or a board in its logic. A reader is described by a profile: its chip, flash layout, buttons and display. A hosted firmware is described by what can be read from its image. The Xteink X4 Pro is the first profile and not the only one.
+inkswitch MUST NOT name a firmware or a board in its logic. A reader is described by a profile: its chip, flash layout, buttons and display. A hosted firmware is described by what can be read from its image, and by the name its owner gave it. The Xteink X4 Pro is the first profile and not the only one.
 
 Why: the people who want this run different firmwares, and some of them test their own.
 
@@ -65,4 +66,4 @@ inkswitch is released under the MIT licence. Code taken from another project kee
 
 This constitution comes before every other document of the project. The maintainer decides it. A change needs a pull request that says what changes and why, and a new version: a new or removed principle or a changed meaning is a major version, an added rule or section a minor one, and wording a patch. A change that goes against a principle waits until the principle is changed first.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27
+**Version**: 1.1.2 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-28
