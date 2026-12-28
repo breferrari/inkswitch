@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T09:56:11Z'
+updated_date: '2026-12-28T09:56:51Z'
 field_updated_at:
   status: '2026-12-28T09:49:54.994Z'
   assignee: '2026-12-28T09:49:54.994Z'
-  content: '2026-12-28T09:56:11.433Z'
+  content: '2026-12-28T09:56:51.726Z'
 labels:
   - phase-2
   - US3
@@ -93,4 +93,11 @@ From inkslate's review of the plan, to build with it:
 - 60 seconds by the nominal rate of the slow clock, which is good enough here.
 - For a crash loop the menu says 'keeps crashing', not 'does not start': a book that is broken may be the cause.
 - The menu app notices an update, so the owner learns of it when the menu opens next. FR-014 says 'at the next start', and that is put to the maintainer.
+
+Changed after a second look by inkslate, in place of the point on PENDING_VERIFY above:
+- The menu app sets the entry back to NEW only when the owner chose that slot with a key. With no key it leaves the entry alone, and the loader goes back to the other slot. The list marks that slot from the beginning as the one that starts by itself, and says that the update was not confirmed.
+- The write goes to the state's place in esp_ota_select_entry_t, and only if the entry's sequence and CRC are right.
+- Once an entry is ABORTED, choosing that slot writes a new one with the state UNDEFINED: accepted for good, on the owner's word, without a trial. plan.md says so.
+- ESP-IDF marks each PENDING_VERIFY entry as ABORTED at a start, also the one that does not count. The test that reads otadata back expects that.
+- Emulator cases: Reset in an unconfirmed update, once without a key and once with the new image chosen. Each names what starts.
 <!-- SECTION:NOTES:END -->
