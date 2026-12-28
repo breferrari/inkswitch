@@ -70,6 +70,9 @@ pub enum InstallRefusal {
     Name(String),
     /// The loader or the menu app of this build is not one, or does not fit.
     Built(Part),
+    /// The loader of the backup and ours have other flash settings in their headers. The reader is known to start with
+    /// those of the first one only.
+    Settings(Settings, Settings),
     /// The profile's two tables differ in a place that has to stay, or the flash is not as the profile says.
     Profile,
 }
@@ -95,6 +98,11 @@ impl fmt::Display for InstallRefusal {
             Self::NameCount(want) => write!(f, "there have to be {want} names, one for each firmware"),
             Self::Name(name) => write!(f, "{name:?} is no name that the menu can show: 1 to 32 plain characters"),
             Self::Built(_) => f.write_str("this build of inkswitch is not whole"),
+            Self::Settings(shipped, ours) => write!(
+                f,
+                "the reader's loader has the flash settings {shipped}, and this build's has {ours}. The reader is only \
+                 known to start with its own"
+            ),
             Self::Profile => f.write_str("the profile does not fit the backup"),
         }
     }
@@ -127,8 +135,6 @@ pub struct Plan {
     /// The firmware that is in the first slot when a second one moves. It has to be whole then, because until the end of
     /// the list nothing else can start.
     pub first: Piece,
-    /// The flash settings in the headers of the loader in the backup and of ours, if they differ. Ours keeps its own.
-    pub settings: Option<(Settings, Settings)>,
     writes: Vec<Write>,
     compared: Vec<FlashRange>,
 }
@@ -297,8 +303,10 @@ pub fn plan(
     if ours.is_none_or(|s| s.flash_bytes() < Some(profile.flash_bytes)) {
         return Err(InstallRefusal::Built(Part::Loader));
     }
-    let settings = shipped.zip(ours).filter(|(shipped, ours)| shipped != ours);
-    Ok(Plan { kept, broken, chosen, originals, first, settings, writes, compared })
+    if let Some((shipped, ours)) = shipped.zip(ours).filter(|(shipped, ours)| shipped != ours) {
+        return Err(InstallRefusal::Settings(shipped, ours));
+    }
+    Ok(Plan { kept, broken, chosen, originals, first, writes, compared })
 }
 
 /// The whole firmwares of the backup, and the slots with something that is not whole.

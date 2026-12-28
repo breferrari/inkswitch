@@ -9,7 +9,7 @@ use std::time::SystemTime;
 
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::install::{firmwares, plan, Built, CheckedBackup, Part, Plan};
-use inkswitch_core::{FlashRange, Profile, Refusal};
+use inkswitch_core::{FlashRange, Inkswitch, Profile, Refusal};
 
 use crate::backup::{load, Place};
 use crate::esptool::{Esptool, Problem};
@@ -134,6 +134,11 @@ fn install(
         }
     };
     let Some(begin) = begin(esptool, profile, ready, &plan, out)? else {
+        // The menu app writes the record at its first start, so a reader with all of it is seldom as the list left it.
+        if report.inkswitch == Some(Inkswitch::Whole) {
+            writeln!(out, "But inkswitch is on this reader, and there is nothing to go on with.")?;
+            writeln!(out, "To start the other firmware, press Reset and choose it in the boot menu.")?;
+        }
         return Ok(Outcome::Refused);
     };
 
@@ -167,7 +172,7 @@ fn install(
         let _ = note(ready, &step);
         if let Err(problem) = one(esptool, &plan, write, out) {
             let _ = writeln!(out, "\nStopped at {step}: {problem}");
-            let _ = words::go_on(port, profile, ready, &names, out);
+            let _ = words::go_on(write.part, port, profile, ready, &names, out);
             return Ok(Outcome::Stopped);
         }
     }

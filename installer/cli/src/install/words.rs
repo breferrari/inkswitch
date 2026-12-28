@@ -81,10 +81,6 @@ pub(super) fn explain(
     if let Some(chosen) = plan.kept.iter().find(|k| k.to == plan.chosen) {
         writeln!(out, "  \"{}\" is the one that starts, until you choose another in the menu.", chosen.name)?;
     }
-    if let Some((shipped, ours)) = &plan.settings {
-        writeln!(out, "  Its loader has the flash settings {shipped}. inkswitch's has {ours}.")?;
-        writeln!(out, "  If the reader cannot work with those, it does not start.")?;
-    }
     writeln!(out, "  The loader, the partition table and the end of the second slot are replaced.")?;
     writeln!(out, "  Settings, networks and the card stay as they are.")?;
     if begin > 0 {
@@ -113,17 +109,24 @@ pub(super) fn way_back<'a>(
 }
 
 pub(super) fn go_on(
+    part: Part,
     port: &Port,
     profile: &Profile,
     ready: &Ready,
     names: &[String],
     out: &mut dyn Write,
 ) -> io::Result<()> {
-    writeln!(out, "The reader was left in download mode, so its screen stands still. Do not reset it.")?;
-    writeln!(out, "Leave it on the cable, and run this again with the same backup:")?;
+    writeln!(out, "The reader was left in download mode, so its screen stands still.")?;
+    writeln!(out, "Do not reset it. Leave it on the cable, and run this again with the same backup:")?;
     let file = quoted(&ready.place.file.to_string_lossy());
     write!(out, "  inkswitch install --backup {file} --build {}", quoted(&ready.build))?;
     names.iter().try_for_each(|n| write!(out, " --name {}", quoted(n)))?;
-    writeln!(out, "\nIf that does not help, this brings the reader back as it was:")?;
+    writeln!(out, "\nIf you cannot do that now: it stays awake like this, and uses its battery.")?;
+    if matches!(part, Part::Loader | Part::Table) {
+        writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
+    } else {
+        writeln!(out, "Reset starts a firmware, or the boot menu. You can still run this again later.")?;
+    }
+    writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
     way_back(port, std::iter::once(profile), ready, out)
 }

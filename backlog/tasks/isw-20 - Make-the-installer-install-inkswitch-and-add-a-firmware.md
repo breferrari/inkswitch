@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T11:18:06Z'
+updated_date: '2026-12-28T11:28:07Z'
 field_updated_at:
   status: '2026-12-28T11:18:06.863Z'
   assignee: '2026-12-28T10:52:19.861Z'
-  content: '2026-12-28T11:18:06.863Z'
+  content: '2026-12-28T11:28:07.762Z'
 labels:
   - phase-4
   - US2
@@ -123,4 +123,11 @@ To try, criterion 2 without its part about add, which is ISW-35. It needs the ma
 2. A folder with bootloader.bin and inkswitch_menu.bin of the two builds
 3. cargo run -p inkswitch --features install -- install --backup <file> --build <folder>
 4. The firmware that was there starts with its books and settings
+
+The order of the try, which replaces the one above, from the review:
+1. check, which only reads. Every start of esptool after the first has to find the reader in download mode, without a firmware on the screen in between. If one does not, stop: install must not be run.
+2. A new backup, and check --backup with it.
+3. install, in a build with the feature.
+4. The firmware that was there starts with its books and settings.
+Since the review: only the first start of esptool resets the chip. The loader is built with the flash clock that the shipped loader has in its header, 40 MHz, and install refuses a build with other flash settings. After a failure the words say what a reset does. A reader that has inkswitch whole, and whose record the menu app wrote since, is told so.
 <!-- SECTION:NOTES:END -->

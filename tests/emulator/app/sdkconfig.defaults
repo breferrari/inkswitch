@@ -1,5 +1,7 @@
 CONFIG_IDF_TARGET="esp32s3"
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# Its loader stands for the shipped one, which has this clock in its header.
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="../../../profiles/xteink-x4-pro/partitions.csv"
 CONFIG_PARTITION_TABLE_OFFSET=0x8000

@@ -24,7 +24,8 @@ fn a_reader_as_it_is_sold() {
     let (last, before) = log.split_last().unwrap();
     assert_eq!(before[0], "version");
     assert!(before[1..].iter().all(|l| l.contains("--after no-reset ")), "{log:#?}");
-    assert_eq!(last, "--chip auto --port /dev/reader --before default-reset --after hard-reset flash-id");
+    assert_eq!(last, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
+    assert_eq!(log.iter().filter(|l| l.contains("default-reset")).count(), 1, "one reset, at the first question");
 }
 
 #[test]
@@ -167,12 +168,15 @@ fn nothing_of_the_flash_is_left_behind() {
 fn the_whole_argument_lists() {
     let port = port("/dev/reader");
     let line = |run: Run| {
-        let args = arguments(&port, run).into_iter().map(|a| a.into_string().unwrap());
+        let args = arguments(&port, true, run).into_iter().map(|a| a.into_string().unwrap());
         args.collect::<Vec<_>>().join(" ")
     };
     let base = "--chip auto --port /dev/reader --before default-reset --after";
     assert_eq!(line(Run::Version), "version");
     assert_eq!(line(Run::Restart), format!("{base} hard-reset flash-id"));
+    let later = arguments(&port, false, Run::Restart).into_iter().map(|a| a.into_string().unwrap());
+    let later = later.collect::<Vec<_>>().join(" ");
+    assert_eq!(later, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
     let (_, asked) = Reader::installed().check();
     let mut commands = BTreeSet::from(["version".to_owned()]);
     for operation in asked {

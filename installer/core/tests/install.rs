@@ -326,10 +326,10 @@ fn the_settings_in_the_loaders_header() {
         image
     };
     let mut reader = sold([Some(&a), None], BLANK);
-    assert_eq!(planned(&reader, &["One"]).unwrap().settings, None);
+    assert!(planned(&reader, &["One"]).is_ok());
     reader.flash[2] = 0;
     reader.flash[3] = 0x40;
-    let (shipped, ours) = planned(&reader, &["One"]).unwrap().settings.unwrap();
+    let Err(InstallRefusal::Settings(shipped, ours)) = planned(&reader, &["One"]) else { panic!("it is planned") };
     assert_eq!((shipped.to_string(), ours.to_string()), ("QIO, 40 MHz, 16 MB".into(), "DIO, 80 MHz, 16 MB".into()));
 
     let mut small = built();

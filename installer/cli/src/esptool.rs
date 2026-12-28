@@ -2,6 +2,7 @@
 //!
 //! esptool gets nothing but the port, the path of a file made here, and numbers that the core made.
 
+use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -49,9 +50,10 @@ pub enum Run<'a> {
     Restart,
 }
 
-/// The whole argument list. After each question the reader stays in download mode, so that no firmware runs in between.
+/// The whole argument list. After each start but the last the reader stays in download mode, and with `reset` off a start
+/// takes it as it is there. A reset can end in a firmware instead, and none may run between two writes.
 #[must_use]
-pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
+pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
         Run::Ask(..) | Run::Compare(..) => "no-reset",
@@ -60,7 +62,8 @@ pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
         Run::Restart => "hard-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();
-    args.extend(["--before", "default-reset", "--after", after].map(Into::into));
+    let before = if reset { "default-reset" } else { "no-reset" };
+    args.extend(["--before", before, "--after", after].map(Into::into));
     match run {
         Run::Ask(Operation::SecurityInfo, _) => args.push("get-security-info".into()),
         Run::Ask(Operation::ReadFuse(r), _) => {
@@ -122,6 +125,8 @@ pub(crate) struct Esptool<'a> {
     version: String,
     port: &'a Port,
     folder: PathBuf,
+    /// Whether an earlier start left the reader in download mode.
+    there: Cell<bool>,
 }
 
 impl Drop for Esptool<'_> {
@@ -160,7 +165,7 @@ impl<'a> Esptool<'a> {
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         builder.create(&folder)?;
-        let mut esptool = Self { program, version: String::new(), port, folder };
+        let mut esptool = Self { program, version: String::new(), port, folder, there: Cell::new(false) };
 
         let answer = esptool.start(Run::Version)?;
         // Before version 5 it was named esptool.py.
@@ -175,12 +180,12 @@ impl<'a> Esptool<'a> {
 
     fn start(&self, run: Run) -> Result<String, Problem> {
         let output = self.command(run).output();
-        Self::answer(output)
+        self.answer(run, output)
     }
 
     fn command(&self, run: Run) -> Command {
         let mut command = Command::new(&self.program);
-        command.args(arguments(self.port, run)).stdin(Stdio::null());
+        command.args(arguments(self.port, !self.there.get(), run)).stdin(Stdio::null());
         command
     }
 
@@ -192,17 +197,18 @@ impl<'a> Esptool<'a> {
         thread::spawn(move || done.send(command.output()));
         loop {
             match finished.recv_timeout(Duration::from_secs(10)) {
-                Ok(output) => return Self::answer(output),
+                Ok(output) => return self.answer(run, output),
                 Err(mpsc::RecvTimeoutError::Timeout) => waiting(begun.elapsed().as_secs()),
                 Err(e) => return Err(failed(e)),
             }
         }
     }
 
-    fn answer(output: io::Result<Output>) -> Result<String, Problem> {
+    fn answer(&self, run: Run, output: io::Result<Output>) -> Result<String, Problem> {
         let output = output.map_err(|e| Problem::Missing(e.to_string()))?;
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         if output.status.success() {
+            self.there.set(!matches!(run, Run::Version | Run::Restart));
             return Ok(text);
         }
         // esptool also prints the reader's MAC address, which is nobody's business here.
@@ -213,10 +219,13 @@ impl<'a> Esptool<'a> {
         Err(failed(line.chars().filter(|c| !c.is_control()).collect::<String>()))
     }
 
-    /// Asks once more if the first time fails. Reading twice changes nothing on the reader.
+    /// Asks once more if the first time fails, and resets the reader for it. Not for the time between two writes.
     fn ask(&self, operation: Operation, file: &Path) -> Result<String, Problem> {
         let run = Run::Ask(operation, file);
-        self.start(run).or_else(|_| self.start(run))
+        self.start(run).or_else(|_| {
+            self.there.set(false);
+            self.start(run)
+        })
     }
 
     pub(crate) fn restart(&self) -> Result<(), Problem> {
@@ -278,7 +287,12 @@ impl<'a> Esptool<'a> {
         waiting: &mut dyn FnMut(u64),
     ) -> Result<(), Problem> {
         let run = Run::Ask(Operation::ReadFlash(range), file);
-        self.start_long(run, waiting).or_else(|_| self.start_long(run, waiting)).map(|_| ())
+        let first = self.start_long(run, waiting);
+        let done = first.or_else(|_| {
+            self.there.set(false);
+            self.start_long(run, waiting)
+        });
+        done.map(|_| ())
     }
 
     /// Not tried again: a difference stays one.
@@ -290,7 +304,8 @@ impl<'a> Esptool<'a> {
             Err(failed("esptool did not say that the chip has the same MD5"))
         }
     }
-    /// Whether the flash holds these bytes. A question that fails is asked once more, a difference is an answer.
+    /// Whether the flash holds these bytes. A question that fails is asked once more, without a reset. A difference is an
+    /// answer.
     #[cfg(feature = "install")]
     pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
         let file = self.piece(offset, bytes)?;

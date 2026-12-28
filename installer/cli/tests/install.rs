@@ -115,6 +115,14 @@ fn an_install() {
     let (end, out, log) = it.install(YES, &["One", "Two"]);
     assert_eq!((end, count(&log, "write-flash")), (End::Success, 0), "{out}");
     has(&out, &["installed already"]);
+
+    // The menu app wrote the record since.
+    let mut flash = it.flash();
+    flash[0xFC_E000 + 10] ^= 1;
+    fs::write(it.bench.folder.join("flash"), flash).unwrap();
+    let (end, out, log) = it.install(YES, &["One", "Two"]);
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["inkswitch is on this reader", "Nothing was written"]);
 }
 
 /// The names are asked for, and one is suggested if the firmware has one of its own.
@@ -232,6 +240,9 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
     assert_eq!(count(&log, "write-flash"), number, "{case}: a write is never tried again");
     assert_eq!(count(&log, "hard-reset"), 0, "{case}: no firmware runs in the middle of the list");
     has(&out, &["with the same backup", "left in download mode", "--name", "write-flash --flash-mode keep"]);
+    let at = log.iter().rfind(|l| l.contains("write-flash")).unwrap();
+    let start = at.contains(" keep 0x0 ") || at.contains(" keep 0x8000 ");
+    has(&out, &[if start { "Reset does not help" } else { "Reset starts a firmware" }]);
     if how == "wrong" {
         has(&out, &["does not hold what was written"]);
     }
