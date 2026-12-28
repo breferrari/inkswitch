@@ -34,7 +34,8 @@ NEW, PENDING, VALID, INVALID, ABORTED, UNDEFINED = 0, 1, 2, 3, 4, 0xFFFFFFFF
 
 
 def entry(sequence, state=UNDEFINED):
-    """ESP-IDF starts slot (sequence - 1) modulo the number of slots."""
+    """ESP-IDF starts slot (sequence - 1) modulo the number of slots. CrossPoint 2.1.0 writes its own, and with NEW as the
+    state they are these same bytes: src/network/OtaBootSwitch.cpp."""
     sequence = struct.pack("<I", sequence)
     return sequence + b"\xff" * 20 + struct.pack("<II", state, zlib.crc32(sequence, 0xFFFFFFFF))
 
@@ -99,8 +100,9 @@ def identity(name, version, app):
         BUILT[app].read_bytes()[-32:] if app else bytes(32))
 
 
-def record(chosen, first, second):
-    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 252, 1, chosen, 0, 0, 0, 0, 0) + identity(*first) + identity(*second) + bytes(32)
+def record(chosen, first, second, told=(0xFFFFFFFF, 0xFFFFFFFF)):
+    """`told` is what it keeps of the two entries of otadata: the sequence of an undone update that is no news."""
+    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 252, 1, chosen, 0, 0, 0, *told) + identity(*first) + identity(*second) + bytes(32)
     return body + struct.pack("<I", zlib.crc32(body))
 
 

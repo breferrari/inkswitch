@@ -29,7 +29,7 @@ typedef struct {
     uint32_t sequence;
     uint8_t chosen; // 0 or 1
     bool layout_changed;
-    uint32_t otadata_seen[2];
+    uint32_t otadata_seen[2]; // isw_undone.h says what is kept
     isw_identity_t slot[2];
     char displaced[32]; // the name of the firmware that an update overwrote, if layout_changed
 } isw_record_t;

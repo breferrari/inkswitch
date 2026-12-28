@@ -7,7 +7,7 @@ Build what run.py needs, and the menu app once more for the reader with the thir
 
 Then: tests/emulator/keys.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
-The pictures are compared with menu.png, moved.png and undone.png beside this file. --save writes them anew: look at them then.
+The pictures are compared with menu.png, moved.png, undone.png, again.png and back.png beside this file. --save writes them anew: look at them then.
 """
 import argparse
 import concurrent.futures
@@ -31,6 +31,8 @@ ONE, TWO = ("First firmware", "2.1.0", "one"), ("Second firmware", "0.3.1", "two
 BOTH = ("one", "two")
 
 
+UNDONE = "menu: an update was undone, app0 starts"
+WENT_BACK = "menu: a firmware went back, app0 starts"
 KEPT = "test app: its own value is still in the register"
 
 
@@ -41,7 +43,8 @@ def app(slot, start):
 
 # name: machine, slot of otadata, images, damaged, record, steps, what is written, and the choice in the record.
 # Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
-# A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, or after a "!" what was not said.
+# A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, after a "!" what was not said, or
+# after a "1x " what was said once.
 CASES = {
     "choose the second": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -131,6 +134,46 @@ CASES = {
         "x4pro", (1, flash.PENDING), BOTH, ("app1",), record(0, ONE, TWO),
         ["menu: ready", "[power]", "menu: start app0", app(0, 1), "test app: done"],
         ("otadata",), 0, "done", flash.UNDEFINED),
+    "an update is undone, and the owner hears of it once": (
+        "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), "test app: done", "[reset]",
+         UNDONE, "menu: ready", "<again>", "[reset]", "menu: ready", f"1x {UNDONE}", "[power]", "menu: start app0",
+         f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "restart done"),
+    "an update that is tried again is undone again": (
+        "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO),
+        ["menu: the update in app1 is not confirmed, app0 starts", "menu: ready", "[down]", "menu: at 1", "[power]",
+         app(1, 1), app(0, 2), "test app: done", "[reset]", UNDONE, "menu: ready", "[power]", "menu: start app0",
+         f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "restart done"),
+    "an update is undone, and the firmware from before crashes": (
+        "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), app(0, 3), app(0, 4),
+         "menu: app0 keeps crashing", "menu: ready", f"!{UNDONE}", "[reset]", UNDONE, "menu: ready", "[power]",
+         "menu: start app0", f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "restart crash crash crash"),
+    "an update over the other firmware is undone": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), "test app: updated", "test app: name=isw_test_one partition=app1 start=2 *",
+         app(0, 3), "test app: done", "[reset]", UNDONE, "menu: ready", "!was overwritten", "[reset]",
+         'menu: "Second firmware" was overwritten', "menu: ready", f"1x {UNDONE}"],
+        ("otadata", "app1", "iswrec"), 0, "try restart done"),
+    "a firmware goes back by itself": (
+        "x4pro", (1, flash.VALID), BOTH, (), record(1, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), "test app: done", "[reset]", WENT_BACK,
+         "menu: ready", "<back>", "[reset]", "menu: ready", f"1x {WENT_BACK}", "[power]", "menu: start app0",
+         f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "back done"),
+    "an update that was undone before the install is no news": (
+        "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, TWO, told=(0xFFFFFFFF, 4)),
+        ["menu: ready", f"!{UNDONE}", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    "the same, and the record has no version yet": (
+        "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, ("Second firmware", "", "two"), told=(0xFFFFFFFF, 4)),
+        ["menu: ready", f"!{UNDONE}", "[reset]", "menu: ready", f"!{UNDONE}", "menu: start app0", f"loader {SOFTWARE}"],
+        ("iswrec",), 0),
+    "another image was undone with the same sequence": (
+        "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, ("First firmware", "old", None), told=(0xFFFFFFFF, 4)),
+        [UNDONE, "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], ("iswrec",), 0),
+    "an update was undone, and there is no record": (
+        "x4pro", (1, flash.ABORTED), BOTH, (), b"",
+        ["menu: an update was undone, and there is no record to keep that", "menu: ready", f"!{UNDONE}",
+         "menu: start app0", f"loader {SOFTWARE}"], (), 0),
     "otadata is empty, and there is a record": (
         "x4pro", None, BOTH, (), record(1, ONE, TWO),
         [f"menu: {NOT_CHOSEN}", "menu: ready", "[power]", "menu: start app0", app(0, 1), "test app: done"],
@@ -153,6 +196,9 @@ def follow(emulator, steps, limit, save):
         elif step.startswith("!"):
             if any(step[1:] in line for line in emulator.said()):
                 return f"said: {step[1:]}"
+        elif step.startswith("1x "):
+            if (count := sum(step[3:] in line for line in emulator.said())) != 1:
+                return f"said {count} times: {step[3:]}"
         elif step.startswith("[+"):  # and never up again
             emulator.key(step.strip("[+]"), True)
         elif step.startswith("["):

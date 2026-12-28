@@ -1,15 +1,15 @@
 ---
 id: ISW-36
 title: Say that an update was undone when the menu was not open
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T11:40:37Z'
-updated_date: '2026-12-28T17:05:34Z'
+updated_date: '2026-12-28T17:14:39Z'
 field_updated_at:
-  status: '2026-12-28T17:00:26.533Z'
+  status: '2026-12-28T17:14:39.130Z'
   assignee: '2026-12-28T17:00:26.533Z'
-  content: '2026-12-28T17:05:34.312Z'
+  content: '2026-12-28T17:14:39.130Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2026-12-28T17:00:26Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T17:14:39Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -30,8 +34,8 @@ From the review of ISW-31. An update that crashes at its first start restarts by
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 When the menu opens next after such an update, it says so once
-- [ ] #2 The emulator has a case for it, and one where the menu opens again and does not repeat it
+- [x] #1 When the menu opens next after such an update, it says so once
+- [x] #2 The emulator has a case for it, and one where the menu opens again and does not repeat it
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -55,3 +59,12 @@ Tests on a computer: each state, a sequence that was seen, one that is lower, a 
 
 With it, from the reviews: a sentence at id_of() that its callers have checked the chip, and the revision of the fuse block in docs/proofs/what-counts-as-whole.md. The loader checks that one too (esp_image_format.c, line 801), and the note does not name it. Both released firmwares ask for 0 to 1.99.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- The rules are in common/src/isw_undone.c, and the menu app writes otadata only for a choice, as before.
+- A new image is known by its hash and not by any change of the record: the first opening after an install fills in the versions, and would have made an old undone update news.
+- keys.py has nine cases for it. The test app got two orders: 'try', an update on trial whose state it writes itself, and 'back', esp_ota_mark_app_invalid_rollback_and_reboot(). The entries of CrossPoint 2.1.0 are the same bytes as those of flash.entry().
+- docs/proofs/menu-in-the-emulator.md says which undone updates are not told, and which sentence may come once more.
+<!-- SECTION:NOTES:END -->

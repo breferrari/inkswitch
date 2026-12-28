@@ -1,5 +1,7 @@
 #include "isw_version.h"
 
+#include "isw_undone.h"
+
 #include <string.h>
 
 #define BLOCK 4096
@@ -139,6 +141,8 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
         record->layout_changed = true;
         memcpy(record->displaced, now->name, 32);
     }
+    // The version alone may have changed, as at the first opening after an install.
+    if (memcmp(now->sha256, is.sha256, 32) != 0) isw_undone_forget(record, slot);
     *now = is;
     return true;
 }

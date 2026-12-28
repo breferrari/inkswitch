@@ -10,6 +10,7 @@
 #include "esp_partition.h"
 #include "isw_image.h"
 #include "isw_record.h"
+#include "isw_undone.h"
 #include "isw_version.h"
 
 #ifdef CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE
@@ -23,6 +24,7 @@ static isw_answer_t kept;
 static const esp_partition_t *slots[2];
 static const esp_partition_t *otadata;
 static esp_ota_select_entry_t entries[2];
+static int undone = -1;   // the entry of an update that was undone and is news, or -1
 static int on_trial = -1; // the entry of an update that was started once and is not confirmed, or -1
 
 static void read_record(void)
@@ -39,13 +41,30 @@ static void read_record(void)
     printf("\n");
 }
 
-static void write_record(void)
+// The entries as they are in the flash now, for the rules in common/.
+static bool read_entries(isw_entry_t out[2])
+{
+    for (int i = 0; i < 2; i++) {
+        esp_ota_select_entry_t it;
+        if (!otadata || esp_partition_read(otadata, (size_t)i * otadata->erase_size, &it, sizeof it) != ESP_OK) return false;
+        bool whole = it.ota_seq != UINT32_MAX && it.crc == bootloader_common_ota_select_crc(&it);
+        out[i] = (isw_entry_t){.sequence = it.ota_seq,
+                               .state = !whole                                 ? ISW_ENTRY_NONE
+                                        : it.ota_state == ESP_OTA_IMG_ABORTED ? ISW_ENTRY_ABORTED
+                                        : it.ota_state == ESP_OTA_IMG_INVALID ? ISW_ENTRY_INVALID
+                                                                              : ISW_ENTRY_COUNTS};
+    }
+    return true;
+}
+
+// `told` is the entry of an update that the owner has just heard of, or -1. Before otadata was looked at, what the record
+// says of it stays.
+static void write_record(int told)
 {
     static uint8_t bytes[ISW_RECORD_BYTES];
     const esp_partition_t *place = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ISW_RECORD_SUBTYPE, NULL);
-    for (int i = 0; otadata && i < 2; i++) {
-        esp_partition_read(otadata, (size_t)i * otadata->erase_size, &kept.record.otadata_seen[i], 4);
-    }
+    isw_entry_t now[2];
+    if (read_entries(now)) isw_undone_keep(&kept.record, now, told);
     kept.record.sequence = isw_record_next_sequence(&kept);
     size_t at = (size_t)kept.next * ISW_SECTOR_BYTES;
     if (!place || !isw_record_encode(&kept.record, bytes) ||
@@ -85,7 +104,7 @@ static void look_at_slots(slot_text_t text[2], bool usable[2])
         if (!text[i].name[0]) snprintf(text[i].name, sizeof text[i].name, "Firmware %d", i + 1);
         printf("menu: %s is \"%s\" \"%s\"\n", slots[i]->label, text[i].name, text[i].version);
     }
-    if (changed && kept.found == ISW_FOUND) write_record();
+    if (changed && kept.found == ISW_FOUND) write_record(-1);
 }
 
 void slots_open(slot_text_t text[2], bool usable[2])
@@ -101,12 +120,22 @@ static int slot_of(int entry)
 
 void slots_look_at_otadata(slots_named_t *named)
 {
-    *named = (slots_named_t){-1, -1};
+    *named = (slots_named_t){.last = -1, .unconfirmed = -1};
     otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
     for (int i = 0; i < 2; i++) {
         size_t at = otadata ? (size_t)i * otadata->erase_size : 0;
         if (!otadata || esp_partition_read(otadata, at, &entries[i], sizeof entries[i]) != ESP_OK) return;
     }
+    isw_entry_t now[2];
+    if (read_entries(now)) undone = isw_undone_entry(now);
+    if (!isw_undone_is_news(&kept.record, now, undone)) undone = -1;
+    if (undone >= 0 && kept.found != ISW_FOUND) {
+        // It could not be remembered, and would be said at each opening.
+        printf("menu: an update was undone, and there is no record to keep that\n");
+        undone = -1;
+    }
+    named->undone = undone >= 0;
+    named->went_back = named->undone && now[undone].state == ISW_ENTRY_INVALID;
     int active = bootloader_common_get_active_otadata(entries); // it passes over an entry with a wrong CRC
     if (active >= 0 && entries[active].ota_state == ESP_OTA_IMG_PENDING_VERIFY) {
         // The loader undoes this one at its next start, and goes by the other entry.
@@ -137,9 +166,14 @@ bool slots_choose(int slot, int last)
     }
     if (isw_record_must_write(&kept, slot, last)) {
         kept.record.chosen = (uint8_t)slot;
-        write_record();
+        write_record(-1);
     }
     return true;
+}
+
+void slots_told(void)
+{
+    if (undone >= 0) write_record(undone);
 }
 
 const char *slots_displaced(void)

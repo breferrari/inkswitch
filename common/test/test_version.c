@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "isw_undone.h"
 #include "isw_version.h"
 
 static uint8_t flash[16384];
@@ -77,6 +78,8 @@ int main(void)
     strcpy(a.record.slot[1].name, "Second");
     strcpy(a.record.slot[1].version, "9");
     memset(a.record.slot[1].sha256, 2, 32);
+    a.record.otadata_seen[0] = 4; // an update in slot 1 that was told of
+    a.record.otadata_seen[1] = ISW_NOT_TOLD;
     isw_answer_t before = a;
     isw_image_t image = {.length = sizeof flash, .has_sha256 = true, .name = "some-builder", .version = "x"};
 #define UPDATE(slot) isw_identity_update(read_flash, NULL, &image, rules, &a, slot)
@@ -84,6 +87,7 @@ int main(void)
     CHECK("an image that is known changes nothing", !UPDATE(1) && !memcmp(&a, &before, sizeof a));
     memset(image.sha256, 3, 32);
     CHECK("a new image changes the record", UPDATE(1));
+    CHECK("an update that is undone there is news", a.record.otadata_seen[0] == ISW_NOT_TOLD);
     CHECK("it has the name of the firmware that ran", !strcmp(a.record.slot[1].name, "First"));
     CHECK("and its own version", !strcmp(a.record.slot[1].version, "2.2.0") && a.record.slot[1].sha256[31] == 3);
     CHECK("the firmware that was there is lost", a.record.layout_changed && !strcmp(a.record.displaced, "Second"));
@@ -95,6 +99,13 @@ int main(void)
     memset(image.sha256, 1, 32);
     CHECK("a copy of the other slot's image is known", UPDATE(1) && !strcmp(a.record.slot[1].version, "2.1.0"));
     CHECK("the first that was lost is still the one to tell of", !strcmp(a.record.displaced, "Second"));
+    a = before;
+    strcpy(a.record.slot[1].name, "First");
+    a.record.slot[1].version[0] = 0;
+    memset(image.sha256, 2, 32);
+    place(100, "First version: 2.2.0");
+    CHECK("the version alone is new: what was told stays told", UPDATE(1) && a.record.otadata_seen[0] == 4);
+    place(100, "nothing");
     a = before;
     memset(image.sha256, 6, 32);
     CHECK("a firmware that is updated in its own slot is not lost", UPDATE(0) && !a.record.layout_changed);

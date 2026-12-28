@@ -10,5 +10,7 @@ isw_why_t isw_menu_why(const isw_seen_t *seen)
         return starts && seen->last != seen->unconfirmed ? ISW_WHY_UPDATE_INSTEAD : ISW_WHY_UPDATE;
     }
     if (!starts) return ISW_WHY_NONE_CHOSEN;
+    // Before a firmware that was overwritten: that is said at each opening, and this once.
+    if (seen->undone) return seen->went_back ? ISW_WHY_WENT_BACK : ISW_WHY_UNDONE;
     return seen->displaced ? ISW_WHY_DISPLACED : ISW_WHY_NOTHING;
 }

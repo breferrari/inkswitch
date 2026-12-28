@@ -8,6 +8,10 @@ int main(void)
     CHECK_EQUAL("an opening like any other", isw_menu_why(&s), ISW_WHY_NOTHING);
     s.displaced = true;
     CHECK_EQUAL("a firmware was overwritten", isw_menu_why(&s), ISW_WHY_DISPLACED);
+    s.undone = true;
+    CHECK_EQUAL("an update that was undone comes first", isw_menu_why(&s), ISW_WHY_UNDONE);
+    s.went_back = true;
+    CHECK_EQUAL("and so does a firmware that went back", isw_menu_why(&s), ISW_WHY_WENT_BACK);
     s.unconfirmed = 1;
     CHECK_EQUAL("an update on trial comes first", isw_menu_why(&s), ISW_WHY_UPDATE_INSTEAD);
     s.by_hand = false;
