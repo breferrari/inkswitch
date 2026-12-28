@@ -31,23 +31,22 @@ APP_POWER_ON, APP_SOFTWARE, APP_WAKE = "reason=1 wake=0", "reason=3 wake=0", "re
 
 
 NO_RECORD = "record found 0"
-UNREADABLE = "record cannot be read"
 
 
-def three_starts(name, partition, first=(SOFTWARE, APP_SOFTWARE), record=NO_RECORD):
+def three_starts(name, partition, first=(SOFTWARE, APP_SOFTWARE)):
     """An app starts, restarts itself, sleeps, and wakes. The loader runs before each, and no menu comes between."""
     app = f"test app: name=isw_test_{name} partition={partition}"
     return [
-        f"loader {first[0]}", f"loader {record}", f"{app} start=1 {first[1]}",
-        f"loader {SOFTWARE}", f"loader {record}", f"{app} start=2 {APP_SOFTWARE}",
-        f"loader {WAKE}", f"loader {record}", f"{app} start=3 {APP_WAKE}",
+        f"loader {first[0]}", f"{app} start=1 {first[1]}",
+        f"loader {SOFTWARE}", f"{app} start=2 {APP_SOFTWARE}",
+        f"loader {WAKE}", f"{app} start=3 {APP_WAKE}",
         "test app: done",
     ]
 
 
 def menu(then, record=NO_RECORD, reset=POWER_ON):
-    """The menu app opens, reads the same record as the loader, and goes on by itself after its wait."""
-    return [f"loader {reset}", f"loader {record}", "inkswitch boot menu", f"menu {record}", f"menu: {then}"]
+    """The menu app opens, reads the record, and goes on by itself after its wait."""
+    return [f"loader {reset}", "inkswitch boot menu", f"menu {record}", f"menu: {then}"]
 
 
 NOTHING = "nothing to start"
@@ -73,11 +72,11 @@ CASES = {
         1, ("one", "two"), ("app1",), menu("start app1") + menu("app1 does not start", reset=SOFTWARE)),
     "the menu app is damaged": (1, ("one", "two"), ("menu",), three_starts("two", "app1", AT_ONCE)),
     "the menu app and the chosen slot are damaged": (
-        1, ("one", "two"), ("menu", "app1"), three_starts("one", "app0", AT_ONCE)[:3] + [MORE]),
+        1, ("one", "two"), ("menu", "app1"), three_starts("one", "app0", AT_ONCE)[:2] + [MORE]),
     "no menu app, as while inkswitch is removed": (
-        1, ("one", "two"), (), three_starts("two", "app1", AT_ONCE, UNREADABLE), (), ("menu", "iswrec")),
+        1, ("one", "two"), (), three_starts("two", "app1", AT_ONCE), (), ("menu", "iswrec")),
     "no menu app and an empty otadata": (
-        None, ("one", "two"), (), three_starts("one", "app0", AT_ONCE, UNREADABLE), (), ("menu", "iswrec")),
+        None, ("one", "two"), (), three_starts("one", "app0", AT_ONCE), (), ("menu", "iswrec")),
 }
 
 

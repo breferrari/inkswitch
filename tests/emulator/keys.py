@@ -45,15 +45,15 @@ def app(slot, start):
 CASES = {
     "choose the second": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1"] + three_starts("two", "app1", record="*"),
+        ["menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1"] + three_starts("two", "app1"),
         ("otadata", "iswrec"), 1),
     "choose the first": (
         "x4pro", 1, BOTH, (), record(1, ONE, TWO),
-        ["menu: ready", "[up]", "menu: at 0", "[power]", "menu: start app0"] + three_starts("one", "app0", record="*"),
+        ["menu: ready", "[up]", "menu: at 0", "[power]", "menu: start app0"] + three_starts("one", "app0"),
         ("otadata", "iswrec"), 0),
     "choose the one used last": (
         "x4pro", 1, BOTH, (), record(1, ONE, TWO),
-        ["menu: ready", "[power]", "menu: start app1"] + three_starts("two", "app1", record="*"), (), 1),
+        ["menu: ready", "[power]", "menu: start app1"] + three_starts("two", "app1"), (), 1),
     "choose without a record": (
         "x4pro", None, BOTH, (), b"",
         [f"menu: {NOTHING}", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", f"loader {SOFTWARE}"],
