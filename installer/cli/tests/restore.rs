@@ -68,7 +68,7 @@ fn a_restore() {
             asked,
             &["Everything on the reader is replaced", "networks", "The card stays", "minutes", "does not start"],
         );
-        has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "Nobody has tried this command on a reader yet"]);
+        has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "This was tested on a reader"]);
         assert!(!asked.contains("holds inkswitch"), "{out}");
         assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (1, 1), "{log:#?}");
         let write = log.iter().position(|l| l.contains("write-flash")).unwrap();
@@ -80,6 +80,22 @@ fn a_restore() {
         assert_eq!((end, count(&log, "write-flash")), (End::Success, 0), "{out}");
         has(&out, &["is as the backup has it"]);
     }
+}
+
+/// The only way on for a reader with the table of another build. `backup` works there too, for what came since.
+#[test]
+fn a_reader_with_another_builds_table() {
+    let mut now = Reader::installed();
+    now.put(0x8000, &support::earlier_table());
+    let mut it = Try::new(&Reader::as_sold(), &now);
+    let (end, out, _) = it.bench.check(&[port("/dev/reader")], &[]);
+    assert_eq!(end, End::Refusal, "{out}");
+    has(&out, &["another build of inkswitch", "restore the backup from before that install, then install again"]);
+    let since = it.bench.folder.join("since.bin").to_str().unwrap().to_owned();
+    assert_eq!(it.bench.run("backup", &[port("/dev/reader")], &[&since]).0, End::Success);
+    assert!(fs::read(since).unwrap() == now.flash);
+    assert_eq!(it.restore("yes\n").0, End::Success);
+    assert!(it.flash() == it.backup);
 }
 
 #[test]

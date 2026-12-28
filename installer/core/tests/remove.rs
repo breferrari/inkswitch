@@ -55,7 +55,7 @@ fn the_order_for_each_slot() {
         for own in [0x9000..OTADATA, 0xFD_0000..0x100_0000] {
             assert!(flash[own.clone()] == now[own], "what is the firmwares' own was touched");
         }
-        assert!(flash[0xF9_0000..0xFD_0000].iter().all(|b| *b == 0xFF), "a part of inkswitch is still there");
+        assert!(flash[0xF5_0000..0xFD_0000].iter().all(|b| *b == 0xFF), "a part of inkswitch is still there");
 
         // The reader is one that inkswitch was never on, and it can be installed again.
         let report = inside(&[profile()], "ESP32-S3", flash.clone());

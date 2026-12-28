@@ -10,7 +10,7 @@ use support::made::{backup, built, firmware, installed, seal, sold, NEW_SECOND};
 use support::{cases, profile, value};
 
 /// Both slots of the installed table are this long.
-const SLOT: usize = 0x7C_0000;
+const SLOT: usize = 0x7A_0000;
 
 /// An image as the case has it.
 fn made(lines: &[String]) -> Vec<u8> {

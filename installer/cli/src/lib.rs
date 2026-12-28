@@ -38,16 +38,15 @@ const USAGE_WRITE: &str = "
        inkswitch restore <file> [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
-  install  Writes inkswitch to the reader, after a typed yes. It was tried on one reader.
+  install  Writes inkswitch to the reader, after a typed yes.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
   add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
            chosen, or the one without a whole firmware.
-           Makes a full backup into the new file first. Nobody has tried it on a reader yet.
+           Makes a full backup into the new file first.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
-           Nobody has tried it on a reader yet.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
-           install that ends in .originals. Nobody has tried it on a reader yet.
+           install that ends in .originals.
 ";
 
 /// How a command ended, as the contract numbers it.

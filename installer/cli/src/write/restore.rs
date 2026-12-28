@@ -138,10 +138,7 @@ fn explain(reader: Reader, ready: &Ready, holds: &Report, out: &mut dyn Write) -
     )?;
     writeln!(out, "has it: firmwares, settings, saved networks, and what a firmware keeps about your books.")?;
     writeln!(out, "The card stays as it is.")?;
-    writeln!(
-        out,
-        "\nNobody has tried this command on a reader yet. The same write was done on one with esptool alone."
-    )?;
+    writeln!(out, "\nThis was tested on a reader, and on an emulated one.")?;
     writeln!(out, "It takes some minutes. Charge the reader, leave it on the cable, and keep this computer awake.")?;
     writeln!(
         out,
