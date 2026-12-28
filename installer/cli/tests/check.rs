@@ -198,8 +198,7 @@ const MAY_EVER: [&str; 7] =
 
 /// Never: they burn a fuse, run code or write a register that can burn one, lock a flash chip for good, or erase
 /// what no backup was compared with.
-const NEVER: [&str; 13] = [
-    "espefuse",
+const NEVER: [&str; 12] = [
     "espsecure",
     "burn",
     "write-mem",
@@ -224,8 +223,8 @@ fn no_command_can_write_a_fuse() {
         for file in fs::read_dir(repository().join("installer").join(folder)).unwrap() {
             let path = file.unwrap().path();
             let text = fs::read_to_string(&path).unwrap();
-            for word in NEVER.iter().filter(|w| **w != "espefuse") {
-                for word in [(*word).to_owned(), word.replace('-', "_")] {
+            for word in NEVER {
+                for word in [word.to_owned(), word.replace('-', "_")] {
                     assert!(!text.contains(&word), "{} has {word}", path.display());
                 }
             }
@@ -240,14 +239,6 @@ fn no_command_can_write_a_fuse() {
 }
 
 #[test]
-fn each_profile_names_its_table() {
-    for file in fs::read_dir(repository().join("profiles")).unwrap() {
-        let path = file.unwrap().path();
-        if path.extension().unwrap() == "toml" {
-            let table = path.with_extension("partitions.csv");
-            let line = format!("file = \"{}\"", table.file_name().unwrap().to_string_lossy());
-            assert!(fs::read_to_string(&path).unwrap().contains(&line), "{} has no {line}", path.display());
-        }
-    }
+fn the_profiles_in_the_program_are_read() {
     assert!(matches!(check(&profiles().unwrap(), &Answers::default()), Step::Ask(Operation::SecurityInfo)));
 }

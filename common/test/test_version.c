@@ -1,9 +1,8 @@
-#include <stdio.h>
 #include <string.h>
 
+#include "check.h"
 #include "isw_version.h"
 
-static int failed, count;
 static uint8_t flash[16384];
 
 static bool read_flash(void *context, uint32_t offset, void *out, size_t len)
@@ -27,12 +26,8 @@ static void check(const char *what, const char *name, const char *project, const
     isw_image_t image = {.length = sizeof flash};
     strcpy(image.name, project);
     strcpy(image.version, described);
-    isw_version_find(read_flash, NULL, &image, rules, sizeof rules - 1, padded, got);
-    count++;
-    if (strcmp(got, want)) {
-        failed++;
-        printf("FAIL %s: got \"%s\", want \"%s\"\n", what, got, want);
-    }
+    isw_version_find(read_flash, NULL, &image, rules, padded, got);
+    CHECK(what, strcmp(got, want) == 0);
 }
 
 static void place(size_t at, const char *text)
@@ -58,14 +53,10 @@ int main(void)
         char padded[32] = "First", got[33];
         isw_image_t image = {.length = sizeof flash};
         place(at, "First version: 2.1.0");
-        isw_version_find(read_flash, NULL, &image, rules, sizeof rules - 1, padded, got);
+        isw_version_find(read_flash, NULL, &image, rules, padded, got);
         wrong += strcmp(got, "2.1.0") != 0;
     }
-    count++;
-    if (wrong) {
-        failed++;
-        printf("FAIL at any place in the image: %d wrong\n", wrong);
-    }
+    CHECK_EQUAL("wrong at any place in the image", wrong, 0);
 
     place(8, "First version: %s\n");
     memcpy(flash + 9000, "First version: v3.0-rc1 x", 26);
@@ -88,32 +79,29 @@ int main(void)
     memset(a.record.slot[1].sha256, 2, 32);
     isw_answer_t before = a;
     isw_image_t image = {.length = sizeof flash, .has_sha256 = true, .name = "some-builder", .version = "x"};
-#define UPDATE(slot) isw_identity_update(read_flash, NULL, &image, rules, sizeof rules - 1, &a, slot)
-#define EXPECT(what, is) do { count++; if (!(is)) { failed++; printf("FAIL %s\n", what); } } while (0)
+#define UPDATE(slot) isw_identity_update(read_flash, NULL, &image, rules, &a, slot)
     memset(image.sha256, 2, 32);
-    EXPECT("an image that is known changes nothing", !UPDATE(1) && !memcmp(&a, &before, sizeof a));
+    CHECK("an image that is known changes nothing", !UPDATE(1) && !memcmp(&a, &before, sizeof a));
     memset(image.sha256, 3, 32);
-    EXPECT("a new image changes the record", UPDATE(1));
-    EXPECT("it has the name of the firmware that ran", !strcmp(a.record.slot[1].name, "First"));
-    EXPECT("and its own version", !strcmp(a.record.slot[1].version, "2.2.0") && a.record.slot[1].sha256[31] == 3);
-    EXPECT("the other slot stays", !memcmp(&a.record.slot[0], &before.record.slot[0], sizeof a.record.slot[0]));
-    EXPECT("once", !UPDATE(1));
+    CHECK("a new image changes the record", UPDATE(1));
+    CHECK("it has the name of the firmware that ran", !strcmp(a.record.slot[1].name, "First"));
+    CHECK("and its own version", !strcmp(a.record.slot[1].version, "2.2.0") && a.record.slot[1].sha256[31] == 3);
+    CHECK("the other slot stays", !memcmp(&a.record.slot[0], &before.record.slot[0], sizeof a.record.slot[0]));
+    CHECK("once", !UPDATE(1));
     place(100, "nothing");
     memset(image.sha256, 4, 32);
-    EXPECT("no version found: never the old one", UPDATE(1) && !a.record.slot[1].version[0] && !strcmp(a.record.slot[1].name, "First"));
+    CHECK("no version found: never the old one", UPDATE(1) && !a.record.slot[1].version[0] && !strcmp(a.record.slot[1].name, "First"));
     memset(image.sha256, 1, 32);
-    EXPECT("a copy of the other slot's image is known", UPDATE(1) && !strcmp(a.record.slot[1].version, "2.1.0"));
+    CHECK("a copy of the other slot's image is known", UPDATE(1) && !strcmp(a.record.slot[1].version, "2.1.0"));
     a = (isw_answer_t){.current = -1};
     memset(image.sha256, 5, 32);
-    EXPECT("no record, a library's name: no name", UPDATE(0) && !a.record.slot[0].name[0] && !a.record.slot[0].version[0]);
+    CHECK("no record, a library's name: no name", UPDATE(0) && !a.record.slot[0].name[0] && !a.record.slot[0].version[0]);
     strcpy(image.name, "own-name");
-    EXPECT("no record, a name of its own", UPDATE(1) && !strcmp(a.record.slot[1].name, "own-name") && !strcmp(a.record.slot[1].version, "x"));
+    CHECK("no record, a name of its own", UPDATE(1) && !strcmp(a.record.slot[1].name, "own-name") && !strcmp(a.record.slot[1].version, "x"));
     image.has_sha256 = false;
     memset(image.sha256, 0, 32);
     a = before;
-    EXPECT("an image without a hash", UPDATE(1) && !UPDATE(1));
+    CHECK("an image without a hash", UPDATE(1) && !UPDATE(1));
 
-    if (failed) return 1;
-    printf("version: %d checks passed\n", count);
-    return 0;
+    return finish("version");
 }

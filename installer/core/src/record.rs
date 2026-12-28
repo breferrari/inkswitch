@@ -46,22 +46,27 @@ pub enum Sector {
 /// Reads one sector of the record's partition.
 #[must_use]
 pub fn decode(sector: &[u8]) -> Sector {
-    if let (Some(version), Some(length)) = (u16_at(sector, 4), u16_at(sector, 6)) {
-        let length = usize::from(length);
-        let body = length.checked_sub(4).filter(|b| *b >= 8).and_then(|b| sector.get(..b));
-        // The CRC comes before the version is believed: a changed bit in it must not look like a later version.
-        if let (true, true, Some(body)) = (sector.starts_with(b"ISWR"), version >= VERSION, body) {
-            if u32_at(sector, body.len()) == Some(crc32(body)) {
-                if version > VERSION {
-                    return Sector::Later;
-                }
-                if length == BYTES {
-                    return fields(sector).map_or(Sector::Unusable, |r| Sector::Valid(Box::new(r)));
-                }
-            }
-        }
+    whole(sector).unwrap_or(Sector::Unusable)
+}
+
+fn whole(sector: &[u8]) -> Option<Sector> {
+    let version = u16_at(sector, 4)?;
+    let length = usize::from(u16_at(sector, 6)?);
+    let body = sector.get(..length.checked_sub(4)?)?;
+    if !sector.starts_with(b"ISWR") || version < VERSION || body.len() < 8 {
+        return None;
     }
-    Sector::Unusable
+    // The CRC comes before the version is believed: a changed bit in it must not look like a later version.
+    if u32_at(sector, body.len())? != crc32(body) {
+        return None;
+    }
+    if version > VERSION {
+        return Some(Sector::Later);
+    }
+    if length != BYTES {
+        return None;
+    }
+    fields(sector).map(|record| Sector::Valid(Box::new(record)))
 }
 
 fn fields(sector: &[u8]) -> Option<Record> {

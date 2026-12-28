@@ -65,3 +65,7 @@ isw_answer_t isw_record_choose(const uint8_t *sector0, const uint8_t *sector1, s
 
 // The sequence number for the write that follows `answer`.
 uint32_t isw_record_next_sequence(const isw_answer_t *answer);
+
+// Whether a start of `slot` has to be written down. `last` is the slot that otadata names, or -1. Without a record of ours
+// one is made only for a choice that changes something.
+bool isw_record_must_write(const isw_answer_t *answer, int slot, int last);

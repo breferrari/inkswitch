@@ -160,7 +160,7 @@ menu/               ESP-IDF project: the menu app
 common/                the record's format and the image-header reader, shared by both, with tests that run on a computer
 installer/core/        the installer's rules in Rust: no hardware, builds for a computer and for WebAssembly
 installer/cli/         the command line, and the adapter that runs esptool
-profiles/              one file per reader model
+profiles/              one folder per reader model
 docs/                  what was seen on which reader, and how each firmware updates
 specs/001-boot-menu/
 ```

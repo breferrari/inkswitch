@@ -91,7 +91,7 @@ pub(crate) struct Chip {
     pub(crate) data: [FuseRegister; 4],
 }
 
-/// The words are block 0 as it is read back. Addresses: esptool 5.7, `targets/esp32s3.py`. Bits, in `check.rs`:
+/// The words are block 0 as it is read back. Addresses: esptool 5.7, `targets/esp32s3.py`. Bits, in `locks.rs`:
 /// `espefuse/efuse_defs/esp32s3.yaml`, where word 0 is `WR_DIS` at 0x6000702C and words 1 to 4 are `data` here.
 /// The MAC address and the keys begin at 0x60007044 and are not read.
 pub(crate) const CHIPS: [Chip; 1] = [Chip {

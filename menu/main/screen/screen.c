@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "font.h"
-#include "panel.h"
+#include "panel/panel.h"
 
 // Held upright: the panel's rows run from the bottom to the top of what the owner sees.
 #define WIDTH PANEL_HEIGHT
@@ -44,7 +44,7 @@ static void text(int x, int y, int right, size_of_t size, bool black, const char
     }
 }
 
-void screen_show(const isw_menu_t *menu, const screen_slot_t slot[2], int last, const char *message)
+const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], int last, const char *message)
 {
     memset(frame, 0xFF, sizeof frame);
     text(32, 60, WIDTH - EDGE, LARGE, true, "Choose a firmware");
@@ -64,7 +64,7 @@ void screen_show(const isw_menu_t *menu, const screen_slot_t slot[2], int last, 
         text(44, top + 64, right, SMALL, !marked, slot[i].version);
     }
 
-    if (message) text(32, 440, WIDTH - EDGE, SMALL, true, message);
+    text(32, 440, WIDTH - EDGE, SMALL, true, message);
     if (menu->counting) {
         char counts[40];
         snprintf(counts, sizeof counts, "Starts the last used in %d seconds", ISW_MENU_START_MS / 1000);
@@ -72,5 +72,5 @@ void screen_show(const isw_menu_t *menu, const screen_slot_t slot[2], int last, 
     }
     box(32, 730, WIDTH - 64, 2, true);
     text(32, 746, WIDTH, SMALL, true, "Left/Right: move   Power: select");
-    panel_show(frame);
+    return frame;
 }

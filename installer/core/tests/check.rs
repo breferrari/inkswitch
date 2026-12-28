@@ -11,7 +11,7 @@ use inkswitch_core::{
     check, Answers, FlashRange, Inkswitch, Layout, Loader, Lock, Missing, Note, Operation, Profile, Refusal, Report,
     Step,
 };
-use support::{profile, repository, Reader, FUSES};
+use support::{profile, profile_texts, repository, Reader, FUSES};
 
 fn report(change: impl FnOnce(&mut Reader)) -> Report {
     let mut reader = Reader::as_sold();
@@ -214,12 +214,7 @@ fn a_range_never_leaves_the_flash() {
 
 #[test]
 fn a_profile_with_a_fault_is_refused() {
-    let folder = repository().join("profiles");
-    let find = |end: &str| {
-        let mut files = fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path());
-        fs::read_to_string(files.find(|p| p.to_string_lossy().ends_with(end)).unwrap()).unwrap()
-    };
-    let (toml, csv) = (find(".toml"), find(".csv"));
+    let (toml, csv) = profile_texts();
     assert!(Profile::parse(&toml, &csv).unwrap().loader_sha256.is_none());
     let known = toml.replace("sha256 = \"\"", &format!("sha256 = \"{}\"", "5a".repeat(32)));
     let known = Profile::parse(&known, &csv).unwrap();
@@ -255,5 +250,5 @@ fn the_core_reaches_nothing_outside() {
         }
         files += 1;
     }
-    assert!(files >= 9);
+    assert!(files >= 12);
 }

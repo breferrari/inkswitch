@@ -1,6 +1,6 @@
 // The X4 Classic of the emulator. It is the one ESP32-S3 machine there that can have an SSD1677. Only for the tests.
 #pragma once
-#include "../../profiles/xteink-x4-pro.h"
+#include "../../profiles/xteink-x4-pro/pins.h"
 #undef ISW_PIN_DC
 #undef ISW_PIN_RESET
 #undef ISW_PIN_BUSY

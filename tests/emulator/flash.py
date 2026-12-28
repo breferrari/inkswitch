@@ -1,0 +1,94 @@
+"""Makes whole flash images for the emulator, and reads them back. The other scripts here use it."""
+import csv
+import hashlib
+import pathlib
+import struct
+import sys
+import zlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+FLASH_BYTES = 16 * 1024 * 1024
+TABLE = ROOT / "profiles/xteink-x4-pro/partitions.csv"
+BUILT = {
+    "loader": ROOT / "bootloader/build/bootloader/bootloader.bin",
+    "table": ROOT / "bootloader/build/partition_table/partition-table.bin",
+    "menu": ROOT / "menu/build/inkswitch_menu.bin",
+    "one": ROOT / "tests/emulator/app/build/one/isw_test_one.bin",
+    "menu for x4c": ROOT / "menu/build/x4c/inkswitch_menu.bin",
+    "two": ROOT / "tests/emulator/app/build/two/isw_test_two.bin",
+}
+
+# One record for every reader of the format, and the same one as a later version would write it: longer, with a right CRC.
+RECORD = (ROOT / "common/testdata/record-v1.bin").read_bytes()
+LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:216] + bytes(80)
+LATER += struct.pack("<I", zlib.crc32(LATER))
+
+
+def offsets():
+    rows = csv.reader(line for line in TABLE.read_text().splitlines() if line and not line.startswith("#"))
+    return {row[0].strip(): (int(row[3], 0), int(row[4], 0)) for row in rows}
+
+
+def otadata(slot):
+    """One valid entry. ESP-IDF starts slot (sequence - 1) modulo the number of slots."""
+    if slot is None:
+        return b""
+    sequence = struct.pack("<I", slot + 1)
+    return sequence + b"\xff" * 24 + struct.pack("<I", zlib.crc32(sequence, 0xFFFFFFFF))
+
+
+def table_without(gone):
+    """The table that was built, without some partitions, and with the right MD5 behind it."""
+    built = BUILT["table"].read_bytes()
+    entries = [built[i:i + 32] for i in range(0, len(built), 32) if built[i:i + 2] == b"\xaa\x50"]
+    kept = b"".join(e for e in entries if e[12:28].rstrip(b"\0").decode() not in gone)
+    return kept + b"\xeb\xeb" + b"\xff" * 14 + hashlib.md5(kept).digest()
+
+
+def image(slot, slots, damaged, record=(), gone=(), menu="menu"):
+    flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
+
+    def put(offset, size, data):
+        if len(data) > size:
+            sys.exit(f"{len(data)} bytes do not fit into {size} at {offset:#x}")
+        flash[offset:offset + len(data)] = data
+
+    put(0x0, 0x8000, BUILT["loader"].read_bytes())
+    put(0x8000, 0x1000, table_without(gone))
+    put(*at["otadata"], otadata(slot))
+    put(*at["menu"], BUILT[menu].read_bytes())
+    for i, app in enumerate(slots):
+        if app:
+            put(*at[f"app{i}"], BUILT[app].read_bytes())
+    for i, sector in enumerate(record):
+        put(at["iswrec"][0] + i * 0x1000, 0x1000, sector)
+    for part in damaged:
+        flash[at[part][0] + 0x10000] ^= 0x01
+    return bytes(flash)
+
+
+def identity(name, version, app):
+    """As the installer records it. An image carries its SHA-256 at its end."""
+    return name.encode().ljust(32, b"\0") + version.encode().ljust(32, b"\0") + (
+        BUILT[app].read_bytes()[-32:] if app else bytes(32))
+
+
+def record(chosen, first, second):
+    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 220, 1, chosen, 0, 0, 0, 0, 0) + identity(*first) + identity(*second)
+    return body + struct.pack("<I", zlib.crc32(body))
+
+
+def described(app):
+    """The version in the image's app description."""
+    return BUILT[app].read_bytes()[48:80].split(b"\0")[0].decode()
+
+
+def changed(before, after):
+    """The parts of the flash that are not the same."""
+    parts = {"loader": (0, 0x8000), "table": (0x8000, 0x1000), **offsets()}
+    return [part for part, (at, size) in parts.items() if before[at:at + size] != after[at:at + size]]
+
+
+def need(*names):
+    if missing := [str(BUILT[n].relative_to(ROOT)) for n in names if not BUILT[n].exists()]:
+        sys.exit(f"Not built yet: {', '.join(missing)}. See --help.")
