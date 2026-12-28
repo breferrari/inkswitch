@@ -20,7 +20,7 @@ import time
 import zlib
 
 import flash
-from emulator import Emulator, keep_log, png, said
+from emulator import FAILED, TICKS, Emulator, WithClock, keep_log, png, said
 from flash import described, record
 from run import NOT_CHOSEN, SOFTWARE, WAKE, three_starts
 
@@ -33,6 +33,7 @@ BOTH = ("one", "two")
 
 UNDONE = "menu: an update was undone, app0 starts"
 WENT_BACK = "menu: a firmware went back, app0 starts"
+SHORTEST = "the shortest press that the menu sees"
 KEPT = "test app: its own value is still in the register"
 
 
@@ -260,6 +261,53 @@ def run_case(qemu, folder, name, limit, save):
     return name, wrong, log, time.monotonic() - began
 
 
+# In seconds. The menu looks every 20 ms, and takes a key that was down at two looks one after the other.
+NEVER_SEEN, ALWAYS_SEEN = 0.018, 0.042
+
+
+def shortest_press(qemu, folder, limit):
+    """Taps for less than one look, and for a little more than two, five times each, on a clock no faster than a reader's.
+    A tap counts by how long it was: at most, for one that must not be seen, and at least, for one that must."""
+    name, began = SHORTEST, time.monotonic()
+    emulator, wrong = WithClock(qemu, folder, name, "x4pro", flash.image(0, BOTH, (), (record(0, ONE, TWO),))), None
+
+    def moves():
+        return sum(line.startswith("menu: at") for line in emulator.said())
+
+    def tap(seconds):
+        outside = emulator.ticks()
+        emulator.key("down", True)
+        inside = now = emulator.ticks()
+        while now - inside < seconds * TICKS:
+            now = emulator.ticks()
+        emulator.key("down", False)
+        return (now - inside) / TICKS, (emulator.ticks() - outside) / TICKS
+
+    try:
+        wrong = follow(emulator, ["menu: ready"], limit, False)
+        short = long = 0
+        while not wrong and (short < 5 or long < 5):
+            if time.monotonic() - began > 3 * limit:
+                wrong = f"too busy a computer: {short} short and {long} long taps in {3 * limit:.0f} s"
+                break
+            emulator.wait(0.2)
+            before = moves()
+            least, most = tap(0.012 if short < 5 else ALWAYS_SEEN)
+            emulator.wait(1.5)  # the panel needs less
+            seen = moves() - before
+            if most < NEVER_SEEN:
+                short += 1
+                wrong = f"a tap of at most {most * 1000:.0f} ms moved it" if seen else None
+            elif least >= ALWAYS_SEEN:
+                long += 1
+                wrong = None if seen == 1 else f"a tap of at least {least * 1000:.0f} ms moved it {seen} times"
+    except OSError as problem:
+        wrong = str(problem)
+    finally:
+        emulator.end()
+    return name, wrong, emulator.text(), time.monotonic() - began
+
+
 def wrong_choice(content, chosen, recorded, state=None):
     """Reads the record and otadata by itself, with none of the code that wrote them."""
     at = flash.offsets()
@@ -297,15 +345,18 @@ def main():
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
     args = args.parse_args()
     flash.need(*flash.BUILT)
-    names, bad = [n for n in CASES if args.only in n], 0
+    names, bad = [n for n in [*CASES, SHORTEST] if args.only in n], 0
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for job in [pool.submit(run_case, args.qemu, pathlib.Path(folder), n, args.limit, args.save) for n in names]:
+        folder = pathlib.Path(folder)
+        for job in [pool.submit(shortest_press, args.qemu, folder, args.limit) if n == SHORTEST else
+                    pool.submit(run_case, args.qemu, folder, n, args.limit, args.save) for n in names]:
             name, wrong, log, seconds = job.result()
             print(f"{'FAIL' if wrong else 'ok  '} {name} ({seconds:.0f} s){': ' + wrong if wrong else ''}")
-            if args.logs:
-                keep_log(args.logs, name, log)
+            if args.logs or wrong:
+                kept = keep_log(args.logs or FAILED, f"keys {name}", log)
             if wrong:
                 bad += 1
+                print(f"    its log: {kept}")
                 print(*["    " + line for line in said(log)[-14:]], sep="\n")
     print(f"keys: {len(names) - bad} of {len(names)} cases as expected")
     sys.exit(1 if bad else 0)

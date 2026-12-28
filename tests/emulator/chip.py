@@ -32,6 +32,7 @@ import time
 import add
 import flash
 import install
+from emulator import FAILED, keep_log
 
 CASES = ("one, second", "two, the second starts")
 OWN = ((0x9000, 0xE000), (0xFD0000, 0x1000000))  # nvs, littlefs and coredump
@@ -352,8 +353,8 @@ def main():
         print(f"{'FAIL' if faults else 'ok  '} {name}: {len(seen) - len(faults)} of {len(seen)}")
         for fault in faults:
             print(f"    not so: {fault}")
-        if args.logs:
-            install.keep_log(args.logs, name, "\n".join(log for *_, log in seen))
+        if args.logs or faults:
+            print(f"    its log: {keep_log(args.logs or FAILED, f'chip {name}', chr(10).join(log for *_, log in seen))}")
     sys.exit(1 if any(not true for _, seen in results for _, true, _ in seen) else 0)
 
 

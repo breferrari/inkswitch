@@ -20,7 +20,7 @@ import time
 import tomllib
 
 import flash
-from emulator import Emulator, keep_log
+from emulator import FAILED, Emulator, keep_log
 
 PROFILE = flash.TABLE.parent
 STOCK = flash.ROOT / "tests/emulator/app/build/one/bootloader/bootloader.bin"
@@ -139,8 +139,7 @@ def report(what, args, cases, states):
             print(f"{'FAIL' if wrong else 'ok  '} {case}: {len(jobs) - len(wrong)} of {len(jobs)} starts")
             for name, got, want, log in wrong:
                 print(f"    {name}: (firmware, menu opened) is {got}, and not {want}")
-                if args.logs:
-                    keep_log(args.logs, name, log)
+                print(f"      its log: {keep_log(args.logs, f'{what} {name}', log)}")
             count, bad = count + len(jobs), bad + len(wrong)
     print(f"{what}: {count - bad} of {count} starts as expected")
     return 1 if bad else 0
@@ -151,7 +150,7 @@ def main():
     args.add_argument("--qemu", required=True)
     args.add_argument("--limit", type=float, default=60, help="seconds for each start")
     args.add_argument("--only", default="", help="cases with this text in their name")
-    args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs of failures in")
+    args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
     flash.need("loader", "menu", "one", "two")
     if not STOCK.exists():

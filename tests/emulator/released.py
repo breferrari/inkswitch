@@ -63,11 +63,12 @@ class Reader(WithClock):
         self.pictures = []
 
     def until(self, what, true, limit=40, pause=0.1):
-        began = time.monotonic()
+        """`limit` and `pause` count on the reader's clock. It may stand still or be slow, so there is an end on ours, too."""
+        began, passed = time.monotonic(), 0
         while not true():
-            if time.monotonic() - began > limit:
+            if passed > limit or time.monotonic() - began > 5 * limit:
                 raise Fault(f"never came: {what}")
-            time.sleep(pause)
+            passed += max(0, self.wait(pause))
 
     def screen(self, kind, not_this=None, limit=40):
         """Waits for this kind of screen, until it stays the same for half a second. Gives its picture."""
@@ -106,8 +107,8 @@ class Reader(WithClock):
     def sleep(self):
         self.hold("power", LONG)
         self.screen("asleep")
-        # The picture stands before the chip sleeps.
-        time.sleep(2)
+        # The picture stands before the chip sleeps. After that the clock may stand still.
+        self.wait(2)
 
     def reset(self):
         """Resets it, and waits for the menu."""

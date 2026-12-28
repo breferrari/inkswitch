@@ -22,7 +22,7 @@ import time
 
 import flash
 import images
-from emulator import Emulator, keep_log, said
+from emulator import FAILED, Emulator, keep_log, said
 from flash import LATER, RECORD
 
 # What the chip answers, from ESP-IDF's soc/reset_reasons.h, and what an app is told, from esp_system.h and esp_sleep.h.
@@ -136,10 +136,11 @@ def main():
         for run in runs:
             name, ok, expected, got, text, seconds, written = run.result()
             print(f"{'ok  ' if ok else 'FAIL'} {name} ({seconds:.0f} s). Written to the flash: {', '.join(written) or 'nothing'}")
-            if args.logs:
-                keep_log(args.logs, name, text)
+            if args.logs or not ok:
+                kept = keep_log(args.logs or FAILED, f"run {name}", text)
             if not ok:
                 bad += 1
+                print(f"    its log: {kept}")
                 print("  expected:", *expected, sep="\n    ")
                 print("  got:", *(got or ["nothing"]), sep="\n    ")
                 print("  end of the log:", *text.splitlines()[-15:], sep="\n    ")

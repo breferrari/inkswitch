@@ -1,6 +1,6 @@
 # The boot menu in an emulator
 
-Tasks ISW-16, ISW-15, ISW-32, ISW-31 and ISW-36, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
+Tasks ISW-16, ISW-15, ISW-32, ISW-31, ISW-36 and ISW-34, done on 2026-12-28. No reader was used, so nothing here is a claim about one (principle VI).
 
 ## What it was run with
 
@@ -8,7 +8,7 @@ eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app i
 
 ## What was seen
 
-[`keys.py`](../../tests/emulator/keys.py) has 39 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
+[`keys.py`](../../tests/emulator/keys.py) has 40 cases, all as expected. All but the one for the shortest press read otadata and the record back from the flash, and compare every other partition with what it was before. The log of a case that fails is kept in `tests/emulator/build/failed/`.
 
 - **A choice** in both directions starts the other firmware, and it starts again after its own restart and after a sleep. Only otadata and the record are written. To start the one used last writes nothing.
 - **A damaged image** is refused before anything is written, and the menu says so. Then the one used last starts.
@@ -17,6 +17,7 @@ eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app i
 - **A firmware that keeps a value in the register** that the loader counts in finds it again after a restart, a sleep and four crashes. The menu does not open then.
 - **An update on trial** starts for the first time also when Reset opened the menu before it. Confirmed, it stays. Not confirmed, the other slot starts next. After Reset in the middle of it the old version starts by itself, and the update if the owner chooses it. A choice in the menu is never on trial.
 - **An update that overwrote the other firmware** is noticed, and the menu names the firmware that is gone.
+- **The shortest press:** the menu saw each of five that lasted 42 ms or a little more, and none of five below 18 ms. That is on the emulated clock.
 - **A key that is stuck** does not keep the menu from starting the one used last.
 - **With nothing to start,** the menu app sleeps after 5 minutes. Power wakes the reader into the menu.
 - **With good images and no slot named by otadata,** the menu says "Choose what to start." and nothing starts by itself. The first slot that has an image is marked, and none is "last used". Power on a row writes otadata as any choice does.
@@ -41,6 +42,7 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 - Pins that a firmware holds for its sleep. The menu app releases them first, as freeink-sdk does.
 - How soon a real panel says that a refresh has begun. The menu app waits for that up to 100 ms.
 - How any of this looks on a real panel, and how long it takes there.
+- The shortest press that the menu sees on a reader, and whether a quick second press is lost there. The menu takes a key as up after 60 ms: that is ISW-9.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.
 - What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.
 - Each undone update. The menu tells by its sequence in otadata and by the image in its slot. So the same file that is undone twice, with no opening of the menu in between, is told once, and so are two images without a hash. An image that comes into that slot without a new entry, over the cable or from a download that was cut late, brings the sentence of an old one once more. An entry that a firmware erases, or that `add` or `remove` finds before the menu has told of it, is not told. Nor is one that had to wait because the firmware from before keeps crashing, if the owner then chooses the other firmware: the choice takes the place of its entry.
