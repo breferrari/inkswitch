@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T20:07:25Z'
-updated_date: '2026-12-28T20:43:22Z'
+updated_date: '2026-12-28T20:43:38Z'
 field_updated_at:
   status: '2026-12-28T20:43:22.803Z'
   assignee: '2026-12-28T20:07:30.517Z'
-  content: '2026-12-28T20:43:22.803Z'
+  content: '2026-12-28T20:43:38.658Z'
 labels:
   - phase-1
   - US3
@@ -78,5 +78,5 @@ Result: docs/proofs/p4-write-back.md, marked as the emulator's part.
 Result: docs/proofs/p4-write-back.md. The menu app with this code is 233,760 of 253,952 bytes, the one for a reader 218,368 as before.
 back.py: 862 starts, all as expected. keys.py 40 of 40, run.py 22 of 22, released.py 3 of 3, because card.py, the menu app's build and common/ changed. install.py, add.py, remove.py and chip.py were not run: no list of writes and nothing of the loader's own code changed.
 The code is in menu/card/, a component of its own, and not in menu/main/card/ as the plan says: ESP-IDF needs that for what it requires. CI builds it, and looks that the program cannot write a card and that the menu app for a reader has none of it.
-Two faults that are not found in this task's way: the back-and-forth of a card that is taken out in the middle is tested on a computer only, and the flash is never half erased in the emulator.
+Not shown in the emulator: a card that is taken out in the middle, which is tested on a computer only, and a flash with bits that are half erased.
 <!-- SECTION:NOTES:END -->
