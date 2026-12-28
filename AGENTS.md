@@ -95,7 +95,7 @@ node tools/clean-up.test.mjs                           # after a change to tools
 
 **Rules for code.**
 
-- Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
+- Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Files that belong together are in a folder of their own, once there are enough of them to group. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
 - `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. What both need is in `common/`, in C, with a test that runs on a computer.
 - `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
