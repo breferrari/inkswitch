@@ -67,7 +67,7 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 2. A wake from sleep, or a restart by the running software: it starts the slot that otadata names. This is every normal start, and also how the menu app starts what was chosen.
 3. A power-on, or a reset from outside: it starts the menu app.
 4. otadata names another slot than the record expects, or the image in a slot is not the one the record knows: a firmware updated itself. The bootloader starts what otadata names, so the update finishes as that firmware intends, and notes in the record that the layout changed. At the next start that is not a wake from sleep, it starts the menu app.
-5. The chosen slot failed to start three times in a row: it starts the menu app.
+5. The chosen slot crashed three times in a row, each time within 60 seconds of its start: it starts the menu app.
 
 The bootloader writes the record only in cases 4 and 5 and after a choice (FR-016).
 

@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T09:54:46Z'
+updated_date: '2026-12-28T09:55:41Z'
 field_updated_at:
   status: '2026-12-28T09:49:54.994Z'
   assignee: '2026-12-28T09:49:54.994Z'
-  content: '2026-12-28T09:54:46.734Z'
+  content: '2026-12-28T09:55:41.249Z'
 labels:
   - phase-2
   - US3
@@ -22,6 +22,8 @@ references:
   - specs/001-boot-menu/plan.md
 documentation:
   - doc-1
+decisions:
+  - decision-8
 ordinal: 15000
 workflow_history:
   - at: '2026-12-27T22:54:15Z'
@@ -40,7 +42,7 @@ bootloader/: cases 4 and 5 of plan.md. otadata or an image differs from the reco
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 In the emulator, after a simulated update the next reset opens the menu app with the layout marked changed
-- [ ] #2 An app that never confirms leads to the menu app at the fourth start
+- [ ] #2 An app that crashes three times in a row, each time within 60 seconds of its start, leads to the menu app at the fourth start, and other restarts do not count
 <!-- AC:END -->
 
 ## Implementation Plan
