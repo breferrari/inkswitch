@@ -17,6 +17,7 @@ static const struct {
     {"go on with slot 0", ISW_GO_ON, 0, {0, MENU, 1}},
     {"go on with slot 1", ISW_GO_ON, 1, {1, MENU, 0}},
     {"go on, nothing chosen", ISW_GO_ON, -1, {MENU, 0, 1}},
+    {"go on, otadata cannot be read", ISW_GO_ON, -99, {MENU, 0, 1}},
     {"go on, a slot that does not exist", ISW_GO_ON, 2, {MENU, 0, 1}},
 };
 

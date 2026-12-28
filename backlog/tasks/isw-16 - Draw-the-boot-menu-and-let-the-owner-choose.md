@@ -4,9 +4,9 @@ title: Draw the boot menu and let the owner choose
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T09:14:22Z'
+updated_date: '2026-12-28T09:16:18Z'
 field_updated_at:
-  content: '2026-12-28T09:14:22.267Z'
+  content: '2026-12-28T09:16:18.526Z'
 labels:
   - phase-3
   - US1
@@ -48,6 +48,8 @@ From ISW-27: decision-6 answers Q1. The menu app looks for the version, only whe
 From the review of ISW-27, a suggestion: if the rule of an inherited name found a version before and finds none in the new image, the name is doubtful, and the menu can show that.
 
 From ISW-14: the setting Remember or Always ask is gone, by the maintainer's word of 2026-12-28. Take isw_mode_t out of the code, and keep the byte of the record. The maintainer saw a draft of the screen, without the setting's line, and wants it as shown. If the chosen slot did not start, the menu app says so and waits.
+
+From the review of ISW-14: when the chosen slot did not start, the menu app waits with the chip awake. Let it sleep after a while, or it empties the battery.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

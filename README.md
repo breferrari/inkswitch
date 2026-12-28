@@ -34,15 +34,26 @@ The loader and the menu app run in an emulator, without a reader: [`tests/emulat
 
 ## If you make a firmware
 
-inkswitch needs nothing from you: no changed build, no call to make, no library.
+inkswitch asks for no change in your firmware: no other build, no call, no library. This is what your app meets. The starts were seen in the emulator only. What is not built or not tried says so.
 
-- **Your image** is written as you release it, byte for byte. It has to fit 8,126,464 bytes, because each slot gives up 128 KB for the boot menu.
-- **At a start,** the loader passes control to your app as ESP-IDF's own loader does. A wake from sleep and a restart that you ask for come back to your app, without the boot menu.
-- **Your own update** goes on working through `otadata` and the next OTA slot. That slot holds the other firmware, so the update overwrites it. The boot menu will offer to put it back from a copy on the card. This part is not built yet.
-- **An install from a computer** that writes its own bootloader or partition table removes inkswitch.
-- **Shared by both firmwares:** `nvs` and the card.
+**At a start**
 
-In the emulator, CrossPoint 2.1.0 and HA Paper 0.3.1 started from the two slots of one flash image, both as released. Their updates were not tried yet.
+- **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise.
+- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is off in it. It checks the whole image at each start, a wake included. What that costs on a reader is not measured.
+
+**In the flash**
+
+- **Your image,** the app image and not a merged file that begins at 0, will be written byte for byte as you release it. It has to fit 8,126,464 bytes. The command for it is not built yet.
+- **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 128 KB smaller, so the second one begins at 0x7D0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried.
+
+**At an update**
+
+- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu will offer to put it back from a copy on the card. That is not built, and no update was tried.
+- **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware. Not tried.
+
+CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator.
 
 ## Where is what
 

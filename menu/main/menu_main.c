@@ -39,6 +39,7 @@ void app_main(void)
         return;
     }
     // So if the menu runs after anything but a reset by hand, that slot did not start, and would not the next time.
+    // These two are what ESP-IDF v5.5.5 makes of the three reasons that the loader takes for a reset by hand.
     esp_reset_reason_t reason = esp_reset_reason();
     if (reason != ESP_RST_POWERON && reason != ESP_RST_USB) {
         printf("menu: %s does not start\n", slot->label);

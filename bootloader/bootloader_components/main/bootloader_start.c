@@ -121,9 +121,10 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
         ESP_LOGE(TAG, "load partition table error!");
         return INVALID_INDEX;
     }
+    // Before the list below is changed: ESP-IDF counts the slots here, and may write otadata.
     int named = bootloader_utility_get_selected_boot_partition(bs);
     // Without a menu app this is a plain loader, as while inkswitch is removed: otadata's slot, or the first that starts.
-    if (!bs->factory.size || bs->app_count != 2) return named;
+    if (!bs->factory.offset || !bs->factory.size || bs->app_count != 2) return named;
 
     // ESP-IDF tries the slots downwards from the one it is given, and starts the next one without a word. So the three
     // places are put into its list in our order, last one first. The app finds its own partition by its address.
