@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-28T23:57:43Z'
+updated_date: '2026-12-28T23:59:39Z'
 field_updated_at:
   status: '2026-12-28T23:57:43.070Z'
   assignee: '2026-12-28T23:43:27.334Z'
-  content: '2026-12-28T23:57:43.070Z'
+  content: '2026-12-28T23:59:39.709Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -58,9 +58,9 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 <!-- SECTION:NOTES:BEGIN -->
 Licence and notices of the pinned commit go where the others are. The size counts C++ and its runtime.
 
-Size: 258,704 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory: 2 KB more at rest, and 56 KB of the heap for one frame and the stack of the task.
+Size: 258,704 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory: 2.5 KB more at rest. From reading, not measured: 56 KB of the heap for one frame and the stack of the task.
 Pictures: keys.py compares them byte for byte with those of the code before. No difference on any of the three panels.
-Time in the emulator, start to ready: 2.2 s on a UC8279, 2.3 to 2.4 on a UC8179, 2.6 on an SSD1677, each within 0.1 s of the code before. A key to its picture: 0.7 to 1.1 s, before 0.7 to 0.9.
+Time in the emulator, start to ready: 2.2 s on a UC8279, 2.3 to 2.4 on a UC8179, 2.6 on an SSD1677, up to 0.15 s more than the code before, in three runs of each. A key to its picture: 0.7 to 1.1 s, before 0.7 to 0.9.
 Planted faults, each caught: no limit for the panel, and a panel that answers twice differently, which gives no picture and starts the slot used last.
 New: when the panel hangs after a key, the menu takes no more keys and starts the slot used last. The code before went on taking keys that nobody could see.
 Our port used the same voltage as the SDK without readings. If a panel would look better with its readings, that is not used, as before.
@@ -72,4 +72,7 @@ To try, with the owner's yes. The menu app of commit 605c695 is the way back if 
 4. Start both firmwares, and let each sleep and wake.
 
 keys.py 42 of 42, run.py 22 of 22, released.py 3 of 3, back.py 862 starts with 404 cuts, none unexpected.
+
+The copy names readers, so the check for principle V leaves menu/freeink/sdk out. It reads our C++ now, which it did not. Whether the principle allows the copy is for the maintainer to say before the merge.
+Not checked: the menu's picture over one that a firmware left, and the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
 <!-- SECTION:NOTES:END -->
