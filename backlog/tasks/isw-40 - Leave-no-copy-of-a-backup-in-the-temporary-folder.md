@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T12:34:36Z'
-updated_date: '2026-12-28T13:23:11Z'
+updated_date: '2026-12-28T13:24:37Z'
 field_updated_at:
   status: '2026-12-28T13:23:11.761Z'
   assignee: '2026-12-28T13:15:27.759Z'
-  content: '2026-12-28T13:23:11.761Z'
+  content: '2026-12-28T13:24:37.149Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -57,4 +57,6 @@ Tests first: a folder that a killed run left goes away, one of a run that still 
 The plan changed on a point of mind's review: restore gives esptool the backup's own file, so the copy is never made. The lock and the removal of left-over folders are not built. What can still be left there after a kill is pieces of firmware, loader and table, and no command of ours reads nvs into it. So the two criteria of the first plan went, and the two above replace them.
 
 Evidence, 2026-12-28: the stand-in for esptool refuses any file with the owner's data that does not lie beside a backup, in all tests of all commands. With the old code the restore tests fail on it. tests/emulator/chip.py --only restore: 16 of 16 with the real esptool.
+
+Corrected after inkslate's review: a firmware that its owner built can hold a password, so what a killed run leaves is not always free of the owner's data. The README says so, and ISW-41 is the removal.
 <!-- SECTION:NOTES:END -->
