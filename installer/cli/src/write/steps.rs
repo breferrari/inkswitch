@@ -30,7 +30,7 @@ pub(super) struct Found {
 /// The write at which a list stopped.
 pub(super) struct Stopped {
     pub(super) part: Part,
-    /// Whether it was the last one of the list.
+    /// Whether it was the last one of the list. In an addition that is the record, with the names.
     pub(super) last: bool,
     step: String,
     problem: Problem,

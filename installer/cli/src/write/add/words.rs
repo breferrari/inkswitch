@@ -41,10 +41,12 @@ pub(super) fn explain(
             writeln!(out, "  {} goes. After this it is only in the new backup.", firmware(goes))?;
         }
         Some(goes) => writeln!(out, "  {} goes. It is in the backup of the first run.", firmware(goes))?,
+        None if now.unsaved.is_some() => writeln!(out, "  Nothing was in that slot before the first run.")?,
         None => writeln!(out, "  Nothing was in that slot.")?,
     }
     if let Some(unsaved) = &now.unsaved {
-        writeln!(out, "  The run before put another file there: {} goes too.", firmware(unsaved))?;
+        let too = if addition.goes.is_some() { " too" } else { "" };
+        writeln!(out, "  The run before put another file there: {} goes{too}.", firmware(unsaved))?;
         writeln!(out, "  No backup has that one, so keep its file if you want it again.")?;
     }
     writeln!(out, "  {} stays.", firmware(&addition.stays))?;
@@ -107,7 +109,7 @@ pub(super) fn go_on(
     if last {
         writeln!(out, "Until that is done, the boot menu may show other names than the ones you gave.")?;
     }
-    writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
+    writeln!(out, "If you cannot do that now, you may reset it: like this it stays awake, and uses its battery.")?;
     writeln!(out, "Reset starts a firmware, or the boot menu. You can still run this again later, unless you choose")?;
     writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
     writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
@@ -118,7 +120,11 @@ pub(super) fn done(new: &New, addition: &Addition, place: &Place, out: &mut dyn 
     writeln!(out, "\"{}\" is on the reader, and the chip has what was written.", new.name)?;
     writeln!(out, "To start it, press Reset and choose it in the boot menu.")?;
     if addition.goes.is_some() {
-        writeln!(out, "The firmware that went is in {}. Keep it if you may want it again.", place.file.display())?;
+        writeln!(
+            out,
+            "The firmware that was there before is in {}. Keep it if you may want it again.",
+            place.file.display()
+        )?;
     }
     Ok(())
 }

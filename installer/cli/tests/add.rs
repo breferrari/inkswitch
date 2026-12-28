@@ -166,6 +166,25 @@ fn another_file_after_a_cut() {
 }
 
 #[test]
+fn another_file_after_a_cut_into_an_empty_slot() {
+    let mut it = Try::named().say("cut", "1 after");
+    it.put(&installed([true, false], 0).1);
+    assert_eq!(it.add(YES).0, End::Failure);
+    it = it.say("cut", "0 ");
+    fs::write(&it.image, firmware("four", 0x2_0000)).unwrap();
+    let (end, out, _) = it.add(YES);
+    assert_eq!(end, End::Success, "{out}");
+    has(
+        &out,
+        &[
+            "Nothing was in that slot before the first run.\n",
+            "The run before put another file there: \"a_library\", in the second slot, goes.\n",
+            "No backup has",
+        ],
+    );
+}
+
+#[test]
 fn a_revision_that_is_none() {
     let mut it = Try::named().say("revision", "unknown");
     let (end, out, log) = it.add(YES);
