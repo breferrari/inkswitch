@@ -21,6 +21,7 @@ import tempfile
 import time
 
 import flash
+import images
 from emulator import Emulator, keep_log, said
 from flash import LATER, RECORD
 
@@ -80,6 +81,16 @@ CASES = {
 }
 
 
+def whole_cases():
+    """The images of common/testdata/whole.txt, chosen in slot 1. With no menu app the loader alone says what starts."""
+    for name, case in images.cases().items():
+        expected = three_starts("two", "app1", AT_ONCE)
+        if case["starts"] == "no":
+            expected = three_starts("one", "app0", AT_ONCE)[:2] + [MORE]
+        slots = ("one", images.made("two", case, "app1"))
+        yield f"image: {name}", (1, slots, (), expected, (), ("menu", "iswrec"))
+
+
 def starts(log):
     """What starts, without what the menu app says beside it."""
     return [line for line in said(log) if not re.match(r"menu: (app\d is|panel|shown|ready|at) ?", line)]
@@ -118,9 +129,10 @@ def main():
     args = args.parse_args()
     flash.need("loader", "table", "menu", "one", "two")
 
+    cases = {**CASES, **dict(whole_cases())}
     bad = 0
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(4) as pool:
-        runs = [pool.submit(start, args.qemu, pathlib.Path(folder), n, c, args.limit) for n, c in CASES.items()]
+        runs = [pool.submit(start, args.qemu, pathlib.Path(folder), n, c, args.limit) for n, c in cases.items()]
         for run in runs:
             name, ok, expected, got, text, seconds, written = run.result()
             print(f"{'ok  ' if ok else 'FAIL'} {name} ({seconds:.0f} s). Written to the flash: {', '.join(written) or 'nothing'}")
@@ -131,7 +143,7 @@ def main():
                 print("  expected:", *expected, sep="\n    ")
                 print("  got:", *(got or ["nothing"]), sep="\n    ")
                 print("  end of the log:", *text.splitlines()[-15:], sep="\n    ")
-    print(f"emulator: {len(CASES) - bad} of {len(CASES)} cases as expected")
+    print(f"emulator: {len(cases) - bad} of {len(cases)} cases as expected")
     sys.exit(1 if bad else 0)
 
 

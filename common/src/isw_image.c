@@ -46,7 +46,7 @@ isw_image_state_t isw_image_read(isw_read_t read, void *context, uint32_t slot_s
     }
     // One byte of checksum ends the last block of 16 bytes. The hash follows.
     uint32_t left = slot_size - at, end = 16 - at % 16;
-    found.has_sha256 = header[AT_HASH_APPENDED] == 1;
+    found.has_sha256 = header[AT_HASH_APPENDED] != 0; // any other value, as ESP-IDF has it
     if (left < end || (found.has_sha256 && left - end < HASH)) return ISW_IMAGE_BROKEN;
     at += end;
     if (found.has_sha256) {

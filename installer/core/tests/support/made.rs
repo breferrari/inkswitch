@@ -20,10 +20,23 @@ pub fn firmware(text: &str, length: usize) -> Vec<u8> {
     out[28..32].copy_from_slice(&u32::try_from(segment).unwrap().to_le_bytes());
     out.extend(image(Some("a_library"), text)[32..32 + 256].to_vec());
     out.resize(32 + segment, 0x11);
-    out.resize(out.len() + 16 - out.len() % 16, 0);
-    let hash = Sha256::digest(&out);
-    out.extend(hash);
+    out.resize(out.len() + 16 - out.len() % 16 + 32, 0);
+    seal(&mut out);
     out
+}
+
+/// Gives an image the checksum and the hash that fit the rest of it.
+pub fn seal(image: &mut [u8]) {
+    let body = image.len() - 32;
+    let (mut at, mut sum) = (24, 0xEF);
+    for _ in 0..image[1] {
+        let length = u32::from_le_bytes(image[at + 4..at + 8].try_into().unwrap()) as usize;
+        sum = image[at + 8..at + 8 + length].iter().fold(sum, |sum, byte| sum ^ byte);
+        at += 8 + length;
+    }
+    image[body - 1] = sum;
+    let hash = Sha256::digest(&image[..body]);
+    image[body..].copy_from_slice(&hash);
 }
 
 pub fn entry(sequence: u32, state: u32) -> Vec<u8> {
@@ -57,11 +70,8 @@ pub fn sold(slots: [Option<&[u8]>; 2], entries: [Option<(u32, u32)>; 2]) -> Read
 pub fn built() -> Built {
     let mut loader = firmware("[x] inkswitch loader: reset", 20_000);
     let mut menu = image(Some("inkswitch_menu"), "");
-    for image in [&mut loader, &mut menu] {
-        let body = image.len() - 32;
-        let hash = Sha256::digest(&image[..body]);
-        image[body..].copy_from_slice(&hash);
-    }
+    seal(&mut loader);
+    seal(&mut menu);
     Built { loader, menu }
 }
 

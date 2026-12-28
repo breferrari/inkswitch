@@ -13,6 +13,8 @@ Every command names the port or finds the one reader connected. Every command th
 
 `install`, `add` and `remove` give esptool pieces of firmware as files in `<backup>.pieces`, a folder for its owner only. It goes at the end, also after a refusal or a failure. If the program was killed, the next run with that backup removes what was left: only files with the names that inkswitch gives, and then the empty folder. The command refuses before it starts esptool if another run works with that backup, if something else has that name, if others have a right to the folder, or if everybody can write to the folder that the backup is in. `restore` gives esptool the backup itself, and needs no such folder.
 
+A firmware is whole here if it is for the reader's chip, ends inside its slot, and its bytes fit its checksum and the hash that it carries. inkswitch's loader asks for the same before it starts one, and for the chip's revision and the segments' addresses. The installer asks for the revision only of a new image.
+
 A program named with `--esptool <file>` is the one that talks to the reader: whoever names it vouches for it. A reader that was put into download mode with its buttons may need its reset button at the end of a command.
 
 No command burns an eFuse, and the tool has no code path that can.
