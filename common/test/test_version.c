@@ -103,10 +103,23 @@ int main(void)
     CHECK("no record, a library's name: no name", UPDATE(0) && !a.record.slot[0].name[0] && !a.record.slot[0].version[0]);
     strcpy(image.name, "own-name");
     CHECK("no record, a name of its own", UPDATE(1) && !strcmp(a.record.slot[1].name, "own-name") && !strcmp(a.record.slot[1].version, "x"));
+    // As the installer leaves the record: with the owner's name and the hash, and without a version.
+    a = before;
+    memset(image.sha256, 7, 32);
+    memcpy(a.record.slot[1].sha256, image.sha256, 32);
+    memset(a.record.slot[1].version, 0, 32);
+    CHECK("the version of a known image is found", UPDATE(1) && !strcmp(a.record.slot[1].version, "x") && !UPDATE(1));
+    CHECK("its name stays, and nothing is lost", !strcmp(a.record.slot[1].name, before.record.slot[1].name) && !a.record.layout_changed);
     image.has_sha256 = false;
     memset(image.sha256, 0, 32);
     a = before;
     CHECK("an image without a hash", UPDATE(1) && !UPDATE(1));
+    a = before;
+    memset(&a.record.slot[1], 0, sizeof a.record.slot[1]);
+    strcpy(a.record.slot[1].name, "Given");
+    CHECK("an image without a hash keeps the name it was given", UPDATE(1) && !strcmp(a.record.slot[1].name, "Given") && !a.record.layout_changed && !UPDATE(1));
+    strcpy(image.version, "y");
+    CHECK("and never shows the version of an earlier one", UPDATE(1) && !strcmp(a.record.slot[1].version, "y"));
 
     return finish("version");
 }

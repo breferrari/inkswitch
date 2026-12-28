@@ -112,19 +112,24 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
     isw_identity_t *now = &answer->record.slot[slot];
     const isw_identity_t *other = &answer->record.slot[1 - slot];
     bool recorded = answer->current >= 0;
-    // An image without a SHA-256 cannot be told from another one, so it is looked at each time.
-    if (recorded && image->has_sha256 && memcmp(now->sha256, image->sha256, 32) == 0) return false;
+    // An image without a SHA-256 has zeros in the record. It cannot be told from another one without.
+    bool named = image->has_sha256 || now->name[0];
 
     isw_identity_t is = {0};
-    if (recorded && image->has_sha256 && memcmp(other->sha256, image->sha256, 32) == 0) {
+    if (recorded && named && memcmp(now->sha256, image->sha256, 32) == 0) {
+        is = *now;
+    } else if (recorded && image->has_sha256 && memcmp(other->sha256, image->sha256, 32) == 0) {
         is = *other;
     } else {
-        char version[33];
         if (recorded) memcpy(is.name, answer->record.slot[answer->record.chosen].name, 32);
         else if (!rule(rules, "library ", image->name, 32, NULL)) memcpy(is.name, image->name, 32);
+        memcpy(is.sha256, image->sha256, 32);
+    }
+    // The installer leaves the version to this.
+    if (!image->has_sha256 || !is.version[0]) {
+        char version[33] = {0};
         isw_version_find(read, context, image, rules, is.name, version);
         memcpy(is.version, version, 32);
-        memcpy(is.sha256, image->sha256, 32);
     }
     if (memcmp(now, &is, sizeof is) == 0) return false;
     // A firmware is lost if neither slot has its name any more. The first one that was lost is the one to tell of.
