@@ -46,6 +46,19 @@ impl Answers {
         self.flash.insert(range, whole);
     }
 
+    /// The flash chip's id, if it was answered.
+    #[must_use]
+    pub fn known_flash_id(&self) -> Option<&FlashId> {
+        self.flash_id.as_ref()?.as_ref()
+    }
+
+    /// All of the flash, if its size is known.
+    #[must_use]
+    pub fn whole_flash(&self) -> Option<FlashRange> {
+        let size = self.known_flash_id()?.size()?;
+        FlashRange::new(0, size, size)
+    }
+
     /// Bytes from an answer that is there, or whole sectors to ask for.
     fn bytes(&self, offset: u32, length: u32, flash_size: u32) -> Result<&[u8], Stop> {
         let end = offset.checked_add(length).ok_or(Stop::Unreadable)?;
@@ -82,6 +95,8 @@ pub enum Step {
 pub struct Report {
     /// The model whose profile fits.
     pub model: Option<String>,
+    /// The chip, if a profile has it.
+    pub chip: Option<String>,
     /// Which of the profile's two tables the reader has.
     pub layout: Option<Layout>,
     /// Whose loader is at the beginning of the flash.
@@ -154,6 +169,10 @@ pub enum Missing {
 pub enum Note {
     /// Some fuses cannot be changed any more.
     FusesWriteProtected(u32),
+    /// Download mode cannot be forced from the computer. Inferred from the fuse's description: only the buttons lead there.
+    ForcedDownloadOff,
+    /// The chip's other USB device is off. The installer does not use it.
+    UsbOtgOff,
     /// The profile was not seen with this revision of the chip.
     NewRevision(String),
     /// Both sectors of the record hold something that is no record.
@@ -287,6 +306,7 @@ fn look(profiles: &[Profile], answers: &Answers, report: &mut Report) -> Result<
         report.refusals.push(Refusal::UnknownChip(security.chip_id));
         return Ok(());
     };
+    report.chip = Some(chip.name.to_owned());
     locks(chip, security, answers, report)?;
 
     let Some(flash_id) = flash_id else { return Ok(()) };
@@ -296,6 +316,40 @@ fn look(profiles: &[Profile], answers: &Answers, report: &mut Report) -> Result<
         return Ok(());
     };
 
+    contents(&fitting, chip, flash_size, answers, report)?;
+    if let Some(profile) = fitting.iter().find(|p| Some(&p.model) == report.model.as_ref()) {
+        if !profile.revisions.contains(&flash_id.revision) {
+            report.notes.push(Note::NewRevision(flash_id.revision.clone()));
+        }
+    }
+    Ok(())
+}
+
+/// What is in a whole flash that was read from a reader with this chip. Says nothing about the reader's locks.
+#[must_use]
+pub fn inside(profiles: &[Profile], chip: &str, flash: Vec<u8>) -> Report {
+    let mut report = Report::default();
+    let size = u32::try_from(flash.len()).unwrap_or(0);
+    let fitting: Vec<&Profile> = profiles.iter().filter(|p| p.chip == chip && p.flash_bytes == size).collect();
+    let known = CHIPS.iter().find(|c| c.name == chip);
+    if let (Some(chip), Some(range), false) = (known, FlashRange::new(0, size, size), fitting.is_empty()) {
+        let mut answers = Answers::default();
+        answers.flash(range, Some(flash));
+        report.chip = Some(chip.name.to_owned());
+        if contents(&fitting, chip, size, &answers, &mut report).is_err() {
+            report.refusals.push(Refusal::FlashUnreadable);
+        }
+    }
+    report
+}
+
+fn contents(
+    fitting: &[&Profile],
+    chip: &Chip,
+    flash_size: u32,
+    answers: &Answers,
+    report: &mut Report,
+) -> Result<(), Stop> {
     let start = answers.bytes(0, START_BYTES, flash_size)?;
     let (loader, rest) = start.split_at_checked(TABLE_AT).ok_or(Stop::Unreadable)?;
     let table = table::parse(rest.get(..table::TABLE_BYTES).ok_or(Stop::Unreadable)?, flash_size);
@@ -318,9 +372,6 @@ fn look(profiles: &[Profile], answers: &Answers, report: &mut Report) -> Result<
     report.model = Some(profile.model.clone());
     report.layout = Some(layout);
     report.loader = Some(kind);
-    if !profile.revisions.contains(&flash_id.revision) {
-        report.notes.push(Note::NewRevision(flash_id.revision.clone()));
-    }
 
     let content =
         |p: &Partition| image::read(p.size, |at, n| answers.bytes(p.offset + at, n, flash_size).map(<[u8]>::to_vec));
@@ -392,7 +443,7 @@ fn record_note(partition: &[u8]) -> Option<Note> {
 }
 
 fn locks(chip: &Chip, security: &SecurityInfo, answers: &Answers, report: &mut Report) -> Result<(), Stop> {
-    let mut words = [0; 3];
+    let mut words = [0; 4];
     for (word, register) in words.iter_mut().zip(chip.data) {
         match answers.fuses.get(&register).ok_or(Stop::Ask(Operation::ReadFuse(register)))? {
             Some(value) => *word = *value,
@@ -404,8 +455,14 @@ fn locks(chip: &Chip, security: &SecurityInfo, answers: &Answers, report: &mut R
         Some(value) => report.notes.push(Note::FusesWriteProtected(*value)),
         None => report.refusals.push(Refusal::FuseUnreadable(chip.write_protect)),
     }
-    let [data1, data2, data3] = words;
+    let [data0, data1, data2, data3] = words;
     let bit = |word: u32, n: u32| word & (1 << n) != 0;
+    if bit(data0, 12) {
+        report.notes.push(Note::ForcedDownloadOff);
+    }
+    if bit(data0, 13) {
+        report.notes.push(Note::UsbOtgOff);
+    }
     // Bits 0 and 2 of the flags are secure boot and secure download. The rest has no name here and is still a lock.
     let other = security.flags & !0b101;
     let found = [

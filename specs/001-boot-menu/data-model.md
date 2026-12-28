@@ -36,4 +36,4 @@ Read, never stored apart from the kept copy: the ESP image header, the app descr
 
 ## Backup (on the computer)
 
-The flash as one file, with a small text file beside it: the SHA-256, the chip's MD5 of the same range, the chip, the MAC address, the date, and the tool's version. It holds what the reader holds, saved networks included, and the installer says so.
+The flash as one file, with a small TOML file beside it: a format number, the length, the SHA-256, the chip's MD5 of the same range, the model, the chip and its revision, the MAC address, the date in UTC, and the version of esptool that compared it with the chip. The MAC address tells a backup of another reader. The program never shows it, and the text file is as private as the backup. It holds what the reader holds, saved networks included, and the installer says so.

@@ -5,6 +5,7 @@ use std::io::{self, Write};
 use inkswitch_core::image::Content;
 use inkswitch_core::{Inkswitch, Layout, Loader, Missing, Note, Profile, Report};
 
+use crate::esptool::Problem;
 use crate::ports::NoPort;
 
 pub(crate) fn download_mode<'a>(profiles: impl Iterator<Item = &'a Profile>, out: &mut dyn Write) -> io::Result<()> {
@@ -31,7 +32,17 @@ pub(crate) fn no_port(reason: &NoPort, profiles: &[Profile], out: &mut dyn Write
     }
 }
 
-pub(crate) fn report(report: &Report, out: &mut dyn Write) -> io::Result<()> {
+pub(crate) fn restarted(result: &Result<(), Problem>, out: &mut dyn Write) -> io::Result<()> {
+    match result {
+        Ok(()) => {
+            writeln!(out, "The reader was told to restart. If its screen stays as it is, press its reset button.")
+        }
+        Err(problem) => writeln!(out, "The reader could not be restarted ({problem}). Press its reset button."),
+    }
+}
+
+/// `because` leads to the reasons to refuse, if there are any.
+pub(crate) fn report(report: &Report, because: &str, out: &mut dyn Write) -> io::Result<()> {
     if let Some(model) = &report.model {
         writeln!(out, "Reader:     {model}")?;
     }
@@ -94,6 +105,13 @@ pub(crate) fn report(report: &Report, out: &mut dyn Write) -> io::Result<()> {
                     "some fuses of this reader are write-protected ({bits:#010x}). That locks nothing here."
                 )?;
             }
+            Note::ForcedDownloadOff => {
+                writeln!(
+                    out,
+                    "a computer may not be able to start this reader's download mode. Its buttons may be needed."
+                )?;
+            }
+            Note::UsbOtgOff => writeln!(out, "one of the chip's two USB devices is off. inkswitch does not use it.")?,
             Note::NewRevision(r) => writeln!(out, "no reader with chip revision {r} was seen before.")?,
             Note::RecordDamaged => writeln!(out, "inkswitch's record of the chosen firmware is damaged.")?,
             Note::RecordLater => writeln!(out, "a later version of inkswitch wrote the record of the choice.")?,
@@ -103,6 +121,6 @@ pub(crate) fn report(report: &Report, out: &mut dyn Write) -> io::Result<()> {
     if report.refusals.is_empty() {
         return Ok(());
     }
-    writeln!(out, "inkswitch writes nothing to this reader, because")?;
+    writeln!(out, "{because}")?;
     report.refusals.iter().try_for_each(|r| writeln!(out, "  - {r}"))
 }
