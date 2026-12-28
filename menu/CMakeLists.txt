@@ -7,4 +7,17 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../common")
 set(SDKCONFIG "${CMAKE_BINARY_DIR}/sdkconfig")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(MINIMAL_BUILD ON)
+
+# The pins of the reader. -DISW_BOARD=<file> builds with those of another one. The rest stays that of the X4 Pro.
+if(NOT ISW_BOARD)
+    set(ISW_BOARD "${CMAKE_CURRENT_LIST_DIR}/../profiles/xteink-x4-pro/pins.h")
+endif()
+
+# -DISW_CARD_TRIAL=1 is for tests/emulator only. That menu app writes a slot from the card without a question. ISW-17 decides
+# how the menu offers it. Until then a menu app for a reader has nothing of card/.
+if(ISW_CARD_TRIAL)
+    list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/card")
+    set(COMPONENTS main card)
+    set(SDKCONFIG_DEFAULTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig.defaults;${CMAKE_CURRENT_LIST_DIR}/card/sdkconfig.defaults")
+endif()
 project(inkswitch_menu)

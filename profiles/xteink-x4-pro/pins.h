@@ -15,3 +15,9 @@
 #define ISW_PIN_DC 18
 #define ISW_PIN_RESET 14
 #define ISW_PIN_BUSY 6
+
+// The card, on SDMMC with one data line. Read in freeink-sdk (commit f588436f), the one in CrossPoint 2.1.0.
+#define ISW_PIN_CARD_CLK 41
+#define ISW_PIN_CARD_CMD 42
+#define ISW_PIN_CARD_D0 40
+#define ISW_PIN_CARD_POWER 5 // low gives power to the card
