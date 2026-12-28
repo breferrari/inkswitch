@@ -154,6 +154,9 @@ fn cut_everywhere(keep: &'static str, chosen: u32) {
                         (End::Success, 0),
                         "{number} {how}: {out}"
                     );
+                    assert!(
+                        !out.contains("A removal was cut off here") || out.contains("the firmware named above stays")
+                    );
                     assert!(it.flash() == *want && it.is_removed(), "{number} {how}");
                     assert!(fs::read(&it.file).unwrap() == made, "the good backup was replaced");
                 }

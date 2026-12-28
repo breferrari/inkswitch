@@ -109,6 +109,8 @@ pub fn originals<'a>(profile: &Profile, saved: &'a CheckedBackup) -> Result<&'a 
     let table = table::parse(rest.get(..table::TABLE_BYTES).ok_or(refused.clone())?, profile.flash_bytes);
     let chip = CHIPS.iter().find(|c| c.name == profile.chip).ok_or(refused.clone())?;
     let sound = table.fault.is_none() && table.checksum == Checksum::Right;
+    // An unknown loader is an image for this chip whose segments fit its place, and not ours. That its bytes fit its own hash cannot
+    // be asked: those of the one reader seen do not, and it starts. That they are what was read, the description says.
     let good = sound
         && saved.chip == profile.chip
         && saved.model == profile.model
@@ -232,8 +234,8 @@ impl List<'_> {
         let empty = vec![0xFF; SECTOR as usize];
         self.writes.push(Write { needs, ..Write::new(Part::Old, second, empty.clone()) });
         self.writes.push(Write::new(Part::Old, self.places.shipped[1].0, empty));
-        // In between, our loader meets the shipped table, which it starts like any other loader. The other way round, the
-        // shipped loader would meet our table, and nobody saw that.
+        // The table first, for the same state in between that an install goes through: our loader with the shipped table,
+        // where it starts what otadata names. Nobody saw the shipped loader with our table.
         let (loader, table) = originals.split_at_checked(TABLE_AT as usize)?;
         self.writes.push(Write::new(Part::Table, TABLE_AT, table.to_vec()));
         self.writes.push(Write::new(Part::Loader, 0, loader.to_vec()));

@@ -42,6 +42,7 @@ pub(super) fn explain(
     writeln!(out, "  Settings, networks and the card stay as they are.")?;
     if begin > 0 {
         writeln!(out, "A removal was cut off here. This goes on where it stopped.")?;
+        writeln!(out, "What was chosen in the boot menu since then does not count: the firmware named above stays.")?;
     }
     writeln!(out, "\nNobody has tried this on a reader yet. It ran in an emulator only.")?;
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
