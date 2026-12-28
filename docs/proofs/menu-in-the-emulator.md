@@ -31,6 +31,7 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 
 ## What it cannot show
 
+- Whether a released firmware confirms its own update. One that is built for rollback, never confirms, and runs today under a loader without rollback would have each update undone at its second start. This is the first thing to look at on a reader.
 - Pins that a firmware holds for its sleep. The menu app releases them first, as freeink-sdk does.
 - How soon a real panel says that a refresh has begun. The menu app waits for that up to 100 ms.
 - How any of this looks on a real panel, and how long it takes there.

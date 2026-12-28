@@ -74,6 +74,8 @@ The bootloader does not write the record. ESP-IDF's part of it writes otadata, a
 
 Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases. If a firmware uses the register itself, the count begins anew each time, and the menu does not open by itself.
 
+It goes the other way too: the bootloader writes the register at each start that goes on with a firmware, a wake included. So a firmware that keeps a value there over a restart or a sleep loses it. No use of it was found in arduino-esp32, freeink-sdk or CrossPoint. The README tells the makers of a firmware.
+
 **Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Three rules follow:
 
 - When the menu app starts first, the bootloader only reads otadata. ESP-IDF's function would note that the update had its try.
