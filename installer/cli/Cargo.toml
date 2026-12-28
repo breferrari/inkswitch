@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [features]
-# `inkswitch install`. Not in the default build, because nobody tried it on a reader yet (principle II).
+# `inkswitch install` and `restore`. Not in the default build, because nobody tried them on a reader yet (principle II).
 install = []
 
 [dependencies]

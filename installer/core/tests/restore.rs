@@ -1,0 +1,97 @@
+//! Whether a backup may be written back to a reader.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod support;
+
+use inkswitch_core::backup::{Description, Hashes};
+use inkswitch_core::restore::{range, RestoreRefusal};
+use inkswitch_core::{FlashRange, Refusal, SecurityInfo};
+use support::{profile, shipped_table, Reader};
+
+const FLASH: u32 = 16 << 20;
+
+fn description() -> Description {
+    let text = String::new;
+    Description {
+        model: profile().model,
+        chip: profile().chip,
+        revision: text(),
+        mac: text(),
+        date: text(),
+        esptool: text(),
+        hashes: Hashes { bytes: u64::from(FLASH), sha256: text(), md5: text() },
+    }
+}
+
+fn asked(reader: &Reader, description: &Description) -> Result<FlashRange, RestoreRefusal> {
+    range(&reader.check().0, FlashRange::new(0, FLASH, FLASH), description)
+}
+
+/// What restore is for: a reader whose start was damaged.
+#[test]
+fn a_damaged_start_is_no_reason_to_refuse() {
+    let mut cases = vec![Reader::as_sold(), Reader::installed()];
+    let mut other = profile();
+    "other".clone_into(&mut other.shipped[0].0);
+    // Empty, damaged, with a wrong check value, and one that no profile has.
+    for bytes in [vec![0xFF; 0x1000], vec![0; 0x1000], b"\xaa\x50\x01\x07".to_vec(), shipped_table(&other)] {
+        let mut damaged = Reader::installed();
+        damaged.put(0x8000, &bytes);
+        assert!(!damaged.check().0.refusals.is_empty(), "the table is not damaged");
+        cases.push(damaged);
+    }
+    let mut empty = Reader::as_sold();
+    empty.flash.fill(0xFF);
+    cases.push(empty);
+    for reader in cases {
+        let got = asked(&reader, &description()).unwrap();
+        assert_eq!((got.offset(), got.length()), (0, FLASH));
+    }
+}
+
+/// A whole write onto a chip with encryption on would be the end of it.
+#[test]
+fn a_locked_reader_is_refused() {
+    for (flags, crypt_count) in [(1, 0), (4, 0), (0, 1)] {
+        let mut reader = Reader::as_sold();
+        reader.security = Some(SecurityInfo { flags, crypt_count, chip_id: 9 });
+        let Err(RestoreRefusal::Reader(why)) = asked(&reader, &description()) else { panic!("{flags} {crypt_count}") };
+        assert!(why.iter().all(|r| matches!(r, Refusal::Locked(_))) && !why.is_empty(), "{why:?}");
+    }
+    // The table's fault does not hide a lock.
+    let mut reader = Reader::as_sold();
+    reader.put(0x8000, &[0; 0x1000]);
+    reader.security = Some(SecurityInfo { flags: 0, crypt_count: 1, chip_id: 9 });
+    assert!(matches!(asked(&reader, &description()), Err(RestoreRefusal::Reader(_))));
+}
+
+#[test]
+fn a_reader_that_cannot_be_told_is_refused() {
+    let with = |change: fn(&mut Reader)| {
+        let mut reader = Reader::as_sold();
+        change(&mut reader);
+        asked(&reader, &description())
+    };
+    for change in [
+        (|r| r.security = None) as fn(&mut Reader),
+        |r| r.flash_id = None,
+        |r| r.fuses[1] = None,
+        |r| r.readable = 0,
+        |r| r.security = Some(SecurityInfo { flags: 0, crypt_count: 0, chip_id: 77 }),
+    ] {
+        assert!(matches!(with(change), Err(RestoreRefusal::Reader(_))));
+    }
+    let report = Reader::as_sold().check().0;
+    assert_eq!(range(&report, None, &description()), Err(RestoreRefusal::Length));
+}
+
+#[test]
+fn a_backup_of_another_kind_is_refused() {
+    for chip in ["", "esp32"] {
+        let other = Description { chip: chip.to_owned(), ..description() };
+        assert_eq!(asked(&Reader::as_sold(), &other), Err(RestoreRefusal::Chip));
+    }
+    let short = Hashes { bytes: u64::from(FLASH) / 2, ..description().hashes };
+    let other = Description { hashes: short, ..description() };
+    assert_eq!(asked(&Reader::as_sold(), &other), Err(RestoreRefusal::Length));
+}

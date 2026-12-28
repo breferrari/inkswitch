@@ -19,7 +19,8 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
 | `inkswitch install` | Built, not tried on a reader, and left out of the normal build until it is. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
-| Add, restore, remove | Not built yet |
+| `inkswitch restore` | Built, not tried on a reader, and left out of the normal build like `install`. Writes a backup back to the reader that it is from, also when the reader's loader or partition table is damaged. It ran against an emulated chip. The same write was done on a reader with esptool alone |
+| Add, remove | Not built yet |
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 

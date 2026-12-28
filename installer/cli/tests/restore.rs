@@ -1,0 +1,160 @@
+//! `inkswitch restore`, against the stand-in, which writes to a file. No test here can reach a reader.
+#![cfg(all(unix, feature = "install"))]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod bench;
+#[path = "../../core/tests/support/mod.rs"]
+mod support;
+
+use std::fs;
+
+use bench::{has, port, Bench};
+use inkswitch::End;
+use support::Reader;
+
+struct Try {
+    bench: Bench,
+    file: String,
+    backup: Vec<u8>,
+}
+
+impl Try {
+    /// A checked backup of one reader, which has `now` on it since.
+    fn new(then: &Reader, now: &Reader) -> Self {
+        let bench = Bench::new(then);
+        let file = bench.folder.join("reader.bin").to_str().unwrap().to_owned();
+        let (end, out, _) = bench.run("backup", &[port("/dev/reader")], &[&file]);
+        assert_eq!(end, End::Success, "{out}");
+        fs::write(bench.folder.join("flash"), &now.flash).unwrap();
+        Self { bench, file, backup: then.flash.clone() }
+    }
+
+    fn say(mut self, key: &str, value: &str) -> Self {
+        self.bench = self.bench.say(key, value);
+        self
+    }
+
+    fn restore(&mut self, typed: &str) -> (End, String, Vec<String>) {
+        typed.clone_into(&mut self.bench.typed);
+        let _ = fs::remove_file(self.bench.folder.join("log"));
+        self.bench.run("restore", &[port("/dev/reader")], &[&self.file])
+    }
+
+    fn flash(&self) -> Vec<u8> {
+        fs::read(self.bench.folder.join("flash")).unwrap()
+    }
+}
+
+fn count(log: &[String], command: &str) -> usize {
+    log.iter().filter(|l| l.contains(command)).count()
+}
+
+fn damaged() -> Reader {
+    let mut reader = Reader::installed();
+    reader.put(0, &[0xFF; 0x9000]);
+    reader
+}
+
+#[test]
+fn a_restore() {
+    for now in [Reader::installed(), damaged()] {
+        let mut it = Try::new(&Reader::as_sold(), &now);
+        fs::write(format!("{}.install", it.file), "2026-12-28 installed\n").unwrap();
+        let (end, out, log) = it.restore("yes\n");
+        assert_eq!(end, End::Success, "{out}");
+        assert!(it.flash() == it.backup);
+        let asked = &out[..out.find("Type yes").unwrap()];
+        has(
+            asked,
+            &["Everything on the reader is replaced", "networks", "The card stays", "minutes", "does not start"],
+        );
+        has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "Nobody has tried this command on a reader yet"]);
+        assert!(!asked.contains("holds inkswitch"), "{out}");
+        assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (1, 1), "{log:#?}");
+        let write = log.iter().position(|l| l.contains("write-flash")).unwrap();
+        assert!(log[write].contains(" keep 0x0 ") && log[write + 1].contains("verify-flash"), "{log:#?}");
+        let note = fs::read_to_string(format!("{}.install", it.file)).unwrap();
+        assert!(note.starts_with("2026-12-28 installed\n") && note.trim_end().ends_with("restored"), "{note}");
+
+        let (end, out, log) = it.restore("");
+        assert_eq!((end, count(&log, "write-flash")), (End::Success, 0), "{out}");
+        has(&out, &["is as the backup has it"]);
+    }
+}
+
+#[test]
+fn no_note_where_no_install_began() {
+    let mut it = Try::new(&Reader::as_sold(), &Reader::installed());
+    assert_eq!(it.restore("yes\n").0, End::Success);
+    assert!(!fs::exists(format!("{}.install", it.file)).unwrap());
+}
+
+#[test]
+fn a_backup_that_holds_inkswitch_says_so() {
+    let mut it = Try::new(&Reader::installed(), &Reader::as_sold());
+    let (end, out, _) = it.restore("yes\n");
+    assert_eq!(end, End::Success, "{out}");
+    has(&out, &["This backup holds inkswitch"]);
+}
+
+#[test]
+fn nothing_is_written_without_a_yes() {
+    for typed in ["", "y\n", "no\n", "\n"] {
+        let mut it = Try::new(&Reader::as_sold(), &damaged());
+        let (end, out, log) = it.restore(typed);
+        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{typed:?}: {out}");
+        assert!(it.flash() == damaged().flash);
+        has(&out, &["Nothing was written"]);
+    }
+}
+
+#[test]
+fn every_refusal_writes_nothing() {
+    type Change = fn(&mut Try);
+    let cases: [(Change, &str); 4] = [
+        (|t| fs::remove_file(&t.file).unwrap(), "cannot be read"),
+        (|t| fs::remove_file(format!("{}.toml", t.file)).unwrap(), "does not pass"),
+        (
+            |t| {
+                let mut bytes = fs::read(&t.file).unwrap();
+                bytes[0x2_0000] ^= 1;
+                fs::write(&t.file, bytes).unwrap();
+            },
+            "does not pass",
+        ),
+        (
+            |t| {
+                let name = format!("{}.toml", t.file);
+                let text = fs::read_to_string(&name).unwrap().replace("1a:2b:3c:4d:5e:6f", "1a:2b:3c:4d:5e:70");
+                fs::write(name, text).unwrap();
+            },
+            "from another reader",
+        ),
+    ];
+    for (change, why) in cases {
+        let mut it = Try::new(&Reader::as_sold(), &damaged());
+        change(&mut it);
+        let (end, out, log) = it.restore("yes\n");
+        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{why}: {out}");
+        assert!(it.flash() == damaged().flash, "{why}");
+        has(&out, &[why]);
+    }
+    let mut locked = Try::new(&Reader::as_sold(), &damaged()).say("flags", "0x00000001");
+    let (end, out, log) = locked.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["the reader is locked"]);
+}
+
+#[test]
+fn a_restore_that_was_cut_runs_again() {
+    for how in ["before", "middle", "after", "wrong"] {
+        let mut it = Try::new(&Reader::as_sold(), &Reader::installed()).say("cut", &format!("1 {how}"));
+        let (end, out, log) = it.restore("yes\n");
+        assert_eq!((end, count(&log, "write-flash"), count(&log, "hard-reset")), (End::Failure, 1, 0), "{how}: {out}");
+        has(&out, &["should be in download mode", "inkswitch restore '", "write-flash --flash-mode keep", "safe"]);
+        it = it.say("cut", "0 ");
+        let (end, out, _) = it.restore("yes\n");
+        assert_eq!(end, End::Success, "{how}: {out}");
+        assert!(it.flash() == it.backup, "{how}");
+    }
+}
