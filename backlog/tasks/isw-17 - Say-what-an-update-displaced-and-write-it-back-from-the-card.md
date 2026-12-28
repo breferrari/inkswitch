@@ -1,12 +1,15 @@
 ---
 id: ISW-17
 title: Say what an update displaced and write it back from the card
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T20:09:13Z'
+updated_date: '2026-12-28T20:53:24Z'
 field_updated_at:
   content: '2026-12-28T20:09:13.262Z'
+  status: '2026-12-28T20:53:24.525Z'
+  assignee: '2026-12-28T20:53:24.525Z'
 labels:
   - phase-3
   - US3
@@ -24,6 +27,9 @@ ordinal: 17000
 workflow_history:
   - at: '2026-12-27T22:54:20Z'
     status: To Do
+  - at: '2026-12-28T20:53:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
