@@ -87,7 +87,7 @@ Before a commit that changes code, the checks of what it touched must pass. CI r
 make -C common test                                    # common/: the shared C code, on a computer
 (cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
-idf.py -C bootloader build && idf.py -C menu build     # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
+idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
 tests/emulator/run.py --qemu <file>                    # after a change to the loader; its head says what to build, and with which emulator
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
@@ -95,7 +95,8 @@ node tools/clean-up.test.mjs                           # after a change to tools
 
 **Rules for code.**
 
-- `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. What both need is in `common/`, in C, with a test that runs on a computer.
+- Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Files that belong together are in a folder of their own, once there are enough of them to group. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
+- `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. `common/` is the C of both that decides and touches no hardware, with a test that runs on a computer.
 - `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
 - No reader model and no firmware is named outside `profiles/` and test data (principle V).

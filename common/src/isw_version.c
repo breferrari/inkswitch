@@ -33,9 +33,9 @@ static bool quoted(const char **at, const char *end, text_t *out)
 }
 
 // The rule of this kind whose first text is `key`. `second` may be NULL for a kind with one text.
-static bool rule(const char *rules, size_t length, const char *kind, const char *key, size_t key_max, text_t *second)
+static bool rule(const char *rules, const char *kind, const char *key, size_t key_max, text_t *second)
 {
-    const char *end = rules + length;
+    const char *end = rules + strlen(rules);
     size_t kind_length = strlen(kind);
     while (rules < end) {
         const char *stop = memchr(rules, '\n', (size_t)(end - rules));
@@ -93,21 +93,21 @@ static bool search(isw_read_t read, void *context, uint32_t length, text_t mark,
     return false;
 }
 
-void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, const char *rules, size_t rules_length,
+void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, const char *rules,
                       const char name[32], char out[33])
 {
     text_t mark;
     out[0] = 0;
-    if (rule(rules, rules_length, "version ", name, 32, &mark)) {
+    if (rule(rules, "version ", name, 32, &mark)) {
         // Not the app description after all: for this firmware it is known to say something else.
         search(read, context, image->length, mark, out);
-    } else if (image->name[0] && !rule(rules, rules_length, "library ", image->name, 32, NULL)) {
+    } else if (image->name[0] && !rule(rules, "library ", image->name, 32, NULL)) {
         memcpy(out, image->version, 33);
     }
 }
 
 bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *image, const char *rules,
-                         size_t rules_length, isw_answer_t *answer, int slot)
+                         isw_answer_t *answer, int slot)
 {
     isw_identity_t *now = &answer->record.slot[slot];
     const isw_identity_t *other = &answer->record.slot[1 - slot];
@@ -121,8 +121,8 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
     } else {
         char version[33];
         if (recorded) memcpy(is.name, answer->record.slot[answer->record.chosen].name, 32);
-        else if (!rule(rules, rules_length, "library ", image->name, 32, NULL)) memcpy(is.name, image->name, 32);
-        isw_version_find(read, context, image, rules, rules_length, is.name, version);
+        else if (!rule(rules, "library ", image->name, 32, NULL)) memcpy(is.name, image->name, 32);
+        isw_version_find(read, context, image, rules, is.name, version);
         memcpy(is.version, version, 32);
         memcpy(is.sha256, image->sha256, 32);
     }

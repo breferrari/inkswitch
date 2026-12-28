@@ -22,38 +22,26 @@ _Static_assert(AT_CRC + 4 == ISW_RECORD_BYTES, "the fields fill the record");
 
 static const uint8_t magic[4] = {'I', 'S', 'W', 'R'};
 
-static void put16(uint8_t *at, uint16_t v)
-{
-    at[0] = (uint8_t)v;
-    at[1] = (uint8_t)(v >> 8);
-}
-
-static void put32(uint8_t *at, uint32_t v)
-{
-    put16(at, (uint16_t)v);
-    put16(at + 2, (uint16_t)(v >> 16));
-}
-
 bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES])
 {
     if (record->chosen > 1) return false;
 
     memcpy(out, magic, sizeof magic);
-    put16(out + AT_VERSION, ISW_RECORD_VERSION);
-    put16(out + AT_LENGTH, ISW_RECORD_BYTES);
-    put32(out + AT_SEQUENCE, record->sequence);
+    isw_put16(out + AT_VERSION, ISW_RECORD_VERSION);
+    isw_put16(out + AT_LENGTH, ISW_RECORD_BYTES);
+    isw_put32(out + AT_SEQUENCE, record->sequence);
     out[AT_CHOSEN] = record->chosen;
     out[AT_UNUSED] = 0;
     out[AT_FAILED] = record->failed_starts;
     out[AT_LAYOUT] = record->layout_changed ? 1 : 0;
     for (int i = 0; i < 2; i++) {
         uint8_t *slot = out + AT_SLOTS + i * SLOT_BYTES;
-        put32(out + AT_OTADATA + 4 * i, record->otadata_seen[i]);
+        isw_put32(out + AT_OTADATA + 4 * i, record->otadata_seen[i]);
         memcpy(slot, record->slot[i].name, 32);
         memcpy(slot + 32, record->slot[i].version, 32);
         memcpy(slot + 64, record->slot[i].sha256, 32);
     }
-    put32(out + AT_CRC, isw_crc32(out, AT_CRC));
+    isw_put32(out + AT_CRC, isw_crc32(out, AT_CRC));
     return true;
 }
 
@@ -117,4 +105,9 @@ isw_answer_t isw_record_choose(const uint8_t *sector0, const uint8_t *sector1, s
 uint32_t isw_record_next_sequence(const isw_answer_t *answer)
 {
     return answer->current < 0 ? 1 : answer->record.sequence + 1;
+}
+
+bool isw_record_must_write(const isw_answer_t *answer, int slot, int last)
+{
+    return answer->current < 0 ? slot != last : answer->record.chosen != slot;
 }

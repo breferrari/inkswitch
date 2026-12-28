@@ -3,7 +3,7 @@
 use std::io::{self, Write};
 
 use inkswitch_core::image::Content;
-use inkswitch_core::{Inkswitch, Layout, Loader, Missing, Note, Profile, Report};
+use inkswitch_core::{Inkswitch, Layout, Loader, Profile, Report};
 
 use crate::esptool::Problem;
 use crate::ports::NoPort;
@@ -85,38 +85,12 @@ pub(crate) fn report(report: &Report, because: &str, out: &mut dyn Write) -> io:
         Some(Inkswitch::Absent) => writeln!(out, "inkswitch:  not installed")?,
         Some(Inkswitch::Whole) => writeln!(out, "inkswitch:  installed")?,
         Some(Inkswitch::Partial(missing)) => {
-            let names: Vec<&str> = missing
-                .iter()
-                .map(|m| match m {
-                    Missing::Loader => "the loader",
-                    Missing::Table => "the partition table",
-                    Missing::Menu => "the menu app",
-                })
-                .collect();
+            let names: Vec<String> = missing.iter().map(ToString::to_string).collect();
             writeln!(out, "inkswitch:  only partly installed. Not there: {}", names.join(", "))?;
         }
     }
     for note in &report.notes {
-        write!(out, "Note: ")?;
-        match note {
-            Note::FusesWriteProtected(bits) => {
-                writeln!(
-                    out,
-                    "some fuses of this reader are write-protected ({bits:#010x}). That locks nothing here."
-                )?;
-            }
-            Note::ForcedDownloadOff => {
-                writeln!(
-                    out,
-                    "a computer may not be able to start this reader's download mode. Its buttons may be needed."
-                )?;
-            }
-            Note::UsbOtgOff => writeln!(out, "one of the chip's two USB devices is off. inkswitch does not use it.")?,
-            Note::NewRevision(r) => writeln!(out, "no reader with chip revision {r} was seen before.")?,
-            Note::RecordDamaged => writeln!(out, "inkswitch's record of the chosen firmware is damaged.")?,
-            Note::RecordLater => writeln!(out, "a later version of inkswitch wrote the record of the choice.")?,
-            Note::OtherChip(slot) => writeln!(out, "the firmware in {slot} is for another chip.")?,
-        }
+        writeln!(out, "Note: {note}")?;
     }
     if report.refusals.is_empty() {
         return Ok(());

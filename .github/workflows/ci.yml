@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           . "$IDF_PATH/export.sh"
-          idf.py -C bootloader build
+          idf.py -C bootloader bootloader
           size=$(stat -c %s bootloader/build/bootloader/bootloader.bin)
           echo "loader: $size bytes of 32768"
           test "$size" -le 32768
@@ -29,10 +29,11 @@ jobs:
         shell: bash
         run: |
           . "$IDF_PATH/export.sh"
-          idf.py -C menu build
+          idf.py -C menu app
           size=$(stat -c %s menu/build/inkswitch_menu.bin)
-          echo "menu app: $size bytes of 253952"
-          test "$size" -le 253952
+          room=$(($(awk -F', *' '$1 == "menu" { print $5 }' profiles/xteink-x4-pro/partitions.csv)))
+          echo "menu app: $size bytes of $room"
+          test "$size" -le "$room"
 
   common:
     name: shared C code

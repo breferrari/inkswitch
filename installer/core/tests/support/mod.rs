@@ -39,13 +39,17 @@ pub fn pieces(lines: &[String]) -> Vec<(usize, Vec<u8>)> {
     data.map(|(at, hex)| (at.parse().unwrap(), unhex(hex))).collect()
 }
 
+/// The two files of the first and only profile.
+pub fn profile_texts() -> (String, String) {
+    let entries = fs::read_dir(repository().join("profiles")).unwrap().map(|e| e.unwrap().path());
+    let folder = entries.filter(|p| p.is_dir()).min().unwrap();
+    let read = |name: &str| fs::read_to_string(folder.join(name)).unwrap();
+    (read("reader.toml"), read("partitions.csv"))
+}
+
 /// The first and only profile, with its table.
 pub fn profile() -> Profile {
-    let folder = repository().join("profiles");
-    let mut names: Vec<PathBuf> = fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).collect();
-    names.sort();
-    let toml = fs::read_to_string(names.iter().find(|p| p.extension().unwrap() == "toml").unwrap()).unwrap();
-    let csv = fs::read_to_string(names.iter().find(|p| p.extension().unwrap() == "csv").unwrap()).unwrap();
+    let (toml, csv) = profile_texts();
     Profile::parse(&toml, &csv).unwrap()
 }
 

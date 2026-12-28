@@ -64,10 +64,10 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first sc
 | Folder | What is in it | Start with |
 |---|---|---|
 | [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
-| [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c) |
-| [`common/`](common) | What both share: the order of a start, the record, images, partition tables | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
+| [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c), [`panel/`](menu/main/panel) |
+| [`common/`](common) | The C of both that decides and touches no hardware, tested on a computer: the order of a start, the record, images, partition tables | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
 | [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs) |
-| [`profiles/`](profiles) | What is known of each reader model: pins, partition table. And where known firmwares keep their version | [`xteink-x4-pro.toml`](profiles/xteink-x4-pro.toml), [`firmwares.txt`](profiles/firmwares.txt) |
+| [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And where known firmwares keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
 | [`specs/`](specs/001-boot-menu) | What it has to do, and the plan with its reasons | [`plan.md`](specs/001-boot-menu/plan.md) |

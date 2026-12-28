@@ -1,21 +1,10 @@
 // Runs every case of testdata/images.txt and testdata/tables.txt. Those files say what they hold.
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "check.h"
 #include "isw_image.h"
 #include "isw_table.h"
-
-static int failed, ran;
-
-static void result(const char *name, bool ok)
-{
-    ran++;
-    if (!ok) {
-        failed++;
-        printf("FAIL %s\n", name);
-    }
-}
 
 // An image is mostly bytes that nobody reads, so it is kept in pieces.
 typedef struct {
@@ -82,7 +71,7 @@ static void run_image(case_t *c)
     isw_image_t got;
     c->image.readable = c->image.slot;
     isw_image_state_t state = isw_image_read(read_sparse, &c->image, c->image.slot, &got);
-    result(c->name, state == c->image_state && got.chip == c->want.chip && got.length == c->want.length &&
+    CHECK(c->name, state == c->image_state && got.chip == c->want.chip && got.length == c->want.length &&
                         got.has_sha256 == c->want.has_sha256 && memcmp(got.sha256, c->want.sha256, 32) == 0 &&
                         strcmp(got.name, c->want.name) == 0 && strcmp(got.version, c->want.version) == 0 &&
                         !c->image.badly_asked && c->image.calls <= 19);
@@ -96,7 +85,7 @@ static void run_image(case_t *c)
         state = isw_image_read(read_sparse, &c->image, n, &got);
         if (state == ISW_IMAGE_OK || state == ISW_IMAGE_NO_DETAILS || got.length) refused = false;
     }
-    result(c->name, refused && !c->image.badly_asked);
+    CHECK(c->name, refused && !c->image.badly_asked);
 }
 
 static void run_table(case_t *c)
@@ -108,7 +97,7 @@ static void run_table(case_t *c)
         ok = g->type == w->type && g->subtype == w->subtype && g->offset == w->offset && g->size == w->size &&
              strcmp(g->label, w->label) == 0 && isw_table_find(&got, w->type, w->subtype) == g;
     }
-    result(c->name, ok && isw_table_find(&got, 0x77, 0x77) == NULL);
+    CHECK(c->name, ok && isw_table_find(&got, 0x77, 0x77) == NULL);
 }
 
 static int run_file(const char *path, void (*run)(case_t *))
@@ -166,7 +155,7 @@ static int run_file(const char *path, void (*run)(case_t *))
 int main(void)
 {
     int images = run_file("testdata/images.txt", run_image), tables = run_file("testdata/tables.txt", run_table);
-    result("both files have cases", images > 0 && tables > 0);
-    printf("formats: %d of %d checks passed, %d images and %d tables\n", ran - failed, ran, images, tables);
-    return failed ? 1 : 0;
+    CHECK("both files have cases", images > 0 && tables > 0);
+    printf("%d images and %d tables. ", images, tables);
+    return finish("formats");
 }
