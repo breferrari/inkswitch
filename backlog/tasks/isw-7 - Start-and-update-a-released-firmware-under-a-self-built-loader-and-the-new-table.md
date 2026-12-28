@@ -6,9 +6,9 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:54Z'
-updated_date: '2026-12-27T23:55:50Z'
+updated_date: '2026-12-28T00:06:18Z'
 field_updated_at:
-  content: '2026-12-27T23:55:50.671Z'
+  content: '2026-12-28T00:06:18.993Z'
 labels:
   - phase-1
   - US1
@@ -45,4 +45,6 @@ Proof P2, the one the design stands on. On the reader, after P1 and with a yes: 
 
 <!-- SECTION:NOTES:BEGIN -->
 From ISW-18: this is the next task that has a reader. With the owner's yes, run inkswitch check on it first, which only reads, and write down the fuse write-protect word at 0x6000702C. The test data has a made value for it (installer/core/tests/support/mod.rs).
+
+From ISW-19: also read the fuse word at 0x60007030, whose value in the test data is made, and save the output of flash-id as test data with the MAC address replaced. Its format was only read from esptool's source.
 <!-- SECTION:NOTES:END -->
