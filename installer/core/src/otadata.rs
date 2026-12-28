@@ -30,7 +30,7 @@ impl Otadata {
         let entries = self.0.iter().enumerate().filter_map(|(i, s)| {
             let (sequence, state) = (u32_at(s, 0)?, u32_at(s, 24)?);
             let whole = u32_at(s, 28)? == crc32_from_zero(&sequence.to_le_bytes());
-            let counts = whole && ![0, u32::MAX].contains(&sequence) && ![INVALID, ABORTED].contains(&state);
+            let counts = whole && sequence != u32::MAX && ![INVALID, ABORTED].contains(&state);
             counts.then_some((i, sequence, state))
         });
         // Of two equal ones ESP-IDF takes the first.

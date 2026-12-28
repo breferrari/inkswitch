@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T10:47:42Z'
+updated_date: '2026-12-28T10:48:27Z'
 field_updated_at:
-  content: '2026-12-28T10:47:42.404Z'
+  content: '2026-12-28T10:48:27.963Z'
 labels:
   - phase-4
   - US2
@@ -60,4 +60,9 @@ Split on 2026-12-28: ISW-33 makes the list of writes and rehearses it in the emu
 From ISW-33: installer/core/src/install.rs gives the plan, its writes for a typed yes, and where to go on after a cut. To do here: compare the parts of the reader with the backup before the first write, and the first slot again before a second firmware moves. Look first whether esptool can ask the chip for the MD5 of a region. The loader is written before the table, so there is a place to stop and see whether it starts: decide whether to use it.
 
 From the review of ISW-33: the question before the yes names each slot in Plan::broken, and says that its content may be overwritten and stays in the backup. Whether the shipped loader starts an image whose hash does not fit is unverified.
+
+From inkslate's review of ISW-33:
+- Leave a note beside the backup when an install begins from it. If the move of the second firmware is cut right after the erase, a new backup looks like a reader with one firmware, and nothing tells the owner that the second is only in the old backup.
+- Confirm that esptool's erase before a write stays inside the sectors of that write. Going on after a cut rests on it.
+- Rehearse once with an image longer than 0x20000, so that the overlap of the second firmware with its old place is seen in the emulator too.
 <!-- SECTION:NOTES:END -->
