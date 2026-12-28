@@ -163,7 +163,7 @@ def run(qemu, folder, name, content, keep):
         said, log = reader.said(), reader.text()
         reader.end()
     changed = flash.changed(content, reader.flash.read_bytes())
-    if touched := set(changed) & {"loader", "table", "menu", "iswrec", "app0", "app1"}:
+    if touched := set(changed) & {"loader", "table", "otadata", "menu", "iswrec", "app0", "app1"}:
         fault = fault or f"{', '.join(sorted(touched))} changed"
     if keep:
         keep_log(keep, name, log)

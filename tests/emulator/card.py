@@ -55,7 +55,7 @@ def entries(number, name, cluster, size):
 
 
 def image(files):
-    """A card with an MBR and one FAT16 partition that holds these files."""
+    """A card with an MBR and one FAT16 partition that holds these files. It checks no limits: a few small files, none empty."""
     size = CARD_SECTORS - START
     boot = b"\xeb\x3c\x90INKSWTCH" + struct.pack(
         "<HBHBHHBHHHIIBBBI11s8s", SECTOR, PER_CLUSTER, RESERVED, 2, ROOT_ENTRIES, 0, 0xF8, FAT_SECTORS, 63, 255, START,
