@@ -92,13 +92,18 @@ This is [decision-6](../../backlog/decisions/Save-a-firmwares-name-at-install-an
 `remove` goes in this order:
 
 1. A full backup, made now and checked.
-2. If the kept firmware is in the second slot, a copy of it to the first, compared. The second still starts until then.
-3. otadata names the first slot, compared.
-4. The original table, then the original loader, each compared.
+2. otadata, then the record, name the kept slot, if they do not yet.
+3. If the kept firmware is in the second slot, a copy of it to the first, compared. The second is named and whole until then.
+4. otadata, then the record, name the first slot.
+5. The original table, then the original loader, each compared.
 
-Between any two steps one firmware starts, if the loader starts what otadata names when it finds no record and no menu partition. That is a rule for the loader. A cut inside step 4 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, and the whole on a reader, before `remove` is offered.
+otadata and the record each have two sectors, and a write goes to the one that does not count, so a cut leaves the old entry. If only otadata was written, the loader starts what it names, and that slot is whole.
 
-`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap, so the source is the backup and not the flash. ISW-20 plans the order.
+Steps 2 to 5 rest on a fact of the profile: the first slot and otadata begin at the same offsets in the original table and in ours. They do on the X4 Pro, 0x10000 and 0xE000. `remove` refuses a profile where they do not.
+
+So between any two steps one firmware starts, if the loader starts what otadata names when it finds no record and no menu partition. That is a rule for the loader. A cut inside step 5 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
+
+`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap, so the source is the backup and not the flash, and what was written is compared with the backup before the table changes. ISW-20 plans the order.
 
 This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-loader-and-table-saved-at-install.md).
 

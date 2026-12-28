@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T08:35:36Z'
+updated_date: '2026-12-28T08:37:23Z'
 field_updated_at:
-  content: '2026-12-28T08:35:36.136Z'
+  content: '2026-12-28T08:37:23.415Z'
 labels:
   - phase-4
   - US2
@@ -51,4 +51,6 @@ From the review of ISW-18: the battery cannot be read over USB, and a write at 0
 From the review of ISW-18 and ISW-19: check knows our loader by the text "inkswitch loader: ", which another loader could carry. Before install or remove decides from that, use the description that ESP-IDF puts into a bootloader. A write gets a function of its own that never tries again. A backup counts only if check --backup passes it, and its MAC address is that of the reader.
 
 From ISW-27: a firmware in the shipped second slot, 0x7F0000, moves to 0x7D0000. The places overlap, so the source is the backup. If that firmware is the only one or the one that runs, the plan has to say what starts while it is moved. Ask for a name for each firmware, and suggest one. Say that the originals file belongs with the backup. The profile's loader_as_shipped is not needed any more (decision-7): take it out, or say what still uses it.
+
+From the review of ISW-27: compare a moved firmware with the backup's bytes before the table changes. check says which names were inherited after an update and not given, because they are guesses. The originals and their description are for their owner only, and the program never prints the MAC address.
 <!-- SECTION:NOTES:END -->

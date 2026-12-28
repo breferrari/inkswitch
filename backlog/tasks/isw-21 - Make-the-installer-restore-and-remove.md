@@ -4,9 +4,9 @@ title: Make the installer restore and remove
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:28Z'
-updated_date: '2026-12-28T08:35:35Z'
+updated_date: '2026-12-28T08:37:22Z'
 field_updated_at:
-  content: '2026-12-28T08:35:35.526Z'
+  content: '2026-12-28T08:37:22.734Z'
 labels:
   - phase-4
   - US5
@@ -37,12 +37,14 @@ installer/core and installer/cli: 'restore' and 'remove', as the contract and pl
 <!-- AC:BEGIN -->
 - [ ] #1 On a reader, after restore a new backup equals the old one
 - [ ] #2 After remove, the kept firmware starts and its own update works
-- [ ] #3 In the emulator, each cut between two steps of remove leaves a firmware that starts, whichever slot was kept
-- [ ] #4 On a reader, after remove the loader and the table equal the originals byte for byte
+- [ ] #3 On a reader, after remove the loader and the table equal the originals byte for byte
+- [ ] #4 In the emulator, each cut between two steps of remove, and inside the copy, leaves a firmware that starts, for each slot kept and each slot chosen before
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 From ISW-27: remove is offered only after both new criteria are met. What is left at the shipped place of the second slot, 0x7F0000, must not look like an image. A failed write is never tried again by itself.
+
+From the review of ISW-27: the start of 0x7F0000 is inside our second slot, so it is wiped only after otadata and the record name the first slot, and before the table is written.
 <!-- SECTION:NOTES:END -->

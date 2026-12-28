@@ -4,9 +4,9 @@ title: Draw the boot menu and let the owner choose
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T08:35:36Z'
+updated_date: '2026-12-28T08:37:24Z'
 field_updated_at:
-  content: '2026-12-28T08:35:36.739Z'
+  content: '2026-12-28T08:37:24.667Z'
 labels:
   - phase-3
   - US1
@@ -44,6 +44,8 @@ menu/: lists the slots by name and version, marks the chosen one, works with the
 To Q1, another reading from the review of ISW-13: do not search images for text. An image is known by the SHA-256 it carries. The name and version shown are what the installer recorded when the firmware was added, and the app description is used only when it does not name a known library builder. That list would be data in profiles/. It is close to option B, with the same change to FR-003 and story 3 after an update.
 
 From ISW-27: decision-6 answers Q1. The menu app looks for the version, only when the carried hash differs from the record's, and picks the rule by the recorded name. This task makes the data file in profiles/, with its format. plan.md says how a new image gets its name.
+
+From the review of ISW-27, a suggestion: if the rule of an inherited name found a version before and finds none in the new image, the name is doubtful, and the menu can show that.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
