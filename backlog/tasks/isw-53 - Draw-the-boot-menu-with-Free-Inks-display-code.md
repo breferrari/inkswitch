@@ -1,12 +1,15 @@
 ---
 id: ISW-53
 title: Draw the boot menu with Free-Ink's display code
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-28T23:35:24Z'
+updated_date: '2026-12-28T23:43:27Z'
 field_updated_at:
   content: '2026-12-28T23:35:24.111Z'
+  status: '2026-12-28T23:43:27.334Z'
+  assignee: '2026-12-28T23:43:27.334Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -16,6 +19,9 @@ ordinal: 46000
 workflow_history:
   - at: '2026-12-28T23:29:58Z'
     status: To Do
+  - at: '2026-12-28T23:43:27Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
