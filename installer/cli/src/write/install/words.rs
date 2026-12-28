@@ -6,13 +6,8 @@ use inkswitch_core::install::{Kept, Part, Plan};
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::esptool::KEEP;
-use crate::{say, Port};
-
-/// For a shell, whatever is in it.
-fn quoted(text: &str) -> String {
-    format!("'{}'", text.replace('\'', r"'\''"))
-}
+use crate::write::words::{quoted, still_in_download_mode, way_back};
+use crate::Port;
 
 fn slot(number: u8) -> &'static str {
     if number == 0 {
@@ -92,20 +87,8 @@ pub(super) fn explain(
     writeln!(out, "Until then the reader may start the other firmware than you are used to.")?;
     writeln!(out, "If it is cut off while the loader or the table is written, the reader does not start.")?;
     writeln!(out, "Then, and whenever you want it as it was, this is the way back:")?;
-    way_back(port, std::iter::once(profile), ready, out)?;
+    way_back(port, std::iter::once(profile), &ready.place, out)?;
     writeln!(out)
-}
-
-/// The command that was tried on a reader, in docs/proofs/p1-read-restore.md.
-pub(super) fn way_back<'a>(
-    port: &Port,
-    profiles: impl Iterator<Item = &'a Profile>,
-    ready: &Ready,
-    out: &mut dyn Write,
-) -> io::Result<()> {
-    let (keep, file) = (KEEP.join(" "), quoted(&ready.place.file.to_string_lossy()));
-    writeln!(out, "  esptool --port {} write-flash {keep} 0 {file}", quoted(&port.name))?;
-    say::download_mode(profiles, out)
 }
 
 pub(super) fn go_on(
@@ -116,11 +99,7 @@ pub(super) fn go_on(
     names: &[String],
     out: &mut dyn Write,
 ) -> io::Result<()> {
-    writeln!(
-        out,
-        "The reader should be in download mode still, with a screen that stands still. If it changes or reacts to"
-    )?;
-    writeln!(out, "keys, a firmware has started. Then put it into download mode by hand, as below, before you go on.")?;
+    still_in_download_mode(out)?;
     writeln!(out, "Do not reset it. Leave it on the cable, and run this again with the same backup:")?;
     let file = quoted(&ready.place.file.to_string_lossy());
     write!(out, "  inkswitch install --backup {file} --build {}", quoted(&ready.build))?;
@@ -132,5 +111,5 @@ pub(super) fn go_on(
         writeln!(out, "Reset starts a firmware, or the boot menu. You can still run this again later.")?;
     }
     writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
-    way_back(port, std::iter::once(profile), ready, out)
+    way_back(port, std::iter::once(profile), &ready.place, out)
 }

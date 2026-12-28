@@ -24,6 +24,7 @@ mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
 mod report;
+pub mod restore;
 mod settings;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;

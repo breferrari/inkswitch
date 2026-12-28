@@ -3,10 +3,10 @@
 mod backup;
 mod esptool;
 mod files;
-#[cfg(feature = "install")]
-mod install;
 mod ports;
 mod say;
+#[cfg(feature = "install")]
+mod write;
 
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -30,11 +30,14 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 ";
 
 #[cfg(feature = "install")]
-const USAGE_INSTALL: &str = "
+const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
+       inkswitch restore <file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
+  restore  Writes a whole backup back to the reader that it is from, after a typed yes.
+           Nobody has tried it on a reader yet.
 ";
 
 /// How a command ended, as the contract numbers it.
@@ -96,7 +99,7 @@ enum Task {
     Look,
     Backup(Place),
     #[cfg(feature = "install")]
-    Install(Box<install::Ready>),
+    Write(write::Task),
 }
 
 /// Runs one command. `ports` are those that the system lists, and `input` is what the owner types.
@@ -132,8 +135,15 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             Task::Backup(place)
         }
         #[cfg(feature = "install")]
-        (Some("install"), Some(file), None, Some(build), names) => match install::prepare(file, build, names, out)? {
-            Some(ready) => Task::Install(Box::new(ready)),
+        (Some("install"), Some(file), None, Some(build), names) => {
+            match write::install::prepare(file, build, names, out)? {
+                Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
+        #[cfg(feature = "install")]
+        (Some("restore"), None, Some(file), None, []) => match write::restore::prepare(file, out)? {
+            Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
             None => return Ok(End::Refusal),
         },
         _ => return usage(out),
@@ -157,14 +167,16 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
         Task::Backup(place) => backup::make(&esptool, port, &profiles, &place, out),
         Task::Look => look(&esptool, port, &profiles, out),
         #[cfg(feature = "install")]
-        Task::Install(ready) => install::run(&esptool, port, &profiles, &ready, input, out),
+        Task::Write(task) => {
+            write::run(&task, write::Reader { esptool: &esptool, port, profiles: &profiles }, input, out)
+        }
     }
 }
 
 fn usage(out: &mut dyn Write) -> io::Result<End> {
     write!(out, "{USAGE}")?;
     #[cfg(feature = "install")]
-    write!(out, "{USAGE_INSTALL}")?;
+    write!(out, "{USAGE_WRITE}")?;
     Ok(End::Failure)
 }
 

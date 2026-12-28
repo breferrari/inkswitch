@@ -7,7 +7,8 @@ Build first what install.py says. Then:
 
 The chip is in download mode, behind a socket on this computer, so no USB port is opened and no reader can be reached.
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
-same again with the emulator killed in the middle of a write, and a second run with the same backup.
+same again with the emulator killed in the middle of a write, and a second run with the same backup. After that the backup
+is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
 of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
@@ -100,18 +101,37 @@ def own_copy(folder, name, sold):
     for file in ("backup.bin", "backup.bin.toml"):
         shutil.copy(folder / file, own / file)
     (own / "chip.bin").write_bytes(sold)
-    return own, own / "chip.bin", ["install", "--backup", str(own / "backup.bin")]
+    return own, own / "chip.bin", str(own / "backup.bin")
+
+
+def killed(chip, chip_file, line, step, at):
+    """Runs it with a yes, and kills the emulator once the sector at `at` changes in the step whose line ends in `step`."""
+    before = chip_file.read_bytes()[at:at + 4096]
+    run = subprocess.Popen(line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    run.stdin.write("yes\n")
+    run.stdin.close()
+    log = ""
+    with chip_file.open("rb") as now:
+        for text in run.stdout:
+            log += text
+            if text.rstrip().endswith(step):
+                until = time.monotonic() + 30
+                while time.monotonic() < until and os.pread(now.fileno(), 4096, at) == before:
+                    time.sleep(0.01)
+                chip.process.kill()
+    return run.wait(), log
 
 
 def straight(args, name, tools, folder, given):
     """An install that nobody cuts, after one without a yes. Then the flash is started."""
     program, _, esptool = tools
     sold, want, line, *_ = given
-    own, chip_file, begin = own_copy(folder, "straight", sold)
+    own, chip_file, backup = own_copy(folder, "straight", sold)
+    line = ["install", "--backup", backup, *line]
     with Chip(args.qemu, chip_file) as chip:
-        no, first = ran(command(program, chip, esptool, *begin, *line), "no\n")
+        no, first = ran(command(program, chip, esptool, *line), "no\n")
         yield "without a yes nothing is written", no == 2 and chip_file.read_bytes() == sold, first
-        yes, second = ran(command(program, chip, esptool, *begin, *line), "yes\n")
+        yes, second = ran(command(program, chip, esptool, *line), "yes\n")
     got = chip_file.read_bytes()
     yield "the install ends well", yes == 0, second
     yield "the flash is what the core's list gives", got == want, ""
@@ -124,37 +144,59 @@ def cut(args, name, tools, folder, given):
     """The emulator is killed while the menu app is written, and the same command runs again."""
     program, _, esptool = tools
     sold, want, line, menu, *_ = given
-    _, chip_file, begin = own_copy(folder, "cut", sold)
+    _, chip_file, backup = own_copy(folder, "cut", sold)
+    line = ["install", "--backup", backup, *line]
     with Chip(args.qemu, chip_file) as chip:
-        run = subprocess.Popen(command(program, chip, esptool, *begin, *line), stdin=subprocess.PIPE,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        run.stdin.write("yes\n")
-        run.stdin.close()
-        log = ""
-        with chip_file.open("rb") as now:
-            for text in run.stdout:
-                log += text
-                if text.rstrip().endswith("the menu app"):
-                    until = time.monotonic() + 30
-                    while time.monotonic() < until and os.pread(now.fileno(), 4096, menu) == sold[menu:menu + 4096]:
-                        time.sleep(0.01)
-                    chip.process.kill()
-        code = run.wait()
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the menu app", menu)
     left = chip_file.read_bytes()
     yield "the cut run says so", code == 1 and "Stopped at" in log and "with the same backup" in log, log
     yield "the cut was inside the list", left not in (sold, want), ""
     with Chip(args.qemu, chip_file) as chip:
-        code, log = ran(command(program, chip, esptool, *begin, *line), "yes\n")
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
     yield "the second run goes on", code == 0 and "goes on where it stopped" in log, log
     yield "and ends in the same flash", chip_file.read_bytes() == want, ""
+
+
+def restored(args, name, tools, folder, given):
+    """The backup goes back over inkswitch, in one case with a start that is damaged."""
+    program, _, esptool = tools
+    sold, now, *_ = given
+    if name == CASES[1]:
+        now = b"\0" * 0x9000 + now[0x9000:]
+    _, chip_file, backup = own_copy(folder, "restored", now)
+    with Chip(args.qemu, chip_file) as chip:
+        no, first = ran(command(program, chip, esptool, "restore", backup), "no\n")
+        yield "without a yes nothing is restored", no == 2 and chip_file.read_bytes() == now, first
+        yes, second = ran(command(program, chip, esptool, "restore", backup), "yes\n")
+    yield "the restore ends well", yes == 0, second
+    yield "the flash is the backup", chip_file.read_bytes() == sold, ""
+
+
+def restore_cut(args, name, tools, folder, given):
+    """The emulator is killed while the backup is written, and the same command runs again."""
+    program, _, esptool = tools
+    sold, now, *_ = given
+    _, chip_file, backup = own_copy(folder, "restore-cut", now)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, "restore", backup), "the whole flash.", 0)
+    left = chip_file.read_bytes()
+    yield "the cut restore says so", code == 1 and "The restore stopped" in log and "run this again" in log, log
+    yield "the cut was inside the restore", left not in (sold, now), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, "restore", backup), "yes\n")
+    yield "the second restore ends well", code == 0, log
+    yield "and the flash is the backup", chip_file.read_bytes() == sold, ""
+
+
+PARTS = (straight, cut, restored, restore_cut)
 
 
 def case(args, name, tools, folder):
     """What was looked at in one case: whether it is so, and the log."""
     given = ready(args, name, tools, folder)
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        both = [pool.submit(lambda part: list(part(args, name, tools, folder, given)), part) for part in (straight, cut)]
-        return name, [("the backup is made", *given[-2:]), *(seen for job in both for seen in job.result())]
+    with concurrent.futures.ThreadPoolExecutor(len(PARTS)) as pool:
+        jobs = [pool.submit(lambda part: list(part(args, name, tools, folder, given)), part) for part in PARTS]
+        return name, [("the backup is made", *given[-2:]), *(seen for job in jobs for seen in job.result())]
 
 
 def main():

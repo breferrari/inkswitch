@@ -1,11 +1,10 @@
-//! `inkswitch install`: the only code that has a reader written to. The core decides what is written, and in which order.
+//! `inkswitch install`: writes the core's list of pieces, in the core's order.
 
 mod words;
 
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
-use std::time::SystemTime;
 
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::install::{firmwares, plan, Built, CheckedBackup, Part, Plan};
@@ -13,10 +12,12 @@ use inkswitch_core::{FlashRange, Inkswitch, Profile, Refusal};
 
 use crate::backup::{load, Place};
 use crate::esptool::{Esptool, Problem};
-use crate::files::{create, date, there, with_ending, write_whole};
-use crate::{ask, say, End, Port};
+use crate::files::{there, with_ending, write_whole};
+use crate::write::words::way_back;
+use crate::write::{note, typed, waiting, Outcome, Reader};
+use crate::{ask, say};
 
-const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
+const FIRMWARES: &str = include_str!("../../../../profiles/firmwares.txt");
 /// The names that the two builds give their files.
 const BUILT: [&str; 2] = ["bootloader.bin", "inkswitch_menu.bin"];
 
@@ -28,16 +29,6 @@ pub(crate) struct Ready {
     build: String,
     built: Built,
     names: Vec<String>,
-}
-
-/// How it ended, and so whether the reader may restart.
-enum Outcome {
-    /// Nothing was written, for a reason that was said.
-    Refused,
-    /// All of it is there.
-    Done,
-    /// A write has begun, and not all of it is there.
-    Stopped,
 }
 
 /// Reads the backup and the build. `None` if it was told what is wrong with them.
@@ -70,39 +61,8 @@ pub(crate) fn prepare(file: &str, build: &str, names: &[&str], out: &mut dyn Wri
     Ok(Some(Ready { place, description, backup, build, built, names }))
 }
 
-pub(crate) fn run(
-    esptool: &Esptool,
-    port: &Port,
-    profiles: &[Profile],
-    ready: &Ready,
-    input: &mut dyn BufRead,
-    out: &mut dyn Write,
-) -> io::Result<End> {
-    writeln!(out, "Looking at the reader on {}. Nothing is written before you type yes.", port.name)?;
-    writeln!(out, "Its screen stays as it is until the end.")?;
-    let outcome = install(esptool, port, profiles, ready, input, out);
-    if let Ok(Outcome::Stopped) = outcome {
-        // No restart: a firmware that runs now may change otadata, and then the list cannot go on.
-        return Ok(End::Failure);
-    }
-    // Whatever happened before: a reader that stays in download mode looks broken to its owner.
-    let restarted = esptool.restart();
-    let end = match outcome? {
-        Outcome::Done if restarted.is_ok() => End::Success,
-        Outcome::Done | Outcome::Stopped => End::Failure,
-        Outcome::Refused => {
-            writeln!(out, "Nothing was written to the reader.")?;
-            End::Refusal
-        }
-    };
-    say::restarted(&restarted, out)?;
-    Ok(end)
-}
-
-fn install(
-    esptool: &Esptool,
-    port: &Port,
-    profiles: &[Profile],
+pub(super) fn run(
+    Reader { esptool, port, profiles }: Reader,
     ready: &Ready,
     input: &mut dyn BufRead,
     out: &mut dyn Write,
@@ -114,7 +74,7 @@ fn install(
         let table = |r: &Refusal| matches!(r, Refusal::TableFault(_) | Refusal::TableChecksum | Refusal::UnknownTable);
         if report.refusals.iter().any(table) {
             writeln!(out, "If an install was cut off on this reader, this brings it back as it was:")?;
-            words::way_back(port, profiles.iter().filter(|p| p.usb == port.usb), ready, out)?;
+            way_back(port, profiles.iter().filter(|p| p.usb == port.usb), &ready.place, out)?;
         }
         return Ok(Outcome::Refused);
     };
@@ -143,12 +103,7 @@ fn install(
     };
 
     words::explain(&plan, begin, port, profile, ready, out)?;
-    write!(out, "Type yes to write to the reader: ")?;
-    out.flush()?;
-    let mut typed = String::new();
-    input.read_line(&mut typed)?;
-    writeln!(out)?;
-    let Some(writes) = plan.writes(&typed) else {
+    let Some(writes) = plan.writes(&typed(input, out)?) else {
         return Ok(Outcome::Refused);
     };
     if begin == writes.len() {
@@ -160,7 +115,7 @@ fn install(
         writeln!(out, "The reader changed while the question was open. Run it again.")?;
         return Ok(Outcome::Refused);
     }
-    if let Err(e) = save_originals(ready, &plan).and_then(|()| note(ready, "an install begins")) {
+    if let Err(e) = save_originals(ready, &plan).and_then(|()| note(&ready.place, "an install begins")) {
         writeln!(out, "The original loader and table cannot be saved beside the backup: {e}.")?;
         return Ok(Outcome::Refused);
     }
@@ -169,14 +124,14 @@ fn install(
         let step = format!("{} of {}, {}", i + 1, writes.len(), words::what(write.part));
         let _ = writeln!(out, "{step}").and_then(|()| out.flush());
         // The note is a help for later. Without it the install is as good.
-        let _ = note(ready, &step);
+        let _ = note(&ready.place, &step);
         if let Err(problem) = one(esptool, &plan, write, out) {
             let _ = writeln!(out, "\nStopped at {step}: {problem}");
             let _ = words::go_on(write.part, port, profile, ready, &names, out);
             return Ok(Outcome::Stopped);
         }
     }
-    let _ = note(ready, "installed");
+    let _ = note(&ready.place, "installed");
     let _ = writeln!(out, "inkswitch is on the reader, and the chip has what was written.");
     let _ = writeln!(out, "Keep the backup and the files beside it: remove needs them.");
     Ok(Outcome::Done)
@@ -189,9 +144,7 @@ fn one(
     write: &inkswitch_core::install::Write,
     out: &mut dyn Write,
 ) -> Result<(), Problem> {
-    let mut waiting = |seconds: u64| {
-        let _ = writeln!(out, "  {seconds} seconds").and_then(|()| out.flush());
-    };
+    let mut waiting = waiting(out);
     // The second firmware leaves its old place now, and until the end of the list nothing but the first one starts.
     let first = &plan.first;
     if write.part == Part::Firmware(1) && !esptool.holds(first.offset, &first.bytes, &mut waiting)? {
@@ -238,9 +191,7 @@ fn begin(
         }
         writeln!(out, "Comparing the reader with the backup.")?;
         let mut flash = vec![0xFF; profile.flash_bytes as usize];
-        let mut waiting = |seconds: u64| {
-            let _ = writeln!(out, "  {seconds} seconds").and_then(|()| out.flush());
-        };
+        let mut waiting = waiting(out);
         for range in plan.compared() {
             if esptool.holds(range.offset(), ready.backup.bytes(*range), &mut waiting)? {
                 put(&mut flash, *range, ready.backup.bytes(*range));
@@ -286,12 +237,4 @@ fn save_originals(ready: &Ready, plan: &Plan) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-/// Tells whoever finds the backup later that a newer one may hold inkswitch. It has the date and the step, and nothing
-/// about the reader.
-fn note(ready: &Ready, step: &str) -> io::Result<()> {
-    let path = with_ending(&ready.place.file, ".install");
-    let mut file = if there(&path) { OpenOptions::new().append(true).open(&path)? } else { create(&path)? };
-    writeln!(file, "{} {step}", date(SystemTime::now()))
 }

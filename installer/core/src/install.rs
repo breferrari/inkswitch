@@ -152,7 +152,7 @@ impl Plan {
     /// The writes, in their order, for what the owner typed after they saw the plan. `None` if it is no yes.
     #[must_use]
     pub fn writes(&self, typed: &str) -> Option<&[Write]> {
-        typed.trim().eq_ignore_ascii_case("yes").then_some(self.writes.as_slice())
+        is_yes(typed).then_some(self.writes.as_slice())
     }
 
     /// The ranges that [`Plan::done`] looks at: all that install reads or writes. nvs, littlefs and coredump are not in
@@ -210,6 +210,12 @@ pub fn firmwares(
 ) -> Result<Vec<(u8, Option<String>)>, InstallRefusal> {
     let (_, found, _) = look(profile, reader, backup)?;
     Ok(found.iter().map(|f| (f.from, names::suggest(f.name.as_deref(), f.bytes, rules).filter(|n| shown(n)))).collect())
+}
+
+/// Whether what the owner typed is the yes that a write needs.
+#[must_use]
+pub fn is_yes(typed: &str) -> bool {
+    typed.trim().eq_ignore_ascii_case("yes")
 }
 
 /// Whether the menu can show it.
