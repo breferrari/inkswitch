@@ -18,11 +18,13 @@ pub mod image;
 pub mod install;
 mod list;
 mod locks;
+mod names;
 mod otadata;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
 mod report;
+mod settings;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
 
