@@ -40,9 +40,12 @@ def entry(sequence, state=UNDEFINED):
 
 
 def otadata(slot):
-    """`slot` is None, a slot, or a slot and the state of the update that the other one has just written into it."""
+    """`slot` is None, a slot, or a slot and the state of the update that the other one has just written into it. Bytes are
+    taken as they are."""
     if slot is None:
         return b""
+    if isinstance(slot, bytes):
+        return slot
     if isinstance(slot, int):
         return entry(slot + 1)
     slot, state = slot

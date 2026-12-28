@@ -7,9 +7,11 @@
 #include "freertos/task.h"
 #include "isw_crash.h"
 #include "isw_menu.h"
+#include "isw_why.h"
 #include "keys.h"
 #include "panel/panel.h"
 #include "screen/screen.h"
+#include "screen/words.h"
 #include "slots.h"
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc.h"
@@ -41,7 +43,7 @@ static void sleep_until_power(void)
 void app_main(void)
 {
     static slot_text_t text[2];
-    static char message[64];
+    static char message[WORDS_ROOM];
     bool usable[2];
     isw_menu_t menu;
 
@@ -58,19 +60,8 @@ void app_main(void)
     // three reasons that it takes for one. So after any other, the slot used last did not start.
     esp_reset_reason_t reason = esp_reset_reason();
     bool by_hand = reason == ESP_RST_POWERON || reason == ESP_RST_USB;
-    if (last < 0 || !usable[last]) {
-        printf("menu: nothing to start\n");
-    } else if (!by_hand) {
-        const char *what = crashes ? "keeps crashing" : "does not start";
-        printf("menu: %s %s\n", slots_label(last), what);
-        snprintf(message, sizeof message, "%.20s %s.", text[last].name, what);
-    } else if (named.unconfirmed >= 0) {
-        printf("menu: the update in %s is not confirmed\n", slots_label(named.unconfirmed));
-        snprintf(message, sizeof message, "An update did not say it works.");
-    } else if (slots_displaced()) {
-        printf("menu: \"%s\" was overwritten\n", slots_displaced());
-        snprintf(message, sizeof message, "%.20s was overwritten.", slots_displaced());
-    }
+    isw_seen_t seen = {{usable[0], usable[1]}, last, named.unconfirmed, by_hand, crashes, slots_displaced() != NULL};
+    words_for(isw_menu_why(&seen), &seen, text, message);
     isw_menu_begin(&menu, usable, last, by_hand);
 
     bool visible = panel_open();

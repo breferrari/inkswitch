@@ -49,7 +49,7 @@ def menu(then, record=NO_RECORD, reset=POWER_ON):
     return [f"loader {reset}", "inkswitch boot menu", f"menu {record}", f"menu: {then}"]
 
 
-NOTHING = "nothing to start"
+NOT_CHOSEN = "nothing is chosen"
 # Ends a case early. An image that is tried and does not start overwrites the memory in which the test app counts.
 MORE = "and so on"
 AT_ONCE = (POWER_ON, APP_POWER_ON)
@@ -62,12 +62,12 @@ CASES = {
         0, ("one", "two"), (), menu("start app0") + three_starts("one", "app0")),
     "a power-on opens the menu, a wake does not, slot 1": (
         1, ("one", "two"), (), menu("start app1") + three_starts("two", "app1")),
-    "otadata is empty": (None, ("one", "two"), (), menu(NOTHING)),
-    "a record": (None, ("one", "two"), (), menu(NOTHING, "record found 2, sector 1, chosen 1"), (b"", RECORD)),
+    "otadata is empty": (None, ("one", "two"), (), menu(NOT_CHOSEN)),
+    "a record": (None, ("one", "two"), (), menu(NOT_CHOSEN, "record found 2, sector 1, chosen 1"), (b"", RECORD)),
     "a record beside a later version": (
-        None, ("one", "two"), (), menu(NOTHING, "record found 3, sector 0, chosen 1"), (RECORD, LATER)),
-    "only a later version": (None, ("one", "two"), (), menu(NOTHING, "record found 1"), (LATER, b"")),
-    "the chosen slot is empty": (1, ("one", None), (), menu(NOTHING)),
+        None, ("one", "two"), (), menu(NOT_CHOSEN, "record found 3, sector 0, chosen 1"), (RECORD, LATER)),
+    "only a later version": (None, ("one", "two"), (), menu(NOT_CHOSEN, "record found 1"), (LATER, b"")),
+    "the chosen slot is empty": (1, ("one", None), (), menu(NOT_CHOSEN)),
     "the chosen slot is damaged": (
         1, ("one", "two"), ("app1",), menu("start app1") + menu("app1 does not start", reset=SOFTWARE)),
     "the menu app is damaged": (1, ("one", "two"), ("menu",), three_starts("two", "app1", AT_ONCE)),

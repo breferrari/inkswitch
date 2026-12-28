@@ -64,7 +64,11 @@ const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], in
         text(44, top + 64, right, SMALL, !marked, slot[i].version);
     }
 
-    text(32, 440, WIDTH - EDGE, SMALL, true, message);
+    const char *second = strchr(message, '\n');
+    char first[40];
+    snprintf(first, sizeof first, "%.*s", second ? (int)(second - message) : (int)sizeof first - 1, message);
+    text(32, 440, WIDTH - EDGE, SMALL, true, first);
+    if (second) text(32, 474, WIDTH - EDGE, SMALL, true, second + 1);
     if (menu->counting) {
         char counts[40];
         snprintf(counts, sizeof counts, "Starts the last used in %d seconds", ISW_MENU_START_MS / 1000);

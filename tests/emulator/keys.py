@@ -7,7 +7,7 @@ Build what run.py needs, and the menu app once more for the reader with the thir
 
 Then: tests/emulator/keys.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
-The pictures are compared with menu.png and moved.png beside this file. --save writes them anew: look at them then.
+The pictures are compared with menu.png, moved.png and undone.png beside this file. --save writes them anew: look at them then.
 """
 import argparse
 import concurrent.futures
@@ -22,7 +22,7 @@ import zlib
 import flash
 from emulator import Emulator, keep_log, png, said
 from flash import described, record
-from run import NOTHING, SOFTWARE, WAKE, three_starts
+from run import NOT_CHOSEN, SOFTWARE, WAKE, three_starts
 
 HERE = pathlib.Path(__file__).parent
 
@@ -56,7 +56,7 @@ CASES = {
         ["menu: ready", "[power]", "menu: start app1"] + three_starts("two", "app1"), (), 1),
     "choose without a record": (
         "x4pro", None, BOTH, (), b"",
-        [f"menu: {NOTHING}", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", f"loader {SOFTWARE}"],
+        [f"menu: {NOT_CHOSEN}", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", f"loader {SOFTWARE}"],
         ("otadata", "iswrec"), 1),
     "walk away after a key": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -72,7 +72,7 @@ CASES = {
         ["inkswitch boot menu", "[+power]", "menu: shown", "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
     "nothing to start, and Power wakes the reader": (
         "x4pro", None, (None, None), (), b"",
-        [f"menu: {NOTHING}", "menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready"], (), None),
+        ["menu: nothing to start", "menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready"], (), None),
     "a new image, with a version": (
         "x4pro", 1, BOTH, (), record(0, ONE, ("Second firmware", "old", "one")),
         [f'menu: app1 is "First firmware" "{described("two")}"', 'menu: "Second firmware" was overwritten', "menu: ready", "menu: start app1"], ("iswrec",), 1),
@@ -112,12 +112,21 @@ CASES = {
          "menu: ready", "[power]", "menu: start app0", f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "restart done"),
     "Reset in an update that is not confirmed": (
         "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO),
-        ["menu: the update in app1 is not confirmed", "menu: ready", "menu: start app0", app(0, 1), "test app: done"],
+        ["menu: the update in app1 is not confirmed, app0 starts", "menu: ready", "<undone>", "menu: start app0", app(0, 1),
+         "test app: done"],
         ("otadata",), 0, "done"),
     "the same, and the owner chooses the update": (
         "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", app(1, 1), app(1, 2), "test app: done"],
         ("otadata", "iswrec"), 1, "confirm done", flash.VALID),
+    "the update that is not confirmed is the only entry": (
+        "x4pro", flash.entry(2, flash.PENDING), BOTH, (), record(0, ONE, TWO),
+        ["menu: the update in app1 is not confirmed", "menu: ready", "!nothing to start", "[power]", "menu: start app0",
+         app(0, 1), "test app: done"], ("otadata",), 0, "done"),
+    "otadata is empty, and there is a record": (
+        "x4pro", None, BOTH, (), record(1, ONE, TWO),
+        [f"menu: {NOT_CHOSEN}", "menu: ready", "[power]", "menu: start app0", app(0, 1), "test app: done"],
+        ("otadata", "iswrec"), 0, "done"),
     "the panel is a UC8279": ("x4pro,panel=uc8279-68", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: panel UC8279", "menu: ready", "<menu>", "[down]", "menu: at 1", "<moved>"], (), 0),
     "the panel is a UC8179": ("x4pro,panel=uc8179", 0, BOTH, (), record(0, ONE, TWO), [
