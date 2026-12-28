@@ -1,7 +1,8 @@
 //! What the commands that write have in common of what the owner reads.
 
-use std::io::{self, Write};
+use std::io::{self, BufRead, Write};
 
+use inkswitch_core::remove::Held;
 use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
@@ -53,4 +54,40 @@ pub(super) fn still_in_download_mode(out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "The reader should be in download mode still, with a screen that stands still.")?;
     writeln!(out, "If it changes or reacts to keys, a firmware has started. Then put it into download mode by hand,")?;
     writeln!(out, "as below, before you go on.")
+}
+
+/// A firmware by its name and its place, for a sentence that goes on.
+pub(super) fn firmware(held: &Held) -> String {
+    match &held.name {
+        Some(name) => format!("\"{name}\", in the {} slot,", slot(held.slot)),
+        None => format!("The firmware in the {} slot", slot(held.slot)),
+    }
+}
+
+/// The two ways back to a backup that a command made itself.
+pub(super) fn back(port: &Port, profile: &Profile, place: &Place, out: &mut dyn Write) -> io::Result<()> {
+    writeln!(out, "  inkswitch restore {}", quoted(&place.file.to_string_lossy()))?;
+    writeln!(out, "Or without inkswitch:")?;
+    way_back(port, std::iter::once(profile), place, out)
+}
+
+/// Asks for the name of the firmware that `what` tells of. Nothing typed takes the suggestion.
+pub(super) fn ask_name(
+    what: &str,
+    suggested: Option<&str>,
+    input: &mut dyn BufRead,
+    out: &mut dyn Write,
+) -> io::Result<String> {
+    write!(out, "A name for {what}, as the boot menu will show it")?;
+    if let Some(name) = suggested {
+        write!(out, ". Enter alone takes \"{name}\"")?;
+    }
+    write!(out, ": ")?;
+    out.flush()?;
+    let mut typed = String::new();
+    input.read_line(&mut typed)?;
+    writeln!(out)?;
+    // The end of the input is no Enter, and takes nothing by itself: the yes will be missing too.
+    let typed = typed.trim();
+    Ok(if typed.is_empty() { suggested.unwrap_or_default().to_owned() } else { typed.to_owned() })
 }

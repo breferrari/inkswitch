@@ -1,0 +1,108 @@
+//! `inkswitch add`: a backup, and then a released image into the slot beside another firmware.
+
+mod words;
+
+use std::fs;
+use std::io::{self, BufRead, Write};
+
+use inkswitch_core::add::{check_name, fits, plan, Released};
+
+use crate::ask;
+use crate::write::own::{Change, Own, Went};
+use crate::write::steps::Job;
+use crate::write::words::ask_name;
+use crate::write::{Outcome, Reader, FIRMWARES};
+
+pub(super) const CHANGE: Change = Change {
+    note: ".add",
+    a: "an addition",
+    done: "added",
+    cannot: "The firmware cannot be added",
+    already: "The firmware is on the reader already",
+};
+
+/// What an addition needs before it looks at a reader.
+pub(crate) struct Ready {
+    own: Own,
+    /// As the owner named it.
+    file: String,
+    image: Vec<u8>,
+    name: Option<String>,
+    /// 0 or 1.
+    slot: Option<u8>,
+}
+
+/// Reads the image, and the backup if an earlier run made it. `None` if it was told what is wrong with them.
+pub(crate) fn prepare(
+    backup: &str,
+    file: &str,
+    name: Option<&str>,
+    slot: Option<u8>,
+    out: &mut dyn Write,
+) -> io::Result<Option<Ready>> {
+    let image = match fs::read(file) {
+        Ok(image) => image,
+        Err(e) => {
+            writeln!(out, "{file} cannot be read ({e}).")?;
+            return Ok(None);
+        }
+    };
+    let Some(own) = Own::prepare(backup, &CHANGE, out)? else { return Ok(None) };
+    Ok(Some(Ready { own, file: file.to_owned(), image, name: name.map(str::to_owned), slot }))
+}
+
+pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &mut dyn Write) -> io::Result<Outcome> {
+    let Reader { esptool, port, profiles } = reader;
+    let own = &ready.own;
+    let asked = ask(esptool, profiles, out)?;
+    let report = &asked.report;
+    if let Err(why) = fits(report) {
+        return refused(&why, out);
+    }
+    let Some(profile) = profiles.iter().find(|p| Some(&p.model) == report.model.as_ref()) else {
+        return refused(&"no profile is for this model", out);
+    };
+    // All that can be known of the image and the name comes before the backup, which takes minutes.
+    let revision = asked.answers.revision().unwrap_or_default();
+    let released = match Released::new(profile, revision, &ready.image) {
+        Ok(released) => released,
+        Err(why) => return refused(&why, out),
+    };
+    let name = match &ready.name {
+        Some(name) => name.clone(),
+        None => ask_name("the new firmware", released.suggested(FIRMWARES).as_deref(), input, out)?,
+    };
+    if let Err(why) = check_name(&name) {
+        return refused(&why, out);
+    }
+    let Some(backup) = own.backup(reader, &asked, out)? else { return Ok(Outcome::Refused) };
+    let (description, backup) = &*backup;
+    let addition = match plan(profile, backup, &released, &name, ready.slot, FIRMWARES) {
+        Ok(addition) => addition,
+        Err(why) => {
+            own.stays(out)?;
+            return refused(&why, out);
+        }
+    };
+
+    let (mac, flash_bytes) = (description.mac.as_str(), profile.flash_bytes);
+    let job = Job { esptool, mac, backup, steps: &addition.steps, flash_bytes };
+    let new = words::New { file: &ready.file, name: &name, has_hash: released.has_hash() };
+    let explain =
+        |begin: usize, out: &mut dyn Write| words::explain(&new, &addition, begin, port, profile, &own.place, out);
+    match own.carry_out(&job, &CHANGE, true, &explain, input, out)? {
+        Went::Refused => return Ok(Outcome::Refused),
+        Went::Already => {}
+        Went::Done => drop(words::done(&new, &addition, &own.place, out)),
+        Went::Stopped(_) => {
+            let _ = words::go_on(&new, &addition, port, profile, &own.place, out);
+            return Ok(Outcome::Stopped);
+        }
+    }
+    Ok(Outcome::Done)
+}
+
+fn refused(why: &dyn std::fmt::Display, out: &mut dyn Write) -> io::Result<Outcome> {
+    writeln!(out, "{}: {why}.", CHANGE.cannot)?;
+    Ok(Outcome::Refused)
+}

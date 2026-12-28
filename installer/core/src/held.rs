@@ -1,12 +1,14 @@
 //! What the slots hold once inkswitch is there, and the writes that change what starts.
 use crate::backup::CheckedBackup;
+use crate::chip::FlashRange;
 use crate::image::{Content, Image};
 use crate::list::{choice, Places};
 use crate::names;
 use crate::otadata::Otadata;
 use crate::record::{self, Record, Sector};
 use crate::report::Slot;
-use crate::steps::{Part, Write};
+use crate::steps::{Part, Piece, Steps, Write};
+use crate::table::Partition;
 
 const SECTOR: u32 = 4096;
 
@@ -44,6 +46,21 @@ pub(crate) fn name(
     }
     let bytes = backup.part(places.slots.get(usize::from(slot))?.offset, *length)?;
     names::suggest(details.as_ref().map(|d| d.name.as_str()), bytes, rules)
+}
+
+/// The firmware in a slot, if a loader would start it.
+pub(crate) fn whole(backup: &CheckedBackup, places: &Places, content: &Content, slot: u8) -> Option<Piece> {
+    let Content::Image(image) = content else { return None };
+    let offset = places.slots.get(usize::from(slot))?.offset;
+    let bytes = backup.part(offset, image.length).filter(|b| image.starts(b))?;
+    Some(Piece { offset, bytes: bytes.to_vec() })
+}
+
+/// The writes as a list that can be cut anywhere. All of them are inside `ranges`, which have an offset and a size.
+pub(crate) fn steps(writes: Vec<Write>, ranges: &[(u32, u32)], record: &Partition, flash_size: u32) -> Option<Steps> {
+    let compared: Option<Vec<FlashRange>> =
+        ranges.iter().map(|(at, size)| FlashRange::new(*at, *size, flash_size)).collect();
+    Steps::new(writes, compared?, record.offset as usize..(record.offset + record.size) as usize)
 }
 
 /// A list of writes in the making.

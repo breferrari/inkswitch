@@ -7,7 +7,7 @@ use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{quoted, slot, still_in_download_mode, way_back};
+use crate::write::words::{ask_name, quoted, slot, still_in_download_mode, way_back};
 use crate::Port;
 
 pub(super) fn ask_names(
@@ -15,22 +15,10 @@ pub(super) fn ask_names(
     input: &mut dyn BufRead,
     out: &mut dyn Write,
 ) -> io::Result<Vec<String>> {
-    let mut names = Vec::new();
-    for (from, suggested) in found {
-        write!(out, "A name for the firmware in the {} slot, as the boot menu will show it", slot(*from))?;
-        if let Some(name) = suggested {
-            write!(out, ". Enter alone takes \"{name}\"")?;
-        }
-        write!(out, ": ")?;
-        out.flush()?;
-        let mut typed = String::new();
-        input.read_line(&mut typed)?;
-        writeln!(out)?;
-        let typed = typed.trim();
-        // The end of the input is no Enter, and takes nothing by itself: the yes will be missing too.
-        names.push(if typed.is_empty() { suggested.clone().unwrap_or_default() } else { typed.to_owned() });
-    }
-    Ok(names)
+    let mut ask = |from, name: &Option<String>| {
+        ask_name(&format!("the firmware in the {} slot", slot(from)), name.as_deref(), input, out)
+    };
+    found.iter().map(|(from, suggested)| ask(*from, suggested)).collect()
 }
 
 /// What the owner reads before the yes.

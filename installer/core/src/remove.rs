@@ -3,9 +3,9 @@ use std::fmt;
 
 use crate::backup::CheckedBackup;
 use crate::check::{inside, layout, loader_kind, START_BYTES, TABLE_AT};
-use crate::chip::{FlashRange, CHIPS};
+use crate::chip::CHIPS;
 pub use crate::held::Held;
-use crate::held::{latest, name, List};
+use crate::held::{latest, name, steps, whole, List};
 use crate::image::Content;
 use crate::list::Places;
 use crate::otadata::Otadata;
@@ -132,10 +132,7 @@ pub fn plan(
     let (stays, goes) = if keep == 0 { (first, second) } else { (second, first) };
     let (stays, goes) = stays.zip(goes).ok_or(refused.clone())?;
 
-    let not_whole = RemoveRefusal::NotWhole(keep);
-    let Content::Image(image) = &stays.content else { return Err(not_whole) };
-    let at = places.slots.get(usize::from(keep)).ok_or(refused.clone())?.offset;
-    let kept = backup.part(at, image.length).filter(|b| image.starts(b)).ok_or(not_whole)?;
+    let kept = whole(backup, &places, &stays.content, keep).ok_or(RemoveRefusal::NotWhole(keep))?.bytes;
 
     let bytes = backup.part(places.otadata.offset, places.otadata.size).ok_or(refused.clone())?;
     let otadata = Otadata::read(bytes).ok_or(refused.clone())?;
@@ -150,7 +147,7 @@ pub fn plan(
     let removal = (held(keep, stays), (goes.content != Content::None).then(|| held(1 - keep, goes)));
     let named = record.is_some();
     let list = List { places: &places, otadata, record, writes: Vec::new() };
-    let writes = writes(list, keep, kept, originals).ok_or(refused.clone())?;
+    let writes = writes(list, keep, &kept, originals).ok_or(refused.clone())?;
 
     let ranges = [
         (0, START_BYTES),
@@ -160,10 +157,7 @@ pub fn plan(
         (places.menu.offset, places.menu.size),
         (places.record.offset, places.record.size),
     ];
-    let compared: Option<Vec<FlashRange>> =
-        ranges.iter().map(|(at, size)| FlashRange::new(*at, *size, profile.flash_bytes)).collect();
-    let loose = places.record.offset as usize..(places.record.offset + places.record.size) as usize;
-    let steps = Steps::new(writes, compared.ok_or(refused.clone())?, loose).ok_or(refused)?;
+    let steps = steps(writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
     Ok(Removal { stays: removal.0, goes: removal.1, named, steps })
 }
 

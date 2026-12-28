@@ -32,11 +32,14 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 #[cfg(feature = "install")]
 const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
+       inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
        inkswitch restore <file> [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
+  add      Writes a firmware's released image into the slot that is not chosen, after a typed yes.
+           Makes a full backup into the new file first. Nobody has tried it on a reader yet.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
            Nobody has tried it on a reader yet.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
@@ -74,6 +77,7 @@ struct Options<'a> {
     names: Vec<&'a str>,
     keep: Option<&'a str>,
     originals: Option<&'a str>,
+    slot: Option<&'a str>,
 }
 
 /// `None` for anything that is not understood, and for an option that is there twice.
@@ -87,6 +91,7 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
             "--build" => &mut options.build,
             "--keep" => &mut options.keep,
             "--originals" => &mut options.originals,
+            "--slot" => &mut options.slot,
             "--name" => {
                 options.names.push(args.next()?);
                 continue;
@@ -127,15 +132,16 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     };
     #[cfg(not(feature = "install"))]
     let _ = input;
-    let Some(Options { port: wanted, esptool: program, backup, file, build, names, keep, originals }) = options else {
+    let Some(Options { port: wanted, esptool: program, backup, file, build, names, keep, originals, slot }) = options
+    else {
         return usage(out);
     };
-    let task = match (command, backup, file, build, names.as_slice(), (keep, originals)) {
-        (Some("check"), Some(file), None, None, [], (None, None)) if wanted.or(program).is_none() => {
+    let task = match (command, backup, file, build, names.as_slice(), (keep, originals, slot)) {
+        (Some("check"), Some(file), None, None, [], (None, None, None)) if wanted.or(program).is_none() => {
             return backup::check(&Place::of(file)?, &profiles, out);
         }
-        (Some("check"), None, None, None, [], (None, None)) => Task::Look,
-        (Some("backup"), None, Some(file), None, [], (None, None)) => {
+        (Some("check"), None, None, None, [], (None, None, None)) => Task::Look,
+        (Some("backup"), None, Some(file), None, [], (None, None, None)) => {
             let place = Place::of(file)?;
             if !place.is_free(out)? {
                 return Ok(End::Refusal);
@@ -143,21 +149,31 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             Task::Backup(place)
         }
         #[cfg(feature = "install")]
-        (Some("install"), Some(file), None, Some(build), names, (None, None)) => {
+        (Some("install"), Some(file), None, Some(build), names, (None, None, None)) => {
             match write::install::prepare(file, build, names, out)? {
                 Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
         #[cfg(feature = "install")]
-        (Some("restore"), None, Some(file), None, [], (None, None)) => match write::restore::prepare(file, out)? {
-            Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
-            None => return Ok(End::Refusal),
-        },
+        (Some("restore"), None, Some(file), None, [], (None, None, None)) => {
+            match write::restore::prepare(file, out)? {
+                Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
         #[cfg(feature = "install")]
-        (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals))) => {
+        (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals), None)) => {
             match write::remove::prepare(file, originals, u8::from(keep == "2"), out)? {
                 Some(ready) => Task::Write(write::Task::Remove(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
+        #[cfg(feature = "install")]
+        (Some("add"), Some(backup), Some(file), None, [] | [_], (None, None, None | Some("1" | "2"))) => {
+            let slot = slot.map(|s| u8::from(s == "2"));
+            match write::add::prepare(backup, file, names.first().copied(), slot, out)? {
+                Some(ready) => Task::Write(write::Task::Add(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
