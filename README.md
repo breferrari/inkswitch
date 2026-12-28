@@ -32,6 +32,32 @@ Both restart the reader at the end. Keep a backup private: it holds what the rea
 
 The loader and the menu app run in an emulator, without a reader: [`tests/emulator/run.py`](tests/emulator/run.py) says how.
 
+## If you make a firmware
+
+inkswitch needs nothing from you: no changed build, no call to make, no library.
+
+- **Your image** is written as you release it, byte for byte. It has to fit 8,126,464 bytes, because each slot gives up 128 KB for the boot menu.
+- **At a start,** the loader passes control to your app as ESP-IDF's own loader does. A wake from sleep and a restart that you ask for come back to your app, without the boot menu.
+- **Your own update** goes on working through `otadata` and the next OTA slot. That slot holds the other firmware, so the update overwrites it. The boot menu will offer to put it back from a copy on the card. This part is not built yet.
+- **An install from a computer** that writes its own bootloader or partition table removes inkswitch.
+- **Shared by both firmwares:** `nvs` and the card.
+
+In the emulator, CrossPoint 2.1.0 and HA Paper 0.3.1 started from the two slots of one flash image, both as released. Their updates were not tried yet.
+
+## Where is what
+
+| Folder | What is in it | Start with |
+|---|---|---|
+| [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
+| [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c) |
+| [`common/`](common) | What both share: the order of a start, the record, images, partition tables | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
+| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs) |
+| [`profiles/`](profiles) | One reader model per file, and the partition table inkswitch writes | [`xteink-x4-pro.partitions.csv`](profiles/xteink-x4-pro.partitions.csv) |
+| [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
+| [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
+| [`specs/`](specs/001-boot-menu) | What it has to do, and the plan with its reasons | [`plan.md`](specs/001-boot-menu/plan.md) |
+| [`backlog/`](backlog) | Tasks and decisions | `tools/backlog board` |
+
 The facts it starts from are two research notes in the inkslate repository: [dual boot on the X4 Pro](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot.md) and its [follow-up](https://github.com/breferrari/inkslate/blob/main/docs/research/2026-12-27-x4pro-dual-boot-followup.md).
 
 ## Contributing
