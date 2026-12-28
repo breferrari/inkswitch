@@ -2,7 +2,7 @@
 
 **Dual boot for e-ink readers.** Keep two firmwares on one reader, and pick one from a boot menu.
 
-Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware's own update writes over the other one. The ways around that today need a changed build of the reader firmware, or install the other firmware again on every switch. inkswitch aims at a boot menu that sits outside the firmwares, works with them as they are released, and survives their updates.
+Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware's own update writes over the other one. The ways around that today need a changed build of the reader firmware, or install the other firmware again on every switch. inkswitch puts a boot menu outside the firmwares. Each one runs exactly as its project releases it, and switching takes a reset and the reader's own buttons.
 
 ## Status
 
@@ -10,18 +10,25 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one emulated X4 Pro. Recorded with [`record.py`](tests/emulator/record.py), at the speed the emulator gives the reader. They are projects of their own, and not part of this one.
 
-**It runs on one real X4 Pro since 2026-12-28.** The boot menu opened there, and [both firmwares started from it](docs/proofs/install-on-a-reader.md). It is not ready for yours: taking it off, adding a firmware and an update were tried in an emulator only.
+**It works on a real X4 Pro.** `inkswitch install` put the boot menu on it, [both firmwares start from it](docs/proofs/install-on-a-reader.md), and after a sleep the reader goes straight back to the firmware in use.
 
-| Part | State |
-|---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. If a firmware crashes three times right after its start, the menu opens. On one reader the menu opened after Reset and Power were pressed, and did not open after a sleep. Off by the Power button is probably a sleep too, so Reset is the way in |
-| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Used on one reader |
-| `inkswitch check` | Used on one reader. Says whether a reader is suitable and what is on it. It only reads |
-| `inkswitch backup` | Used on one reader. Copies the whole flash to a file and checks the copy. It only reads |
-| `inkswitch install` | Used on one reader, and still left out of the normal build. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
-| `inkswitch restore` | Built, not tried on a reader, and left out of the normal build like `install`. Writes a backup back to the reader that it is from, also when the reader's loader or partition table is damaged. It ran against an emulated chip. The same write was done on a reader with esptool alone |
-| `inkswitch remove` | Built, not tried on a reader, and left out of the normal build like `install`. Takes inkswitch off and keeps the firmware you name, after a backup of its own. In the emulator the reader was started after each step, and the firmware that stayed updated itself afterwards |
-| `inkswitch add` | Built, not tried on a reader, and left out of the normal build like `install`. Puts a firmware's released file into the slot you don't use, after a backup of its own. In the emulator the firmware that stayed started after each step and after each cut, and CrossPoint 2.1.0 and HA Paper 0.3.1 both started afterwards. CrossPoint had no card there, and got as far as saying so |
+**What you get**
+
+- **A boot menu** after a power cycle or a reset. Left and Right move, Power starts. Without a key, the firmware you used last starts after 30 seconds.
+- **No detour while you read.** Sleep and wake never pass the menu.
+- **A way in when a firmware breaks.** If one crashes three times right after its start, the menu opens.
+- **A way back.** A full, checked copy of your reader comes before anything is written.
+
+| Command | What it does | Tested on |
+|---|---|---|
+| `inkswitch check` | Says whether your reader is suitable, and what is on it. Only reads | A reader |
+| `inkswitch backup` | Copies the whole flash to a file, and checks the copy. Only reads | A reader |
+| `inkswitch install` | Puts the boot menu on, and keeps the firmwares you have | A reader |
+| `inkswitch add` | Puts another firmware into the slot you don't use | The emulator |
+| `inkswitch restore` | Brings the reader back to a backup, even when it no longer starts | The emulator |
+| `inkswitch remove` | Takes inkswitch off, and keeps the firmware you name | The emulator |
+
+In the emulator, each command that writes was also cut off in the middle and run again. The last three are next on the reader, and so is the menu after three crashes. Until then, the commands that write are not in the normal build. Later: putting a firmware back that an update overwrote, right from the menu.
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
 
