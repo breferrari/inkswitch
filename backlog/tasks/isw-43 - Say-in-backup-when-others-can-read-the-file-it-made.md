@@ -1,9 +1,14 @@
 ---
 id: ISW-43
 title: Say in backup when others can read the file it made
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T14:50:55Z'
+updated_date: '2026-12-28T17:39:24Z'
+field_updated_at:
+  status: '2026-12-28T17:39:24.766Z'
+  assignee: '2026-12-28T17:39:24.766Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -12,6 +17,9 @@ ordinal: 39000
 workflow_history:
   - at: '2026-12-28T14:50:58Z'
     status: To Do
+  - at: '2026-12-28T17:39:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
