@@ -4,9 +4,9 @@ title: Say what an update displaced and write it back from the card
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T20:08:14Z'
+updated_date: '2026-12-28T20:09:13Z'
 field_updated_at:
-  content: '2026-12-28T20:08:14.294Z'
+  content: '2026-12-28T20:09:13.262Z'
 labels:
   - phase-3
   - US3
@@ -53,4 +53,7 @@ From the review of PR 30: a firmware with a version rule in profiles/firmwares.t
 From ISW-47, before the menu of a release gets the code for the card:
 - It fits only with CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT, for the whole menu app. A failed assert on a reader then stops the program without a text that says which one. The maintainer should know that before it is chosen.
 - A question for the maintainer: does exFAT need a licence from Microsoft here? And do the cards that are sold with this reader come with exFAT? Cards above 32 GB usually do, so with FAT alone the menu may refuse the cards of many owners. Neither was looked up yet.
+
+Also from the review of ISW-47: decide whether the menu checks the chip's revisions itself before it erases a slot. Neither the installer nor ISW-47 does, and here the old image is gone when the loader refuses the new one. The menu can read the chip's fuses. And say in what state the card's power (GPIO 5) is left at a start and at a sleep.
+On exFAT: FatFs's application note (elm-chan.org/fsw/ff/doc/appnote.html, read on 2026-12-28) calls exFAT a patent of Microsoft, and says that a commercial product may need a licence, depending on where it goes.
 <!-- SECTION:NOTES:END -->
