@@ -1,9 +1,14 @@
 ---
 id: ISW-31
 title: Say in the menu what starts after an update that was undone
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T10:17:27Z'
+updated_date: '2026-12-28T11:35:51Z'
+field_updated_at:
+  status: '2026-12-28T11:35:51.639Z'
+  assignee: '2026-12-28T11:35:51.639Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -11,6 +16,9 @@ ordinal: 29000
 workflow_history:
   - at: '2026-12-28T10:17:29Z'
     status: To Do
+  - at: '2026-12-28T11:35:51Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
