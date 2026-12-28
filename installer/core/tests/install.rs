@@ -10,7 +10,7 @@ use inkswitch_core::install::{firmwares, plan, Built, InstallRefusal, Plan};
 use inkswitch_core::record::{self, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
-use support::made::{after, backup, built, described, firmware, named, seal, sold, FIRST, NEW_SECOND, OTADATA};
+use support::made::{after, backup, built, described, firmware, named, seal, sold, undone, FIRST, NEW_SECOND};
 use support::{installed_table, profile, repository, Reader};
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
@@ -48,6 +48,13 @@ fn the_order_for_each_reader() {
         ),
         ("one, second", [None, b], names_second, vec![Firmware(0), Choice(0), Menu, Record, Loader, Table], 0),
         ("two, the first starts", [a, b], names_first, vec![Firmware(1), Menu, Record, Loader, Table], 0),
+        (
+            "two, and an update that was undone",
+            [a, b],
+            [Some((1, UNDEFINED)), Some((2, 4))],
+            vec![Firmware(1), Menu, Record, Loader, Table],
+            0,
+        ),
         ("two, and otadata is empty", [a, b], BLANK, vec![Choice(0), Firmware(1), Menu, Record, Loader, Table], 0),
         (
             "two, the second starts",
@@ -85,8 +92,7 @@ fn the_order_for_each_reader() {
         for ((slot, name), image) in last.slots.iter().zip(names).zip(&images) {
             assert_eq!((slot.name.as_str(), &slot.sha256[..]), (*name, &image[image.len() - 32..]));
         }
-        let seen = [OTADATA, OTADATA + 0x1000].map(|at| u32::from_le_bytes(flash[at..at + 4].try_into().unwrap()));
-        assert_eq!(last.otadata_seen, seen, "{name}");
+        assert_eq!(last.otadata_seen, undone(&flash), "{name}");
 
         // What is the firmwares' own stays.
         for own in [0x9000..0xE000, 0xFD_0000..0x100_0000] {

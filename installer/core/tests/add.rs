@@ -8,7 +8,7 @@ use inkswitch_core::record::{decode, encode, Record, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, Inkswitch};
 use support::made::{
-    after, backup, built, entry, firmware, images, installed, named, seal, FIRST, NEW_SECOND, OTADATA,
+    after, backup, built, entry, firmware, images, installed, named, seal, undone, FIRST, NEW_SECOND, OTADATA,
 };
 use support::profile;
 
@@ -192,6 +192,27 @@ fn a_chosen_slot_without_a_whole_firmware() {
         assert_eq!(got, addition(&now, Some(slot)).unwrap(), "{what}: not as with --slot");
         assert_eq!(addition(&now, Some(1 - slot)), Err(AddRefusal::OtherNotWhole(slot)), "{what}");
         starts_after_each_cut(&now, &got);
+    }
+}
+
+/// The menu app tells of an undone update once. One from before is no news, and every other entry may still become some.
+#[test]
+fn the_record_keeps_which_updates_were_undone() {
+    for state in [3, 4] {
+        for asked in [0, 1] {
+            let (_, mut now) = installed([true, true], 0);
+            now[OTADATA + 0x1000..][..32].copy_from_slice(&entry(4, state));
+            let got = addition(&now, Some(asked)).unwrap();
+            let mut flash = now.clone();
+            for write in writes(&got) {
+                write.apply(&mut flash);
+                if write.part == Part::Record {
+                    assert_eq!(record(&flash).unwrap().1.otadata_seen, undone(&flash), "state {state}, slot {asked}");
+                }
+            }
+            // With the first slot asked for, the second one's entry takes the place of the undone one.
+            assert_eq!(undone(&flash)[1], if asked == 1 { 4 } else { u32::MAX });
+        }
     }
 }
 

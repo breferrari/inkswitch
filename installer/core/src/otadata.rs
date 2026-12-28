@@ -20,9 +20,13 @@ impl Otadata {
         (second.len() == SECTOR).then(|| Self([first.to_vec(), second.to_vec()]))
     }
 
-    /// The sequence of each entry, whether or not it counts. inkswitch's record keeps them.
+    /// What inkswitch's record keeps of each entry: the sequence of an update that was undone, so that the menu app does
+    /// not tell of an old one, and all ones for any other.
     pub(crate) fn seen(&self) -> [u32; 2] {
-        self.0.each_ref().map(|s| u32_at(s, 0).unwrap_or(u32::MAX))
+        self.0.each_ref().map(|s| {
+            let undone = u32_at(s, 24).is_some_and(|state| [INVALID, ABORTED].contains(&state));
+            u32_at(s, 0).filter(|_| undone).unwrap_or(u32::MAX)
+        })
     }
 
     /// Sector, sequence and state of the entry that counts.

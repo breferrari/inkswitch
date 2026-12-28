@@ -108,6 +108,12 @@ pub fn named(flash: &[u8]) -> Option<u32> {
     [OTADATA, OTADATA + 0x1000].iter().filter(|at| counts(at)).map(|at| word(*at)).max().map(|s| (s - 1) % 2)
 }
 
+/// What the record has to keep of otadata: the sequences of the updates that were undone.
+pub fn undone(flash: &[u8]) -> [u32; 2] {
+    let word = |at: usize| u32::from_le_bytes(flash[at..at + 4].try_into().unwrap());
+    [OTADATA, OTADATA + 0x1000].map(|at| if [3, 4].contains(&word(at + 24)) { word(at) } else { u32::MAX })
+}
+
 /// The firmwares of [`installed`].
 pub fn images() -> [Vec<u8>; 2] {
     // The first is longer than the second in one slot, and long enough to run through the second's shipped place.
