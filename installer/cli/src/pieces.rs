@@ -102,7 +102,7 @@ fn make(folder: &Path) -> io::Result<()> {
 mod beside {
     use std::fs::{self, File, OpenOptions, TryLockError};
     use std::io;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use super::{make, Pieces, LOCK};
     use crate::files::with_ending;
@@ -116,11 +116,7 @@ mod beside {
         /// Whoever can write to the folder can change a piece before esptool reads it, and its name can be foreseen. So it
         /// is looked at after it was made, too: some disks take the rights and do not have them.
         pub(crate) fn beside(backup: &Path) -> Result<Self, String> {
-            // A link to a backup is another name for it, and has to give the same folder.
-            // One that is not there yet has only its name made whole.
-            let backup = fs::canonicalize(backup)
-                .or_else(|_| std::path::absolute(backup))
-                .map_err(|e| format!("{} cannot be used: {e}", backup.display()))?;
+            let backup = whole_name(backup).map_err(|e| format!("{} cannot be used: {e}", backup.display()))?;
             let folder = with_ending(&backup, ".pieces");
             let fault = |why: String| format!("inkswitch needs {} for pieces of firmware, but {why}", folder.display());
             let around = backup.parent().ok_or_else(|| fault("that is no name for a file".to_owned()))?;
@@ -146,6 +142,12 @@ mod beside {
                 }
             }
         }
+    }
+
+    /// A link to a backup is another name for it, and has to give the same folder. One that is not there yet has only its
+    /// name made whole.
+    fn whole_name(backup: &Path) -> io::Result<PathBuf> {
+        fs::canonicalize(backup).or_else(|_| std::path::absolute(backup))
     }
 
     fn lock(path: &Path) -> Result<File, String> {
@@ -247,8 +249,8 @@ mod beside {
 
         #[test]
         fn a_new_backup_without_a_folder_in_its_name() {
-            let pieces = Pieces::beside(Path::new("not-there.bin")).unwrap();
-            assert_eq!(pieces.folder, std::env::current_dir().unwrap().join("not-there.bin.pieces"));
+            let whole = whole_name(Path::new("not-there.bin")).unwrap();
+            assert_eq!(whole, std::env::current_dir().unwrap().join("not-there.bin"));
         }
 
         #[test]

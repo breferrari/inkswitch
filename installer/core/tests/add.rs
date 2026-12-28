@@ -78,7 +78,7 @@ fn the_order_for_each_slot() {
         let names = [held(0, "One"), held(1, "Two")];
         let (to, other) = (usize::from(slot), usize::from(1 - slot));
         assert_eq!((got.slot, &got.stays, got.goes.as_ref()), (slot, &names[other], Some(&names[to])));
-        assert_eq!((got.unchosen, got.named), (order.len() == 4, true));
+        assert_eq!((got.chosen, got.named), (u8::try_from(chosen).ok(), true));
 
         let flash = after(&now, writes(&got));
         assert!(flash[SLOTS[to]..].starts_with(&new()));
@@ -154,14 +154,14 @@ fn into_an_empty_slot() {
     assert_eq!(addition(&now, Some(0)), Err(AddRefusal::OtherNotWhole(1)));
 }
 
-/// With no entry that counts, ESP-IDF starts the first slot. Then nothing says what starts once that one is written.
+/// With no entry that counts the loader opens the menu at each start. After an addition the firmware that stays starts.
 #[test]
 fn otadata_that_names_no_slot() {
     let (_, mut now) = installed([true, true], 0);
     now[OTADATA..OTADATA + 0x2000].fill(0xFF);
     for asked in [None, Some(0), Some(1)] {
         let got = addition(&now, asked).unwrap();
-        assert_eq!(got.slot, asked.unwrap_or(1));
+        assert_eq!((got.slot, got.chosen), (asked.unwrap_or(1), None));
         assert_eq!(writes(&got)[0].part, Part::Choice(1 - got.slot));
         assert_eq!(named(&after(&now, writes(&got))), Some(u32::from(1 - got.slot)));
     }
@@ -237,16 +237,50 @@ fn what_is_no_image_to_add() {
     let got = plan(&profile(), &backup(&now), &filled, "Three", None, "").unwrap();
     assert_eq!(got, addition(&now, None).unwrap());
     for unknown in ["", "0.2", "v0", "vx.y", "v700.0"] {
-        assert_eq!(Released::new(&profile(), unknown, &good), Err(AddRefusal::OtherRevision), "{unknown}");
+        assert_eq!(Released::new(&profile(), unknown, &good), Err(AddRefusal::UnknownRevision), "{unknown}");
+    }
+}
+
+/// Its header says that it carries none.
+fn without_hash(mut image: Vec<u8>) -> Vec<u8> {
+    image[23] = 0;
+    image.truncate(image.len() - 32);
+    image
+}
+
+/// What the owner hears of a firmware that a run before put there. `file` is the one that they give now.
+#[test]
+fn a_firmware_that_no_backup_has() {
+    let (_, now) = installed([true, true], 0);
+    let four = firmware("four", 0x2_0000);
+    let unsaved = |file: &[u8], there: &[u8]| {
+        let (backup, released) = (backup(&now), released(file).unwrap());
+        let got = plan(&profile(), &backup, &released, "Three", None, "").unwrap();
+        let mut reader = now.clone();
+        reader[NEW_SECOND..NEW_SECOND + there.len()].copy_from_slice(there);
+        got.unsaved(&backup, &released, &reader, "")
+    };
+    let half = |image: &[u8]| image[..image.len() / 2].to_vec();
+    let known = Held { slot: 1, name: Some("a_library".to_owned()) };
+    assert_eq!(unsaved(&new(), &four), Some(known.clone()));
+    assert_eq!(unsaved(&new(), &without_hash(four.clone())), Some(known.clone()));
+    // Nobody can tell that this is a piece. To say too much is better here than to say nothing.
+    assert_eq!(unsaved(&new(), &half(&without_hash(four.clone()))), Some(known));
+    for (what, file, there) in [
+        ("as in the backup", new(), images()[1].clone()),
+        ("the given file", new(), new()),
+        ("a piece of the given file", new(), half(&new())),
+        ("a piece of another file", new(), half(&four)),
+        ("a piece of the given file, which has no hash", without_hash(new()), half(&without_hash(new()))),
+        ("erased", new(), vec![0xFF; 0x2_0000]),
+    ] {
+        assert_eq!(unsaved(&file, &there), None, "{what}");
     }
 }
 
 #[test]
 fn an_image_without_a_hash() {
-    let mut image = new();
-    image[23] = 0;
-    image.truncate(image.len() - 32);
-    let image = released(&image).unwrap();
+    let image = released(&without_hash(new())).unwrap();
     assert!(!image.has_hash());
     let (_, now) = installed([true, true], 0);
     let got = plan(&profile(), &backup(&now), &image, "Three", None, "").unwrap();

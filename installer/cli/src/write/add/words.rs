@@ -2,7 +2,7 @@
 
 use std::io::{self, Write};
 
-use inkswitch_core::add::Addition;
+use inkswitch_core::add::{Addition, Held};
 use inkswitch_core::Profile;
 
 use crate::backup::Place;
@@ -16,11 +16,19 @@ pub(super) struct New<'a> {
     pub(super) has_hash: bool,
 }
 
+/// What is on the reader before the first write.
+pub(super) struct Now {
+    /// The write to begin with.
+    pub(super) begin: usize,
+    /// A firmware that goes and that no backup has.
+    pub(super) unsaved: Option<Held>,
+}
+
 /// What the owner reads before the yes.
 pub(super) fn explain(
     new: &New,
     addition: &Addition,
-    begin: usize,
+    now: &Now,
     port: &Port,
     profile: &Profile,
     place: &Place,
@@ -29,14 +37,28 @@ pub(super) fn explain(
     writeln!(out, "\nThis would write a firmware to the reader:")?;
     writeln!(out, "  \"{}\" goes into the {} slot.", new.name, slot(addition.slot))?;
     match &addition.goes {
-        Some(goes) if begin == 0 => {
+        Some(goes) if now.begin == 0 && now.unsaved.is_none() => {
             writeln!(out, "  {} goes. After this it is only in the new backup.", firmware(goes))?;
         }
         Some(goes) => writeln!(out, "  {} goes. It is in the backup of the first run.", firmware(goes))?,
+        None if now.unsaved.is_some() => writeln!(out, "  Nothing was in that slot before the first run.")?,
         None => writeln!(out, "  Nothing was in that slot.")?,
     }
-    let starts = if addition.unchosen { "It starts from now on" } else { "It is still the one that starts" };
-    writeln!(out, "  {} stays. {starts}, until you choose another in the menu.", firmware(&addition.stays))?;
+    if let Some(unsaved) = &now.unsaved {
+        let too = if addition.goes.is_some() { " too" } else { "" };
+        writeln!(out, "  The run before put another file there: {} goes{too}.", firmware(unsaved))?;
+        writeln!(out, "  No backup has that one, so keep its file if you want it again.")?;
+    }
+    writeln!(out, "  {} stays.", firmware(&addition.stays))?;
+    let starts = match addition.chosen {
+        Some(chosen) if chosen == addition.stays.slot => "It is still the one that starts",
+        Some(_) => "It starts from now on",
+        None => {
+            writeln!(out, "  No firmware was chosen, so the boot menu opened at each start, also after a sleep.")?;
+            "The one that stays is chosen from now on"
+        }
+    };
+    writeln!(out, "  {starts}, until you choose another in the menu.")?;
     if !addition.named {
         writeln!(out, "  The names that you gave could not be read, so these are what the firmwares call themselves.")?;
     }
@@ -51,7 +73,7 @@ pub(super) fn explain(
     writeln!(out, "same chip may show nothing. Then press Reset, and choose the other firmware in the menu.")?;
     writeln!(out, "Both firmwares keep their settings and networks in the same place on the reader. One may not find")?;
     writeln!(out, "its own again after the other ran. The books on the card are not part of that.")?;
-    if begin > 0 {
+    if now.begin > 0 {
         writeln!(out, "\nAn addition was cut off here. This goes on where it stopped.")?;
     }
     writeln!(out, "\nNobody has tried this on a reader yet. It ran in an emulator only.")?;
@@ -68,6 +90,7 @@ pub(super) fn explain(
 pub(super) fn go_on(
     new: &New,
     addition: &Addition,
+    last: bool,
     port: &Port,
     profile: &Profile,
     place: &Place,
@@ -83,7 +106,10 @@ pub(super) fn go_on(
         quoted(new.name),
         addition.slot + 1
     )?;
-    writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
+    if last {
+        writeln!(out, "Until that is done, the boot menu may show other names than the ones you gave.")?;
+    }
+    writeln!(out, "If you cannot do that now, you may reset it: like this it stays awake, and uses its battery.")?;
     writeln!(out, "Reset starts a firmware, or the boot menu. You can still run this again later, unless you choose")?;
     writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
     writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
@@ -94,7 +120,11 @@ pub(super) fn done(new: &New, addition: &Addition, place: &Place, out: &mut dyn 
     writeln!(out, "\"{}\" is on the reader, and the chip has what was written.", new.name)?;
     writeln!(out, "To start it, press Reset and choose it in the boot menu.")?;
     if addition.goes.is_some() {
-        writeln!(out, "The firmware that went is in {}. Keep it if you may want it again.", place.file.display())?;
+        writeln!(
+            out,
+            "The firmware that was there before is in {}. Keep it if you may want it again.",
+            place.file.display()
+        )?;
     }
     Ok(())
 }

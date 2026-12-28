@@ -37,7 +37,7 @@ if command in fail or (command + ":once" in fail and calls == 1) or ("restart" i
     print("A fatal error occurred: Failed to connect, MAC " + mac, file=sys.stderr)
     print("A fatal error occurred: No serial data received.", file=sys.stderr)
     sys.exit(2)
-print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                " + mac + "\n")
+print("Chip type:          ESP32-S3 (QFN56) (revision " + said.get("revision", "v0.2") + ")\nMAC:                " + mac + "\n")
 if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
 # nvs holds the owner's networks, and littlefs and coredump may hold anything. Only a backup covers them, and a piece never.

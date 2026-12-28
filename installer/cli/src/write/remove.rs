@@ -10,7 +10,7 @@ use inkswitch_core::{Inkswitch, Loader, Profile};
 use crate::ask;
 use crate::backup::Place;
 use crate::write::own::{checked, Backup, Change, Own, Went};
-use crate::write::steps::Job;
+use crate::write::steps::{Found, Job};
 use crate::write::{Outcome, Reader, FIRMWARES};
 
 pub(super) const CHANGE: Change = Change {
@@ -68,7 +68,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     let (mac, flash_bytes) = (description.mac.as_str(), profile.flash_bytes);
     let job = Job { esptool, mac, backup, steps: &removal.steps, flash_bytes };
     let whole = asked.report.loader == Some(Loader::Ours) && asked.report.inkswitch == Some(Inkswitch::Whole);
-    let explain = |begin: usize, out: &mut dyn Write| words::explain(&removal, begin, port, profile, &own.place, out);
+    let explain =
+        |found: &Found, out: &mut dyn Write| words::explain(&removal, found.begin, port, profile, &own.place, out);
     match own.carry_out(&job, &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}

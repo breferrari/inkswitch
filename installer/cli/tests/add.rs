@@ -77,7 +77,7 @@ fn an_addition() {
             "Enter alone takes \"a_library\"",
             "\"Three\" goes into the second slot",
             "\"Two\", in the second slot, goes. After this it is only in the new backup",
-            "\"One\", in the first slot, stays. It is still the one that starts",
+            "\"One\", in the first slot, stays.\n  It is still the one that starts",
             "cannot tell whether the file was made for this reader",
             "settings and networks in the same place",
             "Nobody has tried this on a reader yet",
@@ -85,7 +85,9 @@ fn an_addition() {
             "write-flash --flash-mode keep",
         ],
     );
-    assert!(!asked.contains("carries no hash"));
+    for not in ["carries no hash", "No backup has", "No firmware was chosen"] {
+        assert!(!asked.contains(not), "{not}");
+    }
     assert!(fs::read(&it.file).unwrap() == before, "the new backup is not the reader as it was");
     let first = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
     assert!(first("read-flash 0x0 0x1000000") < first("write-flash"), "it wrote before there was a backup");
@@ -118,7 +120,77 @@ fn into_the_chosen_slot() {
     let mut it = Try::new(&["--name", "Three", "--slot", "1"]);
     let (end, out, log) = it.add(YES);
     assert_eq!((end, count(&log, "write-flash")), (End::Success, 4), "{out}");
-    has(&out, &["\"One\", in the first slot, goes", "\"Two\", in the second slot, stays. It starts from now on"]);
+    has(&out, &["\"One\", in the first slot, goes", "\"Two\", in the second slot, stays.\n  It starts from now on"]);
+}
+
+/// Then the loader opens the menu at each start, so what starts does change.
+#[test]
+fn no_firmware_was_chosen() {
+    let mut it = Try::named();
+    let mut flash = it.flash();
+    flash[0xE000..0x1_0000].fill(0xFF);
+    it.put(&flash);
+    let (end, out, _) = it.add(YES);
+    assert_eq!(end, End::Success, "{out}");
+    has(
+        &out,
+        &[
+            "stays.\n  No firmware was chosen, so the boot menu opened at each start",
+            "stays is chosen from now on, until",
+        ],
+    );
+    assert!(!out.contains("still the one that starts"), "{out}");
+}
+
+/// A run was cut right after its image, and the owner gives another file now.
+#[test]
+fn another_file_after_a_cut() {
+    for (how, lost) in [("1 after", true), ("1 middle", false)] {
+        let mut it = Try::named().say("cut", how);
+        assert_eq!(it.add(YES).0, End::Failure);
+        it = it.say("cut", "0 ");
+        let (_, out, _) = it.add("no\n");
+        assert!(!out.contains("No backup has"), "{how}, the same file:\n{out}");
+        fs::write(&it.image, firmware("four", 0x2_0000)).unwrap();
+        let (end, out, _) = it.add(YES);
+        assert_eq!(end, End::Success, "{how}: {out}");
+        let asked = &out[..out.find("Type yes").unwrap()];
+        assert_eq!(
+            asked.contains("\"a_library\", in the second slot, goes too.\n  No backup has that one"),
+            lost,
+            "{asked}"
+        );
+        let two = if lost { "It is in the backup of the first run" } else { "After this it is only in the new backup" };
+        has(asked, &[&format!("\"Two\", in the second slot, goes. {two}")]);
+    }
+}
+
+#[test]
+fn another_file_after_a_cut_into_an_empty_slot() {
+    let mut it = Try::named().say("cut", "1 after");
+    it.put(&installed([true, false], 0).1);
+    assert_eq!(it.add(YES).0, End::Failure);
+    it = it.say("cut", "0 ");
+    fs::write(&it.image, firmware("four", 0x2_0000)).unwrap();
+    let (end, out, _) = it.add(YES);
+    assert_eq!(end, End::Success, "{out}");
+    has(
+        &out,
+        &[
+            "Nothing was in that slot before the first run.\n",
+            "The run before put another file there: \"a_library\", in the second slot, goes.\n",
+            "No backup has",
+        ],
+    );
+}
+
+#[test]
+fn a_revision_that_is_none() {
+    let mut it = Try::named().say("revision", "unknown");
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["the revision of this reader's chip cannot be read"]);
+    assert!(!out.contains("another revision"), "{out}");
 }
 
 #[test]
@@ -156,6 +228,8 @@ fn a_cut_at_each_write() {
                         &out,
                         &["should be in download mode", r"it'\''s three.bin' --backup", "--name 'Three' --slot 1"],
                     );
+                    // The names are only in the last write.
+                    assert_eq!(out.contains("may show other names"), number == writes, "{number} {how}: {out}");
                     let made = fs::read(&it.file).unwrap();
                     it = it.say("cut", "0 ");
                     let (end, out, log) = it.add(YES);

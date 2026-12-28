@@ -138,7 +138,7 @@ pub(super) fn run(
 /// With which write to begin. `None` if it was told why there is none.
 fn begin(job: &Job, out: &mut dyn Write) -> io::Result<Option<usize>> {
     match job.begin(out) {
-        Ok(Some(begin)) => return Ok(Some(begin)),
+        Ok(Some(found)) => return Ok(Some(found.begin)),
         Ok(None) => {
             writeln!(out, "The reader is not as the backup has it, and not as an install that was cut off leaves it.")?;
             writeln!(out, "Something was written to it since, or the names are not those of the first run.")?;

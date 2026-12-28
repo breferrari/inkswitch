@@ -19,9 +19,19 @@ pub(super) struct Job<'a> {
     pub(super) flash_bytes: u32,
 }
 
+/// What is on the reader before the first write of a run.
+pub(super) struct Found {
+    /// The write to begin with.
+    pub(super) begin: usize,
+    /// As long as the flash. Only what the list compares is in it.
+    pub(super) flash: Vec<u8>,
+}
+
 /// The write at which a list stopped.
 pub(super) struct Stopped {
     pub(super) part: Part,
+    /// Whether it was the last one of the list. In an addition that is the record, with the names.
+    pub(super) last: bool,
     step: String,
     problem: Problem,
 }
@@ -33,8 +43,8 @@ impl Stopped {
 }
 
 impl Job<'_> {
-    /// With which write to begin. `None` if the reader is neither as the backup has it nor as a cut leaves it.
-    pub(super) fn begin(&self, out: &mut dyn Write) -> Result<Option<usize>, Problem> {
+    /// What is there, and with which write to begin. `None` if the reader is neither as the backup has it nor as a cut leaves it.
+    pub(super) fn begin(&self, out: &mut dyn Write) -> Result<Option<Found>, Problem> {
         if self.esptool.mac()? != self.mac {
             return Err(Problem::Failed("this backup is from another reader".to_owned()));
         }
@@ -56,7 +66,7 @@ impl Job<'_> {
                 }
             }
         }
-        Ok(self.steps.done(self.backup, &flash))
+        Ok(self.steps.done(self.backup, &flash).map(|begin| Found { begin, flash }))
     }
 
     /// Does the writes from `begin` on. `note` gets each step before it is done.
@@ -73,7 +83,12 @@ impl Job<'_> {
             let step = format!("{} of {}, {}", i + 1, writes.len(), words::what(write.part));
             let _ = writeln!(out, "{step}").and_then(|()| out.flush());
             note(&step);
-            self.one(write, out).map_err(|problem| Stopped { part: write.part, step, problem })?;
+            self.one(write, out).map_err(|problem| Stopped {
+                part: write.part,
+                last: i + 1 == writes.len(),
+                step,
+                problem,
+            })?;
         }
         Ok(())
     }

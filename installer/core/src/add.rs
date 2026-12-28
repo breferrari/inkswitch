@@ -1,5 +1,6 @@
 //! How a released firmware is put into a slot beside another one.
 use std::fmt;
+use std::ops::Range;
 
 use crate::backup::CheckedBackup;
 use crate::check::{inside, is_menu};
@@ -31,6 +32,8 @@ pub enum AddRefusal {
     OtherChip,
     /// The image is for other revisions of the chip than the reader's.
     OtherRevision,
+    /// The revision of the reader's chip cannot be read.
+    UnknownRevision,
     /// The image is no app, such as a loader. A file for a whole flash begins with one.
     NoApp,
     /// The image is inkswitch's own menu.
@@ -66,6 +69,7 @@ impl fmt::Display for AddRefusal {
             Self::Damaged => f.write_str("the image is damaged or cut off. Download it again"),
             Self::OtherChip => f.write_str("the image is for another chip"),
             Self::OtherRevision => f.write_str("the image is for another revision of the chip than this reader has"),
+            Self::UnknownRevision => f.write_str("the revision of this reader's chip cannot be read"),
             Self::NoApp => f.write_str(
                 "the image is not that of an app. A file for the whole flash is not either: take the project's file for \
                  an update",
@@ -142,7 +146,7 @@ impl Released {
         if image.length > room {
             return Err(AddRefusal::TooLong);
         }
-        let is = number(revision).ok_or(AddRefusal::OtherRevision)?;
+        let is = number(revision).ok_or(AddRefusal::UnknownRevision)?;
         let [lowest, highest] = image.revisions;
         if lowest.is_some_and(|l| is < l) || highest.is_some_and(|h| is > h) {
             return Err(AddRefusal::OtherRevision);
@@ -190,12 +194,37 @@ pub struct Addition {
     pub stays: Held,
     /// What is in the slot now, and goes.
     pub goes: Option<Held>,
-    /// Whether what starts changes: the slot to write was the chosen one.
-    pub unchosen: bool,
+    /// The slot that was chosen before. With `None` the loader opened the boot menu at each start.
+    pub chosen: Option<u8>,
     /// Whether the names that the owner gave could be read.
     pub named: bool,
     /// What is written.
     pub steps: Steps,
+    /// Where the slot is in the flash.
+    room: Range<usize>,
+}
+
+impl Addition {
+    /// A firmware in the slot that goes and that no backup has: a run before put another file there, and was cut after
+    /// it. `reader` is what the reader holds now, `rules` the text of `profiles/firmwares.txt`.
+    ///
+    /// Without a hash nobody can tell a whole image from a piece of one. Then only a piece of this very file is left out.
+    #[must_use]
+    pub fn unsaved(&self, backup: &CheckedBackup, released: &Released, reader: &[u8], rules: &str) -> Option<Held> {
+        let now = reader.get(self.room.clone())?;
+        let read = |at: u32, n: u32| now.get(at as usize..)?.get(..n as usize).map(<[u8]>::to_vec);
+        let Ok(Content::Image(image)) = image::read(u32::try_from(now.len()).ok()?, |at, n| read(at, n).ok_or(()))
+        else {
+            return None;
+        };
+        let bytes = now.get(..image.length as usize).filter(|b| image.starts(b))?;
+        let same_start = |other: &[u8]| bytes.iter().zip(other).take(4096).all(|(a, b)| a == b);
+        let known = backup.flash().get(self.room.clone()).is_some_and(|b| b.starts_with(bytes))
+            || released.bytes == bytes
+            || (image.sha256.is_none() && same_start(&released.bytes));
+        let own_name = image.details.as_ref().map(|d| d.name.as_str());
+        (!known).then(|| Held { slot: self.slot, name: names::suggest(own_name, bytes, rules) })
+    }
 }
 
 /// Whether a firmware may be added on this reader. A cut of add leaves the loader and the table whole, so this holds for
@@ -239,7 +268,7 @@ pub fn plan(
     }
     let content = |slot: u8| inside.slots.get(usize::from(slot));
     let whole = |slot: u8| whole(backup, &places, &content(slot)?.content, slot);
-    // With no entry that counts, ESP-IDF starts the first slot that it can.
+    // With no entry that counts nothing is chosen, and the menu marks the first slot. So that firmware stays, if it can.
     let starts = otadata.slot().unwrap_or(u8::from(whole(0).is_none()));
     let slot = slot.unwrap_or(1 - starts);
     let other = 1u8.checked_sub(slot).ok_or(refused.clone())?;
@@ -266,11 +295,12 @@ pub fn plan(
     record.layout_changed = false;
     record.displaced.clear();
     let mut list = List { places: &places, otadata, record: Some((sector, record)), writes: Vec::new() };
-    let unchosen = list.otadata.slot() != Some(other);
-    if unchosen {
+    let chosen = list.otadata.slot();
+    if chosen != Some(other) {
         list.choose(other).ok_or(refused.clone())?;
     }
-    let offset = places.slots.get(usize::from(slot)).ok_or(refused.clone())?.offset;
+    let place = places.slots.get(usize::from(slot)).ok_or(refused.clone())?;
+    let (offset, room) = (place.offset, place.offset as usize..(place.offset + place.size) as usize);
     // From here on nothing but the other firmware starts, until this one is whole.
     let write = Write::new(Part::Firmware(slot), offset, released.bytes.clone());
     list.writes.push(Write { needs: Some(other_piece), ..write });
@@ -285,7 +315,7 @@ pub fn plan(
 
     let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
     let steps = steps(list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
-    Ok(Addition { slot, stays, goes, unchosen, named, steps })
+    Ok(Addition { slot, stays, goes, chosen, named, steps, room })
 }
 
 /// A record for a reader whose own one cannot be read. It knows the firmware that stays, by the name that it has itself.
