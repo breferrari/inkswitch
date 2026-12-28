@@ -101,27 +101,33 @@ fn the_order_for_each_slot() {
 fn the_firmware_that_stays_starts_after_each_cut() {
     for (chosen, asked) in [(0, None), (1, None), (0, Some(0)), (1, Some(1))] {
         let (_, now) = installed([true, true], chosen);
-        let got = addition(&now, asked).unwrap();
-        let mut flash = now.clone();
-        for write in writes(&got) {
-            assert_eq!(write.needs.is_some(), matches!(write.part, Part::Firmware(_)), "{:?}", write.part);
-            if let Some(needs) = &write.needs {
-                assert!(flash[needs.offset as usize..].starts_with(&needs.bytes), "{:?}", write.part);
-            }
-            for part in [0, 16, 4096, write.bytes.len() / 2, write.bytes.len()] {
-                let (mut cut, range) = (flash.clone(), write.range());
-                let part = part.min(range.len());
-                cut[range.clone()].fill(0xFF);
-                cut[range.start..range.start + part].copy_from_slice(&write.bytes[..part]);
-                let starts = named(&cut).expect("otadata names no slot") as usize;
-                assert!(cut[SLOTS[starts]..].starts_with(&images()[starts]), "{:?} cut at {part}", write.part);
-                assert!(!matches!(write.part, Part::Firmware(slot) if usize::from(slot) == starts));
-                assert!(got.steps.done(&backup(&now), &cut).is_some(), "no run goes on after {:?}", write.part);
-            }
-            write.apply(&mut flash);
-        }
-        assert_eq!(got.steps.done(&backup(&now), &flash), Some(got.steps.count()));
+        starts_after_each_cut(&now, &addition(&now, asked).unwrap());
     }
+}
+
+/// If the chosen slot holds no whole firmware, a cut in the first write may leave it chosen, as it was before.
+fn starts_after_each_cut(now: &[u8], got: &Addition) {
+    let mut flash = now.to_vec();
+    for write in writes(got) {
+        assert_eq!(write.needs.is_some(), matches!(write.part, Part::Firmware(_)), "{:?}", write.part);
+        if let Some(needs) = &write.needs {
+            assert!(flash[needs.offset as usize..].starts_with(&needs.bytes), "{:?}", write.part);
+        }
+        for part in [0, 16, 4096, write.bytes.len() / 2, write.bytes.len()] {
+            let (mut cut, range) = (flash.clone(), write.range());
+            let part = part.min(range.len());
+            cut[range.clone()].fill(0xFF);
+            cut[range.start..range.start + part].copy_from_slice(&write.bytes[..part]);
+            let starts = named(&cut).expect("otadata names no slot") as usize;
+            let as_before = !got.goes_whole && matches!(write.part, Part::Choice(_)) && named(&cut) == named(now);
+            let whole = cut[SLOTS[starts]..].starts_with(&images()[starts]);
+            assert!(whole || (as_before && part < write.bytes.len()), "{:?} cut at {part}", write.part);
+            assert!(!matches!(write.part, Part::Firmware(slot) if usize::from(slot) == starts));
+            assert!(got.steps.done(&backup(now), &cut).is_some(), "no run goes on after {:?}", write.part);
+        }
+        write.apply(&mut flash);
+    }
+    assert_eq!(got.steps.done(&backup(now), &flash), Some(got.steps.count()));
 }
 
 /// After a cut before the last write the menu app may open, and write the record as often as it likes.
@@ -164,6 +170,29 @@ fn otadata_that_names_no_slot() {
         assert_eq!((got.slot, got.chosen), (asked.unwrap_or(1), None));
         assert_eq!(writes(&got)[0].part, Part::Choice(1 - got.slot));
         assert_eq!(named(&after(&now, writes(&got))), Some(u32::from(1 - got.slot)));
+    }
+}
+
+/// The slot that otadata names holds nothing that starts, and the other one does.
+#[test]
+fn a_chosen_slot_without_a_whole_firmware() {
+    for (chosen, state) in [(0, "damaged"), (1, "damaged"), (0, "cut off"), (1, "cut off"), (0, "empty"), (1, "empty")]
+    {
+        let (_, mut now) = installed([true, true], chosen);
+        let (slot, length) = (u8::try_from(chosen).unwrap(), images()[chosen as usize].len());
+        let bytes = &mut now[SLOTS[chosen as usize]..][..length];
+        match state {
+            "damaged" => bytes[length / 2] ^= 1,
+            "cut off" => bytes[4096..].fill(0xFF),
+            _ => bytes.fill(0xFF),
+        }
+        let got = addition(&now, None).unwrap();
+        let what = format!("slot {slot} {state}");
+        assert_eq!((got.slot, got.stays.slot, got.chosen), (slot, 1 - slot, Some(slot)), "{what}");
+        assert_eq!((got.goes.is_some(), got.goes_whole), (state != "empty", false), "{what}");
+        assert_eq!(got, addition(&now, Some(slot)).unwrap(), "{what}: not as with --slot");
+        assert_eq!(addition(&now, Some(1 - slot)), Err(AddRefusal::OtherNotWhole(slot)), "{what}");
+        starts_after_each_cut(&now, &got);
     }
 }
 
@@ -294,8 +323,7 @@ fn a_reader_that_is_not_ready() {
     assert_eq!(addition(&sold, None), Err(AddRefusal::NoInkswitch));
     let mut damaged = now.clone();
     damaged[FIRST + 5000] ^= 1;
-    assert_eq!(addition(&damaged, None), Err(AddRefusal::OtherNotWhole(0)));
-    // The damaged one is chosen, and may be replaced.
+    assert_eq!(addition(&damaged, Some(1)), Err(AddRefusal::OtherNotWhole(0)));
     assert_eq!(addition(&damaged, Some(0)).unwrap().stays, held(1, "Two"));
     for state in [0, 1] {
         let mut trial = now.clone();

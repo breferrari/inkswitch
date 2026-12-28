@@ -242,7 +242,7 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
     has(&out, &["with the same backup", "should be in download mode", "--name", "write-flash --flash-mode keep"]);
     let at = log.iter().rfind(|l| l.contains("write-flash")).unwrap();
     let start = at.contains(" keep 0x0 ") || at.contains(" keep 0x8000 ");
-    has(&out, &[if start { "Reset does not help" } else { "Reset starts a firmware" }]);
+    has(&out, &[if start { "Reset does not help" } else { "You may reset it: that starts a firmware" }]);
     if how == "wrong" {
         has(&out, &["does not hold what was written"]);
     }

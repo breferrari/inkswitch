@@ -40,7 +40,8 @@ const USAGE_WRITE: &str = "
 
   install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
-  add      Writes a firmware's released image into the slot that is not chosen, after a typed yes.
+  add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
+           chosen, or the one without a whole firmware.
            Makes a full backup into the new file first. Nobody has tried it on a reader yet.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
            Nobody has tried it on a reader yet.

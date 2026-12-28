@@ -185,6 +185,44 @@ fn another_file_after_a_cut_into_an_empty_slot() {
 }
 
 #[test]
+fn the_chosen_slot_holds_no_whole_firmware() {
+    let mut it = Try::named();
+    let mut flash = it.flash();
+    flash[0x1_0000 + 5000] ^= 1;
+    it.put(&flash);
+    let (end, out, _) = it.add(YES);
+    assert_eq!(end, End::Success, "{out}");
+    has(
+        &out,
+        &[
+            "\"Three\" goes into the first slot.\n  That slot held no whole firmware, so none is lost there.\n",
+            "\"Two\", in the second slot, stays.\n  The chosen slot held none that starts, so the boot menu opened",
+            "The one that stays is chosen from now on",
+        ],
+    );
+    assert!(!out.contains("was there before") && !out.contains("\"One\""), "{out}");
+}
+
+/// Entries of otadata in the states "new" and "pending", which an update has until it says that it works.
+#[test]
+fn a_damaged_update_on_trial() {
+    for state in [0u32, 1] {
+        for (damaged, why) in [(true, "choose the other firmware in the boot menu"), (false, "Start it once")] {
+            let mut it = Try::named();
+            let mut flash = it.flash();
+            flash[0xE000..0x1_0000].fill(0xFF);
+            let entry = support::made::entry(3, state);
+            flash[0xE000..0xE000 + entry.len()].copy_from_slice(&entry);
+            flash[0x1_0000 + 5000] ^= u8::from(damaged);
+            it.put(&flash);
+            let (end, out, log) = it.add(YES);
+            assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+            has(&out, &[why]);
+        }
+    }
+}
+
+#[test]
 fn a_revision_that_is_none() {
     let mut it = Try::named().say("revision", "unknown");
     let (end, out, log) = it.add(YES);
@@ -266,11 +304,13 @@ fn every_refusal_writes_nothing() {
         (
             |t| {
                 let mut flash = t.flash();
-                flash[0x1_0000 + 5000] ^= 1;
+                for at in [0x1_0000, 0x7D_0000] {
+                    flash[at + 5000] ^= 1;
+                }
                 t.put(&flash);
             },
             true,
-            "the first slot holds no whole firmware",
+            "the second slot holds no whole firmware",
         ),
     ];
     for (change, after_the_backup, why) in cases {
