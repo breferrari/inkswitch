@@ -40,6 +40,15 @@ if command in fail or (command + ":once" in fail and calls == 1) or ("restart" i
 print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                " + mac + "\n")
 if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
+# nvs holds the owner's networks. What covers it lies beside a backup, and never in the temporary folder.
+def private(at, size, path):
+    if at < 0xE000 and at + size > 0x9000: assert os.path.dirname(path) == here, "the owner's data in " + path
+# With "changes", a file changes when a command starts for the nth time.
+number, when, path = said.get("changes", "0 - -").split(" ", 2)
+if command == when and calls == int(number):
+    with open(path, "r+b") as f:
+        f.seek(0x20000)
+        f.write(b"changed")
 if command == "get-security-info":
     print("Flags: %s (0b0)\nKey Purposes: (0, 0, 0, 0, 0, 0, 12)\nChip ID: 9\nAPI Version: 0" % said["flags"])
     print("SPI Boot Crypt Count (SPI_BOOT_CRYPT_CNT): 0x0")
@@ -48,6 +57,7 @@ elif command == "read-mem": print("%s = %s" % (rest[0], said[rest[0]]))
 elif command == "read-flash":
     at, size, out = int(rest[0], 0), int(rest[1], 0), rest[2]
     folder = os.path.dirname(out)
+    private(at, size, out)
     if folder != here: assert os.stat(folder).st_mode & 0o77 == 0, "others can look into " + folder
     with file("flash", "rb") as flash:
         flash.seek(at)
@@ -57,6 +67,7 @@ elif command == "verify-flash":
     if "silent" in fail: sys.exit()
     assert rest[:6] == KEEP and len(rest) == 8, rest
     at = int(rest[6], 0)
+    private(at, os.path.getsize(rest[7]), rest[7])
     if "appears" in said: open(said["appears"], "x").write("somebody else's")
     with file("flash", "rb") as flash, open(rest[7], "rb") as mine:
         flash.seek(at)
@@ -67,6 +78,7 @@ elif command == "verify-flash":
 elif command == "write-flash":
     assert rest[:6] == KEEP and len(rest) == 8 and after == "no-reset-stub", rest
     at, data = int(rest[6], 0), file(rest[7], "rb").read()
+    private(at, len(data), rest[7])
     assert at % 4096 == 0 and len(data) % 4096 == 0, "not whole sectors"
     number, how = (said.get("cut", "0 ") + " ").split(" ")[:2]
     cut = how if calls == int(number) else ""
