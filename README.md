@@ -35,7 +35,7 @@ cargo run -p inkswitch -- check             # looks at the reader on USB
 cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 ```
 
-Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included.
+Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included. inkswitch makes no other copy of the whole. While it runs, pieces of firmware lie in your temporary folder, for your eyes only. A firmware that you built yourself can have a password built in, so if inkswitch was killed, delete the folders there whose names begin with `inkswitch-`.
 
 The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py) and [`remove.py`](tests/emulator/remove.py) start the flash after each step of an install and of a removal, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
 

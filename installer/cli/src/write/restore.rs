@@ -1,5 +1,9 @@
 //! `inkswitch restore`: writes a whole backup back to the reader that it is from, in one write.
+//!
+//! esptool gets the backup's own file and no copy, because it holds saved networks and passwords. So the file is looked at
+//! again before and after the write: it may have changed since its check.
 
+use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::Description;
@@ -40,7 +44,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return Ok(Outcome::Refused);
     }
     writeln!(out, "Comparing the reader with the backup.")?;
-    let same = reader.esptool.holds(range.offset(), &ready.flash, &mut waiting(out));
+    let same = reader.esptool.holds_file(range.offset(), &ready.place.file, &mut waiting(out));
     match same {
         Ok(false) => {}
         Ok(true) => {
@@ -60,6 +64,10 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     }
     // The question may have stood there for hours, and another reader may be on the cable by now.
     if !same_reader(reader, ready, out)? {
+        return Ok(Outcome::Refused);
+    }
+    if !unchanged(ready) {
+        writeln!(out, "The backup's file changed while the question was open. Run it again.")?;
         return Ok(Outcome::Refused);
     }
     // From here on a failure to print must not end the program: that would leave the reader half written.
@@ -82,10 +90,21 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
 
 /// The one write, and the chip's comparison after it.
 fn write(reader: Reader, range: FlashRange, ready: &Ready, out: &mut dyn Write) -> Result<(), Problem> {
-    reader.esptool.write(range.offset(), &ready.flash, &mut waiting(out))?;
+    let file = &ready.place.file;
+    reader.esptool.write_file(range.offset(), file, &mut waiting(out))?;
     let _ = writeln!(out, "Comparing it with the backup.").and_then(|()| out.flush());
-    let same = reader.esptool.holds(range.offset(), &ready.flash, &mut waiting(out))?;
-    same.then_some(()).ok_or_else(|| Problem::Failed("the flash does not hold what was written".to_owned()))
+    if !reader.esptool.holds_file(range.offset(), file, &mut waiting(out))? {
+        return Err(Problem::Failed("the flash does not hold what was written".to_owned()));
+    }
+    if !unchanged(ready) {
+        return Err(Problem::Failed("the backup's file changed while it was written".to_owned()));
+    }
+    Ok(())
+}
+
+/// Whether the file still holds what passed the check.
+fn unchanged(ready: &Ready) -> bool {
+    fs::read(&ready.place.file).is_ok_and(|now| now == ready.flash)
 }
 
 /// Whether the backup is from the reader that is connected. Says so if not, and shows no address.

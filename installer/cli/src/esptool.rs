@@ -305,12 +305,17 @@ impl<'a> Esptool<'a> {
             Err(failed("esptool did not say that the chip has the same MD5"))
         }
     }
-    /// Whether the flash holds these bytes. A question that fails is asked once more, without a reset. A difference is an
-    /// answer.
+    /// Whether the flash holds these bytes. Not for the owner's data: esptool gets them as a file in the temporary folder.
     #[cfg(feature = "install")]
     pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
-        let file = self.piece(offset, bytes)?;
-        let mut once = || match self.start_long(Run::Compare(offset, &file), waiting) {
+        self.holds_file(offset, &self.piece(offset, bytes)?, waiting)
+    }
+
+    /// Whether the flash holds what is in this file. A question that fails is asked once more, without a reset. A
+    /// difference is an answer.
+    #[cfg(feature = "install")]
+    pub(crate) fn holds_file(&self, offset: u32, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
+        let mut once = || match self.start_long(Run::Compare(offset, file), waiting) {
             Ok(text) if text.contains("digest matched") => Ok(true),
             Err(Problem::Failed(why)) if why.contains("Verification failed") => Ok(false),
             Ok(_) => Err(failed("esptool did not say whether the chip has the same MD5")),
@@ -319,11 +324,16 @@ impl<'a> Esptool<'a> {
         once().or_else(|_| once())
     }
 
-    /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
+    /// Not for the owner's data, like [`Esptool::holds`].
     #[cfg(feature = "install")]
     pub(crate) fn write(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
-        let file = self.piece(offset, bytes)?;
-        self.start_long(Run::Write(offset, &file), waiting).map(|_| ())
+        self.write_file(offset, &self.piece(offset, bytes)?, waiting)
+    }
+
+    /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
+    #[cfg(feature = "install")]
+    pub(crate) fn write_file(&self, offset: u32, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
+        self.start_long(Run::Write(offset, file), waiting).map(|_| ())
     }
 
     #[cfg(feature = "install")]

@@ -171,3 +171,23 @@ fn another_reader_after_the_yes() {
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
     has(&out, &["from another reader", "Nothing was written"]);
 }
+
+/// esptool reads the backup's own file, so what it wrote is only known if that did not change.
+#[test]
+fn a_backup_that_changes_after_its_check() {
+    let mut it = Try::new(&Reader::as_sold(), &damaged());
+    let (_, _, log) = it.restore("yes\n");
+    let looks = log.iter().take_while(|l| !l.contains("write-flash")).filter(|l| l.contains("flash-id")).count();
+    let cases = [
+        (format!("{looks} flash-id"), End::Refusal, 0, "changed while the question was open"),
+        ("1 write-flash".to_owned(), End::Failure, 1, "changed while it was written"),
+    ];
+    for (when, want, writes, why) in cases {
+        let mut it = Try::new(&Reader::as_sold(), &damaged());
+        let changes = format!("{when} {}", it.file);
+        it = it.say("changes", &changes);
+        let (end, out, log) = it.restore("yes\n");
+        assert_eq!((end, count(&log, "write-flash")), (want, writes), "{out}");
+        has(&out, &[why]);
+    }
+}
