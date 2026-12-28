@@ -239,7 +239,7 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
     assert_eq!(end, End::Failure, "{case}: {out}");
     assert_eq!(count(&log, "write-flash"), number, "{case}: a write is never tried again");
     assert_eq!(count(&log, "hard-reset"), 0, "{case}: no firmware runs in the middle of the list");
-    has(&out, &["with the same backup", "left in download mode", "--name", "write-flash --flash-mode keep"]);
+    has(&out, &["with the same backup", "should be in download mode", "--name", "write-flash --flash-mode keep"]);
     let at = log.iter().rfind(|l| l.contains("write-flash")).unwrap();
     let start = at.contains(" keep 0x0 ") || at.contains(" keep 0x8000 ");
     has(&out, &[if start { "Reset does not help" } else { "Reset starts a firmware" }]);

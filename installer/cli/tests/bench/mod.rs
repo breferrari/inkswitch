@@ -35,7 +35,7 @@ if command in fail or (command + ":once" in fail and calls == 1) or ("restart" i
     print("A fatal error occurred: No serial data received.", file=sys.stderr)
     sys.exit(2)
 print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                1a:2b:3c:4d:5e:6f\n")
-if after == "no-reset": file("in-download-mode", "w").close()
+if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
 if command == "get-security-info":
     print("Flags: %s (0b0)\nKey Purposes: (0, 0, 0, 0, 0, 0, 12)\nChip ID: 9\nAPI Version: 0" % said["flags"])
@@ -62,7 +62,7 @@ elif command == "verify-flash":
     print("Verification successful (digest matched)." if same and "differs" not in fail else "Verification failed (digest mismatch).")
     if not same or "differs" in fail: sys.exit(2)
 elif command == "write-flash":
-    assert rest[:6] == KEEP and len(rest) == 8 and after == "no-reset", rest
+    assert rest[:6] == KEEP and len(rest) == 8 and after == "no-reset-stub", rest
     at, data = int(rest[6], 0), file(rest[7], "rb").read()
     assert at % 4096 == 0 and len(data) % 4096 == 0, "not whole sectors"
     number, how = (said.get("cut", "0 ") + " ").split(" ")[:2]

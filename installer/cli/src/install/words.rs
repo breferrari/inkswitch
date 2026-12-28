@@ -116,7 +116,11 @@ pub(super) fn go_on(
     names: &[String],
     out: &mut dyn Write,
 ) -> io::Result<()> {
-    writeln!(out, "The reader was left in download mode, so its screen stands still.")?;
+    writeln!(
+        out,
+        "The reader should be in download mode still, with a screen that stands still. If it changes or reacts to"
+    )?;
+    writeln!(out, "keys, a firmware has started. Then put it into download mode by hand, as below, before you go on.")?;
     writeln!(out, "Do not reset it. Leave it on the cable, and run this again with the same backup:")?;
     let file = quoted(&ready.place.file.to_string_lossy());
     write!(out, "  inkswitch install --backup {file} --build {}", quoted(&ready.build))?;

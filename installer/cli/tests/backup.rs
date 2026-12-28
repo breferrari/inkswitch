@@ -47,8 +47,8 @@ fn a_backup_and_its_check() {
     has(&description, &["# Private", "1a:2b:3c:4d:5e:6f", "compared_with_chip_by_esptool = \"5.7.0\""]);
 
     let tail = &log[log.len() - 3..];
-    assert!(tail[0].contains(&format!("--after no-reset read-flash 0x0 0x1000000 {file}.unchecked")), "{log:#?}");
-    assert!(tail[1].contains("--after no-reset verify-flash"));
+    assert!(tail[0].contains(&format!("--after no-reset-stub read-flash 0x0 0x1000000 {file}.unchecked")), "{log:#?}");
+    assert!(tail[1].contains("--after no-reset-stub verify-flash"));
     assert!(tail[2].contains("--after hard-reset"));
 
     let (end, out, _) = bench.check(&[], &["--backup", &file]);

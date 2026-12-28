@@ -50,15 +50,16 @@ pub enum Run<'a> {
     Restart,
 }
 
-/// The whole argument list. After each start but the last the reader stays in download mode, and with `reset` off a start
-/// takes it as it is there. A reset can end in a firmware instead, and none may run between two writes.
+/// The whole argument list. After each start but the last esptool's stub keeps running on the chip, and with `reset` off a
+/// start goes on with it. So nothing resets the chip in between: a reset can end in a firmware, and none may run between
+/// two writes. A plain `no-reset` would end the stub with a reset by software.
 #[must_use]
 pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
-        Run::Ask(..) | Run::Compare(..) => "no-reset",
+        Run::Ask(..) | Run::Compare(..) => "no-reset-stub",
         #[cfg(feature = "install")]
-        Run::Write(..) => "no-reset",
+        Run::Write(..) => "no-reset-stub",
         Run::Restart => "hard-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();

@@ -17,7 +17,7 @@ A single `write-flash` of 12 KB, over a flash filled with one value, changed its
 
 ## Not shown
 
-- **A reset over USB.** A socket has none. Only the first start of esptool resets the chip, and each later one takes it in download mode as it is. Whether that holds on a reader is open, and `check`, which only reads, shows it first.
+- **A reset over USB.** A socket has none. Only the first start of esptool resets the chip. Its stub then keeps running, and each later start goes on with it (`--after no-reset-stub`, `--before no-reset`). Here every command that inkswitch uses worked with a stub that was running already. Whether that holds over a reader's USB is open, and `check`, which only reads, shows it first: it fails at its second question if not.
 - **The reader's flash chip.** The emulated one is of another maker. The script puts the id of the reader's into esptool's answer, and changes nothing else in it.
 - **The shipped loader,** and released firmwares: the test apps and ESP-IDF's loader stand for them.
 - **A cut while the loader or the table is written.** With the stand-in of the Rust tests, `install` refuses a damaged table and prints the way back.

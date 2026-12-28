@@ -23,7 +23,7 @@ fn a_reader_as_it_is_sold() {
     has(&out, &["Nothing is written", "It restarts at the end", "Loader:     not known"]);
     let (last, before) = log.split_last().unwrap();
     assert_eq!(before[0], "version");
-    assert!(before[1..].iter().all(|l| l.contains("--after no-reset ")), "{log:#?}");
+    assert!(before[1..].iter().all(|l| l.contains("--after no-reset-stub ")), "{log:#?}");
     assert_eq!(last, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
     assert_eq!(log.iter().filter(|l| l.contains("default-reset")).count(), 1, "one reset, at the first question");
 }
@@ -186,17 +186,20 @@ fn the_whole_argument_lists() {
             Operation::ReadFuse(r) => format!("read-mem {:#010x}", r.address()),
             Operation::ReadFlash(r) => format!("read-flash {:#x} {:#x} /tmp/piece", r.offset(), r.length()),
         };
-        assert_eq!(line(Run::Ask(operation, Path::new("/tmp/piece"))), format!("{base} no-reset {want}"));
+        assert_eq!(line(Run::Ask(operation, Path::new("/tmp/piece"))), format!("{base} no-reset-stub {want}"));
         commands.insert(want.split(' ').next().unwrap().to_owned());
     }
     // --no-stub is never there: without the stub, the chip's ROM may erase more than was asked.
     let keep = "--flash-mode keep --flash-freq keep --flash-size keep";
     let piece = Path::new("/tmp/piece");
-    assert_eq!(line(Run::Compare(0, piece)), format!("{base} no-reset verify-flash {keep} 0x0 /tmp/piece"));
+    assert_eq!(line(Run::Compare(0, piece)), format!("{base} no-reset-stub verify-flash {keep} 0x0 /tmp/piece"));
     commands.insert("verify-flash".to_owned());
     #[cfg(feature = "install")]
     {
-        assert_eq!(line(Run::Write(0x8000, piece)), format!("{base} no-reset write-flash {keep} 0x8000 /tmp/piece"));
+        assert_eq!(
+            line(Run::Write(0x8000, piece)),
+            format!("{base} no-reset-stub write-flash {keep} 0x8000 /tmp/piece")
+        );
         commands.insert("write-flash".to_owned());
     }
     assert_eq!(commands, COMMANDS.iter().map(|c| (*c).to_owned()).collect());
