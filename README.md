@@ -15,7 +15,7 @@ Made for the Xteink X4 Pro first, and built so that other readers can follow.
 - **Firmwares as they are released.** No special builds and no patches. inkswitch sits outside them.
 - **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
 - **A safety net.** If a firmware crashes three times right after its start, the menu opens, and you pick the other one.
-- **Updates as you know them.** A firmware still updates itself. The update goes into the other slot and replaces the firmware there, and `inkswitch add` puts that one back.
+- **Updates take the other slot.** When a firmware updates itself, the new version replaces the other firmware. `inkswitch add` puts that one back.
 - **A way back.** Before anything is written, a full copy of your reader is made and checked. One command brings it back.
 
 ## How it works
