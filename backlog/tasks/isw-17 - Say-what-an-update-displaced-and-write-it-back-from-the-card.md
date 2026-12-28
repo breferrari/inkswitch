@@ -4,9 +4,9 @@ title: Say what an update displaced and write it back from the card
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T13:51:12Z'
+updated_date: '2026-12-28T20:08:14Z'
 field_updated_at:
-  content: '2026-12-28T13:51:12.863Z'
+  content: '2026-12-28T20:08:14.294Z'
 labels:
   - phase-3
   - US3
@@ -49,4 +49,8 @@ From ISW-15: the record holds the name of the displaced firmware, and layout_cha
 From ISW-35: add writes no copy to the card, because a reader in download mode does not reach it, and nothing reads such a copy yet. So this task also decides how a copy gets into /inkswitch/, under which name, and who writes it, such as the owner on a computer. Until then the way back for a firmware that was written over is add again, from the computer.
 
 From the review of PR 30: a firmware with a version rule in profiles/firmwares.txt whose text is not found has its whole image read at each opening of the menu. If that is too slow on a reader, let the rule say how far to look.
+
+From ISW-47, before the menu of a release gets the code for the card:
+- It fits only with CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT, for the whole menu app. A failed assert on a reader then stops the program without a text that says which one. The maintainer should know that before it is chosen.
+- A question for the maintainer: does exFAT need a licence from Microsoft here? And do the cards that are sold with this reader come with exFAT? Cards above 32 GB usually do, so with FAT alone the menu may refuse the cards of many owners. Neither was looked up yet.
 <!-- SECTION:NOTES:END -->

@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T20:07:25Z'
-updated_date: '2026-12-28T20:07:30Z'
+updated_date: '2026-12-28T20:08:13Z'
 field_updated_at:
   status: '2026-12-28T20:07:30.517Z'
   assignee: '2026-12-28T20:07:30.517Z'
-  content: '2026-12-28T20:07:30.517Z'
+  content: '2026-12-28T20:08:13.583Z'
 labels:
   - phase-1
   - US3
@@ -55,10 +55,10 @@ The size, measured on 2026-12-28 with throwaway builds, before any of this. The 
 2. The card cannot be written, by construction: FF_FS_READONLY leaves the writing code out, our disk layer has no write, and the test looks that sdmmc_write_sectors is not in the program. Each run compares the card's image too.
 3. The wiring is what freeink-sdk f588436 has, the one in CrossPoint 2.1.0: SDMMC, one data line, CLK 41, CMD 42, D0 40, and GPIO 5 on when low, switched off for 80 ms and on for 120 ms before each of four tries. It goes into profiles/xteink-x4-pro/pins.h. On a reader it is not known to work from our code.
 4. The check of the file, in common/src/isw_whole.c: chip, segments, checksum, hash, and the size against the slot, as the installer's Image::starts does. Tested on a computer with common/testdata/whole.txt, which the Rust code uses too. The hash function is passed in. The two sides agree on what they leave out: the chip's revisions and the segments' addresses, which only the loader looks at.
-5. The order of a write: check the file whole; erase the slot; write all but the first 4 KB; write the first 4 KB last; read the slot back against the hash of what was checked. So until the last write the slot has no image header, and is empty for the menu and the loader. A cut in the last write leaves a header with a wrong hash, which the loader does not start.
+5. The order of a write: check the file whole; erase the slot; write all but the first 4 KB; read those back against what was checked; write the first 4 KB last, and read them back too. So until the last write the slot has no image header, and is empty for the menu and the loader. A cut in the last write leaves a header with a wrong hash, which the loader does not start.
 6. otadata and the record are not written. If otadata names the slot that is being written, the loader does what it does for an empty slot now, and a power-on opens the menu as always. What otadata, the record and the name should say afterwards is for ISW-17, with a slot that is on trial or was undone.
-7. The code is in menu/main/card/, and only in a build with -DISW_CARD_TRIAL=1, which only tests/emulator makes. There the menu app takes an order from the partition coredump, as the test apps do: which file into which slot. Without the option no file of it is compiled.
-8. tests/emulator/back.py: the trial build logs each erase and each write, with its place. The script applies them one by one to the flash as it was, starts the flash as it is before each, after each and with each one half done, and at the end compares the result with the flash that the emulator has. For each of the two slots, with otadata naming this one and the other. After a cut the menu opens; then the order is given again and ends as in an uncut run.
+7. The code is in menu/main/card/, and only in a build with -DISW_CARD_TRIAL=1, which only tests/emulator makes. There the menu app takes an order from the partition coredump, as the test apps do: which file into which slot. Without the option no file of it is compiled, and the setting for the asserts belongs to that build alone. The size is measured again as soon as the check of the file is in, before the cuts are built on it.
+8. tests/emulator/back.py: the trial build logs each erase and each write, with its place. The script applies them one by one to the flash as it was, starts the flash as it is before each, after each and with each one half done, and at the end compares the result with the flash that the emulator has. For each of the two slots, with otadata naming this one and the other. After a cut a start by hand opens the menu, and a wake starts what the loader has for an empty slot: each is a case of its own. Then the order is given again and ends as in an uncut run.
 9. Files that must be refused, each with a flash that is unchanged after it: none on the card, no card, one byte changed, cut short, another chip, larger than the slot, a file system that is damaged.
 10. tests/emulator/card.py makes the cards in Python, FAT32 and exFAT beside its FAT16. They are looked at once with macOS's own fsck, by hand. CrossPoint 2.1.0 is written back once by hand too.
 Also here: a line in docs/proofs/p6-emulator.md that the emulated clock runs on over a restart, a sleep, a wake and a reset, from the review of ISW-46.
