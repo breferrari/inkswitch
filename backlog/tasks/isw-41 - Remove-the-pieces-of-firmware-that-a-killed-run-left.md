@@ -4,9 +4,9 @@ title: Remove the pieces of firmware that a killed run left
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:24:33Z'
-updated_date: '2026-12-28T13:24:36Z'
+updated_date: '2026-12-28T13:31:28Z'
 field_updated_at:
-  content: '2026-12-28T13:24:36.466Z'
+  content: '2026-12-28T13:31:28.325Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -36,3 +36,9 @@ esptool gets pieces of firmware as files in a folder of the program, in the comp
 <!-- SECTION:PLAN:BEGIN -->
 From the first plan of ISW-40: each run holds a file lock in its folder, which the system frees when it ends, also when it is killed. A run takes the lock of a left-over folder before it removes anything in it. A folder without a lock file is left alone. The tests have a temporary folder of their own.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Another way, from mind's review of PR 29, to look at before the sweep is built: keep the pieces beside the backup, in a folder of this program's name with rights for the owner only. Every byte of a piece that comes from the reader is in that backup already, so one that stays there after a kill tells nobody more than the file next to it, and the next run writes over it by name. Only pieces of the build's own loader and menu app would stay in the temporary folder, and those are public. If something stands against it, such as a backup on a slow or read-only card, say so here and build the sweep.
+<!-- SECTION:NOTES:END -->
