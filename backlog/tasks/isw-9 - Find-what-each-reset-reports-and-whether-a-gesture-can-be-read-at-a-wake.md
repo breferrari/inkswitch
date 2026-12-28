@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-27T23:36:57Z'
+updated_date: '2026-12-28T14:25:24Z'
 field_updated_at:
-  content: '2026-12-27T23:36:57.789Z'
+  content: '2026-12-28T14:25:24.542Z'
 labels:
   - phase-1
   - US1
@@ -41,4 +41,10 @@ Proof P5. A test loader that logs the reset reason, the levels of Right and Powe
 
 <!-- SECTION:NOTES:BEGIN -->
 From the review of ISW-5: the chip gives reset reason 1 to a power-on, a brownout and the super watchdog. Look at what a nearly empty battery does on the reader.
+
+From inkslate's review of ISW-26, to look at in the same try. Read in CrossPoint's main branch, not in its release:
+- The shortest press of Power that wakes the reader, before inkswitch and with it. CrossPoint looks early in its start whether Power is still down, and goes back to sleep if not, unless click-to-wake is on. All that our loader adds before that asks for a longer press.
+- The time of a wake, before and with inkswitch. Our loader checks the whole image. Arduino's builder has CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP on, so a loader sold with a reader may skip that check. If ours is slow, that option is the place to look.
+- Whether 'off' by the Power button is a sleep, or cuts the power and so opens the menu each time.
+- Whether anything is lost because the firmware holds its power rails later (GPIO1 by the SDK's name).
 <!-- SECTION:NOTES:END -->

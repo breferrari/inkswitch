@@ -12,7 +12,6 @@ the speed that the emulated reader had. That is the emulator's idea of its speed
 """
 import argparse
 import pathlib
-import socket
 import subprocess
 import sys
 import tempfile
@@ -20,10 +19,7 @@ import threading
 import time
 
 import flash
-from emulator import Emulator
-
-# The chip's RTC counter: this many ticks a second in the emulator.
-TICKS = 136000
+from emulator import TICKS, WithClock
 
 
 class Film:
@@ -72,21 +68,6 @@ class Film:
             self.emulator.ask("system_reset")
 
 
-class Reader(Emulator):
-    """With the chip's memory open to this script, to read its clock."""
-
-    def ticks(self):
-        # Bit 31 latches the counter.
-        self.qtest("writel 0x6000800c 0x80000000")
-        return self.qtest("readl 0x60008010") | self.qtest("readl 0x60008014") << 32
-
-    def qtest(self, line):
-        self.chip.write(line + "\n")
-        self.chip.flush()
-        answer = self.chip.readline().split()
-        return int(answer[1], 16) if len(answer) > 1 else 0
-
-
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
@@ -101,14 +82,9 @@ def main():
 
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
-        door = folder / "q"
-        reader = Reader(args.qemu, folder, "film", "x4pro", content, icount="shift=0,sleep=on", extra=[
-            "-drive", f"file={args.card},if=sd,format=raw,snapshot=on",
-            "-qtest", f"unix:{door},server=on,wait=off", "-qtest-log", "none"])
+        reader = WithClock(args.qemu, folder, "film", "x4pro", content,
+                           extra=["-drive", f"file={args.card},if=sd,format=raw,snapshot=on"])
         try:
-            line = socket.socket(socket.AF_UNIX)
-            line.connect(str(door))
-            reader.chip = line.makefile("rw")
             film = Film(reader, folder)
 
             def wait(text, count=1):
