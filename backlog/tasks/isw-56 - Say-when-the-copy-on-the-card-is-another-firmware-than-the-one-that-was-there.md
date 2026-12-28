@@ -1,0 +1,27 @@
+---
+id: ISW-56
+title: Say when the copy on the card is another firmware than the one that was there
+status: To Do
+assignee: []
+created_date: '2026-12-28T23:30:10Z'
+labels: []
+milestone: 001-boot-menu
+dependencies:
+  - ISW-17
+ordinal: 49000
+workflow_history:
+  - at: '2026-12-28T23:30:15Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+ISW-17 writes a displaced firmware back from a file on the card. Everything that can write to the card can change that file, an app in a firmware included. The record has room for a SHA-256 for each slot. Compare the file with the one that was displaced, and say on the screen whether it is the same. Another file is not refused: an owner may put a newer version there. An image without a SHA-256 of its own cannot be compared, and the menu says that too.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 In the emulator, the menu tells the same file, another version and a file that cannot be compared apart, before it writes
+- [ ] #2 Nothing is written before the owner confirms
+<!-- AC:END -->

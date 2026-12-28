@@ -1,0 +1,26 @@
+---
+id: ISW-54
+title: Measure how long a wake takes with inkswitch
+status: To Do
+assignee: []
+created_date: '2026-12-28T23:29:59Z'
+labels: []
+milestone: 001-boot-menu
+dependencies: []
+ordinal: 47000
+workflow_history:
+  - at: '2026-12-28T23:30:04Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Our loader checks the whole image at each start, a wake included. Nobody has timed it. Time a wake with an open book, in both firmwares, with inkswitch and without. If it costs time that a reader notices, look at CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP: what it skips, and what then happens to a damaged image. ISW-9 is about the reset reasons and the gesture. This one is about time.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The times are written down, with the model, the firmware and how they were taken
+- [ ] #2 The maintainer decided whether a wake skips the check
+<!-- AC:END -->
