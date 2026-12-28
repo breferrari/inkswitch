@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T11:40:37Z'
-updated_date: '2026-12-28T17:02:48Z'
+updated_date: '2026-12-28T17:04:14Z'
 field_updated_at:
   status: '2026-12-28T17:00:26.533Z'
   assignee: '2026-12-28T17:00:26.533Z'
-  content: '2026-12-28T17:02:48.800Z'
+  content: '2026-12-28T17:04:14.646Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -37,17 +37,19 @@ From the review of ISW-31. An update that crashes at its first start restarts by
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-The trace is an entry of otadata with a right CRC, the state 'aborted' or 'invalid', and a higher sequence than the entry that counts.
+The trace is an entry of otadata with a right CRC, the state 'aborted' or 'invalid', and a higher sequence than the entry that counts. 'aborted' is written by the loader alone, after a trial that was not confirmed. 'invalid' is written by a firmware that goes back by its own call, also long after its update worked.
 
-What was told cannot be remembered by the sequence alone: esp_rewrite_ota_data() counts up from the entry that counts, so the next update after an undone one has the same sequence. An owner who tries a failing update again would hear nothing of the second failure. So the menu remembers it in the entry itself. 'aborted' is what the loader writes when it undoes an update, and 'invalid' what a firmware writes that rejects its own. ESP-IDF treats both alike: neither counts, and esp_ota_get_last_invalid_partition() finds either.
+What was told is remembered in the record, in 'otadata seen'. The menu writes otadata only for a choice of the owner, as before. The sequence alone is not enough: esp_rewrite_ota_data() counts up from the entry that counts, so the next update after an undone one has the same sequence. But it brings another image into that slot, and the record has the hash of each slot's image. So 'told' is a sequence together with the image it was seen for.
 
-1. common/: a function of its own, tested on a computer. It gets both entries and 'otadata seen' of the record, and gives the entry of an update that was undone and that the owner was not told of, or none. 'aborted' was not told. 'invalid' was told if its sequence is the one seen. If the one seen is 0, the entry was undone before inkswitch wrote its record: that is no news, and the menu takes it as told without a word.
-2. isw_why.h: a new reason, ISW_WHY_UNDONE. It comes after everything that says why nothing starts and after an update that is on trial right now, and before a firmware that was overwritten, because that one repeats at each opening until ISW-17.
-3. For 'aborted' the menu says: 'An update was undone.' For 'invalid' it says: 'The firmware went back by itself.', because a firmware may also call esp_ota_mark_app_invalid_rollback() long after its update worked. The second line of both is '<name> starts again.' After it is on the screen, the menu writes the record if the sequence is not the one seen, and then 'invalid' into an entry that is 'aborted'. The record comes first: after a cut in between the entry is still 'aborted', and the same sentence comes once more. This is the sector of the entry that does not count: the other one, by which the loader starts, is not touched. A cut after the erase loses only the trace. A cut before it says the message again. The loader writes nothing for it (FR-016).
-4. Without a record that may be written, an 'aborted' entry is told once all the same. An 'invalid' one is not told, because the menu would repeat it.
-5. The installer writes 0 into 'otadata seen' for an entry that is undone at that time, at every write of the record. ESP-IDF counts from 1, so 0 is no sequence. All ones still say that the entry was empty: an update that comes after it is news. So no command is followed by the message.
+1. common/, with tests on a computer: which entry was undone and not told, or none. It is told if its sequence is the one seen. All ones as the sequence seen means: not told.
+2. When the menu finds an image in a slot that the record does not know, it sets the sequence seen of that slot's entry to all ones, in the same write that keeps the new hash. A cut after it loses nothing.
+3. Every write of the record keeps the sequence of an entry as seen only if there is nothing left to tell about it: it counts and is not on trial, or it was undone and told. For one on trial or not told it keeps all ones. Today every write marks both as seen, so an update that the owner tries once more from the menu would fail in silence.
+4. isw_why.h: a new reason, ISW_WHY_UNDONE. It comes after everything that says why nothing starts and after an update that is on trial right now, and before a firmware that was overwritten, because that one repeats at each opening until ISW-17.
+5. For 'aborted' the menu says 'An update was undone.', for 'invalid' 'The firmware went back by itself.' The second line of both is '<name> starts again.' After it is on the screen, the menu writes the record. A cut in that write leaves the older one, and the sentence comes once more.
+6. Without a record of ours that may be written, the menu says nothing on the screen and one line in the log.
+The installer stays as it is: it writes the sequences as seen, so an update that was undone before an install is no news.
 
-What stays: a firmware that rejects its own update a second time with the same sequence is told once. An update that was still on trial when the menu opened is told there, as today, and once more after the loader undid it.
+What stays: the same file updated and undone twice with no opening of the menu in between is told once, and so is a second image if none of the two has a hash. An image that is written into the slot over the cable, beside an old undone entry, brings the sentence once more. An update that is on trial when the menu opens is told there, and once more after the loader undid it.
 
-Tests: the function with each state, a sequence that was seen, one that is lower, a wrong CRC, no entry that counts, and 0 and all ones as the sequence seen. In keys.py: an update that is not confirmed, then two openings, of which only the first says it; the same update tried again, which is told again; a firmware that goes back by itself; and an update that was written over the other firmware and then undone, where the first opening says that it was undone and the second what was overwritten. The entry that counts has to be the same bytes before and after. A flash as install and add leave it, with an old undone update in it, where the menu must stay silent. A picture of the new screen.
+Tests on a computer: each state, a sequence that was seen, one that is lower, a wrong CRC, no entry that counts, all ones, and what each write of the record keeps. In keys.py: an update that is not confirmed, then two openings, of which only the first says it; another image that fails with the same sequence, which is told again; a trial that the owner starts once more and that fails again; a firmware that goes back by itself; an update over the other firmware that is undone, where the first opening says that it was undone and the second what was overwritten; and flashes as install, add and remove leave them, with an old undone update, where the menu is silent. A picture of the new screen.
 <!-- SECTION:PLAN:END -->
