@@ -28,8 +28,8 @@ pub struct Image {
 impl Image {
     /// Whether the loader of a reader with this chip would start it, from its `length` bytes. As ESP-IDF's loader does,
     /// it asks for the chip, the checksum, and the hash if there is one. With a debugger on the chip the loader leaves
-    /// the last two out. It also asks for the chip's revision and the segments' addresses, and this does not: to call a
-    /// firmware that works damaged is worse than the other way round.
+    /// the last two out. It also asks for the revisions of the chip and of its fuse block, and for the segments'
+    /// addresses. This does not: to call a firmware that works damaged is worse than the other way round.
     pub(crate) fn starts(&self, bytes: &[u8], chip: Option<u16>) -> bool {
         let fits = |hash: [u8; 32]| bytes.split_last_chunk::<32>().is_some_and(|(b, _)| Sha256::digest(b)[..] == hash);
         chip == Some(self.chip) && checksum_fits(bytes, self.sha256.is_some()) && self.sha256.is_none_or(fits)

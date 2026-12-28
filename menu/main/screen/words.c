@@ -35,6 +35,14 @@ void words_for(isw_why_t why, const isw_seen_t *seen, const slot_text_t text[2],
                slots_label(seen->last));
         snprintf(message, WORDS_ROOM, "An update did not say it works.\n%.18s starts instead.", text[seen->last].name);
         break;
+    case ISW_WHY_UNDONE:
+        printf("menu: an update was undone, %s starts\n", slots_label(seen->last));
+        snprintf(message, WORDS_ROOM, "An update was undone.\n%.18s starts again.", text[seen->last].name);
+        break;
+    case ISW_WHY_WENT_BACK:
+        printf("menu: a firmware went back, %s starts\n", slots_label(seen->last));
+        snprintf(message, WORDS_ROOM, "The firmware went back by itself.\n%.18s starts again.", text[seen->last].name);
+        break;
     case ISW_WHY_DISPLACED:
         printf("menu: \"%s\" was overwritten\n", slots_displaced());
         snprintf(message, WORDS_ROOM, "%.18s was overwritten.", slots_displaced());

@@ -60,7 +60,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 **At an update**
 
 - **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu names it the next time it opens. It will offer to put it back from a copy on the card: that is not built, and no update by a real firmware was tried.
-- **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. Seen in the emulator only.
+- **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. The boot menu tells the owner once. Seen in the emulator only.
 - **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware. Not tried.
 
 CrossPoint 2.1.0 and HA Paper 0.3.1, both as released, came up to their first screens from the two slots of one flash image, in the emulator, with a card in it. That is the recording above. In another run, beside a test app, CrossPoint slept in an open book and woke on the same page, without the menu. [What was seen, and what an emulator cannot show](docs/proofs/released-firmware-in-the-emulator.md).

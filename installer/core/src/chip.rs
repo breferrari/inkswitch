@@ -101,7 +101,8 @@ pub(crate) const CHIPS: [Chip; 1] = [Chip {
     data: [FuseRegister(0x6000_7030), FuseRegister(0x6000_7034), FuseRegister(0x6000_7038), FuseRegister(0x6000_703C)],
 }];
 
-/// The number that an image for this chip carries. `None` for a chip that this crate does not know.
+/// The number that an image for this chip carries. `None` for a chip that this crate does not know. Then no
+/// firmware is whole, so whoever asks for that has checked the chip before.
 pub(crate) fn id_of(name: &str) -> Option<u16> {
     CHIPS.iter().find(|c| c.name == name).map(|c| c.id)
 }

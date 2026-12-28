@@ -16,7 +16,7 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 | mode | 13 | 1 | 0. It was for a setting that is gone: 1 is still valid, and nothing depends on it |
 | unused | 14 | 1 | 0. It was for a count of failed starts, which is in a register now. Any value is valid, and nothing depends on it |
 | layout changed | 15 | 1 | 1 if an update overwrote a firmware that is in neither slot now. The menu app sets it |
-| otadata seen | 16 | 2 x 4 | The sequence numbers of otadata as last seen, to notice an update |
+| otadata seen | 16 | 2 x 4 | For each entry of otadata: its sequence, if it is of an update that was undone and the owner was told, or that was undone before the installer wrote the record. All ones for every other entry. The menu app tells of an undone update once by it, and forgets it when another image comes into that slot, or when the entry is not an undone one any more |
 | identity of slot 0, slot 1 | 24, 120 | 2 x 96 | For each slot: the name (32) given when the firmware was installed, the version (32) found in the image last seen, empty if none was, and the SHA-256 (32) that image carries |
 | displaced | 216 | 32 | The name of the firmware that was overwritten, the first one if there were more |
 | crc | 248 | 4 | CRC-32 over all bytes before it |

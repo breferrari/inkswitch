@@ -4,9 +4,9 @@ title: Record what each update path of the hosted firmware writes
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:57Z'
-updated_date: '2026-12-28T14:25:25Z'
+updated_date: '2026-12-28T17:05:35Z'
 field_updated_at:
-  content: '2026-12-28T14:25:25.140Z'
+  content: '2026-12-28T17:05:35.497Z'
 labels:
   - phase-1
   - US3
@@ -40,4 +40,6 @@ Proof P3. With the loader of P2 on the reader: before and after an update over W
 
 <!-- SECTION:NOTES:BEGIN -->
 From inkslate's review of ISW-26, read in CrossPoint's main branch: Power held together with Down at a wake enters a recovery mode, whose comment speaks of a second app slot to flash into. What it writes was not read. Under inkswitch that slot is the other firmware.
+
+From the review of ISW-36, read in CrossPoint's source at 2.1.0 (src/network/OtaBootSwitch.cpp): its updates from the card and over the network write the slot and otadata themselves, without esp_ota_set_boot_partition(). The new entry has the state 'new', so the loader puts it on trial. Its header says why: on the X4 and the X3 the check of the running ESP-IDF refused their image because of the fuse block's revision. inkswitch's loader and its menu app have that check. On an X4 Pro read the revision of the fuse block and compare it with what the image asks for, 0 to 1.99 in 2.1.0.
 <!-- SECTION:NOTES:END -->

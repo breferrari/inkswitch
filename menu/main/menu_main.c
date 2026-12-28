@@ -60,13 +60,17 @@ void app_main(void)
     // three reasons that it takes for one. So after any other, the slot used last did not start.
     esp_reset_reason_t reason = esp_reset_reason();
     bool by_hand = reason == ESP_RST_POWERON || reason == ESP_RST_USB;
-    isw_seen_t seen = {{usable[0], usable[1]}, last, named.unconfirmed, by_hand, crashes, slots_displaced() != NULL};
-    words_for(isw_menu_why(&seen), &seen, text, message);
+    isw_seen_t seen = {.usable = {usable[0], usable[1]}, .last = last, .unconfirmed = named.unconfirmed,
+                       .by_hand = by_hand, .crashes = crashes, .undone = named.undone, .went_back = named.went_back,
+                       .displaced = slots_displaced() != NULL};
+    isw_why_t why = isw_menu_why(&seen);
+    words_for(why, &seen, text, message);
     isw_menu_begin(&menu, usable, last, by_hand);
 
     bool visible = panel_open();
     panel_show(screen_draw(&menu, text, last, message));
     printf("menu: shown\n");
+    if (visible && (why == ISW_WHY_UNDONE || why == ISW_WHY_WENT_BACK)) slots_told();
     keys_wait_for_release(); // of the hand that started the reader
     printf("menu: ready\n");
 

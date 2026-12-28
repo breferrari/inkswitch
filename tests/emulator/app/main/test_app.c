@@ -1,7 +1,9 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
-// "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute, "confirm"
-// for a restart after it said that it works, "update" for an update with a copy of itself, and a restart, or "done". The
-// orders are words in the partition coredump, one for each start.
+// "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute,
+// "confirm" for a restart after it said that it works, "back" for the firmware from before, by its own call, "update" for
+// an update with a copy of itself, and a restart, "try" for one that is on trial, or "done". The orders are words in the
+// partition coredump, one for each start.
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +11,7 @@
 
 #include "esp_app_desc.h"
 #include "esp_attr.h"
+#include "esp_flash_partitions.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_sleep.h"
@@ -34,8 +37,20 @@ static void find_order(char *order, size_t size)
     if (word) strlcpy(order, word, size);
 }
 
+// This app is built without the way back, so ESP-IDF leaves the state of its new entry empty. It is the later one.
+static void put_on_trial(void)
+{
+    const esp_partition_t *otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
+    esp_ota_select_entry_t entries[2];
+    for (int i = 0; i < 2; i++) ESP_ERROR_CHECK(esp_partition_read(otadata, i * 4096, &entries[i], sizeof entries[i]));
+    bool first = entries[0].ota_seq != UINT32_MAX && (entries[1].ota_seq == UINT32_MAX || entries[0].ota_seq > entries[1].ota_seq);
+    const uint32_t state = ESP_OTA_IMG_NEW;
+    size_t at = (first ? 0 : 4096) + offsetof(esp_ota_select_entry_t, ota_state);
+    ESP_ERROR_CHECK(esp_partition_write(otadata, at, &state, sizeof state));
+}
+
 // As a firmware does it: into the next OTA slot, and then it lets otadata name that one.
-static void update(void)
+static void update(bool on_trial)
 {
     static char piece[4096];
     const esp_partition_t *from = esp_ota_get_running_partition(), *to = esp_ota_get_next_update_partition(NULL);
@@ -48,6 +63,7 @@ static void update(void)
     }
     ESP_ERROR_CHECK(esp_ota_end(handle));
     ESP_ERROR_CHECK(esp_ota_set_boot_partition(to));
+    if (on_trial) put_on_trial();
     printf("test app: updated\n");
     fflush(stdout);
     esp_restart();
@@ -68,8 +84,9 @@ void app_main(void)
     char order[16] = "done";
     find_order(order, sizeof order);
     if (!strcmp(order, "late")) vTaskDelay(pdMS_TO_TICKS(61 * 1000));
-    if (!strcmp(order, "update")) update();
+    if (!strcmp(order, "update") || !strcmp(order, "try")) update(!strcmp(order, "try"));
     if (!strcmp(order, "confirm")) esp_ota_mark_app_valid_cancel_rollback();
+    if (!strcmp(order, "back")) esp_ota_mark_app_invalid_rollback_and_reboot();
     if (!strcmp(order, "crash") || !strcmp(order, "late")) abort();
     if (!strcmp(order, "keep")) {
         REG_WRITE(RTC_CNTL_STORE0_REG, OWN_VALUE);

@@ -81,10 +81,11 @@ Not counted: a firmware that hangs without a reset, and one that hangs before it
 
 A code search of the default branches of arduino-esp32, freeink-sdk and CrossPoint on 2026-12-28 found no use of it. Such a search does not see other branches or prebuilt libraries.
 
-**Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Three rules follow:
+**Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Four rules follow:
 
 - When the menu app starts first, the bootloader only reads otadata. ESP-IDF's function would note that the update had its try.
 - Without a key, the menu app starts what the loader goes back to, and says that an update did not say it works and which firmware starts instead. If the other slot cannot start, or none is named, it asks for a choice. If the owner chooses the update, it gets its trial once more. Once it is undone, choosing its slot accepts it for good, without a trial.
+- An update that was undone while the menu was not open is told at its next opening, once. The menu app writes the record for that, and never otadata: that one it writes only for a choice of the owner.
 - The menu app is built without the option, or every choice of the owner would be on trial.
 
 **An update** is noticed by the menu app, when it opens: a slot holds an image that the record does not know. The update itself goes on without the menu, as that firmware intends. A wake and a restart go past the menu too, so it can be weeks until the owner learns of it (FR-014). If the firmware that was in the slot is in neither slot now, the record keeps its name.

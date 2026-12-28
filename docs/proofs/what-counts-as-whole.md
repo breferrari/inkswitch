@@ -37,6 +37,7 @@ All three want a full backup first that was compared with the chip. So a firmwar
 
 - **The loader that a reader is sold with.** Before an install the firmwares run under that one, and it comes from another version of ESP-IDF. Whether it has the same rules was not tried.
 - **The chip's revision.** The loader also refuses an image for another revision. The installer asks that of a new image only, and not of a firmware that is on the reader: the loader passes over the highest revision if a fuse says so, and the installer does not read that fuse.
+- **The revision of the fuse block.** The loader asks for it too (`bootloader_common_check_efuse_blk_validity()`), and the installer does not. CrossPoint 2.1.0 and HA Paper 0.3.1 ask for 0 to 1.99, read from their images. Look at it first on a new reader model.
 - **The addresses of the segments.** The loader checks them, and the installer does not.
 - **A debugger on the chip.** Then the loader checks neither the checksum nor the hash.
 - **The menu app.** It reads the header and the segments, not the whole image. ESP-IDF checks the image when the owner chooses it.
