@@ -10,8 +10,7 @@ use inkswitch_core::install::{firmwares, plan, Built, InstallRefusal, Plan};
 use inkswitch_core::record::{self, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
-use sha2::{Digest, Sha256};
-use support::made::{after, backup, built, described, firmware, named, sold, FIRST, NEW_SECOND, OTADATA};
+use support::made::{after, backup, built, described, firmware, named, seal, sold, FIRST, NEW_SECOND, OTADATA};
 use support::{installed_table, profile, repository, Reader};
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
@@ -288,12 +287,6 @@ fn no_write_touches_what_is_the_firmwares_own() {
 #[test]
 fn the_settings_in_the_loaders_header() {
     let a = firmware("one", 5000);
-    let sealed = |mut image: Vec<u8>| {
-        let body = image.len() - 32;
-        let hash = Sha256::digest(&image[..body]);
-        image[body..].copy_from_slice(&hash);
-        image
-    };
     let mut reader = sold([Some(&a), None], BLANK);
     assert!(planned(&reader, &["One"]).is_ok());
     reader.flash[2] = 0;
@@ -303,7 +296,7 @@ fn the_settings_in_the_loaders_header() {
 
     let mut small = built();
     small.loader[3] = 0x3F;
-    small.loader = sealed(small.loader);
+    seal(&mut small.loader);
     let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &small, &["One".to_owned()]);
     assert_eq!(got.unwrap_err(), InstallRefusal::Built(Part::Loader), "8 MB is less than the table needs");
 }
@@ -313,9 +306,7 @@ fn a_name_is_suggested_and_never_a_librarys() {
     let rules = "# a comment\nlibrary \"a_library\"\nversion \"Reader One\" \"One version: \"\n";
     let mut named = firmware("x", 5000);
     named[32 + 48..32 + 57].copy_from_slice(b"hapaperx1");
-    let body = named.len() - 32;
-    let hash = Sha256::digest(&named[..body]);
-    named[body..].copy_from_slice(&hash);
+    seal(&mut named);
     let (marked, plain) = (firmware("One version: 2.1", 5000), firmware("nothing", 5000));
     for (image, want) in [(&named, Some("hapaperx1")), (&marked, Some("Reader One")), (&plain, None)] {
         let reader = sold([None, Some(image)], BLANK);

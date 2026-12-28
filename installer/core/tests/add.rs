@@ -7,8 +7,9 @@ use inkswitch_core::add::{check_name, plan, AddRefusal, Addition, Held, Released
 use inkswitch_core::record::{decode, encode, Record, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, Inkswitch};
-use sha2::{Digest, Sha256};
-use support::made::{after, backup, built, entry, firmware, images, installed, named, FIRST, NEW_SECOND, OTADATA};
+use support::made::{
+    after, backup, built, entry, firmware, images, installed, named, seal, FIRST, NEW_SECOND, OTADATA,
+};
 use support::profile;
 
 const RECORD: usize = 0xFC_E000;
@@ -51,12 +52,10 @@ fn with_record(flash: &mut [u8], change: impl FnOnce(&mut Record)) {
     flash[at..at + bytes.len()].copy_from_slice(&bytes);
 }
 
-/// With its hash made to fit again.
+/// With its checksum and its hash made to fit again.
 fn changed(mut image: Vec<u8>, change: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
     change(&mut image);
-    let body = image.len() - 32;
-    let hash = Sha256::digest(&image[..body]);
-    image[body..].copy_from_slice(&hash);
+    seal(&mut image);
     image
 }
 
