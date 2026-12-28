@@ -34,6 +34,21 @@ jobs:
           room=$(($(awk -F', *' '$1 == "menu" { print $5 }' profiles/xteink-x4-pro/partitions.csv)))
           echo "menu app: $size bytes of $room"
           test "$size" -le "$room"
+      - name: Build the menu app with the trial of the card
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C menu -B menu/build/card -DISW_CARD_TRIAL=1 app
+          size=$(stat -c %s menu/build/card/inkswitch_menu.bin)
+          room=$(($(awk -F', *' '$1 == "menu" { print $5 }' profiles/xteink-x4-pro/partitions.csv)))
+          echo "menu app with the card: $size bytes of $room"
+          test "$size" -le "$room"
+          functions() { xtensa-esp32s3-elf-nm "$1" | awk '{ print $3 }' | sort -u; }
+          functions menu/build/card/inkswitch_menu.elf > with
+          functions menu/build/inkswitch_menu.elf > without
+          grep -qx app_main without && grep -qx card_trial with
+          if grep -E '^(sdmmc_write_.*|f_write)$' with; then echo "it could write a card"; exit 1; fi
+          if grep -E '^(sdmmc_|card_|isw_back|isw_whole)' without; then echo "a reader would get the trial"; exit 1; fi
 
   common:
     name: shared C code

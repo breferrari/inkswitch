@@ -13,6 +13,9 @@
 #include "screen/screen.h"
 #include "screen/words.h"
 #include "slots.h"
+#ifdef ISW_CARD_TRIAL
+#include "card_trial.h"
+#endif
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc.h"
 
@@ -49,6 +52,9 @@ void app_main(void)
 
     printf("inkswitch boot menu\n");
     keys_open();
+#ifdef ISW_CARD_TRIAL
+    card_trial();
+#endif
     slots_open(text, usable);
     slots_named_t named;
     slots_look_at_otadata(&named);

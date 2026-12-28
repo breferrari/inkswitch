@@ -94,6 +94,7 @@ tests/emulator/keys.py --qemu <file>                   # after a change to the m
 tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader
 tests/emulator/add.py --qemu <file>                    # after a change to the list of an addition, or to the loader
 tests/emulator/remove.py --qemu <file>                 # after a change to the list of a removal, or to the loader
+tests/emulator/back.py --qemu <file>                   # after a change to what writes a slot from the card, or to the loader; its head says what else to build; takes some minutes
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, restore, remove or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up

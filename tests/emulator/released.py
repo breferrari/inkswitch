@@ -18,6 +18,7 @@ import sys
 import tempfile
 import time
 
+import book
 import card
 import flash
 from emulator import FAILED, TICKS, WithClock, file_name, keep_log, png
@@ -56,10 +57,10 @@ class Reader(WithClock):
     """An emulated reader with a card, and what a hand and an eye do with it."""
 
     def __init__(self, qemu, folder, name, content):
-        book = folder / f"{file_name(name)}.img"
-        book.write_bytes(card.image({"numbers.epub": card.book("Numbers", 9)}))
+        image = folder / f"{file_name(name)}.img"
+        image.write_bytes(card.image({"numbers.epub": book.book("Numbers", 9)}))
         super().__init__(qemu, folder, name, "x4pro", content,
-                         extra=["-drive", f"file={book},if=sd,format=raw"])
+                         extra=["-drive", f"file={image},if=sd,format=raw"])
         self.pictures = []
 
     def until(self, what, true, limit=40, pause=0.1):
