@@ -115,26 +115,26 @@ pub fn image(name: Option<&str>, text: &str) -> Vec<u8> {
 pub struct Reader {
     pub security: Option<SecurityInfo>,
     pub flash_id: Option<FlashId>,
-    /// The write-protect word, then the three data words.
-    pub fuses: [Option<u32>; 4],
+    /// The write-protect word, the data words 1 to 3, and data word 0.
+    pub fuses: [Option<u32>; 5],
     pub flash: Vec<u8>,
     /// Reading fails from here on.
     pub readable: usize,
 }
 
-pub const FUSES: [u32; 4] = [0x6000_702C, 0x6000_7034, 0x6000_7038, 0x6000_703C];
+pub const FUSES: [u32; 5] = [0x6000_702C, 0x6000_7034, 0x6000_7038, 0x6000_703C, 0x6000_7030];
 
 impl Reader {
     /// As it is sold, with two released firmwares.
     ///
     /// Recorded from one reader, in `docs/proofs/p1-read-restore.md`: the chip and its revision, the flash's id, the
-    /// security information and the three data words of the fuses. Made: the write-protect word, which was not read
-    /// from it, and the whole flash.
+    /// security information and the data words 1 to 3 of the fuses. Made: the write-protect word and data word 0,
+    /// which were not read from it, and the whole flash.
     pub fn as_sold() -> Self {
         let mut reader = Self {
             security: Some(SecurityInfo { flags: 0, crypt_count: 0, chip_id: 9 }),
             flash_id: Some(FlashId { manufacturer: 0x20, device: 0x4018, revision: "v0.2".to_owned() }),
-            fuses: [Some(0), Some(0x0000_D1F5), Some(0), Some(0x0000_0100)],
+            fuses: [Some(0), Some(0x0000_D1F5), Some(0), Some(0x0000_0100), Some(0)],
             flash: vec![0xFF; 16 << 20],
             readable: usize::MAX,
         };
@@ -180,7 +180,7 @@ impl Reader {
                 Operation::SecurityInfo => answers.security(self.security),
                 Operation::FlashId => answers.flash_id(self.flash_id.clone()),
                 Operation::ReadFuse(r) => {
-                    let i = FUSES.iter().position(|f| *f == r.address()).expect("a fuse word of the four");
+                    let i = FUSES.iter().position(|f| *f == r.address()).expect("a fuse word of the five");
                     answers.fuse(r, self.fuses[i]);
                 }
                 Operation::ReadFlash(r) => {

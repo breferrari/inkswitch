@@ -87,15 +87,16 @@ pub(crate) struct Chip {
     pub(crate) id: u16,
     pub(crate) name: &'static str,
     pub(crate) write_protect: FuseRegister,
-    pub(crate) data: [FuseRegister; 3],
+    /// Words 1 to 4 of block 0.
+    pub(crate) data: [FuseRegister; 4],
 }
 
 /// The words are block 0 as it is read back. Addresses: esptool 5.7, `targets/esp32s3.py`. Bits, in `check.rs`:
-/// `espefuse/efuse_defs/esp32s3.yaml`, where word 0 is `WR_DIS` at 0x6000702C and words 2 to 4 are `data` here.
+/// `espefuse/efuse_defs/esp32s3.yaml`, where word 0 is `WR_DIS` at 0x6000702C and words 1 to 4 are `data` here.
 /// The MAC address and the keys begin at 0x60007044 and are not read.
 pub(crate) const CHIPS: [Chip; 1] = [Chip {
     id: 9,
     name: "ESP32-S3",
     write_protect: FuseRegister(0x6000_702C),
-    data: [FuseRegister(0x6000_7034), FuseRegister(0x6000_7038), FuseRegister(0x6000_703C)],
+    data: [FuseRegister(0x6000_7030), FuseRegister(0x6000_7034), FuseRegister(0x6000_7038), FuseRegister(0x6000_703C)],
 }];

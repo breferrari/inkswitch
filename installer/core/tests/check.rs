@@ -93,6 +93,14 @@ fn each_lock_alone() {
     }
 }
 
+/// The locked unit of research-installer.md, section 4, had three fuses burned. The words are made from their names.
+#[test]
+fn the_three_fuses_of_a_locked_reader() {
+    let (usb, usb_download, otg_download) = (1 << 23, 1 << 4, 1 << 31);
+    let refusals = report(|r| (r.fuses[2], r.fuses[3]) = (Some(usb), Some(usb_download | otg_download))).refusals;
+    assert_eq!(refusals, [Refusal::Locked(Lock::UsbOff), Refusal::Locked(Lock::UsbDownloadOff)]);
+}
+
 #[test]
 fn every_reason_and_not_only_the_first() {
     let refusals = report(|r| {
@@ -180,6 +188,8 @@ fn inkswitch_half_there() {
 fn notes_that_are_no_refusal() {
     let noted = |r: Report| (r.refusals, r.notes);
     assert_eq!(noted(report(|r| r.fuses[0] = Some(4))), (vec![], vec![Note::FusesWriteProtected(4)]));
+    assert_eq!(noted(report(|r| r.fuses[4] = Some(1 << 12))), (vec![], vec![Note::ForcedDownloadOff]));
+    assert_eq!(noted(report(|r| r.fuses[4] = Some(1 << 13))), (vec![], vec![Note::UsbOtgOff]));
     let chip = report(|r| r.flash[0x1_000C] = 5);
     assert_eq!(noted(chip), (vec![], vec![Note::OtherChip("app0".to_owned())]));
 

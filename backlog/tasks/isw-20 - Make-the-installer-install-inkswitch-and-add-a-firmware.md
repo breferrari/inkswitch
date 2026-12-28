@@ -4,9 +4,9 @@ title: Make the installer install inkswitch and add a firmware
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-27T23:46:33Z'
+updated_date: '2026-12-28T00:06:18Z'
 field_updated_at:
-  content: '2026-12-27T23:46:33.136Z'
+  content: '2026-12-28T00:06:18.400Z'
 labels:
   - phase-4
   - US2
@@ -43,4 +43,6 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 
 <!-- SECTION:NOTES:BEGIN -->
 From the review of ISW-18: the battery cannot be read over USB, and a write at 0x0 that is cut off can leave a reader that does not start. The question before a write has to say "charged and on the cable".
+
+From the review of ISW-18 and ISW-19: check knows our loader by the text "inkswitch loader: ", which another loader could carry. Before install or remove decides from that, use the description that ESP-IDF puts into a bootloader. A write gets a function of its own that never tries again. A backup counts only if check --backup passes it, and its MAC address is that of the reader.
 <!-- SECTION:NOTES:END -->

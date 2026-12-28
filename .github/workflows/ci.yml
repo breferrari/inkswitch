@@ -60,8 +60,8 @@ jobs:
         run: cargo build -p inkswitch-core --target wasm32-unknown-unknown
       - name: The rules depend on nothing that reaches a port or a file
         run: |
-          cargo tree -p inkswitch-core -e normal --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/have"
-          printf '%s\n' block-buffer cfg-if crypto-common digest hybrid-array inkswitch-core md-5 serde_core serde_spanned toml toml_datetime toml_parser typenum winnow | sort -u > "$RUNNER_TEMP/want"
+          cargo tree -p inkswitch-core -e normal --target wasm32-unknown-unknown --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/have"
+          printf '%s\n' block-buffer cfg-if crypto-common digest hybrid-array inkswitch-core md-5 serde_core serde_spanned sha2 toml toml_datetime toml_parser toml_writer typenum winnow | sort -u > "$RUNNER_TEMP/want"
           diff "$RUNNER_TEMP/want" "$RUNNER_TEMP/have"
 
   tools:

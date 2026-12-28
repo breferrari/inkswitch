@@ -4,16 +4,18 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::{env, fmt, fs, process};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+use std::{env, fmt, fs, io, process, thread};
 
 use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo};
 
 use crate::Port;
 
 /// Every command of esptool that this program may start. None of them can write.
-pub const COMMANDS: [&str; 5] = ["version", "get-security-info", "flash-id", "read-mem", "read-flash"];
+pub const COMMANDS: [&str; 6] = ["version", "get-security-info", "flash-id", "read-mem", "read-flash", "verify-flash"];
 
 const OLDEST: (u32, u32) = (5, 7);
 
@@ -24,6 +26,8 @@ pub enum Run<'a> {
     Version,
     /// One question of the core. `file` is where a range of the flash goes.
     Ask(Operation, &'a Path),
+    /// Compares a file with the whole flash. The chip makes the MD5 of its side.
+    Compare(&'a Path),
     /// Ends download mode. The command is one that reads: esptool resets the reader after it.
     Restart,
 }
@@ -33,7 +37,7 @@ pub enum Run<'a> {
 pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
-        Run::Ask(..) => "no-reset",
+        Run::Ask(..) | Run::Compare(_) => "no-reset",
         Run::Restart => "hard-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();
@@ -47,6 +51,12 @@ pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
             let numbers = [r.offset(), r.length()].map(|n| format!("{n:#x}").into());
             args.push("read-flash".into());
             args.extend(numbers);
+            args.push(file.into());
+        }
+        Run::Compare(file) => {
+            // With another value than keep, esptool changes the image's header before it compares.
+            args.extend(["verify-flash", "--flash-mode", "keep", "--flash-freq", "keep"].map(Into::into));
+            args.extend(["--flash-size", "keep", "0x0"].map(Into::into));
             args.push(file.into());
         }
         Run::Version | Run::Restart | Run::Ask(Operation::FlashId, _) => args.push("flash-id".into()),
@@ -78,8 +88,15 @@ impl fmt::Display for Problem {
     }
 }
 
+impl From<io::Error> for Problem {
+    fn from(e: io::Error) -> Self {
+        failed(e)
+    }
+}
+
 pub(crate) struct Esptool<'a> {
     program: PathBuf,
+    version: String,
     port: &'a Port,
     folder: PathBuf,
 }
@@ -116,11 +133,16 @@ impl<'a> Esptool<'a> {
         static FOLDERS: AtomicU32 = AtomicU32::new(0);
         let number = FOLDERS.fetch_add(1, Ordering::Relaxed);
         let folder = env::temp_dir().join(format!("inkswitch-{}-{number}", process::id()));
-        fs::create_dir(&folder).map_err(failed)?;
-        let esptool = Self { program, port, folder };
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder.create(&folder)?;
+        let mut esptool = Self { program, version: String::new(), port, folder };
 
         let answer = esptool.start(Run::Version)?;
-        let version = after(&answer, "esptool v")?;
+        // Before version 5 it was named esptool.py.
+        let version = after(&answer, "esptool v").or_else(|_| after(&answer, "esptool.py v"))?;
+        esptool.version = version.to_owned();
         let mut parts = version.split('.').map(str::parse::<u32>);
         match (parts.next(), parts.next()) {
             (Some(Ok(major)), Some(Ok(minor))) if (major, minor) >= OLDEST => Ok(esptool),
@@ -129,9 +151,33 @@ impl<'a> Esptool<'a> {
     }
 
     fn start(&self, run: Run) -> Result<String, Problem> {
+        let output = self.command(run).output();
+        Self::answer(output)
+    }
+
+    fn command(&self, run: Run) -> Command {
         let mut command = Command::new(&self.program);
         command.args(arguments(self.port, run)).stdin(Stdio::null());
-        let output = command.output().map_err(|e| Problem::Missing(e.to_string()))?;
+        command
+    }
+
+    /// For what takes long: calls `waiting` with the seconds so far. esptool shows its progress only in a terminal.
+    fn start_long(&self, run: Run, waiting: &mut dyn FnMut(u64)) -> Result<String, Problem> {
+        let mut command = self.command(run);
+        let (done, finished) = mpsc::channel();
+        let begun = Instant::now();
+        thread::spawn(move || done.send(command.output()));
+        loop {
+            match finished.recv_timeout(Duration::from_secs(10)) {
+                Ok(output) => return Self::answer(output),
+                Err(mpsc::RecvTimeoutError::Timeout) => waiting(begun.elapsed().as_secs()),
+                Err(e) => return Err(failed(e)),
+            }
+        }
+    }
+
+    fn answer(output: io::Result<Output>) -> Result<String, Problem> {
+        let output = output.map_err(|e| Problem::Missing(e.to_string()))?;
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         if output.status.success() {
             return Ok(text);
@@ -164,6 +210,7 @@ impl<'a> Esptool<'a> {
         })
     }
 
+    /// The format is from esptool's source. ISW-7 is to save the answer of a reader.
     pub(crate) fn flash_id(&self) -> Result<FlashId, Problem> {
         let text = self.ask(Operation::FlashId, Path::new(""))?;
         let revision = after(&text, "Chip type:")?.split_once("(revision ").and_then(|(_, r)| r.split_once(')'));
@@ -182,6 +229,42 @@ impl<'a> Esptool<'a> {
     pub(crate) fn flash(&self, range: FlashRange) -> Result<Vec<u8>, Problem> {
         let file = self.folder.join(format!("{:x}", range.offset()));
         self.ask(Operation::ReadFlash(range), &file)?;
-        fs::read(&file).map_err(failed)
+        Ok(fs::read(&file)?)
+    }
+
+    pub(crate) fn version(&self) -> &str {
+        &self.version
+    }
+
+    /// For the description of a backup and nothing else. It is not to be shown.
+    pub(crate) fn mac(&self) -> Result<String, Problem> {
+        let text = self.ask(Operation::FlashId, Path::new(""))?;
+        let mac = after(&text, "MAC:")?;
+        let sound = mac.split(':').count() == 6 && mac.bytes().all(|b| b.is_ascii_hexdigit() || b == b':');
+        if sound {
+            Ok(mac.to_owned())
+        } else {
+            Err(failed("esptool's answer has no address of the reader"))
+        }
+    }
+
+    pub(crate) fn whole_flash(
+        &self,
+        range: FlashRange,
+        file: &Path,
+        waiting: &mut dyn FnMut(u64),
+    ) -> Result<(), Problem> {
+        let run = Run::Ask(Operation::ReadFlash(range), file);
+        self.start_long(run, waiting).or_else(|_| self.start_long(run, waiting)).map(|_| ())
+    }
+
+    /// Not tried again: a difference stays one.
+    pub(crate) fn compare(&self, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
+        let text = self.start_long(Run::Compare(file), waiting)?;
+        if text.contains("digest matched") {
+            Ok(())
+        } else {
+            Err(failed("esptool did not say that the chip has the same MD5"))
+        }
     }
 }
