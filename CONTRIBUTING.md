@@ -1,6 +1,6 @@
 # Contributing to inkswitch
 
-inkswitch cannot be installed yet, so the most useful things right now are facts about readers, a second pair of eyes on the [plan](specs/001-boot-menu/plan.md), and what the maker of a firmware needs from it. [Where is what](README.md#where-is-what) is a map of the code.
+inkswitch runs on one reader and is not ready for others yet, so the most useful things right now are facts about readers, a second pair of eyes on the [plan](specs/001-boot-menu/plan.md), and what the maker of a firmware needs from it. [Where is what](README.md#where-is-what) is a map of the code.
 
 ## Report a problem, or ask for something
 

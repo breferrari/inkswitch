@@ -51,7 +51,7 @@ pub(super) fn explain(
     if begin > 0 {
         writeln!(out, "An install was cut off here. This goes on where it stopped.")?;
     }
-    writeln!(out, "\nNobody has tried this on a reader yet. It ran in an emulator only.")?;
+    writeln!(out, "\nThis was tried on one reader so far, and in an emulator.")?;
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
     writeln!(out, "If it is cut off, the same command with the same backup goes on where it stopped.")?;
     writeln!(out, "Until then the reader may start the other firmware than you are used to.")?;

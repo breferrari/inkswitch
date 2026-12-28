@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:52:15Z'
-updated_date: '2026-12-28T13:55:47Z'
+updated_date: '2026-12-28T21:58:25Z'
 field_updated_at:
   status: '2026-12-28T13:55:10.659Z'
   assignee: '2026-12-28T13:15:32.718Z'
-  content: '2026-12-28T13:55:47.726Z'
+  content: '2026-12-28T21:58:25.262Z'
 labels:
   - phase-4
   - US2
@@ -90,4 +90,6 @@ Evidence, 2026-12-28: the command's tests see no write before the backup and the
 Open until the maintainer answers, and the merge waits for it: add makes its own backup in place of taking one, and the copy on the card moves to ISW-17. The description of this task still names the copy.
 
 Answered by the maintainer on 2026-12-28: yes to both, decision-11.
+
+For the try on a reader, 2026-12-28: the maintainer may take CrossInk 2.1.0, firmware-x4-pro-v2.1.0.bin, 5,870,176 bytes, which fits. By its source it uses /.crosspoint on the card, as CrossPoint does, so it may change that one's settings and reading progress. inkswitch's backup does not hold the card. Copy the card before the try.
 <!-- SECTION:NOTES:END -->

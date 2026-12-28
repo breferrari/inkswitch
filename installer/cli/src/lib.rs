@@ -38,7 +38,7 @@ const USAGE_WRITE: &str = "
        inkswitch restore <file> [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
-  install  Writes inkswitch to the reader, after a typed yes. Nobody has tried it on a reader yet.
+  install  Writes inkswitch to the reader, after a typed yes. It was tried on one reader.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
   add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
            chosen, or the one without a whole firmware.
