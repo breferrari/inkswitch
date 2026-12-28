@@ -28,10 +28,16 @@ impl Pieces {
     /// A new one in the temporary folder. For the few bytes that say what is on a reader, and never for a firmware.
     pub(crate) fn temporary() -> io::Result<Self> {
         static FOLDERS: AtomicU32 = AtomicU32::new(0);
-        let number = FOLDERS.fetch_add(1, Ordering::Relaxed);
-        let folder = env::temp_dir().join(format!("inkswitch-{}-{number}", process::id()));
-        make(&folder)?;
-        Ok(Self { folder, lock: None })
+        loop {
+            let number = FOLDERS.fetch_add(1, Ordering::Relaxed);
+            let folder = env::temp_dir().join(format!("inkswitch-{}-{number}", process::id()));
+            match make(&folder) {
+                Ok(()) => return Ok(Self { folder, lock: None }),
+                // A killed run had the same number once.
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     /// Where esptool puts what it reads from this place in the flash.
@@ -111,10 +117,14 @@ mod beside {
         /// is looked at after it was made, too: some disks take the rights and do not have them.
         pub(crate) fn beside(backup: &Path) -> Result<Self, String> {
             // A link to a backup is another name for it, and has to give the same folder.
-            let backup = fs::canonicalize(backup).unwrap_or_else(|_| backup.to_owned());
+            // One that is not there yet has only its name made whole.
+            let backup = fs::canonicalize(backup)
+                .or_else(|_| std::path::absolute(backup))
+                .map_err(|e| format!("{} cannot be used: {e}", backup.display()))?;
             let folder = with_ending(&backup, ".pieces");
             let fault = |why: String| format!("inkswitch needs {} for pieces of firmware, but {why}", folder.display());
-            if backup.parent().is_some_and(everybody_writes) {
+            let around = backup.parent().ok_or_else(|| fault("that is no name for a file".to_owned()))?;
+            if everybody_writes(around).map_err(|e| fault(format!("the folder around it cannot be looked at: {e}")))? {
                 return Err(fault(format!("everybody can change the folder it would be in. {ELSEWHERE}")));
             }
             let made = match make(&folder) {
@@ -184,7 +194,8 @@ mod beside {
                     "others have rights to it. Look what is in it, and move it away".to_owned()
                 });
             }
-            if Some(found.uid()) != me() {
+            let me = me().map_err(|e| format!("who runs this cannot be told, for want of a temporary folder: {e}"))?;
+            if found.uid() != me {
                 return Err("it belongs to somebody else".to_owned());
             }
         }
@@ -195,23 +206,24 @@ mod beside {
 
     /// Who runs this: the owner of what it makes.
     #[cfg(unix)]
-    fn me() -> Option<u32> {
+    fn me() -> io::Result<u32> {
         use std::os::unix::fs::MetadataExt;
-        let mine = Pieces::temporary().ok()?;
-        fs::symlink_metadata(&mine.folder).ok().map(|m| m.uid())
+        let mine = Pieces::temporary()?;
+        Ok(fs::symlink_metadata(&mine.folder)?.uid())
     }
 
     /// In such a folder anybody can put another one in the place of ours, unless only owners may move things there.
     /// One that only a group can write to is trusted as far as that group: whoever is in it can change the backup, too.
+    /// Only this one folder is looked at, and not those further up.
     #[cfg(unix)]
-    fn everybody_writes(folder: &Path) -> bool {
+    fn everybody_writes(folder: &Path) -> io::Result<bool> {
         use std::os::unix::fs::MetadataExt;
-        fs::metadata(folder).is_ok_and(|m| m.mode() & 0o1002 == 0o002)
+        Ok(fs::metadata(folder)?.mode() & 0o1002 == 0o002)
     }
 
     #[cfg(not(unix))]
-    fn everybody_writes(_: &Path) -> bool {
-        false
+    fn everybody_writes(_: &Path) -> io::Result<bool> {
+        Ok(false)
     }
 
     #[cfg(all(test, unix))]
@@ -231,6 +243,32 @@ mod beside {
             drop(Pieces::beside(&link).unwrap());
             fs::remove_file(&link).unwrap();
             fs::remove_file(&file).unwrap();
+        }
+
+        #[test]
+        fn a_new_backup_without_a_folder_in_its_name() {
+            let pieces = Pieces::beside(Path::new("not-there.bin")).unwrap();
+            assert_eq!(pieces.folder, std::env::current_dir().unwrap().join("not-there.bin.pieces"));
+        }
+
+        #[test]
+        fn a_place_that_cannot_be_looked_at_is_not_taken_as_a_good_one() {
+            let place = Pieces::temporary().unwrap();
+            let why = Pieces::beside(&place.folder.join("no-folder").join("backup")).err().unwrap();
+            assert!(why.contains("cannot be looked at"), "{why}");
+        }
+
+        #[test]
+        fn a_temporary_folder_that_a_killed_run_left_is_no_obstacle() {
+            let first = Pieces::temporary().unwrap();
+            let name = first.folder.to_string_lossy().into_owned();
+            let (start, number) = name.rsplit_once('-').unwrap();
+            // Tests that run beside this one take some of these numbers first.
+            let left: Vec<_> = (1..50).map(|n| format!("{start}-{}", number.parse::<u32>().unwrap() + n)).collect();
+            let made: Vec<_> = left.iter().filter(|f| make(Path::new(f)).is_ok()).collect();
+            let next = Pieces::temporary().unwrap();
+            assert!(!made.iter().any(|f| Path::new(f) == next.folder));
+            made.iter().for_each(|f| fs::remove_dir(f).unwrap());
         }
 
         /// The run before removes its lock file at its end. One who opened it until then has a lock on nothing.
