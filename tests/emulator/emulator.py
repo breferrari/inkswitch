@@ -12,8 +12,8 @@ def said(log):
     for line in log.splitlines():
         if m := re.search(r"inkswitch loader: reset reason (\d+, (?:by hand|restart|wake))", line):
             found.append(f"loader {m[1]}")
-        elif m := re.search(r"(inkswitch|menu) (record): (found .*|cannot be read)", line):
-            found.append(f"{'loader' if m[1] == 'inkswitch' else 'menu'} {m[2]} {m[3].strip()}")
+        elif m := re.search(r"menu record: (found .*|cannot be read)", line):
+            found.append(f"menu record {m[1].strip()}")
         elif m := re.search(r"test app: .*|inkswitch boot menu|menu: .*", line):
             found.append(m[0].strip())
     return found

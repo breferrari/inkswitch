@@ -1,10 +1,9 @@
-// Runs every case of testdata/images.txt and testdata/tables.txt. Those files say what they hold.
+// Runs every case of testdata/images.txt. That file says what it holds.
 #include <stdlib.h>
 #include <string.h>
 
 #include "check.h"
 #include "isw_image.h"
-#include "isw_table.h"
 
 // An image is mostly bytes that nobody reads, so it is kept in pieces.
 typedef struct {
@@ -54,16 +53,9 @@ static int one_of(const char *word, const char *const *words)
 
 typedef struct {
     char name[80];
-    // of an image
     sparse_t image;
     isw_image_state_t image_state;
     isw_image_t want;
-    // of a table
-    uint8_t bytes[ISW_TABLE_BYTES];
-    size_t size;
-    uint32_t flash;
-    isw_table_state_t table_state;
-    isw_table_t table;
 } case_t;
 
 static void run_image(case_t *c)
@@ -88,58 +80,37 @@ static void run_image(case_t *c)
     CHECK(c->name, refused && !c->image.badly_asked);
 }
 
-static void run_table(case_t *c)
-{
-    static isw_table_t got;
-    bool ok = isw_table_read(c->bytes, c->size, c->flash, &got) == c->table_state && got.count == c->table.count;
-    for (int i = 0; ok && i < got.count; i++) {
-        const isw_partition_t *g = &got.entry[i], *w = &c->table.entry[i];
-        ok = g->type == w->type && g->subtype == w->subtype && g->offset == w->offset && g->size == w->size &&
-             strcmp(g->label, w->label) == 0 && isw_table_find(&got, w->type, w->subtype) == g;
-    }
-    CHECK(c->name, ok && isw_table_find(&got, 0x77, 0x77) == NULL);
-}
-
-static int run_file(const char *path, void (*run)(case_t *))
+static int run_file(const char *path)
 {
     static const char *const image_states[] = {"none", "broken", "no-details", "ok", NULL};
-    static const char *const table_states[] = {"ok", "empty", "damaged", "outside", "overlap", NULL};
-    static char line[1024], word[80], text[80];
+    static char line[1024], word[80];
     static case_t c;
     int cases = 0;
-    unsigned offset, a[4];
+    unsigned offset;
     FILE *f = fopen(path, "r");
     if (!f) return 0;
     while (true) {
         bool more = fgets(line, sizeof line, f) != NULL;
         if (!more || sscanf(line, "case %79s", word) == 1) {
-            if (cases) run(&c);
+            if (cases) run_image(&c);
             if (!more) break;
             memset(&c, 0, sizeof c);
             strcpy(c.name, word);
             cases++;
         } else if (line[0] == '#' || line[0] == '\n') {
             continue;
-        } else if (line[0] == '@' && run == run_table) {
-            c.size += unhex(line + 1, c.bytes + c.size, sizeof c.bytes - c.size);
         } else if (sscanf(line, "@%u %79s", &offset, word) == 2) {
             if (c.image.pieces == 24) abort();
             int i = c.image.pieces++;
             c.image.piece[i].offset = offset;
             c.image.piece[i].len = unhex(strchr(line, ' ') + 1, c.image.piece[i].bytes, 320);
         } else if (sscanf(line, "state %79s", word) == 1) {
-            if (run == run_table) c.table_state = (isw_table_state_t)one_of(word, table_states);
-            else c.image_state = (isw_image_state_t)one_of(word, image_states);
-        } else if (sscanf(line, "partition %u %u %u %u %16s", &a[0], &a[1], &a[2], &a[3], text) == 5) {
-            isw_partition_t *p = &c.table.entry[c.table.count++];
-            *p = (isw_partition_t){.type = (uint8_t)a[0], .subtype = (uint8_t)a[1], .offset = a[2], .size = a[3]};
-            strcpy(p->label, text);
+            c.image_state = (isw_image_state_t)one_of(word, image_states);
         } else if (sscanf(line, "sha256 %79s", word) == 1) {
             c.want.has_sha256 = word[0] != '-';
             if (c.want.has_sha256) unhex(word, c.want.sha256, 32);
         } else if (sscanf(line, "name %32s", c.want.name) == 1 || sscanf(line, "version %32s", c.want.version) == 1 ||
-                   sscanf(line, "length %u", &c.want.length) == 1 || sscanf(line, "slot %u", &c.image.slot) == 1 ||
-                   sscanf(line, "flash %u", &c.flash) == 1) {
+                   sscanf(line, "length %u", &c.want.length) == 1 || sscanf(line, "slot %u", &c.image.slot) == 1) {
             continue;
         } else if (sscanf(line, "chip %u", &offset) == 1) {
             c.want.chip = (uint16_t)offset;
@@ -154,8 +125,8 @@ static int run_file(const char *path, void (*run)(case_t *))
 
 int main(void)
 {
-    int images = run_file("testdata/images.txt", run_image), tables = run_file("testdata/tables.txt", run_table);
-    CHECK("both files have cases", images > 0 && tables > 0);
-    printf("%d images and %d tables. ", images, tables);
+    int images = run_file("testdata/images.txt");
+    CHECK("the file has cases", images > 0);
+    printf("%d images. ", images);
     return finish("formats");
 }

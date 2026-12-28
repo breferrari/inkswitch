@@ -4,7 +4,7 @@
 
 ## Summary
 
-Three parts. The loader, a replaced second-stage bootloader, reads why the chip started and one small record, and starts a firmware or the menu app. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Its rules are one Rust core that a web installer will use too. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
+Three parts. The loader, a replaced second-stage bootloader, reads why the chip started and which slot was chosen, and starts a firmware or the menu app. A small menu app in a partition of its own draws the list and repairs what an update displaced. An installer on a computer backs up, checks, writes and restores. Its rules are one Rust core that a web installer will use too. Hosted firmwares are written as released and keep updating themselves: an update lands where that firmware puts it, and the boot menu puts the displaced firmware back from a copy kept on the card.
 
 The facts are in [research.md](./research.md) (bootloader, layout, buttons) and [research-installer.md](./research-installer.md) (tools, locked readers, emulators). Nothing in them was tried on a reader. So the first phase proves the facts the design stands on, and the build starts only after it.
 
@@ -63,12 +63,12 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 
 ### What happens at a start
 
-1. The bootloader reads the reset reason, otadata and its record.
+1. The bootloader reads the reset reason and otadata.
 2. A wake from sleep, or a restart by the running software: it starts the slot that otadata names. This is every normal start, and also how the menu app starts what was chosen.
 3. A power-on, or a reset from outside: it starts the menu app.
 4. The chosen slot crashed three times in a row, each time within 60 seconds of its start: it starts the menu app.
 
-The bootloader does not write the record. ESP-IDF's part of it writes otadata, and only for an update on trial.
+The bootloader neither reads nor writes the record: that is the menu app's. ESP-IDF's part of it writes otadata, and only for an update on trial.
 
 **How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. The 60 seconds go by the nominal rate of the chip's internal slow clock. If a firmware switches that clock to a 32 kHz crystal, they become about four minutes, and later crashes count too.
 
@@ -121,7 +121,7 @@ otadata and the record each have two sectors, and a write goes to the one that d
 
 Steps 2 to 5 rest on a fact of the profile: the first slot and otadata begin at the same offsets in the original table and in ours. They do on the X4 Pro, 0x10000 and 0xE000. `remove` refuses a profile where they do not.
 
-So between any two steps one firmware starts, if the loader starts what otadata names when it finds no record and no menu partition. That is a rule for the loader. A cut inside step 5 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
+So between any two steps one firmware starts, if the loader starts what otadata names when it finds no menu partition. That is a rule for the loader. A cut inside step 5 can leave a reader that does not start: the originals and download mode bring it back. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
 
 `install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap, so the source is the backup and not the flash, and what was written is compared with the backup before the table changes. ISW-20 plans the order.
 
