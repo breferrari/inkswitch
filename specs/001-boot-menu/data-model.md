@@ -17,7 +17,7 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 | failed starts | 14 | 1 | How often the chosen slot was started without confirming |
 | layout changed | 15 | 1 | Set by the bootloader, cleared by the menu app |
 | otadata seen | 16 | 2 x 4 | The sequence numbers of otadata as last seen, to notice an update |
-| identity of slot 0, slot 1 | 24, 120 | 2 x 96 | For each slot: the name (32), the version (32) and the SHA-256 (32) from the image as installed or as last seen |
+| identity of slot 0, slot 1 | 24, 120 | 2 x 96 | For each slot: the name (32) given when the firmware was installed, the version (32) found in the image last seen, empty if none was, and the SHA-256 (32) that image carries |
 | crc | 216 | 4 | CRC-32 over all bytes before it |
 
 **Which sector counts.** The valid one with the newer sequence. With equal numbers it is the first. A record with a right CRC but a slot or a mode that does not exist is not valid.
@@ -33,6 +33,12 @@ Chip and revision range, flash size, the table as shipped, the table inkswitch w
 ## Hosted image
 
 Read, never stored apart from the kept copy: the ESP image header, the app description (name, version, build date), the size and the SHA-256.
+
+The name shown is not in this list: it is in the record. Where the version is when the app description does not say it, a data file in `profiles/` says for each known firmware.
+
+## Originals (on the computer)
+
+The flash from 0 to the end of the partition table, as it was before the first install, with a small TOML file beside it: a format number, the length, the SHA-256, the model, the MAC address and the date in UTC. The length comes from the profile. It is taken from the checked backup, and never repaired. It is not made when a partition of the table begins before its end, or when the backup holds inkswitch's own loader, as it does when inkswitch is installed again. The image holds no saved networks. The description has the MAC address, so both files are for their owner only, like the backup.
 
 ## Backup (on the computer)
 
