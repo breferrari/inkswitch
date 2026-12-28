@@ -74,7 +74,7 @@ The bootloader does not write the record. ESP-IDF's part of it writes otadata, a
 
 Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases. If a firmware uses the register itself, the count begins anew each time, and the menu does not open by itself.
 
-It goes the other way too: the bootloader writes the register at each start that goes on with a firmware, a wake included. So a firmware that keeps a value there over a restart or a sleep loses it. No use of it was found in arduino-esp32, freeink-sdk or CrossPoint. The README tells the makers of a firmware.
+It goes the other way too: the bootloader writes the register at each start that goes on with a firmware, a wake included. So a firmware that keeps a value there over a restart or a sleep loses it. A code search of the default branches of arduino-esp32, freeink-sdk and CrossPoint on 2026-12-28 found no use of it. Such a search does not see other branches or prebuilt libraries. The README tells the makers of a firmware.
 
 **Updates on trial.** The bootloader has ESP-IDF's rollback turned on: an update that does not say that it works is undone at the next start. Some hosted firmwares rely on that. The loader of the X4 Pro seems to have it too, which is concluded from comparing builds and is unverified. Three rules follow:
 
@@ -82,7 +82,7 @@ It goes the other way too: the bootloader writes the register at each start that
 - Without a key, the menu app starts what the loader goes back to, and says that an update did not say it works. If the owner chooses the update, it gets its trial once more. Once it is undone, choosing its slot accepts it for good, without a trial.
 - The menu app is built without the option, or every choice of the owner would be on trial.
 
-**An update** is noticed by the menu app, when it opens: a slot holds an image that the record does not know. The update itself goes on without the menu, as that firmware intends. If the firmware that was in the slot is in neither slot now, the record keeps its name.
+**An update** is noticed by the menu app, when it opens: a slot holds an image that the record does not know. The update itself goes on without the menu, as that firmware intends. A wake and a restart go past the menu too, so it can be weeks until the owner learns of it (FR-014). If the firmware that was in the slot is in neither slot now, the record keeps its name.
 
 ESP-IDF has a shorter way for a wake, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`: it starts the last app without a check of its image. The loader leaves it out on purpose, because it goes past the order above. If a wake turns out too slow on a reader (FR-002), this is the place to look, and it needs the order built into it.
 

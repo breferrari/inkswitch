@@ -4,11 +4,11 @@ title: Make the loader notice an update and count failed starts
 status: Done
 assignee: []
 created_date: '2026-12-27T22:54:13Z'
-updated_date: '2026-12-28T10:15:02Z'
+updated_date: '2026-12-28T10:22:53Z'
 field_updated_at:
   status: '2026-12-28T10:15:02.016Z'
   assignee: '2026-12-28T10:15:02.016Z'
-  content: '2026-12-28T10:14:43.215Z'
+  content: '2026-12-28T10:22:53.848Z'
 labels:
   - phase-2
   - US3
@@ -23,6 +23,7 @@ documentation:
   - doc-1
 decisions:
   - decision-8
+  - decision-9
 ordinal: 15000
 workflow_history:
   - at: '2026-12-27T22:54:15Z'
@@ -106,4 +107,6 @@ Changed after a second look by inkslate, in place of the point on PENDING_VERIFY
 - Emulator cases: Reset in an unconfirmed update, once without a key and once with the new image chosen. Each names what starts.
 
 Built. 29 checks of the count on a computer, 23 cases with keys and 12 of starts in the emulator. The loader is 20752 bytes of 32768. FR-014 says that an update's damage is detected at the next start; here the menu app detects it when it opens. The maintainer's yes to that is open, and the pull request waits for it.
+
+The maintainer said yes on 2026-12-28: an overwritten firmware is named when the menu opens next. FR-014 says so now.
 <!-- SECTION:NOTES:END -->
