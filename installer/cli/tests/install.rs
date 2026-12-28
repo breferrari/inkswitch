@@ -87,7 +87,7 @@ fn an_install() {
     let (_, checked, _) = it.bench.check(&[port("/dev/reader")], &[]);
     has(&checked, &["inkswitch:  installed", "Loader:     inkswitch's"]);
     assert!(
-        flash[0x7D_0000..].starts_with(&firmware("two", 9000)) && flash[0x1_0000..].starts_with(&firmware("one", 5000))
+        flash[0x7B_0000..].starts_with(&firmware("two", 9000)) && flash[0x1_0000..].starts_with(&firmware("one", 5000))
     );
     for own in [0x9000..0xE000, 0xFD_0000..0x100_0000] {
         assert!(flash[own.clone()] == reader.flash[own], "what is the firmwares' own was touched");
@@ -267,7 +267,7 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
 fn the_first_slot_is_compared_before_the_second_moves() {
     let mut it = Try::new(&two());
     let (_, out, log) = it.install(YES, &["One", "Two"]);
-    let moved = log.iter().position(|l| l.contains("write-flash") && l.contains(" 0x7d0000 ")).unwrap();
+    let moved = log.iter().position(|l| l.contains("write-flash") && l.contains(" 0x7b0000 ")).unwrap();
     assert!(log[moved - 1].contains("verify-flash") && log[moved - 1].contains(" 0x10000 "), "{out}\n{log:#?}");
 }
 

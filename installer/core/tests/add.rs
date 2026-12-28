@@ -87,8 +87,8 @@ fn the_order_for_each_slot() {
         assert_eq!(record.slots[to].sha256[..], new()[new().len() - 32..]);
         assert!(flash[SLOTS[other]..].starts_with(&images()[other]) && !record.slots[other].name.is_empty());
         // The loader and the table, nvs, the other slot, the menu app, and the partitions at the end.
-        let end = [0x7D_0000, 0xF9_0000][other];
-        for own in [0..OTADATA, SLOTS[other]..end, 0xF9_0000..RECORD, 0xFD_0000..0x100_0000] {
+        let end = [0x7B_0000, 0xF5_0000][other];
+        for own in [0..OTADATA, SLOTS[other]..end, 0xF5_0000..RECORD, 0xFD_0000..0x100_0000] {
             assert!(flash[own.clone()] == now[own.clone()], "{own:x?} was touched");
         }
         assert_eq!(inside(&[profile()], "ESP32-S3", flash).inkswitch, Some(Inkswitch::Whole));
@@ -272,7 +272,7 @@ fn what_is_no_image_to_add() {
         (changed(new(), |i| i[32..36].fill(0)), AddRefusal::NoApp),
         (built().menu, AddRefusal::Menu),
         (with(&[0xFF, 0xFF, 0]), AddRefusal::MoreBehind),
-        (firmware("long", 0x7C_0000), AddRefusal::TooLong),
+        (firmware("long", 0x7A_0000), AddRefusal::TooLong),
     ];
     for (file, why) in cases {
         assert_eq!(released(&file), Err(why));

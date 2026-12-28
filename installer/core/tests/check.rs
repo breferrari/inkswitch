@@ -177,9 +177,9 @@ fn inkswitch_half_there() {
     let foreign = support::image(None, "another");
     assert_eq!(report(|r| r.put(0, &ours)).inkswitch, partial(&[Missing::Table]));
     assert_eq!(installed(|r| r.put(0, &foreign)).inkswitch, partial(&[Missing::Loader]));
-    assert_eq!(installed(|r| r.flash[0xF9_0000] = 0).inkswitch, partial(&[Missing::Menu]));
+    assert_eq!(installed(|r| r.flash[0xF5_0000] = 0).inkswitch, partial(&[Missing::Menu]));
     let app = support::image(Some("another"), "");
-    assert_eq!(installed(|r| r.put(0xF9_0000, &app)).inkswitch, partial(&[Missing::Menu]));
+    assert_eq!(installed(|r| r.put(0xF5_0000, &app)).inkswitch, partial(&[Missing::Menu]));
     let cut = installed(|r| r.flash[..0x1000].fill(0xFF));
     assert_eq!((cut.loader, cut.inkswitch), (Some(Loader::Broken), partial(&[Missing::Loader])));
 }

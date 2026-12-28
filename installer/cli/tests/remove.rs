@@ -64,7 +64,7 @@ impl Try {
         let flash = self.flash();
         flash[..0x9000] == self.sold[..0x9000]
             && flash[0x1_0000..].starts_with(&images()[usize::from(self.keep == "2")])
-            && flash[0xF9_0000..0xFD_0000].iter().all(|b| *b == 0xFF)
+            && flash[0xF5_0000..0xFD_0000].iter().all(|b| *b == 0xFF)
             && flash[0x9000..0xE000] == self.sold[0x9000..0xE000]
             && flash[0xFD_0000..] == self.sold[0xFD_0000..]
     }
@@ -181,7 +181,7 @@ fn another_firmware_was_chosen_in_the_middle() {
     assert_eq!(it.remove(YES).0, End::Failure);
     let mut flash = it.flash();
     flash[0x1_0000 + 200] ^= 1;
-    flash[0x7D_0000 + 200] ^= 1;
+    flash[0x7B_0000 + 200] ^= 1;
     it.put(&flash);
     let (end, out, log) = it.remove(YES);
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
@@ -198,7 +198,7 @@ fn every_refusal_writes_nothing() {
         (
             |t| {
                 let mut flash = t.flash();
-                flash[0x7D_0000 + 5000] ^= 1;
+                flash[0x7B_0000 + 5000] ^= 1;
                 t.put(&flash);
                 t.keep = "2";
             },
@@ -264,5 +264,5 @@ fn a_first_slot_that_changed_keeps_the_second() {
     let (end, out, log) = it.remove(YES);
     assert_eq!((end, count(&log, "write-flash")), (End::Failure, 2), "{out}");
     has(&out, &["Stopped at 3 of", "has to be whole now"]);
-    assert!(it.flash()[0x7D_0000..].starts_with(&images()[1]), "the last whole firmware is gone");
+    assert!(it.flash()[0x7B_0000..].starts_with(&images()[1]), "the last whole firmware is gone");
 }

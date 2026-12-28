@@ -158,7 +158,7 @@ impl Reader {
         reader.put(0, &image(None, "[x] inkswitch loader: reset"));
         reader.put(0x8000, &installed_table());
         reader.released(0x1_0000, "released-names-itself-1");
-        reader.put(0xF9_0000, &image(Some("inkswitch_menu"), ""));
+        reader.put(0xF5_0000, &image(Some("inkswitch_menu"), ""));
         reader
     }
 

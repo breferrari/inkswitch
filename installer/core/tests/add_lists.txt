@@ -1,15 +1,15 @@
-otadata names nothing; slot 1 whole; slot 2 whole; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 whole; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names nothing; slot 1 whole; slot 2 whole; --slot 1: Choice(1) 0xe000+0x1000 f5ab818d; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
-otadata names nothing; slot 1 whole; slot 2 whole; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names nothing; slot 1 whole; slot 2 damaged; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 whole; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 damaged; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names nothing; slot 1 whole; slot 2 damaged; --slot 1: refused, OtherNotWhole(1)
-otadata names nothing; slot 1 whole; slot 2 damaged; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names nothing; slot 1 whole; slot 2 cut off; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 damaged; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 cut off; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names nothing; slot 1 whole; slot 2 cut off; --slot 1: refused, OtherNotWhole(1)
-otadata names nothing; slot 1 whole; slot 2 cut off; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names nothing; slot 1 whole; slot 2 empty; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 cut off; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 empty; no --slot: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names nothing; slot 1 whole; slot 2 empty; --slot 1: refused, OtherNotWhole(1)
-otadata names nothing; slot 1 whole; slot 2 empty; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names nothing; slot 1 whole; slot 2 empty; --slot 2: Choice(0) 0xe000+0x1000 37187f49; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names nothing; slot 1 damaged; slot 2 whole; no --slot: Choice(1) 0xe000+0x1000 f5ab818d; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
 otadata names nothing; slot 1 damaged; slot 2 whole; --slot 1: Choice(1) 0xe000+0x1000 f5ab818d; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
 otadata names nothing; slot 1 damaged; slot 2 whole; --slot 2: refused, OtherNotWhole(0)
@@ -46,18 +46,18 @@ otadata names nothing; slot 1 empty; slot 2 cut off; --slot 2: refused, OtherNot
 otadata names nothing; slot 1 empty; slot 2 empty; no --slot: refused, OtherNotWhole(1)
 otadata names nothing; slot 1 empty; slot 2 empty; --slot 1: refused, OtherNotWhole(1)
 otadata names nothing; slot 1 empty; slot 2 empty; --slot 2: refused, OtherNotWhole(0)
-otadata names slot 1; slot 1 whole; slot 2 whole; no --slot: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 whole; no --slot: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
 otadata names slot 1; slot 1 whole; slot 2 whole; --slot 1: Choice(1) 0xf000+0x1000 bdb5c66c; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
-otadata names slot 1; slot 1 whole; slot 2 whole; --slot 2: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
-otadata names slot 1; slot 1 whole; slot 2 damaged; no --slot: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 whole; --slot 2: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 damaged; no --slot: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
 otadata names slot 1; slot 1 whole; slot 2 damaged; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 1; slot 1 whole; slot 2 damaged; --slot 2: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
-otadata names slot 1; slot 1 whole; slot 2 cut off; no --slot: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 damaged; --slot 2: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 cut off; no --slot: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
 otadata names slot 1; slot 1 whole; slot 2 cut off; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 1; slot 1 whole; slot 2 cut off; --slot 2: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
-otadata names slot 1; slot 1 whole; slot 2 empty; no --slot: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 cut off; --slot 2: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 empty; no --slot: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
 otadata names slot 1; slot 1 whole; slot 2 empty; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 1; slot 1 whole; slot 2 empty; --slot 2: Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
+otadata names slot 1; slot 1 whole; slot 2 empty; --slot 2: Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 b3f97e85;
 otadata names slot 1; slot 1 damaged; slot 2 whole; no --slot: Choice(1) 0xf000+0x1000 bdb5c66c; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
 otadata names slot 1; slot 1 damaged; slot 2 whole; --slot 1: Choice(1) 0xf000+0x1000 bdb5c66c; Record 0xfcf000+0x1000 7b2fb088; Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 e0ebe4f3;
 otadata names slot 1; slot 1 damaged; slot 2 whole; --slot 2: refused, OtherNotWhole(0)
@@ -96,16 +96,16 @@ otadata names slot 1; slot 1 empty; slot 2 empty; --slot 1: refused, OtherNotWho
 otadata names slot 1; slot 1 empty; slot 2 empty; --slot 2: refused, OtherNotWhole(0)
 otadata names slot 2; slot 1 whole; slot 2 whole; no --slot: Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 07fa7cf6;
 otadata names slot 2; slot 1 whole; slot 2 whole; --slot 1: Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 07fa7cf6;
-otadata names slot 2; slot 1 whole; slot 2 whole; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names slot 2; slot 1 whole; slot 2 damaged; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 whole; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 damaged; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names slot 2; slot 1 whole; slot 2 damaged; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 2; slot 1 whole; slot 2 damaged; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names slot 2; slot 1 whole; slot 2 cut off; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 damaged; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 cut off; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names slot 2; slot 1 whole; slot 2 cut off; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 2; slot 1 whole; slot 2 cut off; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
-otadata names slot 2; slot 1 whole; slot 2 empty; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 cut off; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 empty; no --slot: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names slot 2; slot 1 whole; slot 2 empty; --slot 1: refused, OtherNotWhole(1)
-otadata names slot 2; slot 1 whole; slot 2 empty; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7d0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
+otadata names slot 2; slot 1 whole; slot 2 empty; --slot 2: Choice(0) 0xf000+0x1000 995d5aa4; Record 0xfcf000+0x1000 2d0eaee1; Firmware(1) 0x7b0000+0x21000 071e13cb; Record 0xfce000+0x2000 6f539968;
 otadata names slot 2; slot 1 damaged; slot 2 whole; no --slot: Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 07fa7cf6;
 otadata names slot 2; slot 1 damaged; slot 2 whole; --slot 1: Firmware(0) 0x10000+0x21000 071e13cb; Record 0xfce000+0x2000 07fa7cf6;
 otadata names slot 2; slot 1 damaged; slot 2 whole; --slot 2: refused, OtherNotWhole(0)

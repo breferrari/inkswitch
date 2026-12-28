@@ -298,7 +298,7 @@ def add_cut(args, name, tools, folder, given):
     """The emulator is killed inside the new image, and the same command runs again."""
     program, _, esptool = tools
     _, chip_file, line = addition(folder, "add-cut", given)
-    slot, at = ("first", 0x10000) if name == CASES[1] else ("second", 0x7D0000)
+    slot, at = ("first", 0x10000) if name == CASES[1] else ("second", flash.offsets()["app1"][0])
     with Chip(args.qemu, chip_file) as chip:
         code, log = killed(chip, chip_file, command(program, chip, esptool, *line), f"a firmware into the {slot} slot", at)
     left = chip_file.read_bytes()
