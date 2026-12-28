@@ -46,6 +46,5 @@ pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -
 
 /// The reasons to refuse that a new table does not take away.
 pub(crate) fn beyond_the_table(reader: &Report) -> Vec<Refusal> {
-    let table = |r: &Refusal| matches!(r, Refusal::TableFault(_) | Refusal::TableChecksum | Refusal::UnknownTable);
-    reader.refusals.iter().filter(|r| !table(r)).cloned().collect()
+    reader.refusals.iter().filter(|r| !r.is_of_the_table()).cloned().collect()
 }

@@ -72,8 +72,7 @@ pub(super) fn run(
     say::report(&report, "inkswitch writes nothing to this reader, because", out)?;
     let profile = profiles.iter().find(|p| report.refusals.is_empty() && Some(&p.model) == report.model.as_ref());
     let Some(profile) = profile else {
-        let table = |r: &Refusal| matches!(r, Refusal::TableFault(_) | Refusal::TableChecksum | Refusal::UnknownTable);
-        if report.refusals.iter().any(table) {
+        if report.refusals.iter().any(Refusal::is_of_the_table) {
             writeln!(out, "If an install was cut off on this reader, this brings it back as it was:")?;
             way_back(port, profiles.iter().filter(|p| p.usb == port.usb), &ready.place, out)?;
         }

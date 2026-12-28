@@ -199,6 +199,14 @@ fn every_refusal_writes_nothing() {
         assert!(it.flash() == before, "{name}");
         has(&out, &[why]);
     }
+    let mut other = Try::new(&two());
+    let mut now = Reader::installed();
+    now.put(0x8000, &support::earlier_table());
+    fs::write(other.bench.folder.join("flash"), &now.flash).unwrap();
+    let (end, out, log) = other.install(YES, &["One", "Two"]);
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["another build of inkswitch", "brings it back as it was"]);
+
     let mut locked = Try::new(&two()).say("flags", "0x00000001");
     let (end, out, log) = locked.install(YES, &["One", "Two"]);
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");

@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T22:18:18Z'
-updated_date: '2026-12-28T22:18:27Z'
+updated_date: '2026-12-28T22:33:11Z'
 field_updated_at:
   status: '2026-12-28T22:18:27.820Z'
   assignee: '2026-12-28T22:18:27.820Z'
-  content: '2026-12-28T22:18:27.820Z'
+  content: '2026-12-28T22:33:11.606Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -22,6 +22,8 @@ workflow_history:
   - at: '2026-12-28T22:18:27Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T22:33:11Z'
+    checked: {ac: [1]}
 ---
 
 ## Description
@@ -32,7 +34,7 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The profile's table has the menu at 0xF50000 with 0x7E000, and two slots of 0x7A0000 at 0x10000 and 0x7B0000
+- [x] #1 The profile's table has the menu at 0xF50000 with 0x7E000, and two slots of 0x7A0000 at 0x10000 and 0x7B0000
 - [ ] #2 install, add and remove work with it in the emulator, each with its cuts, and the released CrossPoint starts from both slots
 - [ ] #3 check on a reader with the earlier table says what it is, and install, add and remove write nothing to it
 - [ ] #4 The README, the plan and the contract say the new sizes
@@ -55,3 +57,9 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 6. What a build with the new table does on a reader with the earlier one. The loader and the menu take every offset from the table on the reader, so neither carries one. `check` calls the table unknown. `restore` leaves a refusal because of the table aside, so it is the command that still works there. A test covers it, next to those of point 2.
 Room: a slot has 7,995,392 bytes. The largest X4 Pro image in the research has 6.79 MB, so 1.2 MB are left over it. CrossInk 2.1.0 has 5,870,176 bytes and CrossPoint 2.1.0 has 5,360,960. This margin goes into plan.md too, because more room for the menu is taken from it.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+check on a reader with the table of another build says so, and what to do: restore the backup from before that install, then install again. It knows the other build by its loader, so no old table is kept in the installer. In the emulator the restore of this branch brought such a chip back to its backup, see another_table in chip.py. add_lists.txt changed in 23 of 240 lines, and in those only the offset of the second slot.
+<!-- SECTION:NOTES:END -->

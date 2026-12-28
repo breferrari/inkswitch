@@ -284,12 +284,21 @@ fn a_cut_at_each_write() {
 #[test]
 fn every_refusal_writes_nothing() {
     type Change = fn(&mut Try);
-    let cases: [(Change, bool, &str); 9] = [
+    let cases: [(Change, bool, &str); 10] = [
         (|t| fs::remove_file(&t.image).unwrap(), false, "cannot be read"),
         (|t| fs::write(&t.file, "mine").unwrap(), false, "never overwrites"),
         (|t| fs::write(&t.image, &images()[0][..5000]).unwrap(), false, "damaged or cut off"),
         (|t| fs::write(&t.image, "no image").unwrap(), false, "no firmware image"),
         (|t| t.put(&installed([true, true], 0).0), false, "inkswitch is not whole on this reader"),
+        (
+            |t| {
+                let mut flash = t.flash();
+                flash[0x8000..0x8C00].copy_from_slice(&support::earlier_table());
+                t.put(&flash);
+            },
+            false,
+            "another build of inkswitch",
+        ),
         (|t| t.more = vec!["--name", ""], false, "no name that the menu can show"),
         (|t| t.more = vec!["--name", "One"], true, "has this name already"),
         (

@@ -50,14 +50,16 @@ The facts are in [research.md](./research.md) (bootloader, layout, buttons) and 
 | (table) | | 0x8000 | 0x1000 | this table |
 | nvs | data | 0x9000 | 0x5000 | as shipped |
 | otadata | data | 0xE000 | 0x2000 | as shipped |
-| app0 | ota_0 | 0x10000 | 0x7C0000 | a hosted firmware |
-| app1 | ota_1 | 0x7D0000 | 0x7C0000 | a hosted firmware |
-| menu | factory | 0xF90000 | 0x3E000 | the menu app |
+| app0 | ota_0 | 0x10000 | 0x7A0000 | a hosted firmware |
+| app1 | ota_1 | 0x7B0000 | 0x7A0000 | a hosted firmware |
+| menu | factory | 0xF50000 | 0x7E000 | the menu app |
 | iswrec | data, custom | 0xFCE000 | 0x2000 | inkswitch's record, two sectors |
 | littlefs | data | 0xFD0000 | 0x14000 | as shipped, not moved |
 | coredump | data | 0xFE4000 | 0x1C000 | as shipped, not moved |
 
-The two slots lose 128 KB each. A hosted image of up to 8,126,464 bytes fits. Whether a hosted firmware minds the smaller slots and the two new partitions is proof P2.
+The two slots lose 256 KB each. A hosted image of up to 7,995,392 bytes fits. The largest image for the X4 Pro in [the research](research.md) has 6.79 MB, so about 1.2 MB are left over it. More room for the menu is taken from that. Whether a hosted firmware minds the smaller slots and the two new partitions is proof P2.
+
+Until 2026-12-28 the menu had 0x3E000 bytes at 0xF90000, and the slots 0x7C0000 each. A reader with that table is not moved to this one. `check` says that another build is on it, and `install`, `add` and `remove` write nothing to it. Its owner restores the backup from before that install, and installs again. The loader and the menu app take every offset from the table on the reader.
 
 The split into a bootloader and a menu app is [decision-1](../../backlog/decisions/Choose-in-a-replaced-bootloader-and-draw-in-a-menu-app-of-its-own.md).
 
@@ -132,7 +134,7 @@ Steps 2 to 6 rest on a fact of the profile: the first slot and otadata begin at 
 
 So between any two steps one firmware starts, if the loader starts what otadata names when it finds no menu partition. That is a rule for the loader. A cut inside step 6 can leave a reader that does not start: a second run in download mode finishes it, and `restore` with the backup of step 1 undoes it. Each cut point is tried in the emulator, with each slot kept and each slot chosen before, and the whole on a reader, before `remove` is offered.
 
-`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7D0000 in the table above, so a firmware in it has to move. The two places overlap. [The order of an install](#the-order-of-an-install) deals with that.
+`install` has the same problem the other way round. The second slot begins at 0x7F0000 as shipped and at 0x7B0000 in the table above, so a firmware in it has to move. The two places overlap. [The order of an install](#the-order-of-an-install) deals with that.
 
 This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-loader-and-table-saved-at-install.md).
 

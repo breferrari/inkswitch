@@ -191,10 +191,18 @@ fn another_firmware_was_chosen_in_the_middle() {
 #[test]
 fn every_refusal_writes_nothing() {
     type Change = fn(&mut Try);
-    let cases: [(Change, &str); 7] = [
+    let cases: [(Change, &str); 8] = [
         (|t| fs::remove_file(&t.originals).unwrap(), "cannot be read"),
         (|t| fs::write(&t.file, "mine").unwrap(), "never overwrites"),
         (|t| t.put(&t.sold), "partition table is not on this reader"),
+        (
+            |t| {
+                let mut flash = t.flash();
+                flash[0x8000..0x8C00].copy_from_slice(&support::earlier_table());
+                t.put(&flash);
+            },
+            "another build of inkswitch",
+        ),
         (
             |t| {
                 let mut flash = t.flash();

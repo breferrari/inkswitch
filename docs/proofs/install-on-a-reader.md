@@ -2,6 +2,8 @@
 
 Task ISW-20, on 2026-12-28. `inkswitch install` was run on one reader. The boot menu opened, and both firmwares started from it. One unit was used, so this says nothing yet about another one (principle VI).
 
+The table that was written here was replaced on the same day by [one with more room for the menu](../../specs/001-boot-menu/plan.md#flash-layout-the-installer-writes-x4-pro-profile). A reader with it goes back with `restore` first.
+
 ## What it was run on
 
 | | |

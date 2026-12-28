@@ -165,6 +165,12 @@ fn a_table_that_is_not_known() {
     let other = support::table(&[(1, 2, 0x9000, 0x5000, "nvs"), (0, 0x10, 0x1_0000, 0x10_0000, "app0")]);
     let unknown = report(|r| r.put(0x8000, &other));
     assert_eq!((unknown.refusals, unknown.slots, unknown.model), (vec![Refusal::UnknownTable], vec![], None));
+    // With inkswitch's loader it is another build's, and there is a way on.
+    let earlier = installed(|r| r.put(0x8000, &support::earlier_table()));
+    assert_eq!((&earlier.refusals[..], earlier.loader), (&[Refusal::OtherInkswitch][..], Some(Loader::Ours)));
+    assert!(earlier.refusals[0]
+        .to_string()
+        .contains("restore the backup from before that install, then install again"));
     // One byte of a name: the entries still parse, and the MD5 says that it is not what was written.
     assert_eq!(report(|r| r.flash[0x800C] ^= 1).refusals, [Refusal::TableChecksum]);
     assert_eq!(report(|r| r.flash[0x8000] = 0).refusals, [Refusal::TableFault(Fault::Damaged)]);

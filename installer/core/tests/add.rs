@@ -259,6 +259,7 @@ fn what_is_no_image_to_add() {
     let with = |more: &[u8]| [&good[..], more].concat();
     let mut damaged = good.clone();
     damaged[5000] ^= 1;
+    let long = firmware("long", 0x7A_0000);
     let cases = [
         (vec![], AddRefusal::NotAnImage),
         (b"PK and more, as in an archive".to_vec(), AddRefusal::NotAnImage),
@@ -272,7 +273,7 @@ fn what_is_no_image_to_add() {
         (changed(new(), |i| i[32..36].fill(0)), AddRefusal::NoApp),
         (built().menu, AddRefusal::Menu),
         (with(&[0xFF, 0xFF, 0]), AddRefusal::MoreBehind),
-        (firmware("long", 0x7A_0000), AddRefusal::TooLong),
+        (long.clone(), AddRefusal::TooLong { bytes: long.len(), room: 0x7A_0000 }),
     ];
     for (file, why) in cases {
         assert_eq!(released(&file), Err(why));

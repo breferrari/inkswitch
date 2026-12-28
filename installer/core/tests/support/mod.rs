@@ -96,6 +96,20 @@ pub fn installed_table() -> Vec<u8> {
     bytes
 }
 
+/// The table that inkswitch wrote until 2026-12-28, with a smaller menu app. No profile has it any more.
+pub fn earlier_table() -> Vec<u8> {
+    table(&[
+        (1, 2, 0x9000, 0x5000, "nvs"),
+        (1, 0, 0xE000, 0x2000, "otadata"),
+        (0, 0x10, 0x1_0000, 0x7C_0000, "app0"),
+        (0, 0x11, 0x7D_0000, 0x7C_0000, "app1"),
+        (0, 0, 0xF9_0000, 0x3_E000, "menu"),
+        (1, 0x40, 0xFC_E000, 0x2000, "iswrec"),
+        (1, 0x82, 0xFD_0000, 0x1_4000, "littlefs"),
+        (1, 3, 0xFE_4000, 0x1_C000, "coredump"),
+    ])
+}
+
 /// A small image: a header, one segment with `text` in it, the checksum's block and a hash.
 pub fn image(name: Option<&str>, text: &str) -> Vec<u8> {
     let mut out = vec![0xE9, 1, 2, 0x4F];
