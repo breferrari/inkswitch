@@ -1,15 +1,15 @@
 ---
 id: ISW-53
 title: Draw the boot menu with Free-Ink's display code
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-28T23:56:07Z'
+updated_date: '2026-12-28T23:57:43Z'
 field_updated_at:
-  status: '2026-12-28T23:43:27.334Z'
+  status: '2026-12-28T23:57:43.070Z'
   assignee: '2026-12-28T23:43:27.334Z'
-  content: '2026-12-28T23:56:07.420Z'
+  content: '2026-12-28T23:57:43.070Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -24,6 +24,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-28T23:56:07Z'
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-28T23:57:43Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description
@@ -67,4 +70,6 @@ To try, with the owner's yes. The menu app of commit 605c695 is the way back if 
 2. Time from Power to the first picture, before it was 2 to 3 s.
 3. Look for ghosts after several switches, and over the picture of each firmware.
 4. Start both firmwares, and let each sleep and wake.
+
+keys.py 42 of 42, run.py 22 of 22, released.py 3 of 3, back.py 862 starts with 404 cuts, none unexpected.
 <!-- SECTION:NOTES:END -->
