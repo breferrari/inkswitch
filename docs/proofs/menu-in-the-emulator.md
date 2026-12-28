@@ -4,11 +4,11 @@ Tasks ISW-16, ISW-15, ISW-32, ISW-31 and ISW-36, done on 2026-12-28. No reader w
 
 ## What it was run with
 
-eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 218,320 bytes of its 253,952.
+eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app is 218,368 bytes of its 253,952.
 
 ## What was seen
 
-[`keys.py`](../../tests/emulator/keys.py) has 37 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
+[`keys.py`](../../tests/emulator/keys.py) has 39 cases, all as expected. Each reads otadata and the record back from the flash, and compares every other partition with what it was before.
 
 - **A choice** in both directions starts the other firmware, and it starts again after its own restart and after a sleep. Only otadata and the record are written. To start the one used last writes nothing.
 - **A damaged image** is refused before anything is written, and the menu says so. Then the one used last starts.
@@ -43,7 +43,7 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 - How any of this looks on a real panel, and how long it takes there.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.
 - What a real panel answers. An SSD1677 is concluded from silence, and a broken line, a wrong pin or a panel that is not there is silent too. Then the menu app sends the whole drawing sequence of an SSD1677 to whatever is there. So at the first try on a reader, read the line `menu: panel` in the log before believing the picture.
-- Each undone update. The menu tells by its sequence in otadata and by the image in its slot. So the same file that is undone twice, with no opening of the menu in between, is told once, and so are two images without a hash. If the menu opens in the middle of the second trial, it says there that the update did not say it works, and may say nothing after it was undone. An image that comes into that slot without a new entry, over the cable or from a download that was cut late, brings the sentence of an old one once more. An entry that a firmware erases, or that `add` or `remove` finds before the menu has told of it, is not told.
+- Each undone update. The menu tells by its sequence in otadata and by the image in its slot. So the same file that is undone twice, with no opening of the menu in between, is told once, and so are two images without a hash. An image that comes into that slot without a new entry, over the cable or from a download that was cut late, brings the sentence of an old one once more. An entry that a firmware erases, or that `add` or `remove` finds before the menu has told of it, is not told. Nor is one that had to wait because the firmware from before keeps crashing, if the owner then chooses the other firmware: the choice takes the place of its entry.
 - A cut while the record is written after the message. The older record stays then, as after any cut of that write, and the message comes once more. This follows from the two sectors and was not run.
 - A reset by a watchdog. A firmware that hangs with interrupts off was not reset in 25 seconds. The rules for it are tested on a computer only.
 - Whether a reader keeps the register with the count over a crash, whether it is 0 after a power-on, as ESP-IDF's header says, and whether a hosted firmware uses it.

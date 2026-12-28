@@ -127,7 +127,10 @@ void slots_look_at_otadata(slots_named_t *named)
         if (!otadata || esp_partition_read(otadata, at, &entries[i], sizeof entries[i]) != ESP_OK) return;
     }
     isw_entry_t now[2];
-    if (read_entries(now)) undone = isw_undone_entry(now);
+    if (read_entries(now)) {
+        undone = isw_undone_entry(now);
+        if (kept.found == ISW_FOUND && isw_undone_is_over(&kept.record, now)) write_record(-1);
+    }
     if (!isw_undone_is_news(&kept.record, now, undone)) undone = -1;
     if (undone >= 0 && kept.found != ISW_FOUND) {
         // It could not be remembered, and would be said at each opening.

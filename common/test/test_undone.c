@@ -37,9 +37,19 @@ int main(void)
     isw_undone_keep(&r, undone, -1);
     CHECK("the next write keeps that", SEEN(ISW_NOT_TOLD, 3));
 
+    CHECK("as long as it stays undone, nothing is over", !isw_undone_is_over(&r, undone));
+    CHECK("on trial once more: over", isw_undone_is_over(&r, trial));
     isw_undone_keep(&r, trial, -1);
+    CHECK("and then not again", !isw_undone_is_over(&r, trial));
     CHECK("on trial once more: it may be undone again", SEEN(ISW_NOT_TOLD, ISW_NOT_TOLD));
     CHECK("and that is news", isw_undone_is_news(&r, undone, 1));
+
+    // While no entry counts, what was told stays told. The choice of the owner may bring a lower sequence beside it.
+    const isw_entry_t alone[2] = {NONE, ABORTED(3)}, chosen[2] = {COUNTS(1), ABORTED(3)};
+    isw_undone_keep(&r, undone, 1);
+    CHECK("no entry counts: not over", !isw_undone_is_over(&r, alone));
+    isw_undone_keep(&r, alone, -1);
+    CHECK("and no news after a choice", SEEN(ISW_NOT_TOLD, 3) && !isw_undone_is_news(&r, chosen, 1));
 
     // An update with the same sequence, with no opening of the menu while it was on trial.
     isw_undone_keep(&r, undone, 1);

@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T11:40:37Z'
-updated_date: '2026-12-28T17:14:39Z'
+updated_date: '2026-12-28T17:33:42Z'
 field_updated_at:
   status: '2026-12-28T17:14:39.130Z'
   assignee: '2026-12-28T17:00:26.533Z'
-  content: '2026-12-28T17:14:39.130Z'
+  content: '2026-12-28T17:33:42.476Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -67,4 +67,6 @@ With it, from the reviews: a sentence at id_of() that its callers have checked t
 - A new image is known by its hash and not by any change of the record: the first opening after an install fills in the versions, and would have made an old undone update news.
 - keys.py has nine cases for it. The test app got two orders: 'try', an update on trial whose state it writes itself, and 'back', esp_ota_mark_app_invalid_rollback_and_reboot(). The entries of CrossPoint 2.1.0 are the same bytes as those of flash.entry().
 - docs/proofs/menu-in-the-emulator.md says which undone updates are not told, and which sentence may come once more.
+
+- From the review of PR 37: the record forgets a told update as soon as the menu sees that its entry is not an undone one any more. So the same file that is tried again is told again, if the menu opened in between. While no entry counts, what was told stays told. keys.py has two cases more, eleven in all.
 <!-- SECTION:NOTES:END -->

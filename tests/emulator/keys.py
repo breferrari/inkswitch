@@ -167,6 +167,15 @@ CASES = {
         "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, ("Second firmware", "", "two"), told=(0xFFFFFFFF, 4)),
         ["menu: ready", f"!{UNDONE}", "[reset]", "menu: ready", f"!{UNDONE}", "menu: start app0", f"loader {SOFTWARE}"],
         ("iswrec",), 0),
+    "the same file is tried again, and the menu opens during its trial": (
+        "x4pro", (1, flash.PENDING), BOTH, (), record(0, ONE, TWO, told=(0xFFFFFFFF, 4)),
+        ["menu: the update in app1 is not confirmed, app0 starts", "menu: ready", "[power]", "menu: start app0", app(0, 1),
+         "test app: done", "[reset]", UNDONE, "menu: ready", "menu: start app0", f"loader {SOFTWARE}"],
+        ("otadata", "iswrec"), 0, "done"),
+    "the same file is tried again and works, and goes back later": (
+        "x4pro", (1, flash.VALID), BOTH, (), record(1, ONE, TWO, told=(0xFFFFFFFF, 4)),
+        ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), "test app: done", "[reset]", WENT_BACK,
+         "menu: ready", "[power]", "menu: start app0", f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "back done"),
     "another image was undone with the same sequence": (
         "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, ("First firmware", "old", None), told=(0xFFFFFFFF, 4)),
         [UNDONE, "menu: ready", "menu: start app0", f"loader {SOFTWARE}"], ("iswrec",), 0),

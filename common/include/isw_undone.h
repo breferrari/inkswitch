@@ -34,5 +34,9 @@ bool isw_undone_is_news(const isw_record_t *record, const isw_entry_t entries[2]
 // message of, or -1. One that is news and not told stays news.
 void isw_undone_keep(isw_record_t *record, const isw_entry_t entries[2], int told);
 
+// Whether the record keeps an update as told whose entry is not an undone one any more, as when the same file is tried once
+// more. Then it has to be written now: the entry may be undone again, with the same sequence.
+bool isw_undone_is_over(const isw_record_t *record, const isw_entry_t entries[2]);
+
 // Another image is in `slot` now, so what was told of an update there was of another one.
 void isw_undone_forget(isw_record_t *record, int slot);
