@@ -7,7 +7,8 @@ Build first what install.py says. Then:
 
 The chip is in download mode, behind a socket on this computer, so no USB port is opened and no reader can be reached.
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
-same again with the emulator killed in the middle of a write, and a second run with the same backup. After that the backup
+same again with the emulator killed in the middle of a write, and a second run with the same backup, and with the
+installer itself killed there: then the second run also removes the pieces of firmware that the first left. After that the backup
 is restored: over inkswitch, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image.
@@ -130,8 +131,10 @@ def own_copy(folder, name, sold):
     return own, own / "chip.bin", str(own / "backup.bin")
 
 
-def killed(chip, chip_file, line, step, at):
-    """Runs it with a yes, and kills the emulator once the sector at `at` changes in the step whose line ends in `step`."""
+def killed(chip, chip_file, line, step, at, program=False):
+    """Runs it with a yes, and kills the emulator once the sector at `at` changes in the step whose line ends in `step`.
+
+    With `program`, the installer is killed there and not the emulator."""
     before = chip_file.read_bytes()[at:at + 4096]
     run = subprocess.Popen(line, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     run.stdin.write("yes\n")
@@ -144,7 +147,7 @@ def killed(chip, chip_file, line, step, at):
                 until = time.monotonic() + 30
                 while time.monotonic() < until and os.pread(now.fileno(), 4096, at) == before:
                     time.sleep(0.01)
-                chip.process.kill()
+                (run if program else chip.process).kill()
     return run.wait(), log
 
 
@@ -181,6 +184,24 @@ def cut(args, name, tools, folder, given):
         code, log = ran(command(program, chip, esptool, *line), "yes\n")
     yield "the second run goes on", code == 0 and "goes on where it stopped" in log, log
     yield "and ends in the same flash", chip_file.read_bytes() == want, ""
+
+
+def program_cut(args, name, tools, folder, given):
+    """The installer itself is killed while the menu app is written. The next run removes what it left, and goes on."""
+    program, _, esptool = tools
+    own, chip_file, backup = own_copy(folder, "program", given.sold)
+    line = ["install", "--backup", backup, *given.build]
+    pieces = own / "backup.bin.pieces"
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the menu app", given.menu, program=True)
+    left = sorted(file.name for file in pieces.iterdir()) if pieces.exists() else []
+    yield f"the kill leaves pieces: {left}", code < 0 and "lock" in left and any(n.endswith(".piece") for n in left), log
+    yield "they are for their owner only", pieces.exists() and pieces.stat().st_mode & 0o77 == 0, ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second run goes on", code == 0 and "goes on where it stopped" in log, log
+    yield "and ends in the same flash", chip_file.read_bytes() == given.installed, ""
+    yield "and leaves no pieces", not pieces.exists(), ""
 
 
 def restored(args, name, tools, folder, given):
@@ -288,7 +309,7 @@ def add_cut(args, name, tools, folder, given):
     yield "and ends in the same flash", chip_file.read_bytes() == given.added, ""
 
 
-PARTS = (straight, cut, restored, restore_cut, removed, remove_cut, added, add_cut)
+PARTS = (straight, cut, program_cut, restored, restore_cut, removed, remove_cut, added, add_cut)
 
 
 def together(args, tools, folder):

@@ -6,13 +6,13 @@ use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
-use std::{env, fmt, fs, io, process, thread};
+use std::{fmt, fs, io, thread};
 
 use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo};
 
+use crate::pieces::Pieces;
 use crate::Port;
 
 /// Every command of esptool that this program may start. Only the last one, which comes with `install`, can write.
@@ -125,16 +125,9 @@ pub(crate) struct Esptool<'a> {
     program: PathBuf,
     version: String,
     port: &'a Port,
-    folder: PathBuf,
+    pieces: Pieces,
     /// Whether an earlier start left the reader in download mode.
     there: Cell<bool>,
-}
-
-impl Drop for Esptool<'_> {
-    fn drop(&mut self) {
-        // It holds pieces of the reader's flash. If it cannot be removed, the system's own clean-up is left.
-        let _ = fs::remove_dir_all(&self.folder);
-    }
 }
 
 fn failed(why: impl fmt::Display) -> Problem {
@@ -154,19 +147,12 @@ fn hex(text: &str) -> Result<u32, Problem> {
 }
 
 impl<'a> Esptool<'a> {
-    /// Also makes a folder of its own for the pieces of flash that esptool reads.
-    pub(crate) fn find(program: PathBuf, port: &'a Port) -> Result<Self, Problem> {
+    /// `pieces` is for what esptool reads and gets.
+    pub(crate) fn find(program: PathBuf, port: &'a Port, pieces: Pieces) -> Result<Self, Problem> {
         if !program.file_stem().is_some_and(|n| n == "esptool") {
             return Err(Problem::Missing(format!("{} is not named esptool", program.display())));
         }
-        static FOLDERS: AtomicU32 = AtomicU32::new(0);
-        let number = FOLDERS.fetch_add(1, Ordering::Relaxed);
-        let folder = env::temp_dir().join(format!("inkswitch-{}-{number}", process::id()));
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        builder.create(&folder)?;
-        let mut esptool = Self { program, version: String::new(), port, folder, there: Cell::new(false) };
+        let mut esptool = Self { program, version: String::new(), port, pieces, there: Cell::new(false) };
 
         let answer = esptool.start(Run::Version)?;
         // Before version 5 it was named esptool.py.
@@ -260,7 +246,7 @@ impl<'a> Esptool<'a> {
     }
 
     pub(crate) fn flash(&self, range: FlashRange) -> Result<Vec<u8>, Problem> {
-        let file = self.folder.join(format!("{:x}", range.offset()));
+        let file = self.pieces.to_read(range.offset())?;
         self.ask(Operation::ReadFlash(range), &file)?;
         Ok(fs::read(&file)?)
     }
@@ -305,10 +291,10 @@ impl<'a> Esptool<'a> {
             Err(failed("esptool did not say that the chip has the same MD5"))
         }
     }
-    /// Whether the flash holds these bytes. Not for the owner's data: esptool gets them as a file in the temporary folder.
+    /// Whether the flash holds these bytes. Not for a whole backup: esptool gets them as another file.
     #[cfg(feature = "install")]
     pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
-        self.holds_file(offset, &self.piece(offset, bytes)?, waiting)
+        self.holds_file(offset, &self.pieces.piece(offset, bytes)?, waiting)
     }
 
     /// Whether the flash holds what is in this file. A question that fails is asked once more, without a reset. A
@@ -324,22 +310,15 @@ impl<'a> Esptool<'a> {
         once().or_else(|_| once())
     }
 
-    /// Not for the owner's data, like [`Esptool::holds`].
+    /// Not for a whole backup, like [`Esptool::holds`].
     #[cfg(feature = "install")]
     pub(crate) fn write(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
-        self.write_file(offset, &self.piece(offset, bytes)?, waiting)
+        self.write_file(offset, &self.pieces.piece(offset, bytes)?, waiting)
     }
 
     /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
     #[cfg(feature = "install")]
     pub(crate) fn write_file(&self, offset: u32, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
         self.start_long(Run::Write(offset, file), waiting).map(|_| ())
-    }
-
-    #[cfg(feature = "install")]
-    fn piece(&self, offset: u32, bytes: &[u8]) -> Result<PathBuf, Problem> {
-        let file = self.folder.join(format!("{offset:x}.piece"));
-        fs::write(&file, bytes)?;
-        Ok(file)
     }
 }

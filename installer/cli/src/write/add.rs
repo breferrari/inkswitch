@@ -23,7 +23,7 @@ pub(super) const CHANGE: Change = Change {
 
 /// What an addition needs before it looks at a reader.
 pub(crate) struct Ready {
-    own: Own,
+    pub(super) own: Own,
     /// As the owner named it.
     file: String,
     image: Vec<u8>,

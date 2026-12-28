@@ -24,7 +24,7 @@ const BUILT: [&str; 2] = ["bootloader.bin", "inkswitch_menu.bin"];
 
 /// What an install needs before it looks at a reader.
 pub(crate) struct Ready {
-    place: Place,
+    pub(super) place: Place,
     description: Description,
     backup: CheckedBackup,
     build: String,

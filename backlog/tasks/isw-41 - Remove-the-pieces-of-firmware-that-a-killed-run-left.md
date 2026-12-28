@@ -1,15 +1,15 @@
 ---
 id: ISW-41
 title: Remove the pieces of firmware that a killed run left
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T13:24:33Z'
-updated_date: '2026-12-28T14:40:24Z'
+updated_date: '2026-12-28T14:50:58Z'
 field_updated_at:
-  status: '2026-12-28T14:39:02.859Z'
+  status: '2026-12-28T14:50:58.643Z'
   assignee: '2026-12-28T14:39:02.859Z'
-  content: '2026-12-28T14:40:24.234Z'
+  content: '2026-12-28T14:50:58.643Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -22,6 +22,10 @@ workflow_history:
   - at: '2026-12-28T14:39:02Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T14:50:58Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -32,9 +36,9 @@ esptool gets pieces of firmware as files in a folder of the program, in the comp
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 At its start a run removes the files that a killed run left, by the names that this program gives, and then the empty folder. Never a whole tree
-- [ ] #2 A folder of a run that still goes on, a link, and a folder of somebody else stay
-- [ ] #3 The README no longer asks the owner to delete them
+- [x] #1 At its start a run removes the files that a killed run left, by the names that this program gives, and then the empty folder. Never a whole tree
+- [x] #2 A folder of a run that still goes on, a link, and a folder of somebody else stay
+- [x] #3 The README no longer asks the owner to delete them
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -69,4 +73,12 @@ From mind's review of the plan, all taken:
 - The stand-in for esptool lets a file over nvs or littlefs pass when it lies beside a backup. With the pieces there, only the backup's own file may pass, and a piece never.
 - The run removes the lock file with the pieces, while it still holds the lock.
 - The README names '<backup>.pieces' as the place to look after a kill, and says what still goes through the temporary folder.
+
+Changed from the plan while building:
+- A place where everybody can write is refused too, unless only owners may move things there. Otherwise somebody could put a folder of their own in the place of ours, whatever rights ours has. From a thought that followed inkslate's point A. A place that a group can write to is let through.
+- The temporary folder also gets the loader and the record. Neither holds anything of the owner's but the names of the firmwares.
+- FAT on a Mac is not refused: macOS gives everything on it to whoever mounted it, tried with a disk image. So the look after the folder is made matters for other systems and disks.
+
+Evidence, 2026-12-28: cli/tests/pieces.rs and the unit tests in pieces.rs. Nineteen planted faults: eighteen are caught. The one that is not is that the comparison is left out where the lock is taken, because no test can end the other run at that moment. The comparison itself is tested. chip.py kills the installer with the real esptool, in both cases.
+Not tried: a folder of another owner, since that needs a second user, and access lists, which the rights do not show.
 <!-- SECTION:NOTES:END -->

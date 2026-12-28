@@ -12,6 +12,7 @@
 | The flash starts: the menu opens, then the chosen firmware runs | yes | yes |
 | The emulator is killed while the menu app is written: the command stops and says what to do | yes | yes |
 | The same command goes on, and ends in the same flash | yes | yes |
+| The installer itself is killed while the menu app is written: pieces of firmware stay beside the backup, for their owner only. The same command goes on, ends in the same flash, and leaves no pieces | yes | yes |
 | `restore` writes nothing without a yes. With it, the flash is the backup, byte for byte | yes, over inkswitch | yes, over inkswitch with the loader and the table filled with 0 |
 | The emulator is killed while `restore` writes: it says so, and a second run brings the flash back to the backup | yes | yes |
 | `remove` writes nothing without a yes. With it, it makes a backup equal to the flash, and leaves what the core's list gives, with the first loader and table byte for byte | yes | yes, the second stays |

@@ -10,6 +10,7 @@ mod words;
 
 use std::fs::OpenOptions;
 use std::io::{self, BufRead, Write};
+use std::path::Path;
 use std::time::SystemTime;
 
 use inkswitch_core::Profile;
@@ -28,6 +29,19 @@ pub(crate) enum Task {
     Restore(Box<restore::Ready>),
     Remove(Box<remove::Ready>),
     Add(Box<add::Ready>),
+}
+
+impl Task {
+    /// The backup that its pieces of firmware lie beside. A restore has none: esptool gets the backup itself.
+    pub(crate) fn backup(&self) -> Option<&Path> {
+        let place = match self {
+            Self::Install(ready) => &ready.place,
+            Self::Remove(ready) => &ready.own.place,
+            Self::Add(ready) => &ready.own.place,
+            Self::Restore(_) => return None,
+        };
+        Some(&place.file)
+    }
 }
 
 /// The reader, and the profiles to know it by.

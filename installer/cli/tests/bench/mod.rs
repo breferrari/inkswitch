@@ -40,10 +40,14 @@ if command in fail or (command + ":once" in fail and calls == 1) or ("restart" i
 print("Chip type:          ESP32-S3 (QFN56) (revision v0.2)\nMAC:                " + mac + "\n")
 if after == "no-reset-stub": file("in-download-mode", "w").close()
 elif known: os.remove(mark)
-# nvs holds the owner's networks, and littlefs and coredump may hold anything. What covers them lies beside a backup, and
-# never in the temporary folder.
+# nvs holds the owner's networks, and littlefs and coredump may hold anything. Only a backup covers them, and a piece never.
+# A piece of firmware lies beside the backup. The temporary folder gets the loader, the table, the record and the few bytes that say what is in the slots.
 def private(at, size, path):
-    if (at < 0xE000 and at + size > 0x9000) or at + size > 0xFD0000: assert os.path.dirname(path) == here, "the owner's data in " + path
+    folder, top = os.path.realpath(os.path.dirname(path)), os.path.realpath(here)
+    if (at < 0xE000 and at + size > 0x9000) or at + size > 0xFD0000: assert folder.startswith(top) and not folder.endswith(".pieces"), "the owner's data in " + path
+    beside = folder.startswith(top)
+    assert beside or (command == "read-flash" and (size <= 0x2000 or at + size <= 0x9000)), "a piece of firmware in " + path
+    if not beside or folder.endswith(".pieces"): assert os.stat(folder).st_mode & 0o77 == 0, "others can look into " + folder
 # With "changes", a file changes when a command starts for the nth time.
 number, when, path = said.get("changes", "0 - -").split(" ", 2)
 if command == when and calls == int(number):
@@ -57,9 +61,7 @@ elif command == "flash-id": print("Manufacturer: 20\nDevice: 4018\nDetected flas
 elif command == "read-mem": print("%s = %s" % (rest[0], said[rest[0]]))
 elif command == "read-flash":
     at, size, out = int(rest[0], 0), int(rest[1], 0), rest[2]
-    folder = os.path.dirname(out)
     private(at, size, out)
-    if folder != here: assert os.stat(folder).st_mode & 0o77 == 0, "others can look into " + folder
     with file("flash", "rb") as flash:
         flash.seek(at)
         data = flash.read(size)
