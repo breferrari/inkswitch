@@ -1,9 +1,14 @@
 ---
 id: ISW-36
 title: Say that an update was undone when the menu was not open
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T11:40:37Z'
+updated_date: '2026-12-28T17:00:26Z'
+field_updated_at:
+  status: '2026-12-28T17:00:26.533Z'
+  assignee: '2026-12-28T17:00:26.533Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -11,6 +16,9 @@ ordinal: 33000
 workflow_history:
   - at: '2026-12-28T11:40:39Z'
     status: To Do
+  - at: '2026-12-28T17:00:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
