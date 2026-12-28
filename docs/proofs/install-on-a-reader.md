@@ -39,7 +39,7 @@ From the owner's words and a video of 63 s, looked at in steps of a fifth of a s
 ## Not known yet
 
 - Whether a firmware showed on the screen between two commands of one run. The owner was asked to look, and nothing about it was written down.
-- Whether Reset alone opens the menu every time. The owner pressed Reset and Power, and the video does not show which of them did it.
+- Whether Reset alone opens the menu. The owner pressed Reset and Power. [It does not](two-firmwares-on-a-reader.md), as was seen a day later.
 - How long the same firmware takes to start without inkswitch. So it is not known what inkswitch adds to a start. The wake was seen and not timed, neither before the install nor after it: ISW-9.
 - Sleep and wake of the second firmware, right after it was chosen.
 - A firmware as it is released. Both were builds from CrossPoint's development.

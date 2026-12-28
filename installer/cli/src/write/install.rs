@@ -99,7 +99,7 @@ pub(super) fn run(
         // The menu app writes the record at its first start, so a reader with all of it is seldom as the list left it.
         if report.inkswitch == Some(Inkswitch::Whole) {
             writeln!(out, "But inkswitch is on this reader, and there is nothing to go on with.")?;
-            writeln!(out, "To start the other firmware, press Reset and choose it in the boot menu.")?;
+            writeln!(out, "To start the other firmware, press Reset, then Power, and choose it in the boot menu.")?;
         }
         return Ok(Outcome::Refused);
     };

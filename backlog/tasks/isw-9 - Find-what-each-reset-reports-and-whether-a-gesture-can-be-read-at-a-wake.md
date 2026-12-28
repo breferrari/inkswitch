@@ -4,9 +4,9 @@ title: Find what each reset reports and whether a gesture can be read at a wake
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:53:59Z'
-updated_date: '2026-12-28T19:17:45Z'
+updated_date: '2026-12-28T23:18:01Z'
 field_updated_at:
-  content: '2026-12-28T19:17:45.027Z'
+  content: '2026-12-28T23:18:01.363Z'
 labels:
   - phase-1
   - US1
@@ -51,4 +51,6 @@ From inkslate's review of ISW-26, to look at in the same try. Read in CrossPoint
 Correction, 2026-12-28, to the note about Arduino's builder: it does not apply to the first reader. The loader in its backup was built with ESP-IDF 6.1, apart from the firmware, which is on 5.5.5. It holds no log texts, so its serial output should not tell what it chose. That was not watched. Whether it skips the check of the image at a wake cannot be read from its texts, so the time of a wake before the install has to be measured. Both entries of otadata there have the state 'valid', which speaks for a loader with rollback, and does not prove it for this one.
 
 From ISW-34, to look at in the same try: the shortest press that the menu sees on a reader, and whether a quick second press is lost there. In the emulator the menu saw each press of 42 ms or more and none below 18 ms, and by its code it takes a key as up only after three looks, 60 ms.
+
+Seen on one reader on 2026-12-29: Reset alone turns it off and leaves the last picture, and Power then opens the boot menu. To try: hold Power, tap Reset, keep holding.
 <!-- SECTION:NOTES:END -->

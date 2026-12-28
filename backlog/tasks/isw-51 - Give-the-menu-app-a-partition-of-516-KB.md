@@ -1,15 +1,15 @@
 ---
 id: ISW-51
 title: Give the menu app a partition of 516 KB
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T22:18:18Z'
-updated_date: '2026-12-28T23:04:37Z'
+updated_date: '2026-12-28T23:14:46Z'
 field_updated_at:
-  status: '2026-12-28T22:50:53.481Z'
+  status: '2026-12-28T23:14:46.629Z'
   assignee: '2026-12-28T22:18:27.820Z'
-  content: '2026-12-28T23:04:37.126Z'
+  content: '2026-12-28T23:14:46.629Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -28,6 +28,10 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [2, 3, 4]}
+  - at: '2026-12-28T23:14:46Z'
+    from: To verify
+    status: Done
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -42,7 +46,7 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 - [x] #2 install, add and remove work with it in the emulator, each with its cuts, and the released CrossPoint starts from both slots
 - [x] #3 check on a reader with the earlier table says what it is, and install, add and remove write nothing to it
 - [x] #4 The README, the plan and the contract say the new sizes
-- [ ] #5 On the maintainer's reader, restore brings back the state before inkswitch, and install writes the new table
+- [x] #5 On the maintainer's reader, restore brings back the state before inkswitch, and install writes the new table
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -54,7 +58,7 @@ Decided by the maintainer on 2026-12-28: the menu gets room for touch, for writi
 4. Documents: plan.md, README, the contract. The proofs keep the sizes they were made with.
 5. The one reader that has the earlier table gets no migration in the installer. The order there, each write with the owner's own yes:
    a. Two backups: the one from before the install, checked against its sum again on the day, is what is written back. A new one of the reader as it is now is made before the first write.
-   b. `restore` with the first one, by the installer that wrote the table. It is also the try of ISW-38. What nvs and littlefs hold goes back to the time before the install. The card is not touched.
+   b. `restore` with the first one, by the new installer. It is also the try of ISW-38. What nvs and littlefs hold goes back to the time before the install. The card is not touched.
    c. Without inkswitch: a video of a start and of a wake, with the same firmware and the same book. This is the baseline of ISW-9.
    d. A normal install with the new table. The same two videos, and Reset alone, without Power.
    If the restore is cut: a reader whose loader is damaged shows itself in download mode or is brought there with Left and Reset. One that starts something is reached as today, when esptool found it with a firmware running. Then `restore` again. Behind it stands esptool alone with the same file, as ISW-3 did it on this reader.
@@ -72,4 +76,6 @@ To try on the reader: point 5 of the plan.
 
 In chip.py the restore over another build's table went wrong in the test at first: it called install without --backup. Corrected, 5 of 5 in both cases, and the rest of that run had no other fault.
 CrossPoint 2.1.0 from the second slot, by hand in the emulator: it starts and shows its home. The script of released.py does not get into the book from there, with the earlier table neither. Not explained: the picture shows the home screen after the tap on the file.
+
+On the maintainer's reader on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
 <!-- SECTION:NOTES:END -->

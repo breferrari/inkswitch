@@ -4,13 +4,13 @@
 
 ![The boot menu starts HA Paper, and after a reset CrossPoint](docs/boot-menu.gif)
 
-Love your reading firmware, and want to try another one? Today that means flashing back and forth. With inkswitch both stay on the reader: press Reset, pick one, and read on.
+Love your reading firmware, and want to try another one? Today that means flashing back and forth. With inkswitch both stay on the reader: press Reset and Power, pick one, and read on.
 
 Made for the Xteink X4 Pro first, and built so that other readers can follow.
 
 ## What you get
 
-- **A boot menu on the reader itself.** Reset opens it. Left and Right move, Power starts. Touch nothing, and the firmware you used last starts after 30 seconds.
+- **A boot menu on the reader itself.** Press Reset, then Power, to open it. Left and Right move, Power starts. Touch nothing, and the firmware you used last starts after 30 seconds.
 - **Your book, right where you left it.** Sleep and wake go straight back to your firmware, and never pass the menu.
 - **Firmwares as they are released.** No special builds and no patches. inkswitch sits outside them.
 - **Room for both.** Each firmware gets a slot of 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.

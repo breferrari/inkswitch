@@ -1,0 +1,40 @@
+# CrossPoint and CrossInk on one reader
+
+Tasks ISW-51, ISW-38 and ISW-35, on 2026-12-29. The reader went back to its state before inkswitch, got inkswitch with the new table, and then a second firmware. Both start from the boot menu. One unit was used, so this says nothing yet about another one (principle VI).
+
+## What it was run on
+
+| | |
+|---|---|
+| Reader | Xteink X4 Pro, the unit of [the first install](install-on-a-reader.md) |
+| Firmwares | CrossPoint 2.1.0-dev+2ef913b in the first slot. CrossInk 2.1.0 in the second, `firmware-x4-pro-v2.1.0.bin` as its project released it, 5,870,176 bytes, SHA-256 `77e76a2d`... |
+| inkswitch | Commit d9b1e88, with the texts of c837ecc: installer, loader and menu app |
+| Tool | esptool 5.7.0 on macOS, over the reader's own USB |
+
+## The run
+
+1. `backup` of the reader with the first table. `check` said that another build of inkswitch is on it, and what to do.
+2. `restore` of the backup from before the first install. The write took between 70 and 80 s, and the chip's MD5 was that of the backup.
+3. `install`. All five steps were written, and each was compared with the chip. The second firmware moved from 0x7F0000 to 0x7B0000.
+4. `add` of CrossInk, over the CrossPoint in the second slot. It made its own backup first, wrote both steps, and compared each.
+
+No step had to be repeated.
+
+## What was seen afterwards
+
+By the owner's words, and in a video of 68 s that is not in the repository:
+
+- Both firmwares start from the boot menu. The video shows CrossInk, the menu, CrossPoint, the menu, and CrossInk again.
+- The menu names both, marks the one used last, and has no version for CrossInk.
+- Both open the same book at 19 %: page 8 of 20 in CrossPoint, 8 of 21 in CrossInk.
+- From "Starting ..." to the firmware's own first picture it takes about 4 s, read from one frame per second.
+- The clock of CrossInk is one hour behind that of CrossPoint. Why was not looked at.
+- The Home button works in CrossPoint and does nothing in CrossInk. The likely cause is in the settings, not in inkswitch: without a file of its own, CrossInk 2.1.0 takes over CrossPoint's `settings.json` and saves it as `crossink-settings.json` ([source](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointSettings.cpp)). The tap on Home is 0 there, which CrossInk reads as "Ignore"; its own number for going home is 23. Setting it again in CrossInk was not tried yet.
+- **Reset alone does not open it.** It turns the reader off, and the last picture stays on the screen. Power then starts it, and the menu opens. CrossInk's manual says the same of a reader without inkswitch: "press and release the Reset button, then quickly press and hold Power" ([user guide, 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/docs/user-guide.md)). That the reset lets go of the pin that holds the power is a conclusion from [the research](../../specs/001-boot-menu/research.md), and was not measured.
+
+## Not known yet
+
+- What each firmware does to the settings of the other, and to the reading progress after pages were turned. Both use `/.crosspoint` on the card.
+- Sleep and wake of CrossInk.
+- How long a start and a wake take, with inkswitch and without. No time was taken between the restore and the install.
+- Twenty switches, `remove`, and an update.
