@@ -4,9 +4,9 @@ title: Write an image back from the card and start it
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:01Z'
-updated_date: '2026-12-27T22:55:02Z'
+updated_date: '2026-12-28T20:07:31Z'
 field_updated_at:
-  content: '2026-12-27T22:55:02.957Z'
+  content: '2026-12-28T20:07:31.165Z'
 labels:
   - phase-1
   - US3
@@ -35,3 +35,9 @@ Proof P4. A test app in the factory partition reads a released image from /inksw
 - [ ] #1 The written slot equals the file, and the firmware starts
 - [ ] #2 After a cut halfway, the reader still reaches the menu app and can write again
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The part that needs no reader is ISW-47: reading the card, the check, the order of the writes, and a cut at each of them. This task tries it on a reader.
+<!-- SECTION:NOTES:END -->
