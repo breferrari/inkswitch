@@ -10,15 +10,15 @@ Readers such as the Xteink X4 Pro have room for two firmwares, but each firmware
 
 CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one emulated X4 Pro. Recorded with [`record.py`](tests/emulator/record.py), at the speed the emulator gives the reader. They are projects of their own, and not part of this one.
 
-**It cannot be installed yet.** The parts are being built and tried in an emulator of the X4 Pro. Only a full backup and a restore were tried on a real one.
+**It runs on one real X4 Pro since 2026-12-28.** The boot menu opened there, and [both firmwares started from it](docs/proofs/install-on-a-reader.md). It is not ready for yours: taking it off, adding a firmware and an update were tried in an emulator only.
 
 | Part | State |
 |---|---|
-| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. If a firmware crashes three times right after its start, the menu opens. Not tried on a reader. Off by the Power button is probably a sleep too, so Reset is the way in |
-| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
-| `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
-| `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
-| `inkswitch install` | Built, not tried on a reader, and left out of the normal build until it is. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
+| Loader | Built. After a power cycle or a reset it opens the boot menu. After sleep it goes straight back to the firmware you used. If a firmware crashes three times right after its start, the menu opens. On one reader the menu opened after Reset and Power were pressed, and did not open after a sleep. Off by the Power button is probably a sleep too, so Reset is the way in |
+| Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Used on one reader |
+| `inkswitch check` | Used on one reader. Says whether a reader is suitable and what is on it. It only reads |
+| `inkswitch backup` | Used on one reader. Copies the whole flash to a file and checks the copy. It only reads |
+| `inkswitch install` | Used on one reader, and still left out of the normal build. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
 | `inkswitch restore` | Built, not tried on a reader, and left out of the normal build like `install`. Writes a backup back to the reader that it is from, also when the reader's loader or partition table is damaged. It ran against an emulated chip. The same write was done on a reader with esptool alone |
 | `inkswitch remove` | Built, not tried on a reader, and left out of the normal build like `install`. Takes inkswitch off and keeps the firmware you name, after a backup of its own. In the emulator the reader was started after each step, and the firmware that stayed updated itself afterwards |
 | `inkswitch add` | Built, not tried on a reader, and left out of the normal build like `install`. Puts a firmware's released file into the slot you don't use, after a backup of its own. In the emulator the firmware that stayed started after each step and after each cut, and CrossPoint 2.1.0 and HA Paper 0.3.1 both started afterwards. CrossPoint had no card there, and got as far as saying so |
@@ -41,7 +41,7 @@ The loader and the menu app run in an emulator, without a reader: [`run.py`](tes
 
 ## If you make a firmware
 
-inkswitch asks for no change in your firmware: no other build, no call, no library. This is what your app meets. The starts were seen in the emulator only. What is not built or not tried says so.
+inkswitch asks for no change in your firmware: no other build, no call, no library. This is what your app meets. Most of it was seen in the emulator only. On a reader, one firmware was seen [to start, sleep, wake and be switched](docs/proofs/install-on-a-reader.md). What is not built or not tried says so.
 
 **At a start**
 
@@ -55,7 +55,7 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 8,126,464 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it. Not tried on a reader.
 - **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
 - **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 128 KB smaller, so the second one begins at 0x7D0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
-- **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried.
+- **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart, and what they do to each other was not tried. A fork may use the same folder on the card as its origin: CrossInk 2.1.0 has its settings and the reading progress in `/.crosspoint`, as CrossPoint has.
 
 **At an update**
 
