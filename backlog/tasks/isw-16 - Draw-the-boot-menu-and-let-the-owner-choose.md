@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:16Z'
-updated_date: '2026-12-28T09:19:40Z'
+updated_date: '2026-12-28T09:20:30Z'
 field_updated_at:
-  content: '2026-12-28T09:16:18.526Z'
   status: '2026-12-28T09:19:40.396Z'
   assignee: '2026-12-28T09:19:40.396Z'
+  content: '2026-12-28T09:20:30.516Z'
 labels:
   - phase-3
   - US1
@@ -43,6 +43,24 @@ menu/: lists the slots by name and version, marks the chosen one, works with the
 - [ ] #3 On a reader, twenty switches leave both firmwares and the card as they were, written down
 - [ ] #4 A new image in a slot shows its own version, or the name alone, and never the version of the image before it
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. common/, pure and tested on a computer:
+   - isw_version: finds the version in an image. The rules are data, profiles/firmwares.txt, one line for each known firmware: the recorded name, and the text that stands before its version. A second kind of line names the library builders whose app description does not count. The menu app embeds the file. The order: the rule of the recorded name, else the app description unless it names a library builder, else nothing. The text is read in blocks, and a match across two blocks is found.
+   - isw_menu: what a key does, and when the wait is over. State in, state out: the row, whether it still counts down, and what to do (nothing, draw, start slot N, sleep). Left and Right move, Power selects. Any key ends the countdown.
+   - isw_mode_t goes away. The byte is written as 0 and read as 0 or 1.
+2. menu/: main reads the record and the images, a screen file draws, a panel file drives. Portrait, as the maintainer saw it, without the setting's line. Each slot: name, version, and 'last used'. An empty slot says so and cannot be chosen. Two fonts, Spleen, with their notice.
+3. The panel: the reader has one of three controllers (SSD1677, UC8179, UC8279). This task drives the UC8279 after freeink-sdk's driver (MIT), and asks the panel over its bus which one it is, as the SDK does. If it is another, the menu draws nothing, takes no keys, and starts the chosen slot after the wait. A new task brings the other two, and ISW-20 depends on it: nothing is installed on a reader whose screen the menu cannot draw. The emulator has the two UC controllers and not the SSD1677.
+4. A choice: esp_ota_set_boot_partition(), which checks the image first, then the record, then a restart. The loader acts on otadata, so a cut between the two starts what was chosen. If otadata names the slot already, it is not written, and the same for the record. If the image is not good, nothing is written and the menu says so.
+5. A changed hash in a slot: the menu reads the version, keeps the name as plan.md says, and writes the record once. Criterion 4.
+6. No wait without an end: after a slot that did not start, or nothing to start, or a key and then no other, the menu says what is wrong and sleeps after 5 minutes. Power wakes it. That is a wake, so the loader tries the chosen slot, and the menu opens again if it does not start.
+7. Tests in the emulator, run.py: keys by the monitor. Choose the other, both directions, and it starts again after a wake. No key: the chosen one after 30 s. A damaged choice. An empty slot. A changed image with a version, without one, and with a rule. The record and otadata are read back from the flash, and both slots compared. One picture of the screen is compared with a stored one.
+8. tests/emulator/record.py makes the recording from release files that the caller gives, and stores none of them. The recording goes into the README. The proof note says what was seen with CrossPoint 2.1.0 and HA Paper 0.3.1, and whether they restart themselves in normal use.
+
+Criterion 3 needs a reader: To verify at the end.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
