@@ -7,9 +7,9 @@ use crate::record::{self, Sector};
 use crate::report::{Inkswitch, Layout, Loader, Missing, Note, Refusal, Report, Slot};
 use crate::table::{self, Checksum, Partition, Table};
 
-const TABLE_AT: usize = 0x8000;
+pub(crate) const TABLE_AT: u32 = 0x8000;
 /// The loader and the table. What follows is nvs, where a firmware keeps the owner's networks: it is never read.
-const START_BYTES: u32 = 0x9000;
+pub(crate) const START_BYTES: u32 = 0x9000;
 /// Our loader is known by the text it logs at each start, in `bootloader_start.c`.
 const LOADER_TEXT: &[u8] = b"inkswitch loader: ";
 const MENU_NAME: &str = "inkswitch_menu";
@@ -102,7 +102,7 @@ fn contents(
     report: &mut Report,
 ) -> Result<(), Stop> {
     let start = answers.bytes(0, START_BYTES, flash_size)?;
-    let (loader, rest) = start.split_at_checked(TABLE_AT).ok_or(Stop::Unreadable)?;
+    let (loader, rest) = start.split_at_checked(TABLE_AT as usize).ok_or(Stop::Unreadable)?;
     let table = table::parse(rest.get(..table::TABLE_BYTES).ok_or(Stop::Unreadable)?, flash_size);
     let sound = table.fault.is_none() && table.checksum == Checksum::Right;
     let fits = fitting.iter().filter(|_| sound).find_map(|p| layout(p, &table).map(|l| (*p, l)));
@@ -141,8 +141,7 @@ fn contents(
         missing.push(Missing::Table);
     } else {
         let menu = table.find(0, 0).map(content).transpose()?;
-        let is_ours = |i: &image::Image| i.chip == chip.id && i.details.as_ref().is_some_and(|d| d.name == MENU_NAME);
-        if !matches!(menu, Some(Content::Image(i)) if is_ours(&i)) {
+        if !matches!(menu, Some(Content::Image(i)) if i.chip == chip.id && is_menu(&i)) {
             missing.push(Missing::Menu);
         }
         if let Some(p) = table.find(1, 0x40) {
@@ -166,13 +165,21 @@ fn layout(profile: &Profile, table: &Table) -> Option<Layout> {
     same.then_some(Layout::Shipped)
 }
 
+pub(crate) fn is_our_loader(bytes: &[u8]) -> bool {
+    bytes.windows(LOADER_TEXT.len()).any(|w| w == LOADER_TEXT)
+}
+
+pub(crate) fn is_menu(image: &image::Image) -> bool {
+    image.details.as_ref().is_some_and(|d| d.name == MENU_NAME)
+}
+
 fn loader_kind(bytes: &[u8], chip: &Chip, profile: Option<&Profile>) -> Loader {
     let size = u32::try_from(bytes.len()).unwrap_or(0);
     let read = |at: u32, n: u32| bytes.get(at as usize..(at + n) as usize).map(<[u8]>::to_vec).ok_or(());
     let Ok(Content::Image(image)) = image::read(size, read) else { return Loader::Broken };
     if image.chip != chip.id {
         Loader::Broken
-    } else if bytes.windows(LOADER_TEXT.len()).any(|w| w == LOADER_TEXT) {
+    } else if is_our_loader(bytes) {
         Loader::Ours
     } else if image.sha256.is_some() && profile.is_some_and(|p| p.loader_sha256 == image.sha256) {
         Loader::Shipped

@@ -66,6 +66,25 @@ impl Table {
     }
 }
 
+/// The bytes of a table with these partitions, as ESP-IDF writes it. `None` if a name is too long, or there are too many.
+#[must_use]
+pub fn build(partitions: &[Partition]) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    for p in partitions {
+        out.extend([0xAA, 0x50, p.kind, p.subtype]);
+        out.extend(p.offset.to_le_bytes());
+        out.extend(p.size.to_le_bytes());
+        out.extend(p.label.as_bytes());
+        (p.label.len() <= 16).then(|| out.resize(out.len().next_multiple_of(ENTRY), 0))?;
+    }
+    let sum = Md5::digest(&out);
+    out.extend([0xEB, 0xEB]);
+    out.extend([0xFF; 14]);
+    out.extend(sum);
+    (partitions.len() <= MAX_ENTRIES && out.len() < TABLE_BYTES).then(|| out.resize(TABLE_BYTES, 0xFF))?;
+    Some(out)
+}
+
 /// Reads a table. `flash_size` is what the chip says and not what an image header says.
 #[must_use]
 pub fn parse(bytes: &[u8], flash_size: u32) -> Table {
