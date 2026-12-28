@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T12:20:20Z'
-updated_date: '2026-12-28T12:20:42Z'
+updated_date: '2026-12-28T12:21:22Z'
 field_updated_at:
   status: '2026-12-28T12:20:42.749Z'
   assignee: '2026-12-28T12:20:42.749Z'
-  content: '2026-12-28T12:20:42.749Z'
+  content: '2026-12-28T12:21:22.326Z'
 labels:
   - phase-4
   - US5
@@ -58,3 +58,14 @@ Tests first: against the stand-in for each refusal, a wrong answer to the questi
 
 Where the emulator ends: criterion 3 is a try on the maintainer's reader, with their own yes for that run. So the task ends in To verify.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From mind's review of the plan:
+- --other-reader is a task of its own, ISW-39. Here a backup of another reader is refused.
+- The refusal of a locked reader is in the core with a test for restore by name: a whole write onto a chip with encryption on would end it.
+- After a failure the words say that running it again is safe, and writes all of it once more.
+- After a restore, the note beside the backup gets the line 'restored', if an install began it.
+- The order of the try on a reader: check first, as for install.
+<!-- SECTION:NOTES:END -->
