@@ -1,15 +1,15 @@
 ---
 id: ISW-44
 title: Let add take the slot without a whole firmware
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T15:32:39Z'
-updated_date: '2026-12-28T15:47:11Z'
+updated_date: '2026-12-28T15:57:26Z'
 field_updated_at:
-  status: '2026-12-28T15:46:43.176Z'
+  status: '2026-12-28T15:57:26.102Z'
   assignee: '2026-12-28T15:46:43.176Z'
-  content: '2026-12-28T15:47:11.609Z'
+  content: '2026-12-28T15:57:26.102Z'
 labels:
   - phase-4
 milestone: 001-boot-menu
@@ -21,6 +21,10 @@ workflow_history:
   - at: '2026-12-28T15:46:43Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-28T15:57:26Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -31,8 +35,8 @@ From inkslate's review of ISW-42. If otadata names a slot that holds no whole fi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Without --slot, and with one slot that holds no whole firmware, add writes into that one
-- [ ] #2 The firmware that stays is the one that starts from the first write on, also after each cut
+- [x] #1 Without --slot, and with one slot that holds no whole firmware, add writes into that one
+- [x] #2 The firmware that stays is the one that starts from the first write on, also after each cut
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -47,3 +51,14 @@ One case changes: otadata names a slot that holds no whole firmware, and the oth
 
 With it, from mind's review of PR 34: install and remove say too that the owner may reset the reader, but not after a cut in the loader or the table, where it does not help.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From the reviews of the plan, all taken:
+- An update on trial whose slot holds no whole firmware has words of its own. 'Start it once' does not help there: nothing starts, and a start by hand leaves the entry as it is. Choosing the other firmware in the menu ends the trial, in both states. tests/emulator/keys.py holds that.
+- If no slot holds a whole firmware, the refusal says that, also with an update on trial.
+- core/tests/add_lists.txt has every list of writes that an addition can have on 80 made flashes, with each --slot: 240 lines. A test compares them. It was filled from the code before this change: six lines changed from a refusal to a list, the others that changed are refusals with another reason.
+- install and remove say that the owner may reset the reader, and what that can cost.
+- What the installer calls whole and the loader does not is ISW-45.
+<!-- SECTION:NOTES:END -->

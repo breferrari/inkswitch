@@ -50,6 +50,8 @@ pub enum AddRefusal {
     OtherNotWhole(u8),
     /// The update in this slot has not said yet that it works.
     OnTrial(u8),
+    /// The same, and the slot holds no whole firmware, so it never will.
+    DamagedOnTrial(u8),
     /// A later version of inkswitch wrote the record.
     RecordLater,
     /// The flash is not as the profile says.
@@ -89,7 +91,13 @@ impl fmt::Display for AddRefusal {
             Self::OnTrial(slot) => write!(
                 f,
                 "the update in the {} slot has not said yet that it works. Start it once, and run this again with a new \
-                 file",
+                 name for the backup",
+                place(slot)
+            ),
+            Self::DamagedOnTrial(slot) => write!(
+                f,
+                "the last update went into the {} slot, and is not whole there. Press Reset, choose the other firmware \
+                 in the boot menu, and run this again with a new name for the backup",
                 place(slot)
             ),
             Self::RecordLater => f.write_str("a later version of inkswitch wrote its record on this reader"),
@@ -194,6 +202,8 @@ pub struct Addition {
     pub stays: Held,
     /// What is in the slot now, and goes.
     pub goes: Option<Held>,
+    /// Whether what goes is a whole firmware. If not, a loader does not start it.
+    pub goes_whole: bool,
     /// The slot that was chosen before. With `None` the loader opened the boot menu at each start.
     pub chosen: Option<u8>,
     /// Whether the names that the owner gave could be read.
@@ -242,7 +252,8 @@ pub fn fits(reader: &Report) -> Result<(), AddRefusal> {
     Ok(())
 }
 
-/// Plans an addition. `slot` is where it goes, 0 or 1, and `None` takes the one that is not chosen. `rules` is the text
+/// Plans an addition. `slot` is where it goes, 0 or 1. `None` takes the one that is not chosen, or the one without a whole
+/// firmware if only one has none. `rules` is the text
 /// of `profiles/firmwares.txt`.
 ///
 /// # Errors
@@ -263,16 +274,24 @@ pub fn plan(
 
     let bytes = backup.part(places.otadata.offset, places.otadata.size).ok_or(refused.clone())?;
     let otadata = Otadata::read(bytes).ok_or(refused.clone())?;
-    if let Some(slot) = otadata.slot().filter(|_| otadata.on_trial()) {
-        return Err(AddRefusal::OnTrial(slot));
-    }
     let content = |slot: u8| inside.slots.get(usize::from(slot));
-    let whole = |slot: u8| whole(backup, &places, &content(slot)?.content, slot);
-    // With no entry that counts nothing is chosen, and the menu marks the first slot. So that firmware stays, if it can.
-    let starts = otadata.slot().unwrap_or(u8::from(whole(0).is_none()));
-    let slot = slot.unwrap_or(1 - starts);
+    let wholes = [0, 1].map(|slot| whole(backup, &places, &content(slot)?.content, slot));
+    let is_whole = |slot: &u8| wholes[usize::from(*slot)].is_some();
+    if let Some(slot) = otadata.slot().filter(|_| otadata.on_trial()) {
+        // Without another whole firmware there is none to choose in the menu.
+        return Err(match (is_whole(&slot), is_whole(&(1 - slot))) {
+            (true, _) => AddRefusal::OnTrial(slot),
+            (false, true) => AddRefusal::DamagedOnTrial(slot),
+            (false, false) => AddRefusal::OtherNotWhole(1 - slot),
+        });
+    }
+    // The chosen firmware stays, if it is whole. Else the first one that is: the menu marks the first slot, too.
+    let keep = otadata.slot().filter(is_whole).unwrap_or(u8::from(!is_whole(&0)));
+    let slot = slot.unwrap_or(1 - keep);
     let other = 1u8.checked_sub(slot).ok_or(refused.clone())?;
-    let other_piece = whole(other).ok_or(AddRefusal::OtherNotWhole(other))?;
+    let goes_whole = is_whole(&slot);
+    let [first, second] = wholes;
+    let other_piece = if other == 0 { first } else { second }.ok_or(AddRefusal::OtherNotWhole(other))?;
 
     let sectors = backup.part(places.record.offset, places.record.size).ok_or(refused.clone())?;
     if sectors.chunks(4096).any(|s| record::decode(s) == Sector::Later) {
@@ -315,7 +334,7 @@ pub fn plan(
 
     let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
     let steps = steps(list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
-    Ok(Addition { slot, stays, goes, chosen, named, steps, room })
+    Ok(Addition { slot, stays, goes, goes_whole, chosen, named, steps, room })
 }
 
 /// A record for a reader whose own one cannot be read. It knows the firmware that stays, by the name that it has itself.

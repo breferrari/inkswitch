@@ -36,25 +36,28 @@ pub(super) fn explain(
 ) -> io::Result<()> {
     writeln!(out, "\nThis would write a firmware to the reader:")?;
     writeln!(out, "  \"{}\" goes into the {} slot.", new.name, slot(addition.slot))?;
-    match &addition.goes {
+    let lost = addition.goes.as_ref().filter(|_| addition.goes_whole);
+    match lost {
         Some(goes) if now.begin == 0 && now.unsaved.is_none() => {
             writeln!(out, "  {} goes. After this it is only in the new backup.", firmware(goes))?;
         }
         Some(goes) => writeln!(out, "  {} goes. It is in the backup of the first run.", firmware(goes))?,
+        None if addition.goes.is_some() => writeln!(out, "  That slot held no whole firmware, so none is lost there.")?,
         None if now.unsaved.is_some() => writeln!(out, "  Nothing was in that slot before the first run.")?,
         None => writeln!(out, "  Nothing was in that slot.")?,
     }
     if let Some(unsaved) = &now.unsaved {
-        let too = if addition.goes.is_some() { " too" } else { "" };
+        let too = if lost.is_some() { " too" } else { "" };
         writeln!(out, "  The run before put another file there: {} goes{too}.", firmware(unsaved))?;
         writeln!(out, "  No backup has that one, so keep its file if you want it again.")?;
     }
     writeln!(out, "  {} stays.", firmware(&addition.stays))?;
     let starts = match addition.chosen {
         Some(chosen) if chosen == addition.stays.slot => "It is still the one that starts",
-        Some(_) => "It starts from now on",
-        None => {
-            writeln!(out, "  No firmware was chosen, so the boot menu opened at each start, also after a sleep.")?;
+        Some(_) if addition.goes_whole => "It starts from now on",
+        before => {
+            let why = if before.is_some() { "The chosen slot held none that starts" } else { "No firmware was chosen" };
+            writeln!(out, "  {why}, so the boot menu opened at each start, also after a sleep.")?;
             "The one that stays is chosen from now on"
         }
     };
@@ -119,7 +122,7 @@ pub(super) fn go_on(
 pub(super) fn done(new: &New, addition: &Addition, place: &Place, out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "\"{}\" is on the reader, and the chip has what was written.", new.name)?;
     writeln!(out, "To start it, press Reset and choose it in the boot menu.")?;
-    if addition.goes.is_some() {
+    if addition.goes.is_some() && addition.goes_whole {
         writeln!(
             out,
             "The firmware that was there before is in {}. Keep it if you may want it again.",

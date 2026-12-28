@@ -63,9 +63,13 @@ pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, o
     } else {
         writeln!(
             out,
-            "Reset starts a firmware, or the boot menu. You can still run this again later, unless you choose"
+            "You may reset it: that starts a firmware, or the boot menu, and you can still run this again later. But if"
         )?;
-        writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
+        writeln!(
+            out,
+            "another firmware is chosen or one updates itself in between, begin again with a new name for the"
+        )?;
+        writeln!(out, "backup. If inkswitch is not whole any more by then, only the way back below is left.")?;
     }
     writeln!(out, "If running it again does not help, this brings back the reader with inkswitch:")?;
     back(port, profile, &ready.own.place, out)

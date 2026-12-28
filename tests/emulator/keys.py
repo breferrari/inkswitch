@@ -123,6 +123,14 @@ CASES = {
         "x4pro", flash.entry(2, flash.PENDING), BOTH, (), record(0, ONE, TWO),
         ["menu: the update in app1 is not confirmed", "menu: ready", "!nothing to start", "[power]", "menu: start app0",
          app(0, 1), "test app: done"], ("otadata",), 0, "done"),
+    "a damaged update that never ran, and the owner chooses the other one": (
+        "x4pro", (1, flash.NEW), BOTH, ("app1",), record(0, ONE, TWO),
+        ["menu: ready", "[up]", "menu: at 0", "[power]", "menu: start app0", app(0, 1), "test app: done"],
+        ("otadata",), 0, "done", flash.UNDEFINED),
+    "a damaged update that was tried, and the owner chooses the other one": (
+        "x4pro", (1, flash.PENDING), BOTH, ("app1",), record(0, ONE, TWO),
+        ["menu: ready", "[power]", "menu: start app0", app(0, 1), "test app: done"],
+        ("otadata",), 0, "done", flash.UNDEFINED),
     "otadata is empty, and there is a record": (
         "x4pro", None, BOTH, (), record(1, ONE, TWO),
         [f"menu: {NOT_CHOSEN}", "menu: ready", "[power]", "menu: start app0", app(0, 1), "test app: done"],
