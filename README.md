@@ -18,7 +18,7 @@ CrossPoint 2.1.0 and HA Paper 0.3.1, both as their projects release them, on one
 | Boot menu | Built. Left and Right move, Power starts. Without a key, the firmware used last starts after 30 seconds. In the emulator it draws on the three panel controllers the X4 Pro is sold with. Not tried on a reader |
 | `inkswitch check` | Built, not tried on a reader. Says whether a reader is suitable and what is on it. It only reads |
 | `inkswitch backup` | Built, not tried on a reader. Copies the whole flash to a file and checks the copy. It only reads |
-| `inkswitch install` | Half built. The list of writes is made and was tried in the emulator: after each step, and after a power cut inside most of them, a firmware still starts. The code that writes to a reader is not built |
+| `inkswitch install` | Built, not tried on a reader, and left out of the normal build until it is. It ran against an emulated chip through the real esptool, also with a cut in the middle and a second run. After each step, and after a power cut inside most of them, a firmware still starts |
 | Add, restore, remove | Not built yet |
 
 More: [the spec](specs/001-boot-menu/spec.md), [the plan](specs/001-boot-menu/plan.md), and the board, `tools/backlog board`.
@@ -35,7 +35,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 Both restart the reader at the end. Keep a backup private: it holds what the reader holds, saved Wi-Fi passwords included.
 
-The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, and [`install.py`](tests/emulator/install.py) starts the flash after each step of an install. Each says how at its top.
+The loader and the menu app run in an emulator, without a reader: [`run.py`](tests/emulator/run.py) starts them, [`keys.py`](tests/emulator/keys.py) presses the buttons, [`install.py`](tests/emulator/install.py) starts the flash after each step of an install, and [`chip.py`](tests/emulator/chip.py) runs the installer itself against an emulated chip. Each says how at its top.
 
 ## If you make a firmware
 

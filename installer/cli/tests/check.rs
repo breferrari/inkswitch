@@ -23,8 +23,9 @@ fn a_reader_as_it_is_sold() {
     has(&out, &["Nothing is written", "It restarts at the end", "Loader:     not known"]);
     let (last, before) = log.split_last().unwrap();
     assert_eq!(before[0], "version");
-    assert!(before[1..].iter().all(|l| l.contains("--after no-reset ")), "{log:#?}");
-    assert_eq!(last, "--chip auto --port /dev/reader --before default-reset --after hard-reset flash-id");
+    assert!(before[1..].iter().all(|l| l.contains("--after no-reset-stub ")), "{log:#?}");
+    assert_eq!(last, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
+    assert_eq!(log.iter().filter(|l| l.contains("default-reset")).count(), 1, "one reset, at the first question");
 }
 
 #[test]
@@ -143,7 +144,7 @@ fn what_is_not_a_command() {
         vec!["backup", "x", "--port", "a", "--port", "b"],
     ] {
         let args: Vec<String> = args.into_iter().map(str::to_owned).collect();
-        assert_eq!(run(&args, &[port("/dev/reader")], &mut out).unwrap(), End::Failure);
+        assert_eq!(run(&args, &[port("/dev/reader")], &mut std::io::empty(), &mut out).unwrap(), End::Failure);
     }
 }
 
@@ -167,12 +168,15 @@ fn nothing_of_the_flash_is_left_behind() {
 fn the_whole_argument_lists() {
     let port = port("/dev/reader");
     let line = |run: Run| {
-        let args = arguments(&port, run).into_iter().map(|a| a.into_string().unwrap());
+        let args = arguments(&port, true, run).into_iter().map(|a| a.into_string().unwrap());
         args.collect::<Vec<_>>().join(" ")
     };
     let base = "--chip auto --port /dev/reader --before default-reset --after";
     assert_eq!(line(Run::Version), "version");
     assert_eq!(line(Run::Restart), format!("{base} hard-reset flash-id"));
+    let later = arguments(&port, false, Run::Restart).into_iter().map(|a| a.into_string().unwrap());
+    let later = later.collect::<Vec<_>>().join(" ");
+    assert_eq!(later, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
     let (_, asked) = Reader::installed().check();
     let mut commands = BTreeSet::from(["version".to_owned()]);
     for operation in asked {
@@ -182,17 +186,27 @@ fn the_whole_argument_lists() {
             Operation::ReadFuse(r) => format!("read-mem {:#010x}", r.address()),
             Operation::ReadFlash(r) => format!("read-flash {:#x} {:#x} /tmp/piece", r.offset(), r.length()),
         };
-        assert_eq!(line(Run::Ask(operation, Path::new("/tmp/piece"))), format!("{base} no-reset {want}"));
+        assert_eq!(line(Run::Ask(operation, Path::new("/tmp/piece"))), format!("{base} no-reset-stub {want}"));
         commands.insert(want.split(' ').next().unwrap().to_owned());
     }
-    let compare = "verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 /tmp/piece";
-    assert_eq!(line(Run::Compare(Path::new("/tmp/piece"))), format!("{base} no-reset {compare}"));
+    // --no-stub is never there: without the stub, the chip's ROM may erase more than was asked.
+    let keep = "--flash-mode keep --flash-freq keep --flash-size keep";
+    let piece = Path::new("/tmp/piece");
+    assert_eq!(line(Run::Compare(0, piece)), format!("{base} no-reset-stub verify-flash {keep} 0x0 /tmp/piece"));
     commands.insert("verify-flash".to_owned());
+    #[cfg(feature = "install")]
+    {
+        assert_eq!(
+            line(Run::Write(0x8000, piece)),
+            format!("{base} no-reset-stub write-flash {keep} 0x8000 /tmp/piece")
+        );
+        commands.insert("write-flash".to_owned());
+    }
     assert_eq!(commands, COMMANDS.iter().map(|c| (*c).to_owned()).collect());
 }
 
-/// What this program may ever start. `write-flash` and `verify-flash` come with the commands that write, and then in
-/// fixed shapes: flash mode, frequency and size as `keep`, and never `--force`, `--encrypt` or `--erase-all`.
+/// What this program may ever start. `write-flash` is only there with the feature `install`, and it and `verify-flash`
+/// have fixed shapes: flash mode, frequency and size as `keep`, and never `--force`, `--encrypt` or `--erase-all`.
 const MAY_EVER: [&str; 7] =
     ["version", "get-security-info", "flash-id", "read-mem", "read-flash", "write-flash", "verify-flash"];
 
@@ -215,13 +229,19 @@ const NEVER: [&str; 12] = [
 
 #[test]
 fn no_command_can_write_a_fuse() {
+    assert_eq!(COMMANDS.contains(&"write-flash"), cfg!(feature = "install"));
     for command in COMMANDS {
-        assert!(MAY_EVER.contains(&command), "{command} is not one that may be started");
+        assert!(MAY_EVER.contains(command), "{command} is not one that may be started");
     }
     let mut starts = 0;
-    for folder in ["core/src", "cli/src"] {
-        for file in fs::read_dir(repository().join("installer").join(folder)).unwrap() {
+    let mut folders = ["core/src", "cli/src"].map(|f| repository().join("installer").join(f)).to_vec();
+    while let Some(folder) = folders.pop() {
+        for file in fs::read_dir(folder).unwrap() {
             let path = file.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+                continue;
+            }
             let text = fs::read_to_string(&path).unwrap();
             for word in NEVER {
                 for word in [word.to_owned(), word.replace('-', "_")] {

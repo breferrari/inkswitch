@@ -134,7 +134,7 @@ This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-
 1. The originals are saved. This writes nothing to the reader.
 2. **One firmware, in the second slot:** it is written to the first slot. Its old place stays whole until otadata names the new one. So a single firmware always ends in the first slot.
 3. otadata names the first slot, unless it does already. That includes an otadata with no valid entry: with our table, such a start opens the menu, and nothing starts by itself.
-4. **Two firmwares:** the second is written to its new place, which runs through the start of its old one. From here until step 6 only the first firmware can start. ISW-20 compares the first slot with the backup before this step.
+4. **Two firmwares:** the second is written to its new place, which runs through the start of its old one. From here until step 6 only the first firmware can start. The first slot is compared with the backup once more before this step.
 5. The menu app, then the record, which names the first slot. Both lie in the end of the shipped second slot.
 6. The loader, then the table. In between, our loader meets the shipped table and starts what otadata names, as it does while inkswitch is removed.
 7. **If the second firmware was the one that starts:** otadata, then the record, name the second slot.
@@ -147,7 +147,7 @@ A write of otadata goes to the sector that does not count, with the next sequenc
 
 **Refused too:** no whole firmware, a firmware longer than a new slot, an update that has not said yet that it works. A firmware whose bytes do not fit its own hash is not kept. ESP-IDF's loader does not start such an image. Whether the shipped loader does is unverified, so the question before the yes names it, and says that it may be overwritten and stays in the backup. The owner decides.
 
-**What was shown, and with which loader.** [`install.py`](../../tests/emulator/install.py) starts the flash after each step and after cuts inside it. ESP-IDF's own loader stands for the shipped one, which is only in a private backup. So steps 2 to 5 are shown under a loader of that kind, and not under the shipped one. That is for a try on a reader (ISW-20).
+**What was shown, and with which loader.** [`install.py`](../../tests/emulator/install.py) starts the flash after each step and after cuts inside it. ESP-IDF's own loader stands for the shipped one, which is only in a private backup. So steps 2 to 5 are shown under a loader of that kind, and not under the shipped one. That is for a try on a reader (ISW-20). [`chip.py`](../../tests/emulator/chip.py) runs the command itself, through the real esptool, against an emulated chip in download mode.
 
 ### Why updates are handled this way
 

@@ -6,58 +6,12 @@ mod support;
 use std::fs;
 
 use inkswitch_core::backup::{BackupFault, Description, Hashes};
-use inkswitch_core::install::{plan, Built, CheckedBackup, InstallRefusal, Part, Plan, Write};
+use inkswitch_core::install::{firmwares, plan, Built, CheckedBackup, InstallRefusal, Part, Plan, Write};
 use inkswitch_core::record::{self, Sector};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
 use sha2::{Digest, Sha256};
-use support::{image, installed_table, profile, repository, Reader};
-
-const FIRST: usize = 0x1_0000;
-const SECOND: usize = 0x7F_0000;
-const NEW_SECOND: usize = 0x7D_0000;
-const OTADATA: usize = 0xE000;
-
-/// An image whose bytes fit its hash, of about `length` bytes.
-fn firmware(text: &str, length: usize) -> Vec<u8> {
-    let mut out = image(Some("a_library"), text);
-    out.truncate(24 + 8);
-    let segment = length.next_multiple_of(4).max(256);
-    out[28..32].copy_from_slice(&u32::try_from(segment).unwrap().to_le_bytes());
-    out.extend(image(Some("a_library"), text)[32..32 + 256].to_vec());
-    out.resize(32 + segment, 0x11);
-    out.resize(out.len() + 16 - out.len() % 16, 0);
-    let hash = Sha256::digest(&out);
-    out.extend(hash);
-    out
-}
-
-fn entry(sequence: u32, state: u32) -> Vec<u8> {
-    // CRC-32 with the initial value 0, one bit at a time: not the code under test.
-    let mut crc = 0u32;
-    for bit in (0..32).map(|i| sequence >> i & 1) {
-        crc = if (crc ^ bit) & 1 == 1 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
-    }
-    let mut out = sequence.to_le_bytes().to_vec();
-    out.resize(24, 0xFF);
-    out.extend(state.to_le_bytes());
-    out.extend((!crc).to_le_bytes());
-    out
-}
-
-/// A reader as sold, with these images in its slots and these two entries of otadata.
-fn sold(slots: [Option<&[u8]>; 2], entries: [Option<(u32, u32)>; 2]) -> Reader {
-    let mut reader = Reader::as_sold();
-    reader.flash[0x9000..].fill(0xFF);
-    reader.flash[0x9000..0xE000].fill(0xA1); // nvs, which has to stay as it is
-    reader.flash[0xFD_0000..].fill(0xA2); // littlefs and coredump
-    for (at, image) in [FIRST, SECOND].into_iter().zip(slots) {
-        reader.put(at, image.unwrap_or_default());
-    }
-    for (at, e) in [OTADATA, OTADATA + 0x1000].into_iter().zip(entries) {
-        reader.put(at, &e.map(|(sequence, state)| entry(sequence, state)).unwrap_or_default());
-    }
-    reader
-}
+use support::made::{built, entry, firmware, sold, FIRST, NEW_SECOND, OTADATA};
+use support::{installed_table, profile, repository, Reader};
 
 fn described(flash: &[u8]) -> Description {
     let text = String::new;
@@ -74,17 +28,6 @@ fn described(flash: &[u8]) -> Description {
 
 fn backup(flash: &[u8]) -> CheckedBackup {
     CheckedBackup::new(&described(flash), flash.to_vec()).unwrap()
-}
-
-fn built() -> Built {
-    let mut loader = firmware("[x] inkswitch loader: reset", 20_000);
-    let mut menu = image(Some("inkswitch_menu"), "");
-    for image in [&mut loader, &mut menu] {
-        let body = image.len() - 32;
-        let hash = Sha256::digest(&image[..body]);
-        image[body..].copy_from_slice(&hash);
-    }
-    Built { loader, menu }
 }
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
@@ -217,12 +160,12 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
     let cases = [([Some(&a[..]), Some(&b[..])], [None, Some((2, UNDEFINED))]), ([None, Some(&b[..])], BLANK)];
     for (slots, entries) in cases {
         let reader = sold(slots, entries);
-        let (profile, saved) = (profile(), backup(&reader.flash));
+        let saved = backup(&reader.flash);
         let plan = planned(&reader, &["One", "Two"][..slots.iter().flatten().count()]).unwrap();
         let all = writes(&plan);
         let end = after(&reader.flash, all);
-        assert_eq!(plan.done(&profile, &saved, &reader.flash), Some(0));
-        assert_eq!(plan.done(&profile, &saved, &end), Some(all.len()));
+        assert_eq!(plan.done(&saved, &reader.flash), Some(0));
+        assert_eq!(plan.done(&saved, &end), Some(all.len()));
         for n in 0..all.len() {
             let before = after(&reader.flash, &all[..n]);
             for cut in [0, 16, all[n].bytes.len() / 2] {
@@ -231,7 +174,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
                 let at = all[n].range().start;
                 flash[at..at + cut].copy_from_slice(&all[n].bytes[..cut]);
                 flash[0x9000..0x9100].fill(0); // a firmware ran in between, and changed its settings
-                let done = plan.done(&profile, &saved, &flash).unwrap();
+                let done = plan.done(&saved, &flash).unwrap();
                 // Half of a sector may be all that there is to write in it.
                 let whole = flash[all[n].range()] == all[n].bytes[..];
                 assert!(done == n + usize::from(whole), "{done} and not {n}, cut at {cut}");
@@ -242,7 +185,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         }
         let mut other = after(&reader.flash, &all[..2]);
         other[0x20_0000] ^= 1;
-        assert_eq!(plan.done(&profile, &saved, &other), None, "somebody else wrote to it");
+        assert_eq!(plan.done(&saved, &other), None, "somebody else wrote to it");
     }
 }
 
@@ -342,4 +285,72 @@ fn the_record_is_written_as_the_test_data_has_it() {
     let bytes = fs::read(repository().join("common/testdata/record-v1.bin")).unwrap();
     let Sector::Valid(record) = record::decode(&bytes) else { panic!("not read") };
     assert_eq!(record::encode(&record).unwrap(), bytes);
+}
+
+#[test]
+fn what_is_compared_is_what_install_touches() {
+    let (a, b) = (firmware("one", 5000), firmware("two", 9000));
+    let plan = planned(&sold([Some(&a), Some(&b)], [None, Some((2, UNDEFINED))]), &["One", "Two"]).unwrap();
+    let ranges: Vec<_> = plan.compared().iter().map(|r| (r.offset(), r.length())).collect();
+    assert_eq!(ranges, [(0, 0x9000), (0xE000, 0x2000), (0x1_0000, 0x7E_0000), (0x7F_0000, 0x7E_0000)]);
+    for write in writes(&plan) {
+        let (from, to) = (write.range().start, write.range().end);
+        assert!(
+            ranges.iter().any(|(at, size)| from >= *at as usize && to <= (at + size) as usize) || from == NEW_SECOND
+        );
+    }
+    assert_eq!((plan.first.offset, &plan.first.bytes[..a.len()]), (0x1_0000, &a[..]));
+}
+
+/// A table that would put the menu app over a firmware's own partition gives no list.
+#[test]
+fn no_write_touches_what_is_the_firmwares_own() {
+    let a = firmware("one", 5000);
+    let reader = sold([Some(&a), None], BLANK);
+    let (toml, csv) = support::profile_texts();
+    for (from, to) in [("0xF90000", "0xFD0000"), ("0xFCE000", "0xFCF000"), ("0xF90000", "0xFF0000")] {
+        let wrong = inkswitch_core::Profile::parse(&toml, &csv.replace(from, to)).unwrap();
+        let names = ["One".to_owned()];
+        let got = plan(&wrong, &reader.check().0, &backup(&reader.flash), &built(), &names);
+        assert_eq!(got.unwrap_err(), InstallRefusal::Profile, "{from} at {to}");
+    }
+}
+
+#[test]
+fn the_settings_in_the_loaders_header() {
+    let a = firmware("one", 5000);
+    let sealed = |mut image: Vec<u8>| {
+        let body = image.len() - 32;
+        let hash = Sha256::digest(&image[..body]);
+        image[body..].copy_from_slice(&hash);
+        image
+    };
+    let mut reader = sold([Some(&a), None], BLANK);
+    assert!(planned(&reader, &["One"]).is_ok());
+    reader.flash[2] = 0;
+    reader.flash[3] = 0x40;
+    let Err(InstallRefusal::Settings(shipped, ours)) = planned(&reader, &["One"]) else { panic!("it is planned") };
+    assert_eq!((shipped.to_string(), ours.to_string()), ("QIO, 40 MHz, 16 MB".into(), "DIO, 80 MHz, 16 MB".into()));
+
+    let mut small = built();
+    small.loader[3] = 0x3F;
+    small.loader = sealed(small.loader);
+    let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &small, &["One".to_owned()]);
+    assert_eq!(got.unwrap_err(), InstallRefusal::Built(Part::Loader), "8 MB is less than the table needs");
+}
+
+#[test]
+fn a_name_is_suggested_and_never_a_librarys() {
+    let rules = "# a comment\nlibrary \"a_library\"\nversion \"Reader One\" \"One version: \"\n";
+    let mut named = firmware("x", 5000);
+    named[32 + 48..32 + 57].copy_from_slice(b"hapaperx1");
+    let body = named.len() - 32;
+    let hash = Sha256::digest(&named[..body]);
+    named[body..].copy_from_slice(&hash);
+    let (marked, plain) = (firmware("One version: 2.1", 5000), firmware("nothing", 5000));
+    for (image, want) in [(&named, Some("hapaperx1")), (&marked, Some("Reader One")), (&plain, None)] {
+        let reader = sold([None, Some(image)], BLANK);
+        let found = firmwares(&profile(), &reader.check().0, &backup(&reader.flash), rules).unwrap();
+        assert_eq!(found, [(1, want.map(str::to_owned))]);
+    }
 }

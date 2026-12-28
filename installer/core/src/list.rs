@@ -3,6 +3,7 @@ use std::ops::Range;
 
 use crate::bytes::padded;
 use crate::check::{is_menu, is_our_loader, START_BYTES, TABLE_AT};
+use crate::chip::FlashRange;
 use crate::image::{self, Content};
 use crate::install::{Built, InstallRefusal, Kept};
 use crate::otadata::Otadata;
@@ -89,9 +90,9 @@ impl Places {
     }
 
     /// Loader and table, otadata, and the slots as shipped, in whose end the menu app and the record lie.
-    pub(crate) fn compared(&self) -> [Range<usize>; 4] {
+    pub(crate) fn compared(&self, flash_size: u32) -> [Option<FlashRange>; 4] {
         [(0, START_BYTES), (self.otadata.offset, self.otadata.size), self.shipped[0], self.shipped[1]]
-            .map(|(at, size)| at as usize..at as usize + size as usize)
+            .map(|(at, size)| FlashRange::new(at, size, flash_size))
     }
 }
 
@@ -100,6 +101,8 @@ pub(crate) struct Firmware<'a> {
     pub(crate) from: u8,
     pub(crate) bytes: &'a [u8],
     pub(crate) sha256: [u8; 32],
+    /// The project's name in its app description.
+    pub(crate) name: Option<String>,
 }
 
 /// The order is the point: after each write there is a firmware that starts. plan.md has the reasons.

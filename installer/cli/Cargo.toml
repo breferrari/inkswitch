@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+# `inkswitch install`. Not in the default build, because nobody tried it on a reader yet (principle II).
+install = []
+
 [dependencies]
 inkswitch-core = { path = "../core" }
 # Only lists the ports. esptool opens them.
@@ -13,6 +17,7 @@ serialport = { version = "4.10", default-features = false }
 
 [dev-dependencies]
 md-5 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
 
 [lints]
 workspace = true

@@ -2,6 +2,7 @@
 //!
 //! esptool gets nothing but the port, the path of a file made here, and numbers that the core made.
 
+use std::cell::Cell;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -14,8 +15,21 @@ use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo}
 
 use crate::Port;
 
-/// Every command of esptool that this program may start. None of them can write.
-pub const COMMANDS: [&str; 6] = ["version", "get-security-info", "flash-id", "read-mem", "read-flash", "verify-flash"];
+/// Every command of esptool that this program may start. Only the last one, which comes with `install`, can write.
+pub const COMMANDS: &[&str] = &[
+    "version",
+    "get-security-info",
+    "flash-id",
+    "read-mem",
+    "read-flash",
+    "verify-flash",
+    #[cfg(feature = "install")]
+    "write-flash",
+];
+
+/// With another value than keep, esptool changes a loader's header before it writes or compares it, and then the hash in
+/// the loader no longer fits.
+pub(crate) const KEEP: [&str; 6] = ["--flash-mode", "keep", "--flash-freq", "keep", "--flash-size", "keep"];
 
 const OLDEST: (u32, u32) = (5, 7);
 
@@ -26,22 +40,31 @@ pub enum Run<'a> {
     Version,
     /// One question of the core. `file` is where a range of the flash goes.
     Ask(Operation, &'a Path),
-    /// Compares a file with the whole flash. The chip makes the MD5 of its side.
-    Compare(&'a Path),
+    /// Compares a file with the flash from an offset on. The chip makes the MD5 of its side.
+    Compare(u32, &'a Path),
+    /// Writes a file to the flash from an offset on. esptool erases the sectors that the file fills, and no other: that
+    /// holds with its stub on the chip, so there is never a `--no-stub`.
+    #[cfg(feature = "install")]
+    Write(u32, &'a Path),
     /// Ends download mode. The command is one that reads: esptool resets the reader after it.
     Restart,
 }
 
-/// The whole argument list. After each question the reader stays in download mode, so that no firmware runs in between.
+/// The whole argument list. After each start but the last esptool's stub keeps running on the chip, and with `reset` off a
+/// start goes on with it. So nothing resets the chip in between: a reset can end in a firmware, and none may run between
+/// two writes. A plain `no-reset` would end the stub with a reset by software.
 #[must_use]
-pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
+pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
-        Run::Ask(..) | Run::Compare(_) => "no-reset",
+        Run::Ask(..) | Run::Compare(..) => "no-reset-stub",
+        #[cfg(feature = "install")]
+        Run::Write(..) => "no-reset-stub",
         Run::Restart => "hard-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();
-    args.extend(["--before", "default-reset", "--after", after].map(Into::into));
+    let before = if reset { "default-reset" } else { "no-reset" };
+    args.extend(["--before", before, "--after", after].map(Into::into));
     match run {
         Run::Ask(Operation::SecurityInfo, _) => args.push("get-security-info".into()),
         Run::Ask(Operation::ReadFuse(r), _) => {
@@ -53,14 +76,18 @@ pub fn arguments(port: &Port, run: Run) -> Vec<OsString> {
             args.extend(numbers);
             args.push(file.into());
         }
-        Run::Compare(file) => {
-            // With another value than keep, esptool changes the image's header before it compares.
-            args.extend(["verify-flash", "--flash-mode", "keep", "--flash-freq", "keep"].map(Into::into));
-            args.extend(["--flash-size", "keep", "0x0"].map(Into::into));
-            args.push(file.into());
-        }
+        Run::Compare(offset, file) => args.extend(with_file("verify-flash", offset, file)),
+        #[cfg(feature = "install")]
+        Run::Write(offset, file) => args.extend(with_file("write-flash", offset, file)),
         Run::Version | Run::Restart | Run::Ask(Operation::FlashId, _) => args.push("flash-id".into()),
     }
+    args
+}
+
+fn with_file(command: &str, offset: u32, file: &Path) -> Vec<OsString> {
+    let mut args = vec![command.into()];
+    args.extend(KEEP.map(Into::into));
+    args.extend([format!("{offset:#x}").into(), file.into()]);
     args
 }
 
@@ -99,6 +126,8 @@ pub(crate) struct Esptool<'a> {
     version: String,
     port: &'a Port,
     folder: PathBuf,
+    /// Whether an earlier start left the reader in download mode.
+    there: Cell<bool>,
 }
 
 impl Drop for Esptool<'_> {
@@ -137,7 +166,7 @@ impl<'a> Esptool<'a> {
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         builder.create(&folder)?;
-        let mut esptool = Self { program, version: String::new(), port, folder };
+        let mut esptool = Self { program, version: String::new(), port, folder, there: Cell::new(false) };
 
         let answer = esptool.start(Run::Version)?;
         // Before version 5 it was named esptool.py.
@@ -152,12 +181,12 @@ impl<'a> Esptool<'a> {
 
     fn start(&self, run: Run) -> Result<String, Problem> {
         let output = self.command(run).output();
-        Self::answer(output)
+        self.answer(run, output)
     }
 
     fn command(&self, run: Run) -> Command {
         let mut command = Command::new(&self.program);
-        command.args(arguments(self.port, run)).stdin(Stdio::null());
+        command.args(arguments(self.port, !self.there.get(), run)).stdin(Stdio::null());
         command
     }
 
@@ -169,17 +198,18 @@ impl<'a> Esptool<'a> {
         thread::spawn(move || done.send(command.output()));
         loop {
             match finished.recv_timeout(Duration::from_secs(10)) {
-                Ok(output) => return Self::answer(output),
+                Ok(output) => return self.answer(run, output),
                 Err(mpsc::RecvTimeoutError::Timeout) => waiting(begun.elapsed().as_secs()),
                 Err(e) => return Err(failed(e)),
             }
         }
     }
 
-    fn answer(output: io::Result<Output>) -> Result<String, Problem> {
+    fn answer(&self, run: Run, output: io::Result<Output>) -> Result<String, Problem> {
         let output = output.map_err(|e| Problem::Missing(e.to_string()))?;
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         if output.status.success() {
+            self.there.set(!matches!(run, Run::Version | Run::Restart));
             return Ok(text);
         }
         // esptool also prints the reader's MAC address, which is nobody's business here.
@@ -190,10 +220,13 @@ impl<'a> Esptool<'a> {
         Err(failed(line.chars().filter(|c| !c.is_control()).collect::<String>()))
     }
 
-    /// Asks once more if the first time fails. Reading twice changes nothing on the reader.
+    /// Asks once more if the first time fails, and resets the reader for it. Not for the time between two writes.
     fn ask(&self, operation: Operation, file: &Path) -> Result<String, Problem> {
         let run = Run::Ask(operation, file);
-        self.start(run).or_else(|_| self.start(run))
+        self.start(run).or_else(|_| {
+            self.there.set(false);
+            self.start(run)
+        })
     }
 
     pub(crate) fn restart(&self) -> Result<(), Problem> {
@@ -255,16 +288,48 @@ impl<'a> Esptool<'a> {
         waiting: &mut dyn FnMut(u64),
     ) -> Result<(), Problem> {
         let run = Run::Ask(Operation::ReadFlash(range), file);
-        self.start_long(run, waiting).or_else(|_| self.start_long(run, waiting)).map(|_| ())
+        let first = self.start_long(run, waiting);
+        let done = first.or_else(|_| {
+            self.there.set(false);
+            self.start_long(run, waiting)
+        });
+        done.map(|_| ())
     }
 
     /// Not tried again: a difference stays one.
     pub(crate) fn compare(&self, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
-        let text = self.start_long(Run::Compare(file), waiting)?;
+        let text = self.start_long(Run::Compare(0, file), waiting)?;
         if text.contains("digest matched") {
             Ok(())
         } else {
             Err(failed("esptool did not say that the chip has the same MD5"))
         }
+    }
+    /// Whether the flash holds these bytes. A question that fails is asked once more, without a reset. A difference is an
+    /// answer.
+    #[cfg(feature = "install")]
+    pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
+        let file = self.piece(offset, bytes)?;
+        let mut once = || match self.start_long(Run::Compare(offset, &file), waiting) {
+            Ok(text) if text.contains("digest matched") => Ok(true),
+            Err(Problem::Failed(why)) if why.contains("Verification failed") => Ok(false),
+            Ok(_) => Err(failed("esptool did not say whether the chip has the same MD5")),
+            Err(problem) => Err(problem),
+        };
+        once().or_else(|_| once())
+    }
+
+    /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
+    #[cfg(feature = "install")]
+    pub(crate) fn write(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
+        let file = self.piece(offset, bytes)?;
+        self.start_long(Run::Write(offset, &file), waiting).map(|_| ())
+    }
+
+    #[cfg(feature = "install")]
+    fn piece(&self, offset: u32, bytes: &[u8]) -> Result<PathBuf, Problem> {
+        let file = self.folder.join(format!("{offset:x}.piece"));
+        fs::write(&file, bytes)?;
+        Ok(file)
     }
 }
