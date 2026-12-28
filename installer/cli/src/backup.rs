@@ -9,7 +9,7 @@ use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::{inside, Lock, Profile, Refusal};
 
 use crate::esptool::{Esptool, Problem};
-use crate::files::{date, give_name, there, with_ending, write_whole, Own};
+use crate::files::{date, give_name, others_can_read, there, with_ending, write_whole, Own};
 use crate::{ask, say, Asked, End, Port};
 
 /// The names that belong to one backup.
@@ -72,6 +72,11 @@ pub(crate) fn make(
             End::Failure
         }
     };
+    if end == End::Success && (others_can_read(&place.file) || others_can_read(&place.description)) {
+        writeln!(out, "Others on this computer can read them, and with them your saved networks and passwords.")?;
+        writeln!(out, "Probably this disk does not keep the rights that they were made with.")?;
+        writeln!(out, "Move both files to another disk, and then take the rights of others away with chmod 600.")?;
+    }
     if restarted.is_err() {
         // Last, because the owner has something to do.
         say::restarted(&restarted, out)?;
@@ -147,6 +152,14 @@ fn read<'a>(
     let mut attempt = || -> Result<(String, Hashes, Own<'a>), Problem> {
         let mac = esptool.mac()?;
         let unchecked = Own::create(&place.unchecked)?;
+        // It is still empty, so the owner can stop in time. After the read it is said again, with what to do.
+        if others_can_read(&place.unchecked) {
+            writeln!(
+                out,
+                "Others on this computer can read what is put here. To keep them out, stop now with Ctrl-C,"
+            )?;
+            writeln!(out, "and make the backup on another disk.")?;
+        }
         let mut waiting = |what: &str, seconds: u64| {
             let _ = writeln!(out, "{what}, {seconds} seconds").and_then(|()| out.flush());
         };
