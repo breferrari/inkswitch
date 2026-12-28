@@ -1,18 +1,20 @@
 ---
 id: ISW-14
 title: Make the loader start what the record says
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-28T08:37:24Z'
+updated_date: '2026-12-28T09:09:14Z'
 field_updated_at:
-  content: '2026-12-28T08:37:24.035Z'
+  content: '2026-12-28T09:09:14.852Z'
+  status: '2026-12-28T09:09:14.852Z'
+  assignee: '2026-12-28T09:09:14.852Z'
 labels:
   - phase-2
   - US1
 milestone: 001-boot-menu
 dependencies:
-  - ISW-9
   - ISW-12
   - ISW-13
 references:
@@ -26,6 +28,9 @@ ordinal: 14000
 workflow_history:
   - at: '2026-12-27T22:54:13Z'
     status: To Do
+  - at: '2026-12-28T09:09:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,6 +47,25 @@ bootloader/: the override of the main component. Reads reset reason, record and 
 - [ ] #4 In the emulator, with no record and no menu partition, the loader starts the slot that otadata names
 - [ ] #5 In the emulator, with no record, no menu partition and an empty or invalid otadata, the loader starts the first slot
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+The maintainer said on 2026-12-28: go on in the emulator, the reader is the last check. So ISW-9 no longer comes first. What it finds on a reader corrects this. Criterion 3 stays for the reader, so the task ends in To verify.
+
+1. common/: isw_start_choose(), a pure function with tests on a computer. In: the kind of start, the menu's note, the record's mode, the slot otadata names, whether there is a menu. Out: the menu or a slot.
+   - no menu partition: the slot of otadata, else the first slot
+   - a wake: the slot of otadata, else the menu
+   - a wake that is not by the timer, with the mode Always ask: the menu (FR-001)
+   - a restart with the menu's note: the slot of otadata, else the menu
+   - every other start, a brownout and a crash included: the menu (FR-003)
+2. The menu's note: a magic value in RTC_CNTL_STORE0_REG, which ESP-IDF v5.5.5 lists as reserved and does not use. It outlives a software reset. The loader clears it at every start, and takes it only after a software reset.
+3. bootloader/: a table that is damaged means no record. If the chosen slot does not start, the menu does, and never the other firmware without a word: the loader hides the other slot from ESP-IDF's search when there is a menu.
+4. menu/: no screen yet. It waits a set time, leaves the note, and starts the slot of otadata if there is one. ISW-16 puts the screen on it.
+5. tests/emulator: a reset opens the menu, a wake does not, criteria 1, 4 and 5, a slot that does not start opens the menu, Always ask at a wake by a key and by the timer.
+6. plan.md: Always ask covers a wake too, as FR-001 has it. As plan.md is now, both modes do the same. README: what the loader does.
+Not here: counting failed starts and noticing an update (ISW-15).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
