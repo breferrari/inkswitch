@@ -33,6 +33,14 @@ def named(text, root):
             yield path
 
 
+def taken(recipe):
+    """The files of each folder that a CMake file takes whole. The build does not see a new one there by itself."""
+    for file in sorted(recipe):
+        for pattern in re.findall(r"GLOB \w+ \$\{CMAKE_CURRENT_LIST_DIR\}/([^\s)]+)", file.read_text() if file.exists() else ""):
+            whole = pathlib.Path(os.path.normpath(file.parent / pattern))
+            yield from sorted(whole.parent.glob(whole.name))
+
+
 def why_not(image, root, idf):
     """Why the image is not to be used, or None. A source of the same time as the image counts as newer."""
     if not image.exists():
@@ -46,20 +54,22 @@ def why_not(image, root, idf):
         return "its folder was set up for another tree"
     if about["git_revision"] != idf:
         return f"it was built with ESP-IDF {about['git_revision']}, and not {idf}"
-    # The partition table is made by the project's build, in a folder that is none. It comes from the recipe alone.
-    inner = image.parent if (image.parent / "CMakeCache.txt").exists() else build
+    # The partition table is made by the project's build. The part that makes it is named like the folder it is put in.
+    whole = (image.parent / "CMakeCache.txt").exists()
+    inner, part = (image.parent, image.parent) if whole else (build, build / "esp-idf" / image.parent.name)
     sources = set()
-    if inner == image.parent:
-        for file in own(inner, re.compile(r".*\.d|build\.make")):
-            sources |= set(named(file.read_text(errors="replace"), root))
-        if not sources:
-            return "its folder does not say what it was built from"
+    for file in own(part, re.compile(r".*\.d|build\.make")):
+        sources |= set(named(file.read_text(errors="replace"), root))
+    if not sources:
+        return "its folder does not say what it was built from"
     # The build reads the CMake files anew without making the image anew, if they change nothing in it.
     made = inner / "CMakeFiles"
     recipe = set(named((made / "Makefile.cmake").read_text(), root))
+    if whole and (new := next((f for f in taken(recipe) if f not in sources), None)):
+        return f"{new.relative_to(root)} is new, and not in it"
     # They are read into sdkconfig once, when the folder is made. A part of the project may have some of its own.
     settings = {file for folder in {project, *(f.parent for f in recipe)} if (file := folder / DEFAULTS).exists()}
-    for files, result in ((sources - recipe, image), (recipe, made / "cmake.check_cache"), (settings, build / "sdkconfig")):
+    for files, result in ((sources - recipe if whole else sources, image), (recipe, made / "cmake.check_cache"), (settings, build / "sdkconfig")):
         for file in sorted(files):
             if not file.exists():
                 return f"{file.relative_to(root)} is gone since"

@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T10:42:20Z'
-updated_date: '2026-12-29T13:35:22Z'
+updated_date: '2026-12-29T13:37:49Z'
 field_updated_at:
   status: '2026-12-29T13:35:22.325Z'
   assignee: '2026-12-29T13:17:35.422Z'
-  content: '2026-12-29T13:35:22.325Z'
+  content: '2026-12-29T13:37:49.916Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -53,4 +53,6 @@ No loader, menu or installer code changes.
 
 <!-- SECTION:NOTES:BEGIN -->
 The build folder names its own sources, so no list is kept by hand. A source of the same time as the image counts as newer. Not covered: the installer, because the scripts build it with cargo each time; a source that was changed and got an old time back. Seen on 2026-12-29 with real builds: a touched source, a menu that was not built, and a build folder copied from another worktree were refused.
+
+After the review: the partition table is compared with its own file, and a new file in a folder that a CMake file takes whole, as common/src, is seen. A file that is embedded, firmwares.txt, is in the build's own list. No linker script is ours. The version of ESP-IDF has to be the tag that CI uses, exactly: one with changes is refused. The plan says tracked files and flash.test.py, and it became the build folder's own list and built_test.py.
 <!-- SECTION:NOTES:END -->

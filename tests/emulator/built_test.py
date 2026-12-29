@@ -73,6 +73,24 @@ class Builds(unittest.TestCase):
             self.assertEqual(self.why(), f"{name} is newer")
             os.utime(self.root / name, (10, 10))
 
+    def test_a_new_file_in_a_folder_that_is_taken_whole(self):
+        self.make(self.root / "menu/CMakeLists.txt", 10, "file(GLOB sources ${CMAKE_CURRENT_LIST_DIR}/../common/*.c)")
+        self.assertIsNone(self.why())
+        self.make(self.root / "common/new.c", 10)
+        self.assertEqual(self.why(), "common/new.c is new, and not in it")
+
+    def test_the_partition_table(self):
+        table = self.root / "profiles/partitions.csv"
+        self.make(table, 10)
+        self.make(self.build / "esp-idf/partition_table/build.make", 20, f"table.bin: {str(self.root).replace(' ', chr(92) + ' ')}/profiles/partitions.csv\n")
+        self.image = self.build / "partition_table/table.bin"
+        self.make(self.image, 20)
+        self.assertIsNone(self.why())
+        os.utime(self.root / "common/a.c", (30, 30))
+        self.assertIsNone(self.why(), "it is not made from this")
+        os.utime(table, (30, 30))
+        self.assertEqual(self.why(), "profiles/partitions.csv is newer")
+
     def test_the_settings_of_a_part(self):
         self.make(self.root / "menu/card/CMakeLists.txt", 10)
         self.make(self.root / "menu/card/sdkconfig.defaults", 30)
