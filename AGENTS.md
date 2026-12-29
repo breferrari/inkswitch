@@ -82,7 +82,7 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 ## Checks
 
-Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but the emulator.
+Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but those with an emulator.
 
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer; and after a change to bootloader/ or menu/: no reader or firmware is named there (principle V). It needs a git clone
@@ -103,6 +103,9 @@ tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to 
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
+(cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs)   # after a change to tests/browser: what its page may send to a reader
+node tests/browser/emulated_test.mjs --qemu <file>     # after a change to its reader.js; takes some minutes
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md says how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.

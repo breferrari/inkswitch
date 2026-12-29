@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read a reader's flash in the browser</title>
+<link rel="stylesheet" href="read.css">
+<script type="module" src="page.js"></script>
+<h1>Read a reader's flash in the browser</h1>
+<p>A trial for inkswitch's web installer. It reads all 16 MB of a reader with an ESP32-S3, such as the Xteink X4 Pro, and looks whether every byte arrived.</p>
+<h2>What it does to the reader</h2>
+<ul>
+  <li>It writes nothing to the flash. Your firmware, your settings and your books stay as they are.</li>
+  <li>It puts a small program into the reader's memory, and sets the reader's watchdogs. Both are gone after the restart.</li>
+  <li>It restarts the reader at the beginning and at the end.</li>
+</ul>
+<p>The flash holds your saved Wi-Fi networks and passwords. It stays in this page, and nothing is sent anywhere. If you save it, keep the file private, and out of every repository.</p>
+<h2>Read</h2>
+<fieldset>
+  <legend>Way</legend>
+  <label><input type="radio" name="way" value="library" checked> Packets of 4096 bytes, as the library does it</label>
+  <label><input type="radio" name="way" value="small"> Packets of 256 bytes</label>
+</fieldset>
+<p><button id="start">Choose the reader and begin</button></p>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="now" role="status"></p>
+<table id="result" hidden><caption>Result</caption><tbody></tbody></table>
+<div id="after" hidden>
+  <p><label>Compare with a backup that inkswitch made: <input type="file" id="other"></label></p>
+  <p id="compared" role="status"></p>
+  <p><button id="save">Save the flash as a file</button></p>
+</div>
+</html>
