@@ -13,6 +13,9 @@ if(NOT ISW_BOARD)
     set(ISW_BOARD "${CMAKE_CURRENT_LIST_DIR}/../profiles/xteink-x4-pro/pins.h")
 endif()
 
+# Which touch chip the reader has.
+include("${CMAKE_CURRENT_LIST_DIR}/../profiles/xteink-x4-pro/touch.cmake")
+
 # -DISW_CARD_TRIAL=1 is for tests/emulator only. That menu app writes a slot from the card without a question. ISW-17 decides
 # how the menu offers it. Until then a menu app for a reader has nothing of card/.
 if(ISW_CARD_TRIAL)

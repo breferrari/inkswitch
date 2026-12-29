@@ -142,6 +142,11 @@ class Emulator:
         self.note(f"the wait before {name} was", self.wait(0.2), 0.2)  # until the last key is up for the menu too
         self.hold(name, 0.1)
 
+    def finger(self, where):
+        """Puts a finger at "x,y", held upright, and leaves it there. "up" lifts it."""
+        self.wait(0.05)  # so that the menu sees each of two moves
+        self.ask(f"qom-set /machine/gt911 touch {where}")
+
     def note(self, what, passed, asked):
         """No failure by itself: a press that puts the reader to sleep ends so too."""
         if passed < asked:
