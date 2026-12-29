@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T13:29:32Z'
-updated_date: '2026-12-29T13:53:53Z'
+updated_date: '2026-12-29T13:55:26Z'
 field_updated_at:
   status: '2026-12-29T13:41:34.992Z'
   assignee: '2026-12-29T13:29:46.882Z'
-  content: '2026-12-29T13:53:53.867Z'
+  content: '2026-12-29T13:55:26.649Z'
 labels: []
 dependencies: []
 ordinal: 64000
@@ -23,6 +23,8 @@ workflow_history:
     from: In Progress
     status: Done
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-29T13:55:26Z'
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -34,9 +36,9 @@ Both worked on a reader. The maintainer said yes to both on 2026-12-29. update n
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The normal build has update, and restore to the reader that the backup is from, in its usage too
-- [x] #2 The normal build refuses install, add, remove and restore --other-reader, and names none of them
-- [x] #3 The text of update and restore says what was tried on a reader and what was not
-- [x] #4 The contract, AGENTS.md and CONTRIBUTING.md say which commands the normal build has
+- [x] #2 The text of update and restore says what was tried on a reader and what was not
+- [x] #3 The contract, AGENTS.md and CONTRIBUTING.md say which commands the normal build has
+- [x] #4 The normal build refuses install, add, remove and restore --other-reader before it looks at a file or a reader, and says that the command is not in it yet. Its usage names none of them
 <!-- AC:END -->
 
 ## Implementation Plan
