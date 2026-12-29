@@ -240,11 +240,12 @@ fn explain_another(own: &Backup, saved: bool, out: &mut dyn Write) -> io::Result
     )?;
     writeln!(
         out,
-        "screens, and the flash says which one is in it. With the wrong one a firmware may draw badly or nothing,"
+        "screens, and the flash may say which one is in it. With the wrong one a firmware may draw badly or nothing,"
     )?;
     writeln!(
         out,
-        "and taps may land beside their place. Firmwares made for the other reader may also not start here."
+        "and margins that were set for the other screen come along. A firmware that starts on the other reader may"
+    writeln!(out, "also not start here.")?;
     )?;
     writeln!(out, "\nEverything on the reader that is connected is replaced. The card stays as it is.")?;
     writeln!(
