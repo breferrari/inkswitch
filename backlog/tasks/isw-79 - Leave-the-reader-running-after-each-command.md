@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T15:27:56Z'
-updated_date: '2026-12-29T16:24:54Z'
+updated_date: '2026-12-29T17:48:54Z'
 field_updated_at:
   status: '2026-12-29T16:23:59.299Z'
   assignee: '2026-12-29T16:02:57.875Z'
-  content: '2026-12-29T16:24:54.816Z'
+  content: '2026-12-29T17:48:54.460Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -49,4 +49,6 @@ Plan: end each command with esptool's watchdog-reset instead of hard-reset, and 
 Open: why the loader saw a reset over USB (21) after the watchdog. It decides whether the menu or the chosen firmware comes after a command. If it arrives as the watchdog's own (16), the chosen firmware starts. That is not what the maintainer decided on 2026-12-28, where the menu opens after a reset by the installer, so it is open and theirs: is the chosen firmware fine there, or shall the loader open the menu then too? It was not seen on a reader. To look at on the reader: whether RTC_CNTL_STORE0 is empty after it, and the watchdog for download mode that was entered with the buttons; only then does ways-back.md say that the reader starts by itself. On the first try from Linux or Windows: read the port's line after the reset. Whoever adds a reader with another chip tries the watchdog there first: esptool switches it off for the ESP32-C6.
 
 Criterion 1: three of three times that day, with esptool's stub still running. Criterion 3: cable off and Power, each time. To try for criterion 2, with nothing written: run check from this build with the cable in, and touch nothing. The boot menu, or the firmware used last, comes by itself.
+
+Seen by others too: CrossPoint's installer for the browser says in its source that the X4 Pro and the X4 Classic can't be rebooted over serial, and does no reset there. The owner has to unplug the cable and hold Power. CrossInk's asks for the same. That supports the cause found here. It is also a reason to see the watchdog's restart on more than one unit before a release leans on it, since neither of them does that.
 <!-- SECTION:NOTES:END -->

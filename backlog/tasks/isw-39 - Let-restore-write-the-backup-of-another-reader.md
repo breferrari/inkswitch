@@ -1,15 +1,15 @@
 ---
 id: ISW-39
 title: Let restore write the backup of another reader
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T12:21:19Z'
-updated_date: '2026-12-29T11:28:19Z'
+updated_date: '2026-12-29T16:56:04Z'
 field_updated_at:
-  status: '2026-12-29T02:08:35.860Z'
+  status: '2026-12-29T16:56:04.053Z'
   assignee: '2026-12-29T02:08:35.860Z'
-  content: '2026-12-29T11:28:19.469Z'
+  content: '2026-12-29T16:56:04.053Z'
 labels:
   - phase-4
   - US5
@@ -29,6 +29,9 @@ workflow_history:
     checked: {ac: [2]}
   - at: '2026-12-29T11:28:19Z'
     checked: {ac: [3]}
+  - at: '2026-12-29T16:56:04Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -56,6 +59,8 @@ The contract has 'restore --other-reader'. ISW-38 builds restore for the same re
 From inkslate's review of ISW-38: install refuses a backup of another reader, so after such a restore the owner needs a new backup before an install. The question should say that too.
 
 The maintainer decided on 2026-12-29 that the command makes the backup itself. A note beside it, .other-reader, tells a cut from a backup of something else: without it an existing file is refused, and once the restore is done or undone the backup is taken only while the reader is as it has it.
+
+Merged with #56. Tried on an emulated reader; two real readers were not tried.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
