@@ -36,7 +36,7 @@ Task ISW-56, on 2026-12-29. The question also says whether the file is the firmw
 
 An earlier menu app, of 9ec12a5, was started once by hand on a flash whose record has the hash. It named both firmwares right and said what was overwritten. It did not offer to put it back, and it wrote nothing until another firmware was chosen. Then it wrote a record without the hash, and the new menu app went on from that. The installer's code of 10d748a, from before the hash was kept, reads the test record with it as one of a later version, so its `add` refuses.
 
-The last screen was made by hand, with names and versions of 32 letters. All lines are there. A version is cut at the edge after 19 letters, and in the two lower lines a name after 18 and a version after 14.
+The last screen was made by hand, with names and versions of 32 letters. All lines are there. A version is cut at the edge after 25 letters, and in the two lower lines a name after 18 and a version after 14.
 
 "The one that was there" is about the bytes. It does not say who made them.
 
