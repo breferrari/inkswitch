@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:59Z'
-updated_date: '2026-12-29T09:50:21Z'
+updated_date: '2026-12-29T10:19:11Z'
 field_updated_at:
   status: '2026-12-29T09:50:21.894Z'
   assignee: '2026-12-29T00:32:03.520Z'
-  content: '2026-12-29T09:50:21.894Z'
+  content: '2026-12-29T10:19:11.828Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -58,4 +58,6 @@ Not measured: any time on a reader.
 After the review: the loader does not write a firmware's own word back. The damage in the test is inside a segment now, and not in the hash behind it. If the cable is on at a wake on the reader, read the serial log too: the time from the loader's first line to the firmware's first line is what the films cannot give.
 
 The maintainer decided on 2026-12-29 that a wake needs no check: decision-14. Open is the time on a reader: the notes above say what to try.
+
+The times before are in docs/proofs/two-firmwares-on-a-reader.md: 2.7 to 3.1 s from the press to the first change on the screen. The new loader is on the reader since 2026-12-29, and the maintainer finds the wake quicker in both firmwares. Open: the same film with the new loader.
 <!-- SECTION:NOTES:END -->
