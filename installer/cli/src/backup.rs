@@ -86,7 +86,6 @@ pub(crate) fn make(
 }
 
 /// A backup in the middle of another command: the reader stays in download mode. `None` if it was told why there is none.
-#[cfg(feature = "install")]
 pub(crate) fn make_now(
     esptool: &Esptool,
     port: &Port,

@@ -39,7 +39,7 @@ pub(super) fn explain(
     if begin > 0 {
         writeln!(out, "An update was cut off here. This goes on where it stopped.")?;
     }
-    writeln!(out, "\nThis command was tested on an emulated reader, and not on a real one yet.")?;
+    writeln!(out, "\nThis command worked on one real reader. A cut was tried on an emulated one only.")?;
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
     writeln!(out, "If it is cut off, the same command goes on where it stopped.")?;
     if !update.damaged.contains(&Part::Loader) {

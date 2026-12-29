@@ -1,5 +1,5 @@
 //! `inkswitch update`, against the stand-in, which writes to a file. No test here can reach a reader.
-#![cfg(all(unix, feature = "install"))]
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;
@@ -89,7 +89,7 @@ fn an_update() {
     let asked = &out[..out.find("Type yes").unwrap()];
     has(
         asked,
-        &["The menu app is replaced", "The loader is replaced", "stay as they are", "and not on a real one yet"],
+        &["The menu app is replaced", "The loader is replaced", "stay as they are", "worked on one real reader"],
     );
     assert!(!out.contains("damaged"), "{out}");
     has(asked, &["does not start", "inkswitch restore '", "write-flash --flash-mode keep"]);

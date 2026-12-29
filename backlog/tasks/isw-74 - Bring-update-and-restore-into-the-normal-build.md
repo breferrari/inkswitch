@@ -1,15 +1,15 @@
 ---
 id: ISW-74
 title: Bring update and restore into the normal build
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T13:29:32Z'
-updated_date: '2026-12-29T13:29:46Z'
+updated_date: '2026-12-29T13:41:34Z'
 field_updated_at:
-  status: '2026-12-29T13:29:46.882Z'
+  status: '2026-12-29T13:41:34.992Z'
   assignee: '2026-12-29T13:29:46.882Z'
-  content: '2026-12-29T13:29:46.882Z'
+  content: '2026-12-29T13:41:34.992Z'
 labels: []
 dependencies: []
 ordinal: 64000
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2026-12-29T13:29:46Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T13:41:34Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -29,10 +33,10 @@ Both worked on a reader. The maintainer said yes to both on 2026-12-29. update n
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The normal build has update, and restore to the reader that the backup is from, in its usage too
-- [ ] #2 The normal build refuses install, add, remove and restore --other-reader, and names none of them
-- [ ] #3 The text of update and restore says what was tried on a reader and what was not
-- [ ] #4 The contract, AGENTS.md and CONTRIBUTING.md say which commands the normal build has
+- [x] #1 The normal build has update, and restore to the reader that the backup is from, in its usage too
+- [x] #2 The normal build refuses install, add, remove and restore --other-reader, and names none of them
+- [x] #3 The text of update and restore says what was tried on a reader and what was not
+- [x] #4 The contract, AGENTS.md and CONTRIBUTING.md say which commands the normal build has
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -40,3 +44,9 @@ Both worked on a reader. The maintainer said yes to both on 2026-12-29. update n
 <!-- SECTION:PLAN:BEGIN -->
 1. lib.rs: update, and restore without --other-reader, are always compiled. The feature install keeps install, add, remove and --other-reader. The usage has the two in the normal build. 2. write/: the modules of the other three behind the feature, the shared parts in both. 3. tests: update.rs and restore.rs run without the feature, their cases of --other-reader with it. check.rs: the normal build refuses the other four and names none. 4. esptool's write-flash is in both builds, as the test of the commands that this program may start says. 5. Text of update and restore, contract, AGENTS.md, CONTRIBUTING.md. The README is not touched.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The maintainer's yes, 2026-12-29: to update in the normal build, and then to plain restore with it. All commands are compiled in both builds, and one function, offered in lib.rs, says which a build takes. restore is the way back that update names. It worked on a reader on 2026-12-28, and update on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
+<!-- SECTION:NOTES:END -->
