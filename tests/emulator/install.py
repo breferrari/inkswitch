@@ -69,13 +69,13 @@ def list_writes(program, what, folder, content, *more):
 
 def starts_after_a_stop(folder):
     """For each write of the list in this folder: whether the lead says that the reader starts after a stop there. A script
-    then starts what a cut leaves there."""
+    then starts what a cut leaves there. The lead skips a write whose bytes are there already."""
     lines = [line.split(maxsplit=3) for line in (folder / "list.txt").read_text().splitlines()]
     for i, _, state, part in lines:
         # A yes that is wrong shows as a start that fails. A no would only leave starts out.
-        if (state == "Starts") == (part in ("Loader", "Table")):
+        if (state == "MayNotStart") != (part in ("Loader", "Table")):
             sys.exit(f"The lead says {state} for a stop at write {i}, {part}")
-    return [state == "Starts" for _, _, state, _ in lines]
+    return [state != "MayNotStart" for _, _, state, _ in lines]
 
 
 def writes(program, folder, content, names):

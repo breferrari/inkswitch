@@ -46,8 +46,8 @@ fn answer(flash: &mut [u8], ask: Ask) -> Answer {
     }
 }
 
-/// What the lead says of the reader when the write with this number, from 1 on, fails.
-fn state(steps: &Steps, backup: &CheckedBackup, flash: &[u8], number: usize) -> Result<State, Box<dyn Error>> {
+/// What the lead says of the reader when the write with this number, from 1 on, fails. `None` if it leaves that write out.
+fn state(steps: &Steps, backup: &CheckedBackup, flash: &[u8], number: usize) -> Result<Option<State>, Box<dyn Error>> {
     let job = Job { address: "", work: Work::List(backup, steps) };
     let mut flash = flash.to_vec();
     let (mut look, mut given) = (Look::default(), Answer::Begin);
@@ -65,8 +65,8 @@ fn state(steps: &Steps, backup: &CheckedBackup, flash: &[u8], number: usize) -> 
                 Answer::Failed("cut".to_owned())
             }
             Led::Ask(ask) => answer(&mut flash, ask),
-            Led::Stopped(stopped) => return Ok(stopped.state),
-            Led::Done => return Err("the lead did not stop".into()),
+            Led::Stopped(stopped) => return Ok(Some(stopped.state)),
+            Led::Done => return Ok(None),
         };
     }
 }
@@ -104,8 +104,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut list = String::new();
     for (i, write) in steps.writes("yes").unwrap_or_default().iter().enumerate() {
         fs::write(Path::new(out).join(format!("{i}.bin")), &write.bytes)?;
-        let state = state(&steps, &now, &flash, i + 1)?;
-        writeln!(list, "{i} {:#x} {state:?} {:?}", write.offset, write.part)?;
+        let state = match state(&steps, &now, &flash, i + 1)? {
+            Some(state) => format!("{state:?}"),
+            None if flash.get(write.range()) == Some(write.bytes.as_slice()) => "Skipped".to_owned(),
+            None => return Err(format!("the lead leaves out write {i}, and the flash does not hold it").into()),
+        };
+        writeln!(list, "{i} {:#x} {state} {:?}", write.offset, write.part)?;
     }
     fs::write(Path::new(out).join("list.txt"), list)?;
     Ok(())
