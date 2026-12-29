@@ -35,7 +35,7 @@ With esptool alone:
 esptool --port <port> write-flash --flash-mode keep --flash-freq keep --flash-size keep 0 <backup>
 ```
 
-`0` is the beginning of the flash, and the backup is the whole of it. Use only a backup of the same reader: it holds what belongs to that one alone.
+`0` is the beginning of the flash, and the backup is the whole of it. Use only a backup of the same reader: it holds what belongs to that one alone. `inkswitch restore` refuses one of another reader, unless you ask for that with `--other-reader`. Then it makes a backup of the reader that is connected first. If such a restore was cut off and you brought the reader back with esptool alone, give `--backup` a new name the next time. With the old one it is taken for the restore that was cut off, and what came to the reader since is in no backup.
 
 **Without any backup and without the originals, inkswitch cannot make the reader as it was.** What is left then is an installer of a firmware's own project that writes the loader and the table too. Nobody has tried one over inkswitch.
 

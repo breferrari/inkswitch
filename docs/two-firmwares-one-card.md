@@ -2,7 +2,7 @@
 
 inkswitch gives each firmware a slot of its own. The settings in the flash and the card stay shared, and most of what a firmware keeps is on the card. This page says what that means for an owner.
 
-It is about **CrossPoint 2.1.0 and CrossInk 2.1.0** on the Xteink X4 Pro. CrossInk comes from CrossPoint and uses the same folder, `/.crosspoint`. As of 2026-12-29, and seen in an emulator with both released files, not yet on a reader. Another version may differ. How it was found is in [the proof](proofs/two-firmwares-one-card.md).
+It is about **CrossPoint 2.1.0 and CrossInk 2.1.0** on the Xteink X4 Pro. CrossInk comes from CrossPoint and uses the same folder, `/.crosspoint`. What follows from that is between those two, and not something inkswitch does: whoever changes from one to the other with one card meets the same, without inkswitch too. As of 2026-12-29, and seen in an emulator with both released files, not yet on a reader. Another version may differ. How it was found is in [the proof](proofs/two-firmwares-one-card.md).
 
 ## What to do
 

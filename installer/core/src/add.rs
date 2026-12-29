@@ -181,7 +181,7 @@ impl Released {
 }
 
 /// `v1.2` as ESP-IDF counts it: 102.
-fn number(revision: &str) -> Option<u16> {
+pub(crate) fn number(revision: &str) -> Option<u16> {
     let (major, minor) = revision.strip_prefix('v')?.split_once('.')?;
     major.parse::<u16>().ok()?.checked_mul(100)?.checked_add(minor.parse().ok()?)
 }

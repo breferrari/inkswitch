@@ -4,8 +4,9 @@
 mod support;
 
 use inkswitch_core::backup::{Description, Hashes};
-use inkswitch_core::restore::{range, RestoreRefusal};
-use inkswitch_core::{FlashRange, Refusal, SecurityInfo};
+use inkswitch_core::image::Content;
+use inkswitch_core::restore::{between, range, RestoreRefusal, Target};
+use inkswitch_core::{FlashRange, Refusal, Report, SecurityInfo};
 use support::{earlier_table, profile, shipped_table, Reader};
 
 const FLASH: u32 = 16 << 20;
@@ -96,4 +97,48 @@ fn a_backup_of_another_kind_is_refused() {
     let short = Hashes { bytes: u64::from(FLASH) / 2, ..description().hashes };
     let other = Description { hashes: short, ..description() };
     assert_eq!(asked(&Reader::as_sold(), &other), Err(RestoreRefusal::Length));
+}
+
+/// A backup may go to another reader only if the two are of one kind, whatever the owner allows. The chip and the length
+/// are for `range`, with or without that.
+#[test]
+fn between_two_readers() {
+    let from = Description { mac: "one".to_owned(), ..description() };
+    let holds = Reader::as_sold().check().0;
+    let model = holds.model.clone().unwrap();
+    let to = |mac, model| Target { mac, revision: "v0.2", model };
+    for (to, want) in [
+        (to("other", Some(model.as_str())), Ok(())),
+        (to("one", Some(model.as_str())), Err(RestoreRefusal::OneReader)),
+        (to("other", Some("another")), Err(RestoreRefusal::Model)),
+        (to("other", None), Err(RestoreRefusal::UnknownModel)),
+    ] {
+        assert_eq!(between(&from, &holds, to), want, "{to:?}");
+    }
+    // The word in the file, which anybody can change, does not count. What is inside the flash does.
+    let renamed = Description { model: "another".to_owned(), ..from.clone() };
+    assert_eq!(between(&renamed, &holds, to("other", Some(&model))), Ok(()));
+    assert_eq!(between(&from, &Report::default(), to("other", Some(&model))), Err(RestoreRefusal::UnknownModel));
+}
+
+/// Only the firmwares that are written count, and the chip that they are written to.
+#[test]
+fn a_firmware_for_other_revisions() {
+    let from = Description { mac: "one".to_owned(), revision: "v9.9".to_owned(), ..description() };
+    for (revisions, is, fits) in
+        [([Some(2), Some(99)], "v0.2", true), ([Some(3), None], "v0.2", false), ([None, Some(1)], "v0.2", false)]
+    {
+        let mut holds = Reader::as_sold().check().0;
+        let image = holds.slots.iter_mut().find_map(|s| match &mut s.content {
+            Content::Image(image) => Some(image),
+            _ => None,
+        });
+        image.unwrap().revisions = revisions;
+        let model = holds.model.clone();
+        let to = Target { mac: "other", revision: is, model: model.as_deref() };
+        let want = if fits { Ok(()) } else { Err(RestoreRefusal::Revision) };
+        assert_eq!(between(&from, &holds, to), want, "{revisions:?} {is}");
+        let unknown = Target { revision: "", ..to };
+        assert_eq!(between(&from, &holds, unknown), Err(RestoreRefusal::UnknownRevision));
+    }
 }
