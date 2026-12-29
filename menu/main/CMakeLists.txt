@@ -1,4 +1,3 @@
-include("${CMAKE_CURRENT_LIST_DIR}/../../profiles/xteink-x4-pro/touch.cmake")
 idf_component_register(SRCS "menu_main.c" "keys.c" "slots.c" "screen/screen.c" "screen/words.c"
                             "panel/panel.c" "panel/ask.c" "panel/freeink.cpp"
                             "touch/touch.c" "touch/${ISW_TOUCH_CHIP}.c"

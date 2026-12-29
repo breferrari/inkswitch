@@ -34,7 +34,7 @@ static void wait(int ms)
     vTaskDelay(pdMS_TO_TICKS(ms));
 }
 
-// The level of the interrupt pin at the end of a reset gives the address: low is the first one.
+// The level of the interrupt pin at the end of a reset gives the address: low is the first one. The times are the SDK's.
 static void reset(int level)
 {
     drive(ISW_PIN_TOUCH_RESET, 0);
@@ -76,7 +76,7 @@ bool chip_open(void)
             if (answers()) return true;
         }
     }
-    chip_close();
+    chip_close(false);
     return false;
 }
 
@@ -109,12 +109,19 @@ bool chip_look(isw_finger_t *finger, int *x, int *y)
     return true;
 }
 
-void chip_close(void)
+void chip_close(bool asleep)
 {
     // Each transfer above ends before its call returns, so none is under way here.
     if (chip) i2c_master_bus_rm_device(chip);
     if (bus) i2c_del_master_bus(bus);
     chip = NULL;
     bus = NULL;
-    for (size_t i = 0; i < sizeof pins / sizeof *pins; i++) gpio_reset_pin(pins[i]);
+    for (size_t i = 0; i < sizeof pins / sizeof *pins; i++) {
+        gpio_hold_dis(pins[i]);
+        gpio_reset_pin(pins[i]);
+    }
+    if (!asleep) return;
+    // Left alone the pin floats in the deep sleep, and the chip may run on from the battery. The SDK does the same.
+    drive(ISW_PIN_TOUCH_POWER, 1);
+    gpio_hold_en(ISW_PIN_TOUCH_POWER);
 }

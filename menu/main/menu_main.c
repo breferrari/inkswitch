@@ -28,7 +28,7 @@ static void start(int slot, int last)
         return;
     }
     panel_close();
-    touch_close();
+    touch_close(false);
     keys_wait_for_release();
     printf("menu: start %s\n", slots_label(slot));
     fflush(stdout);
@@ -38,7 +38,7 @@ static void start(int slot, int last)
 static void sleep_until_power(void)
 {
     panel_close();
-    touch_close();
+    touch_close(true);
     keys_wait_for_release();
     printf("menu: sleep\n");
     fflush(stdout);

@@ -1,6 +1,5 @@
 #include "touch.h"
 
-#include <stdbool.h>
 #include <stdio.h>
 
 #include "chip.h"
@@ -23,7 +22,7 @@ static isw_finger_t look(int *x, int *y)
         failed = 0;
     } else if (++failed == FAILS) {
         printf("menu: the touch chip stopped answering\n");
-        touch_close();
+        touch_close(false);
     }
     return finger;
 }
@@ -56,8 +55,8 @@ int touch_row(uint32_t passed_ms)
     return isw_row_at(tap.x, tap.y);
 }
 
-void touch_close(void)
+void touch_close(bool asleep)
 {
-    if (open) chip_close();
+    chip_close(asleep);
     open = false;
 }

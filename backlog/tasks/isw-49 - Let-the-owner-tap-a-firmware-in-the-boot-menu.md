@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T21:55:26Z'
-updated_date: '2026-12-29T03:04:19Z'
+updated_date: '2026-12-29T03:11:50Z'
 field_updated_at:
   status: '2026-12-29T03:04:19.341Z'
   assignee: '2026-12-29T02:49:50.623Z'
-  content: '2026-12-29T03:04:19.342Z'
+  content: '2026-12-29T03:11:50.744Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -57,4 +57,6 @@ Looked up on 2026-12-28, not tried:
 - A tap that the hand makes while it holds the reader must not start something by accident.
 
 In docs/proofs/menu-in-the-emulator.md, under 'A finger'. Criterion 3: 277,088 bytes, with the trial of the card 290,672, of 516,096, and CI checks both. A tap on a firmware is all that touch does. It does not read the Home key. When the row of ISW-17 comes beside it, a tap does nothing there: that stays with the buttons. A tap beside the rows does not stop the 30 seconds, as criterion 1 has it. The other way, that any finger stops them as a key does, is the maintainer's to choose. To try on a reader: a tap on each row, then the firmware's own touch, its clock and its battery; a hand that only holds the reader; the current while the menu app sleeps. To go back, the backup has to be restored: no command writes the menu app alone (ISW-57).
+
+When ISW-17's question stands on the screen, a tap has to do nothing: the rows are not what the picture shows then. The one that is merged second brings a case for it in keys.py. The README keeps touch under 'What comes next' until criterion 4 is met. Sizes at the last build: 277,424 and 290,992 bytes. Before the yes to the try: this menu gives power to the touch chip, and resets it if it does not answer.
 <!-- SECTION:NOTES:END -->

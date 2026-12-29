@@ -99,6 +99,10 @@ CASES = {
         "x4c,panel=ssd1677", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: shown", "menu: no touch chip answers", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1",
          app(1, 1)], ("otadata", "iswrec"), 1),
+    "a tap after the sleep of the menu": (
+        "x4pro", None, BOTH, (), b"",
+        ["menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready", f"({SECOND})", "menu: start app1", app(1, 1)],
+        ("otadata", "iswrec"), 1),
     "walk away after a key": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[down]", "menu: at 1", "menu: start app0"], (), 0),
