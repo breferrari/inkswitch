@@ -4,8 +4,8 @@
 mod support;
 
 use inkswitch_core::backup::{Description, Hashes};
-use inkswitch_core::restore::{range, RestoreRefusal};
-use inkswitch_core::{FlashRange, Refusal, SecurityInfo};
+use inkswitch_core::restore::{between, range, RestoreRefusal};
+use inkswitch_core::{FlashRange, Refusal, Report, SecurityInfo};
 use support::{earlier_table, profile, shipped_table, Reader};
 
 const FLASH: u32 = 16 << 20;
@@ -96,4 +96,31 @@ fn a_backup_of_another_kind_is_refused() {
     let short = Hashes { bytes: u64::from(FLASH) / 2, ..description().hashes };
     let other = Description { hashes: short, ..description() };
     assert_eq!(asked(&Reader::as_sold(), &other), Err(RestoreRefusal::Length));
+}
+
+/// A backup may go to another reader only if the two are of one kind, whatever the owner allows.
+#[test]
+fn between_two_readers() {
+    type Change = fn(&mut Description, &mut Report);
+    let named = |mac: &str| Description { mac: mac.to_owned(), revision: "v0.2".to_owned(), ..description() };
+    let cases: [(Change, Result<(), RestoreRefusal>); 8] = [
+        (|_, _| (), Ok(())),
+        (|d, _| "one".clone_into(&mut d.mac), Err(RestoreRefusal::OneReader)),
+        (|d, _| "esp32".clone_into(&mut d.chip), Err(RestoreRefusal::Chip)),
+        (|d, _| d.hashes.bytes /= 2, Err(RestoreRefusal::Length)),
+        (|_, r| r.model = Some("another".to_owned()), Err(RestoreRefusal::Model)),
+        (|_, r| r.model = None, Err(RestoreRefusal::UnknownModel)),
+        (|d, _| "v0.1".clone_into(&mut d.revision), Err(RestoreRefusal::Revision)),
+        // Words of the file, which anybody can change. What is inside the flash decides.
+        (|d, _| "another".clone_into(&mut d.model), Ok(())),
+    ];
+    for (change, want) in cases {
+        let (one, holds) = (named("one"), Reader::as_sold().check().0);
+        let (mut other, mut other_holds) = (named("other"), Reader::installed().check().0);
+        change(&mut other, &mut other_holds);
+        assert_eq!(between((&one, &holds), (&other, &other_holds)), want);
+        assert_eq!(between((&other, &other_holds), (&one, &holds)), want);
+    }
+    let nothing = Report::default();
+    assert_eq!(between((&named("one"), &nothing), (&named("other"), &nothing)), Err(RestoreRefusal::UnknownModel));
 }

@@ -1,4 +1,5 @@
-//! `inkswitch restore`: writes a whole backup back to the reader that it is from, in one write.
+//! `inkswitch restore`: writes a whole backup back to the reader that it is from, in one write. Or to another reader of the
+//! same model, if a checked backup of that one is there too.
 //!
 //! esptool gets the backup's own file and no copy, because it holds saved networks and passwords. So the file is looked at
 //! again before and after the write: it may have changed since its check.
@@ -7,9 +8,9 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::Description;
-use inkswitch_core::restore::range;
+use inkswitch_core::restore::{between, range};
 use inkswitch_core::steps::is_yes;
-use inkswitch_core::{inside, FlashRange, Inkswitch, Report};
+use inkswitch_core::{inside, FlashRange, Inkswitch, Profile, Report};
 
 use super::words::{quoted, still_in_download_mode, way_back};
 use super::{add, install, note, remove, typed, waiting, Outcome, Reader};
@@ -19,21 +20,73 @@ use crate::files::{there, with_ending};
 use crate::{ask, say};
 
 /// A backup that passed its check.
-pub(crate) struct Ready {
+struct Backup {
     place: Place,
     description: Description,
     flash: Vec<u8>,
 }
 
-/// Reads the backup. `None` if it was told what is wrong with it.
-pub(crate) fn prepare(file: &str, out: &mut dyn Write) -> io::Result<Option<Ready>> {
-    let place = Place::of(file)?;
-    Ok(load(&place, out)?.map(|(description, flash)| Ready { place, description, flash }))
+impl Backup {
+    fn read(file: &str, out: &mut dyn Write) -> io::Result<Option<Self>> {
+        let place = Place::of(file)?;
+        Ok(load(&place, out)?.map(|(description, flash)| Self { place, description, flash }))
+    }
+
+    fn holds(&self, profiles: &[Profile]) -> Report {
+        inside(profiles, &self.description.chip, self.flash.clone())
+    }
+
+    /// Whether the file still holds what passed the check.
+    fn unchanged(&self) -> bool {
+        fs::read(&self.place.file).is_ok_and(|now| now == self.flash)
+    }
+
+    fn name(&self) -> String {
+        quoted(&self.place.file.to_string_lossy())
+    }
+}
+
+/// What is written, and what protects the reader.
+pub(crate) struct Ready {
+    backup: Backup,
+    /// The backup of the reader that is written to, if the other one is from another reader.
+    own: Option<Backup>,
+}
+
+impl Ready {
+    /// The address of the reader that may be written to.
+    fn mac(&self) -> &str {
+        &self.own.as_ref().unwrap_or(&self.backup).description.mac
+    }
+
+    fn command(&self) -> String {
+        let own = self.own.as_ref().map(|own| format!(" --other-reader --backup {}", own.name()));
+        format!("inkswitch restore {}{}", self.backup.name(), own.unwrap_or_default())
+    }
+}
+
+/// Reads the backup, and `own`, that of the reader which is written to if it is another one. `None` if it was told what is
+/// wrong with them.
+pub(crate) fn prepare(
+    file: &str,
+    own: Option<&str>,
+    profiles: &[Profile],
+    out: &mut dyn Write,
+) -> io::Result<Option<Ready>> {
+    let Some(backup) = Backup::read(file, out)? else { return Ok(None) };
+    let Some(own) = own else { return Ok(Some(Ready { backup, own: None })) };
+    let Some(own) = Backup::read(own, out)? else { return Ok(None) };
+    let fits = between((&backup.description, &backup.holds(profiles)), (&own.description, &own.holds(profiles)));
+    if let Err(why) = fits {
+        writeln!(out, "The backup cannot be written to another reader: {why}.\nNothing was written to the reader.")?;
+        return Ok(None);
+    }
+    Ok(Some(Ready { backup, own: Some(own) }))
 }
 
 pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &mut dyn Write) -> io::Result<Outcome> {
     let asked = ask(reader.esptool, reader.profiles, out)?;
-    let range = match range(&asked.report, asked.answers.whole_flash(), &ready.description) {
+    let range = match range(&asked.report, asked.answers.whole_flash(), &ready.backup.description) {
         Ok(range) => range,
         Err(why) => {
             writeln!(out, "The backup cannot be written to this reader: {why}.")?;
@@ -44,7 +97,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return Ok(Outcome::Refused);
     }
     writeln!(out, "Comparing the reader with the backup.")?;
-    let same = reader.esptool.holds_file(range.offset(), &ready.place.file, &mut waiting(out));
+    let same = reader.esptool.holds_file(range.offset(), &ready.backup.place.file, &mut waiting(out));
     match same {
         Ok(false) => {}
         Ok(true) => {
@@ -57,8 +110,20 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         }
     }
 
-    let holds = inside(reader.profiles, &ready.description.chip, ready.flash.clone());
-    explain(reader, ready, &holds, out)?;
+    // Its own backup may be older than what is on the reader. That is said, and not refused: after a cut it is so too.
+    let mut saved = true;
+    if let Some(own) = &ready.own {
+        let same = reader.esptool.holds_file(range.offset(), &own.place.file, &mut waiting(out));
+        match same {
+            Ok(same) => saved = same,
+            Err(problem) => {
+                writeln!(out, "The reader cannot be compared with its own backup: {problem}.")?;
+                return Ok(Outcome::Refused);
+            }
+        }
+    }
+
+    explain(reader, ready, saved, out)?;
     if !is_yes(&typed(input, out)?) {
         return Ok(Outcome::Refused);
     }
@@ -66,7 +131,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     if !same_reader(reader, ready, out)? {
         return Ok(Outcome::Refused);
     }
-    if !unchanged(ready) {
+    if !ready.backup.unchanged() || ready.own.as_ref().is_some_and(|own| !own.unchanged()) {
         writeln!(out, "The backup's file changed while the question was open. Run it again.")?;
         return Ok(Outcome::Refused);
     }
@@ -78,10 +143,14 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         let _ = go_on(reader, ready, out);
         return Ok(Outcome::Stopped);
     }
-    // What began from this backup is undone now. Whoever finds its files later should know.
+    // What began from the backup of this reader is undone now. Whoever finds its files later should know.
+    let (of_this_one, step) = match &ready.own {
+        Some(own) => (own, "the backup of another reader was written"),
+        None => (&ready.backup, "restored"),
+    };
     for ending in [install::NOTE, remove::CHANGE.note, add::CHANGE.note] {
-        if there(&with_ending(&ready.place.file, ending)) {
-            let _ = note(&ready.place, ending, "restored");
+        if there(&with_ending(&of_this_one.place.file, ending)) {
+            let _ = note(&of_this_one.place, ending, step);
         }
     }
     let _ = writeln!(out, "The reader has the whole backup: its chip has the same MD5.");
@@ -90,27 +159,25 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
 
 /// The one write, and the chip's comparison after it.
 fn write(reader: Reader, range: FlashRange, ready: &Ready, out: &mut dyn Write) -> Result<(), Problem> {
-    let file = &ready.place.file;
+    let file = &ready.backup.place.file;
     reader.esptool.write_file(range.offset(), file, &mut waiting(out))?;
     let _ = writeln!(out, "Comparing it with the backup.").and_then(|()| out.flush());
     if !reader.esptool.holds_file(range.offset(), file, &mut waiting(out))? {
         return Err(Problem::Failed("the flash does not hold what was written".to_owned()));
     }
-    if !unchanged(ready) {
+    if !ready.backup.unchanged() {
         return Err(Problem::Failed("the backup's file changed while it was written".to_owned()));
     }
     Ok(())
 }
 
-/// Whether the file still holds what passed the check.
-fn unchanged(ready: &Ready) -> bool {
-    fs::read(&ready.place.file).is_ok_and(|now| now == ready.flash)
-}
-
-/// Whether the backup is from the reader that is connected. Says so if not, and shows no address.
+/// Whether the reader that is connected is the one that may be written to. Says so if not, and shows no address.
 fn same_reader(reader: Reader, ready: &Ready, out: &mut dyn Write) -> io::Result<bool> {
     match reader.esptool.mac() {
-        Ok(mac) if mac == ready.description.mac => return Ok(true),
+        Ok(mac) if mac == ready.mac() => return Ok(true),
+        Ok(_) if ready.own.is_some() => {
+            writeln!(out, "The file after --backup is not a backup of this reader, so this reader is not protected.")?;
+        }
         Ok(_) => writeln!(out, "The backup cannot be written to this reader: it is from another reader.")?,
         Err(problem) => writeln!(out, "The reader does not say which one it is: {problem}.")?,
     }
@@ -118,11 +185,12 @@ fn same_reader(reader: Reader, ready: &Ready, out: &mut dyn Write) -> io::Result
 }
 
 /// What the owner reads before the yes.
-fn explain(reader: Reader, ready: &Ready, holds: &Report, out: &mut dyn Write) -> io::Result<()> {
-    let Description { model, date, .. } = &ready.description;
+fn explain(reader: Reader, ready: &Ready, saved: bool, out: &mut dyn Write) -> io::Result<()> {
+    let Backup { place, description: Description { model, date, .. }, .. } = &ready.backup;
+    let holds = &ready.backup.holds(reader.profiles);
     let model = if model.is_empty() { "a reader of a model that was not known" } else { model };
     writeln!(out, "\nThis would write the whole backup to the reader:")?;
-    writeln!(out, "  {}", ready.place.file.display())?;
+    writeln!(out, "  {}", place.file.display())?;
     writeln!(out, "  read on {date} from {model}. In it is:\n")?;
     say::report(holds, "What is in it fits no reader that inkswitch knows, because", out)?;
     if matches!(holds.inkswitch, Some(Inkswitch::Whole | Inkswitch::Partial(_))) {
@@ -132,13 +200,17 @@ fn explain(reader: Reader, ready: &Ready, holds: &Report, out: &mut dyn Write) -
         )?;
         writeln!(out, "install. The file beside it that ends in .install says when that was.")?;
     }
-    writeln!(
-        out,
-        "\nEverything on the reader is replaced. What came to it since that day is gone, unless another backup"
-    )?;
-    writeln!(out, "has it: firmwares, settings, saved networks, and what a firmware keeps about your books.")?;
-    writeln!(out, "The card stays as it is.")?;
-    writeln!(out, "\nThis was tested on a reader, and on an emulated one.")?;
+    if let Some(own) = &ready.own {
+        explain_another(own, saved, out)?;
+    } else {
+        writeln!(
+            out,
+            "\nEverything on the reader is replaced. What came to it since that day is gone, unless another backup"
+        )?;
+        writeln!(out, "has it: firmwares, settings, saved networks, and what a firmware keeps about your books.")?;
+        writeln!(out, "The card stays as it is.")?;
+        writeln!(out, "\nThis was tested on a reader, and on an emulated one.")?;
+    }
     writeln!(out, "It takes some minutes. Charge the reader, leave it on the cable, and keep this computer awake.")?;
     writeln!(
         out,
@@ -149,10 +221,43 @@ fn explain(reader: Reader, ready: &Ready, holds: &Report, out: &mut dyn Write) -
     writeln!(out)
 }
 
+/// What is different when the backup is from another reader. `own` is that of the reader which is connected, and `saved`
+/// whether the reader is still as it has it.
+fn explain_another(own: &Backup, saved: bool, out: &mut dyn Write) -> io::Result<()> {
+    writeln!(
+        out,
+        "\nTHIS BACKUP IS FROM ANOTHER READER. It copies all that the other one keeps in its flash: its firmwares"
+    )?;
+    writeln!(
+        out,
+        "and settings, its saved networks and passwords, and what a firmware or a service may know that reader"
+    )?;
+    writeln!(out, "by, such as a sign-in or a key. A service may then take the two readers for one.")?;
+    writeln!(out, "\nEverything on the reader that is connected is replaced. The card stays as it is.")?;
+    writeln!(
+        out,
+        "What was on it is then only in its own backup, read on {}. This brings it back:",
+        own.description.date
+    )?;
+    writeln!(out, "  inkswitch restore {}", own.name())?;
+    if !saved {
+        writeln!(
+            out,
+            "The reader is not as that backup has it any more, and what came to it since is lost. To keep that,"
+        )?;
+        writeln!(out, "answer no and make a new backup. After a restore that was cut off, go on with the old one.")?;
+    }
+    writeln!(
+        out,
+        "Before an install on this reader, make a new backup of it: an install takes none from another reader."
+    )?;
+    writeln!(out, "\nThis was tested on an emulated reader.")
+}
+
 fn go_on(reader: Reader, ready: &Ready, out: &mut dyn Write) -> io::Result<()> {
     still_in_download_mode(out)?;
     writeln!(out, "Leave it on the cable, and run this again. It is safe, and writes all of it once more:")?;
-    writeln!(out, "  inkswitch restore {}", quoted(&ready.place.file.to_string_lossy()))?;
+    writeln!(out, "  {}", ready.command())?;
     writeln!(
         out,
         "Until then the reader may not start, and Reset does not help. It stays awake and uses its battery."
@@ -163,5 +268,5 @@ fn go_on(reader: Reader, ready: &Ready, out: &mut dyn Write) -> io::Result<()> {
 
 fn back(reader: Reader, ready: &Ready, out: &mut dyn Write) -> io::Result<()> {
     let profiles = reader.profiles.iter().filter(|p| p.usb == reader.port.usb);
-    way_back(reader.port, profiles, &ready.place, out)
+    way_back(reader.port, profiles, &ready.backup.place, out)
 }

@@ -19,11 +19,13 @@
 | The emulator is killed while `remove` writes, and the same command goes on to the same flash | yes, inside the loader | yes, inside the copy to the first slot |
 | `add` makes a backup equal to the flash, leaves what the core's list gives, and the firmware that was chosen still starts | yes, into the empty slot | yes, over the first |
 | The emulator is killed while `add` writes the image, and the same command goes on to the same flash | yes | yes |
+| `restore --other-reader`, added on 2026-12-29: refused without the option, and without a backup of the connected reader. The emulator is killed while it writes, the same command goes on, and the flash is the other reader's backup. Then the connected reader's own backup brings it back, byte for byte | yes | yes |
 
 A single `write-flash` of 12 KB, over a flash filled with one value, changed its three sectors and no other byte. `verify-flash` found the same bytes there, and a difference one sector further.
 
 ## Not shown
 
+- **A second reader.** There is one emulated chip, so the address in one backup's description was changed to stand for another one.
 - **A reset over USB.** A socket has none. Only the first start of esptool resets the chip. Its stub then keeps running, and each later start goes on with it (`--after no-reset-stub`, `--before no-reset`). Here every command that inkswitch uses worked with a stub that was running already. Whether that holds over a reader's USB is open, and `check`, which only reads, shows it first: it fails at its second question if not.
 - **The reader's flash chip.** The emulated one is of another maker. The script puts the id of the reader's into esptool's answer, and changes nothing else in it.
 - **The shipped loader,** and released firmwares: the test apps and ESP-IDF's loader stand for them.

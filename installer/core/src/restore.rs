@@ -14,6 +14,14 @@ pub enum RestoreRefusal {
     Chip,
     /// The backup is not as long as the reader's flash.
     Length,
+    /// Both backups are from one reader, so neither is from another one.
+    OneReader,
+    /// The backups are from two models.
+    Model,
+    /// What is in one of the backups does not tell the model.
+    UnknownModel,
+    /// The chips of the two readers have different revisions, and a firmware may be for one of them only.
+    Revision,
 }
 
 impl fmt::Display for RestoreRefusal {
@@ -25,6 +33,10 @@ impl fmt::Display for RestoreRefusal {
             }
             Self::Chip => f.write_str("the backup is from another chip"),
             Self::Length => f.write_str("the backup is not as long as the reader's flash"),
+            Self::OneReader => f.write_str("both backups are from the same reader"),
+            Self::Model => f.write_str("the backup is from another model of reader"),
+            Self::UnknownModel => f.write_str("one of the two backups does not tell which model of reader it is from"),
+            Self::Revision => f.write_str("the backup is from a reader with another revision of the chip"),
         }
     }
 }
@@ -42,6 +54,34 @@ pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -
         return Err(RestoreRefusal::Chip);
     }
     flash.filter(|f| u64::from(f.length()) == backup.hashes.bytes).ok_or(RestoreRefusal::Length)
+}
+
+/// Whether the backup of one reader may go to another one, by a backup of that other one. Each comes with what is inside it.
+/// [`range`] still has to agree, with the reader that is connected.
+///
+/// # Errors
+/// Says why nothing may be written.
+pub fn between(backup: (&Description, &Report), own: (&Description, &Report)) -> Result<(), RestoreRefusal> {
+    let ((from, holds), (to, own_holds)) = (backup, own);
+    if from.mac == to.mac {
+        return Err(RestoreRefusal::OneReader);
+    }
+    if from.chip != to.chip {
+        return Err(RestoreRefusal::Chip);
+    }
+    if from.hashes.bytes != to.hashes.bytes {
+        return Err(RestoreRefusal::Length);
+    }
+    match (&holds.model, &own_holds.model) {
+        (Some(a), Some(b)) if a == b => {}
+        (Some(_), Some(_)) => return Err(RestoreRefusal::Model),
+        _ => return Err(RestoreRefusal::UnknownModel),
+    }
+    if from.revision == to.revision {
+        Ok(())
+    } else {
+        Err(RestoreRefusal::Revision)
+    }
 }
 
 /// The reasons to refuse that a new table does not take away.
