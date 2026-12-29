@@ -56,6 +56,16 @@ At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the
 
 **Power and Reset together.** In a second video, before the write, the owner taps Reset with a finger at Power, and the menu opens without another step.
 
+## The first `inkswitch update`
+
+On 2026-12-29, on the same reader, with its owner's yes for each run:
+
+- **With the build that was on it,** the menu app and the loader of b9fccc6, read back from the chip. The command said that this build is on the reader already, and made no backup and no write. It took 6 seconds.
+- **With the build of 4bf3e47.** It made a full backup and compared it with the chip, wrote the menu app and then the loader, and compared both with the chip. It took 100 seconds, most of it for the backup.
+- **After it,** by the owner's words, the menu opens and both firmwares start.
+
+No write was cut off there. That was tried in [the emulator](update-in-the-emulator.md) alone.
+
 ## Not known yet
 
 - What each firmware does to the settings of the other, on a reader. In the emulator [it was tried later](two-firmwares-one-card.md), and that explains the clock and the Home button.
@@ -64,4 +74,4 @@ At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the
 - The battery after a night asleep from the menu, which holds the power of the touch chip off.
 - What the menu does on a reader after three crashes, a sleep and a wake.
 - A touch chip at its second address.
-- Twenty switches, `remove`, and an update.
+- Twenty switches, and `remove`.

@@ -1,15 +1,15 @@
 ---
 id: ISW-57
 title: Bring a newer inkswitch onto a reader that has one
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:16Z'
-updated_date: '2026-12-29T11:15:05Z'
+updated_date: '2026-12-29T13:24:44Z'
 field_updated_at:
-  status: '2026-12-29T11:13:07.617Z'
+  status: '2026-12-29T13:24:44.746Z'
   assignee: '2026-12-29T10:20:33.300Z'
-  content: '2026-12-29T11:15:05.903Z'
+  content: '2026-12-29T13:24:44.747Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -26,6 +26,10 @@ workflow_history:
   - at: '2026-12-29T11:13:07Z'
     from: In Progress
     status: To verify
+  - at: '2026-12-29T13:24:44Z'
+    from: To verify
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -39,7 +43,7 @@ Today a newer loader or menu app gets onto a reader only by restore and install.
 - [x] #1 The maintainer approved the command and its contract
 - [x] #2 In the emulator, each cut leaves a reader that starts, or that the same command brings back
 - [x] #3 Both slots, nvs, littlefs, otadata and the record are the same before and after
-- [ ] #4 On a reader, the menu is the new one and both firmwares start
+- [x] #4 On a reader, the menu is the new one and both firmwares start
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -58,6 +62,8 @@ check, add and remove still take the maintainer's reader for one with inkswitch,
 docs/proofs/update-in-the-emulator.md has the runs. Criterion 4 needs a reader and the maintainer's yes for the write: run update with a newer build, look at the menu, and start both firmwares.
 
 Order of the try: first run update with the build that is on the reader already, commit b9fccc6. It has to say that it is there, and make no backup and no write. Then the real one, with a newer build, after a wake was filmed.
+
+Tried on the maintainer's reader on 2026-12-29. First with the build that was on it, read back from the chip: it said that this build is there, and made no backup and no write. Then with the build of 4bf3e47: backup, menu app, loader, each compared with the chip, in 100 seconds. The maintainer then opened the menu and started both firmwares.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

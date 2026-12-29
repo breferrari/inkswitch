@@ -27,4 +27,4 @@
 
 - **A start after a cut inside the loader.** Nothing may start then. The command goes on from it in download mode.
 - **A pair of builds that differ in what they share,** such as the record. There is none yet: ISW-70.
-- **The command on a reader.** The same two writes were made there by hand, with esptool: [two firmwares on a reader](two-firmwares-on-a-reader.md).
+- **A cut on a reader.** The command itself ran there, whole: [two firmwares on a reader](two-firmwares-on-a-reader.md).
