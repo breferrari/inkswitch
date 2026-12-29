@@ -1,7 +1,9 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
 // "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute,
 // "confirm" for a restart after it said that it works, "back" for the firmware from before, by its own call, "update" for
-// an update with a copy of itself, and a restart, "try" for one that is on trial, or "done". The orders are words in the
+// an update with a copy of itself, and a restart, "try" for one that is on trial,
+// "over" to hand over to the other slot, "hand" for the same with an otadata of its own making, "unsure" for "over" as a
+// firmware does it that is built with ESP-IDF's rollback, "menu" to name the factory partition, or "done". The orders are words in the
 // partition coredump, one for each start.
 #include <stddef.h>
 #include <stdint.h>
@@ -14,6 +16,7 @@
 #include "esp_flash_partitions.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "esp_rom_crc.h"
 #include "esp_sleep.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
@@ -69,6 +72,43 @@ static void update(bool on_trial)
     esp_restart();
 }
 
+static const esp_partition_t *other_slot(void)
+{
+    return esp_ota_get_next_update_partition(NULL);
+}
+
+// Without ESP-IDF's function, which looks at the image first and picks the entry and its number. At least one of the
+// two entries has to be there.
+static void write_otadata(void)
+{
+    const esp_partition_t *otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
+    esp_ota_select_entry_t entries[2], next = {.ota_state = ESP_OTA_IMG_UNDEFINED};
+    for (int i = 0; i < 2; i++) ESP_ERROR_CHECK(esp_partition_read(otadata, i * 4096, &entries[i], sizeof entries[i]));
+    uint32_t first = entries[0].ota_seq, second = entries[1].ota_seq;
+    bool into_first = first == UINT32_MAX || (second != UINT32_MAX && second > first);
+    uint32_t last = into_first ? second : first;
+    memset(next.seq_label, 0xFF, sizeof next.seq_label);
+    next.ota_seq = last + 1; // of two slots, the other one's
+    next.crc = esp_rom_crc32_le(UINT32_MAX, (const uint8_t *)&next.ota_seq, sizeof next.ota_seq);
+    size_t at = into_first ? 0 : 4096;
+    ESP_ERROR_CHECK(esp_partition_erase_range(otadata, at, 4096));
+    ESP_ERROR_CHECK(esp_partition_write(otadata, at, &next, sizeof next));
+}
+
+static void hand_over(const char *how)
+{
+    if (!strcmp(how, "hand")) {
+        write_otadata();
+    } else if (!strcmp(how, "menu")) {
+        ESP_ERROR_CHECK(esp_ota_set_boot_partition(
+            esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_FACTORY, NULL)));
+    } else {
+        ESP_ERROR_CHECK(esp_ota_set_boot_partition(other_slot()));
+        if (!strcmp(how, "unsure")) put_on_trial();
+    }
+    esp_restart();
+}
+
 void app_main(void)
 {
     esp_reset_reason_t reason = esp_reset_reason();
@@ -85,6 +125,7 @@ void app_main(void)
     find_order(order, sizeof order);
     if (!strcmp(order, "late")) vTaskDelay(pdMS_TO_TICKS(61 * 1000));
     if (!strcmp(order, "update") || !strcmp(order, "try")) update(!strcmp(order, "try"));
+    if (!strcmp(order, "over") || !strcmp(order, "hand") || !strcmp(order, "unsure") || !strcmp(order, "menu")) hand_over(order);
     if (!strcmp(order, "confirm")) esp_ota_mark_app_valid_cancel_rollback();
     if (!strcmp(order, "back")) esp_ota_mark_app_invalid_rollback_and_reboot();
     if (!strcmp(order, "crash") || !strcmp(order, "late")) abort();

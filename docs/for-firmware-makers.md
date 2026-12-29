@@ -9,6 +9,16 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 - **The register `RTC_CNTL_STORE0`** is where the loader counts crashes, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone and counts nothing. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
 - **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included.
 
+## If you want a button for the other firmware
+
+You need none: the owner has the boot menu. This is what happens if you offer one all the same, as tried in the emulator with a test app, or read in source where it says so. It is no promise yet.
+
+- **To start the other firmware,** `esp_ota_set_boot_partition()` for the other OTA slot and a restart are enough. ESP-IDF reads and checks the whole image there first, so the call takes a moment, and it fails if the slot is empty or damaged (read in ESP-IDF, not tried). The other firmware sees a software reset. What yours holds in RTC memory or at its pins is still there then (read in ESP-IDF, not tried).
+- **It may be on trial then,** as after [an update](#at-an-update). If your app is built with ESP-IDF's rollback, as apps on Arduino usually are ([its library builder](https://github.com/espressif/esp32-arduino-lib-builder/blob/master/configs/defconfig.common) turns it on), the function marks the other firmware as new. If that one does not confirm itself, your app starts again at the next start, a wake included, and the menu says that an update was undone. Arduino confirms an app by itself when it starts, unless the app puts that off. An entry with the state `ESP_OTA_IMG_UNDEFINED` is not on trial.
+- **To the boot menu it is no update.** It marks the firmware that took over as used last, and calls nothing overwritten.
+- **For a name on the button,** the other slot's app description is what there is. Many apps carry the name of a library in it. Do not read inkswitch's record: its format is its own and may change.
+- **To open the boot menu,** there is no good way. An app that names the `factory` partition makes ESP-IDF erase `otadata`. The menu then opens at each start, wakes included, until the owner chooses, and no firmware starts by itself.
+
 ## In the flash
 
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.
