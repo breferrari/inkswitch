@@ -39,6 +39,7 @@ pub enum Run<'a> {
     Write(u32, &'a Path),
     /// Ends download mode. The command is one that reads: esptool resets the reader after it, with the chip's watchdog. Its
     /// `hard-reset` moves a line of the USB port, and left an X4 Pro standing with the stub still running.
+    /// On a chip for which it has no watchdog reset, esptool itself takes `hard-reset` instead.
     Restart,
 }
 
