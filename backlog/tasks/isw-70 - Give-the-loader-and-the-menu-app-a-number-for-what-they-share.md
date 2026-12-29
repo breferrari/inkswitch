@@ -35,5 +35,5 @@ Waits for a change of what the loader and the menu app share: otadata's use, the
 <!-- SECTION:NOTES:BEGIN -->
 From the review of PR 63: the number has to cover the partition table that a part expects too. A build has two files and no table, so update takes on trust that they work under the one on the reader. Today both find every place through that table. A part with an address or a size of its own would be written without a word, and fail on the reader.
 
-Since ISW-56 the record has a version 2, which the menu app writes while a firmware is missing and its hash is known. The loader does not read the record, so this pair is not one of the loader and the menu app, but of the menu app and the installer. An earlier menu app on such a flash was started in the emulator on 2026-12-29: ISW-56 has what it did. What may be mixed is one question, so think of both here.
+What may be mixed is also a question of the record, between the menu app and the installer: ISW-56 put a hash behind it without a new version, so that earlier builds still read it, and ISW-77 is about a later version.
 <!-- SECTION:NOTES:END -->

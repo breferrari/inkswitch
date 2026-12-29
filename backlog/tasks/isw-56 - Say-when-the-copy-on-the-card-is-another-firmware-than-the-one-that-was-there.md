@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:10Z'
-updated_date: '2026-12-29T15:25:47Z'
+updated_date: '2026-12-29T15:40:20Z'
 field_updated_at:
   status: '2026-12-29T15:16:45.459Z'
   assignee: '2026-12-29T14:58:20.679Z'
-  content: '2026-12-29T15:25:47.350Z'
+  content: '2026-12-29T15:40:20.012Z'
 labels: []
 milestone: 001-boot-menu
 dependencies:
@@ -49,5 +49,7 @@ ISW-17 writes a displaced firmware back from a file on the card. Everything that
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-In docs/proofs/put-back-in-the-emulator.md, under 'Whether it is the same firmware'. The same means: the hash that the menu app has just checked over the whole file is the one in the record. A file with its old end and other bytes is damaged, and refused before. The hash comes into the record with the name, from the installer or from the end of the image that the menu app found in the slot, and that one was not checked over the slot. An earlier menu app, of 9ec12a5, on a record of version 2 and the older one beside it: found 3, both names right, the overwritten one named and not offered, and nothing written. An earlier installer refuses add there (RecordLater), as its tests have it for any later version.
+In docs/proofs/put-back-in-the-emulator.md, under 'Whether it is the same firmware'. The same means: the hash that the menu app has just checked over the whole file is the one in the record. A file with its old end and other bytes is damaged, and refused before. The hash comes into the record with the name, from the installer, or from the end of the image that the menu app found in the slot. That one was not checked over the slot.
+The first design was a version 2 of the record. An earlier menu app takes that for no record of its own, and with a version 2 in both sectors two choices there lost the owner's names and the overwritten firmware. Found in the review, tried in the emulator, and dropped. Now the hash is behind a record of version 1. ISW-77 asks whether decision-5 should change before a real version 2 comes.
+A CRC over the whole record does not tie the hash to it: over something and its own CRC it is always the same. A test found that. It is over the record's CRC and the hash.
 <!-- SECTION:NOTES:END -->
