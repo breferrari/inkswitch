@@ -127,8 +127,11 @@ fn the_known_firmwares_say_where_they_were_seen() {
     for firmware in &all {
         for seen in &firmware.seen {
             let of = |sum| firmware.known(&seen.model, &seen.version, sum);
-            assert_eq!(of(&seen.sha256), Known::ThisFile(seen.on));
-            assert!(seen.app_sha256.iter().all(|sum| of(sum) == Known::ThisFile(seen.on)));
+            // The best place counts, if the same file was seen in both.
+            let same = firmware.seen.iter().filter(|s| (&s.model, s.sha256) == (&seen.model, seen.sha256));
+            let best = Known::ThisFile(same.map(|s| s.on).max().unwrap());
+            assert_eq!(of(&seen.sha256), best);
+            assert!(seen.app_sha256.iter().all(|sum| of(sum) == best));
             // The proof has the version and the day.
             let proof = fs::read_to_string(repository().join(&seen.proof)).unwrap();
             assert!(proof.contains(&seen.version) && proof.contains(&seen.date), "{} {}", firmware.name, seen.proof);

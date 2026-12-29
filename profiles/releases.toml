@@ -68,6 +68,14 @@ proof = "specs/002-web-installer/research.md"
 on = "emulator"
 date = "2026-12-29"
 slept_and_woke = true
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "26102901"
+sha256 = "25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0"
+app_sha256 = "ea26cc60a214ab1cbd456f5c1c02eaea032cb5f3c19062ce92005cd26cbfaf59"
+proof = "docs/proofs/two-firmwares-on-a-reader.md"
+on = "reader"
+date = "2026-12-29"
 [[firmware.not_seen_to_work]]
 model = "Xteink X4 Pro"
 version = "7.6.8"

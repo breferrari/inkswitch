@@ -193,6 +193,6 @@ Both on 2026-12-29, from the maintainer's comments on a clickable draft of the p
 - Does the reader restart by itself when a browser asks for it, also after a write? (ISW-79)
 - What can be read on an X4C that differs from an X4 Pro? What the X4 Pro's menu app does on an X4C was concluded from their pins, and nobody saw it.
 - Can the page reach a reader with a damaged loader, or only after the owner pressed the buttons for the download mode?
-- Does the stock firmware draw after the boot menu on a real panel, as it does in the emulator?
+- ~~Does the stock firmware draw after the boot menu on a real panel, as it does in the emulator?~~ It does, [from the second slot of one reader](../../docs/proofs/two-firmwares-on-a-reader.md#the-stock-firmware-in-the-second-slot). Its sleep and wake there were not seen.
 - What do CrossPoint, CrossInk and the stock firmware do to what the others keep in `nvs` and `littlefs`? CrossPoint and CrossInk are [looked at](../../docs/two-firmwares-one-card.md). The stock firmware is not.
 - What does the update of the stock firmware do to the other slot?

@@ -96,3 +96,25 @@ No write was cut off there. That was tried in [the emulator](update-in-the-emula
 - What the menu does on a reader after three crashes, a sleep and a wake.
 - A touch chip at its second address.
 - Twenty switches, and `remove`.
+
+## The stock firmware in the second slot
+
+On 2026-12-29, on the same reader, its owner asked for the maker's own firmware beside CrossPoint. It is the first time that it ran under inkswitch on a reader.
+
+| | |
+|---|---|
+| Firmware | XT Licorice 26102901, from [Xteink's list](https://www.xteink.com/pages/firmware). The full package has the SHA-256 `25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0` |
+| What was written | Only its app: the bytes of the package from 0x10000 on, 6,446,912 of them, SHA-256 `ea26cc60a214ab1cbd456f5c1c02eaea032cb5f3c19062ce92005cd26cbfaf59`. They were taken out by hand. The app's own hash and checksum fit |
+| Command | `inkswitch add --slot 2`, the normal build of af8237d, in place of CrossInk 2.1.0 |
+| Before | A full backup, equal to the chip by MD5 |
+| After | The chip has what was written |
+
+In the owner's video of 35 seconds:
+
+- Licorice draws on the real panel after the boot menu, with its home screen and a book from the card.
+- Reset opens the menu, with Licorice as the last used. CrossPoint starts from it, and its home screen has its book.
+- Reset opens the menu again, now with CrossPoint as the last used. Licorice starts, and opens a book.
+
+The menu shows the version of Licorice as `87a73a0e-dirty`, which its app description says. The rule for its real one came after this run. The record on the reader keeps the first until the firmware is written again.
+
+Not seen in it: a sleep and a wake of Licorice, its own update, a start from the first slot, and what it changed in the settings that both share. Its owner was told not to take an update inside it until that was tried in the emulator (ISW-106).
