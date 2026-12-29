@@ -79,7 +79,7 @@ fn an_addition() {
             "\"Two\", in the second slot, goes. After this it is only in the new backup",
             "\"One\", in the first slot, stays.\n  It is still the one that starts",
             "cannot tell whether the file was made for this reader",
-            "settings and networks in the same place",
+            "One may change\nwhat the other saved, such as passwords",
             "This was tested on a reader",
             "inkswitch restore '",
             "write-flash --flash-mode keep",
