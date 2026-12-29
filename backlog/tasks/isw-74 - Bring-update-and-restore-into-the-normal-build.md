@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T13:29:32Z'
-updated_date: '2026-12-29T13:41:34Z'
+updated_date: '2026-12-29T13:42:00Z'
 field_updated_at:
   status: '2026-12-29T13:41:34.992Z'
   assignee: '2026-12-29T13:29:46.882Z'
-  content: '2026-12-29T13:41:34.992Z'
+  content: '2026-12-29T13:42:00.804Z'
 labels: []
 dependencies: []
 ordinal: 64000
@@ -48,5 +48,5 @@ Both worked on a reader. The maintainer said yes to both on 2026-12-29. update n
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-The maintainer's yes, 2026-12-29: to update in the normal build, and then to plain restore with it. All commands are compiled in both builds, and one function, offered in lib.rs, says which a build takes. restore is the way back that update names. It worked on a reader on 2026-12-28, and update on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
+The maintainer's yes, 2026-12-29: to update in the normal build, and then to plain restore with it. All commands are compiled in both builds, and one function, offered in lib.rs, says which a build takes. restore is the way back that update names. Both worked on a reader on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
 <!-- SECTION:NOTES:END -->
