@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-29T00:27:06Z'
+updated_date: '2026-12-29T01:16:41Z'
 field_updated_at:
   status: '2026-12-28T20:53:24.525Z'
   assignee: '2026-12-28T20:53:24.525Z'
-  content: '2026-12-29T00:27:06.663Z'
+  content: '2026-12-29T01:16:41.303Z'
 labels:
   - phase-3
   - US3
@@ -30,6 +30,8 @@ workflow_history:
   - at: '2026-12-28T20:53:24Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T01:16:36Z'
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -40,8 +42,8 @@ menu/: when the layout changed, name the displaced firmware and offer to write i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, after a simulated update the menu names the displaced firmware and restores it from the card
-- [ ] #2 Without a copy it names the command and writes nothing
+- [x] #1 In the emulator, after a simulated update the menu names the displaced firmware and restores it from the card
+- [x] #2 Without a copy it names the command and writes nothing
 - [ ] #3 On a reader, after a real update of the hosted firmware both start again, written down
 <!-- AC:END -->
 
@@ -88,4 +90,28 @@ A question that the panel could not draw took Power for a yes, and would have wr
 The lost key press: on the emulator's fast clock, the 30 seconds of the menu pass in about one second on the computer. A script that comes that late presses into a firmware that has started already, and leaves the same log as the failed runs. Pressed late on purpose, it happens each time. put_back.py runs on a clock no faster than a reader's now. keys.py still uses the fast clock and could meet the same.
 Size: 275,840 bytes of 516,096 with the row, 258,928 without.
 The asserts need not be silent any more: it fits in 516 KB with their texts.
+
+docs/proofs/put-back-in-the-emulator.md has the runs and the screens. Criterion 3 needs a reader, a menu app built with ISW_PUT_BACK, and the maintainer's yes for each write: update one firmware from its own menu, look at what the boot menu says, and put the other one back from the card.
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-29T01:16:38Z
+
+> How does the copy get onto the card? (a) The owner copies it by hand to /inkswitch/<name>.bin, and the menu names the file. Recommended: inkswitch cannot reach the card of a reader that it installs to. (b) Another way, such as an app or a website that prepares the card.
+
+### Q2
+
+Asked 2026-12-29T01:16:39Z
+
+> How long does the menu say that a firmware was overwritten? (a) Until it is back or another one is added. Recommended: it is told at each opening, and the row stays in reach. (b) Until the owner has seen it once.
+
+### Q3
+
+Asked 2026-12-29T01:16:41Z
+
+> Does the menu read exFAT cards? (a) Yes. Recommended: cards above 32 GB usually come with it. FatFs's own note says that a commercial product may need a licence from Microsoft. (b) FAT32 alone, and the menu says so.
+<!-- SECTION:QUESTIONS:END -->

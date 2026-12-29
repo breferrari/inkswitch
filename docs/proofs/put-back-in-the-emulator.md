@@ -1,0 +1,32 @@
+# A firmware is put back from the boot menu, in the emulator
+
+Task ISW-17, on 2026-12-29. A firmware updates itself, and its update lands in the slot of the other one. The boot menu names what was overwritten, and writes it back from a file on the card, by three presses of the keys. No reader was used, so nothing here is a claim about one (principle VI).
+
+The row is behind `ISW_PUT_BACK`, which is off in the menu app for a reader. CI builds both, and looks that the one for a reader has neither its code nor its words.
+
+![The screens: the row, the question, the firmware is back, no file, no firmware in the file, a damaged file, another firmware in the file](put-back.png)
+
+## What was run
+
+[`put_back.py`](../../tests/emulator/put_back.py) with eink-qemu 0.12.2, the loader and the menu app of this commit, and two test apps. The clock of the emulator ran no faster than a reader's.
+
+| What | Runs | As expected |
+|---|---|---|
+| Put back by the keys into each slot, from FAT16, FAT32 and exFAT, and then a start of each firmware | 6 | 6 |
+| Nothing written to a slot: no card, no file, a damaged or short file, one for another chip or a later revision, no firmware, another firmware, an update on trial, "no" as the answer, a panel that hangs at the question | 12 | 12 |
+| The power cut at a write, and then the menu again, until the firmware is back | 220 | 220 |
+
+256 starts in 573 seconds. After the merge of `main`, which changed only a line of the profile and documents, the first two again and 30 of the cuts: all as expected.
+
+The menu app has 275,968 of its 516,096 bytes with the row, and 259,056 without.
+
+## What went wrong on the way
+
+- **On the emulator's fast clock, 1 of 6 runs lost a press.** There the 30 seconds of the menu are about one second on the computer, and a script that is late presses a key in the firmware that has started already. Pressed 1.0 to 2.5 seconds late on purpose, it failed each time. On the slower clock it did not. `keys.py` and `back.py` still use the fast one.
+- **On a busy computer, 2 of 220 cuts ran out of time.** One of them was still writing. With more time, and nothing else running, none did.
+- **A question that the panel could not draw took Power for a yes.** Now it is not asked. With that rule taken out, the case fails.
+
+## What this does not show
+
+- Any time or battery on a reader, a real card, and a real update of a released firmware. The task has that try.
+- Where a file came from. The menu checks that it is whole and shows its version. It is as trustworthy as what can write to the card.
