@@ -27,7 +27,7 @@ async function run(port) {
   const way = document.querySelector("input[name=way]:checked").value, began = performance.now();
   const reader = new Reader(library, port, { way });
   const seconds = from => `${((performance.now() - from) / 1000).toFixed(1)} s`;
-  let connected = false;
+  let connected = false, restarted = false, ended = "Done.";
   row("Way", way === "small" ? "packets of 256 bytes" : "the library's");
   try {
     say("Restarting the reader into download mode.");
@@ -45,14 +45,15 @@ async function run(port) {
     row("Result", told === found ? "The same" : "NOT the same");
     if (told === found) { flash = read; $("after").hidden = false; }
   } catch (error) {
-    row("Result", `It ended: ${error.message}. There is nothing to save.`);
+    ended = "It ended before the whole flash was read.";
+    row("Result", `${error.message.replace(/\.+$/, "")}. There is nothing to save.`);
   }
   row("Pieces read again", reader.failures.length ? reader.failures.join("; ") : "none");
-  // The restart takes the port away, so an error from here on is the expected end.
-  if (connected) await reader.restart().catch(() => {});
+  if (connected) restarted = await reader.restart().then(() => true, () => false);
+  // The restart takes the port away, so an error here is the expected end.
   await reader.close().catch(() => {});
   row("In all", seconds(began));
-  say(`Done. ${connected ? "The reader was told to restart. " : ""}${STILL}`);
+  say(`${ended} ${restarted ? "The reader was told to restart. " : connected ? "The reader could not be told to restart. " : ""}${STILL}`);
 }
 
 $("start").onclick = async () => {

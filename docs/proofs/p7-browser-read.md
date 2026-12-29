@@ -1,6 +1,6 @@
 # P7: read the whole flash in a browser
 
-Task ISW-11, 2026-12-29. **No reader was read yet.** The page is there, and it reads an emulated chip whole. What is open is the try on a reader, in Chrome and in Firefox.
+Task ISW-11, 2026-12-29. The page reads all 16 MB of an emulated chip in Chromium and in Firefox, through the browser's own serial port, and every byte arrives. **No reader was read yet**: that try is open.
 
 ## What it was run with
 
@@ -8,22 +8,39 @@ Task ISW-11, 2026-12-29. **No reader was read yet.** The page is there, and it r
 |---|---|
 | Page | [`tests/browser/read.html`](../../tests/browser/read.html), served to the same computer alone by `serve.mjs` |
 | Library | esptool-js 0.8.1 of 2026-12-28, fixed by its hash in `package-lock.json`. It brings the stub of esp-flasher-stub 1.5.0 |
+| Browsers | Chromium 156.0.8078.159 of Debian and Firefox 162.0.2 of Mozilla, in Debian 13 for arm64, in a virtual machine on the same Mac |
 | Emulator | eink-qemu 0.12.2, machine `x4pro` in download mode, on an Apple silicon Mac |
 
-## Seen on an emulated chip
+## Seen without a browser
 
 | Case | Packets of 4096 bytes, the library's read | Packets of 256 bytes |
 |---|---|---|
-| All 16 MB, to the last byte | Equal, and the chip's own MD5 of its flash too. TIME_L | The same. TIME_S |
+| All 16 MB, to the last byte | Equal, and the chip's own MD5 of its flash too. 83 s | The same. 190 s |
 | A byte lost on the way | Found, and that piece was read again | The same |
 | A byte changed on the way | Found by the MD5, and that piece was read again | The same |
 | The connection gone in the middle | An error, and nothing to save | The same |
 
 In each case the chip's flash was the same afterwards. This is [`emulated_test.mjs`](../../tests/browser/emulated_test.mjs), which runs the page's module without a browser.
 
-The page itself ran once in Brave, whose engine is Chromium's, with a port that led to the emulated chip. The read of 16 MB was equal, in 80 s. The page found two changed bytes in a file to compare with, and the browser refused a try to send something out.
+## Seen in real browsers
 
-**What this does not show.** Whether a browser loses bytes on a real port, which is what has failed for owners of these readers ([the research](../../specs/001-boot-menu/research-installer-stack.md#3-a-16-mb-backup-in-a-browser)). How long a real read takes. Whether the restarts at the beginning and the end work.
+[`usb_port.py`](../../tests/browser/usb_port.py) gives Linux a USB serial port with the ids of the ESP32-S3's own, and the emulated chip is behind it. The browser finds it, lists it as "USB JTAG/serial debug unit", and opens it with its own code, as it would a reader. A script moved the mouse and clicked where a person would: the button, the browser's window to choose a port, and the button to save.
+
+| Case | Chromium | Firefox |
+|---|---|---|
+| All 16 MB, packets of 4096 bytes | Equal, both MD5 the same, no piece read again. 77.4 s | The same. 78.1 s |
+| All 16 MB, packets of 256 bytes | The same. 240.0 s | The same. 199.6 s |
+| The cable pulled in the middle | The page says that it ended and that the reader could not be told to restart, and gives nothing to save | The same |
+
+The file that each browser saved was compared with the chip's flash, byte for byte, and was equal. Firefox needed no add-on and no setting to open the port.
+
+Before that, the page ran once in Brave with a port made in the page. It found two changed bytes in a file to compare with, and the browser refused a try to send something out.
+
+**What this does not show.**
+
+- The restarts at the beginning and at the end. The port in software passes on no reset, and the emulated chip was in download mode from the start.
+- A real cable and the USB part of a real chip, with their timing. [Long reads in a browser have failed for owners of such readers](../../specs/001-boot-menu/research-installer-stack.md#3-a-16-mb-backup-in-a-browser). How long a real read takes.
+- The serial code of a browser on macOS or Windows, where it is another one than on Linux.
 
 ## What a web installer has to do itself
 

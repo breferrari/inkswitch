@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:04Z'
-updated_date: '2026-12-29T18:28:16Z'
+updated_date: '2026-12-29T18:55:21Z'
 field_updated_at:
   status: '2026-12-29T18:28:16.289Z'
   assignee: '2026-12-29T18:11:47.883Z'
-  content: '2026-12-29T18:28:16.289Z'
+  content: '2026-12-29T18:55:21.700Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -59,4 +59,6 @@ docs/proofs/p7-browser-read.md has what was seen and how to try it. Criterion 2:
 To try for criterion 1, with the owner's yes: Chrome and Firefox on the computer, the page of tests/browser, a read in both ways in each. The file of P1 is from before inkswitch was installed, so a read today cannot equal it. What is compared instead is the chip's own MD5 in the same connection, and a backup by the command line made right before. Whether the criterion is changed to say so is the maintainer's.
 
 The library reads the revision of an ESP32-S3 at an address of the older ESP32, and the emulated chip crashes there. Whether to report that to its project is the maintainer's.
+
+tests/browser/usb_port.py puts the emulated chip behind a USB serial port of Linux. Chromium 156 and Firefox 162 opened it with their own code and read all 16 MB through it, equal to the last byte. What is left for the reader is in the note: the restarts, a real cable, and a browser on macOS.
 <!-- SECTION:NOTES:END -->

@@ -105,6 +105,7 @@ python3 tests/emulator/built_test.py                   # after a change to how t
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 (cd tests/browser && npm ci && node --test guard_test.mjs)   # after a change to tests/browser: what its page may send to a reader
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to its reader.js; takes some minutes
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md says how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
