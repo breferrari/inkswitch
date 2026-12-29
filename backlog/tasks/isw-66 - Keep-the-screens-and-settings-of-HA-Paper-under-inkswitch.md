@@ -4,6 +4,9 @@ title: Keep the screens and settings of HA Paper under inkswitch
 status: To Do
 assignee: []
 created_date: '2026-12-29T01:53:07Z'
+updated_date: '2026-12-29T02:07:21Z'
+field_updated_at:
+  content: '2026-12-29T02:07:21.059Z'
 labels:
   - finding
 milestone: 001-boot-menu
@@ -27,3 +30,9 @@ HA Paper 0.3.1 keeps its screens and settings in a LittleFS partition called use
 - [ ] #1 What HA Paper loses is seen in the emulator, with a screen saved and a restart
 - [ ] #2 The maintainer chose between a change of the table, a note in add and on the page, and leaving it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The README offers room for the largest firmware known for the X4 Pro. If that is HA Paper, the page should say beside it what HA Paper does not find.
+<!-- SECTION:NOTES:END -->

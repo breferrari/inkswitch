@@ -1,15 +1,15 @@
 ---
 id: ISW-55
 title: Find out what two firmwares do to each other's settings
-status: Done
+status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:05Z'
-updated_date: '2026-12-29T01:53:13Z'
+updated_date: '2026-12-29T02:07:24Z'
 field_updated_at:
-  status: '2026-12-29T01:53:13.098Z'
+  status: '2026-12-29T02:07:24.267Z'
   assignee: '2026-12-29T01:26:40.776Z'
-  content: '2026-12-29T01:53:13.099Z'
+  content: '2026-12-29T02:07:24.267Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -26,6 +26,9 @@ workflow_history:
     from: In Progress
     status: Done
     checked: {ac: [1]}
+  - at: '2026-12-29T02:07:24Z'
+    from: Done
+    status: In Progress
 ---
 
 ## Description
@@ -57,4 +60,16 @@ A known case from another project (docs/research/2026-12-29-launcher.md): Launch
 Done for CrossPoint 2.1.0 and CrossInk 2.1.0: docs/two-firmwares-one-card.md and its proof. The worst of it: once CrossInk has read a saved password (Wi-Fi, OPDS, KOReader sync), CrossPoint cannot use it. That is a difference between the two projects and not inkswitch's. Whether to tell them is the maintainer's to decide. HA Paper was not looked at, so criterion 1 is open for the pairs with it.
 
 HA Paper 0.3.1 was read after all: it shares nothing with the other two. What it misses under inkswitch is a task of its own.
+
+Held for the maintainer: the contract's line on add, the README's line, and the part on passwords.
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-29T02:07:22Z
+
+> The page names a fault between CrossPoint and CrossInk in public, and changes what add is bound to say. (a) Tell both projects first, with an issue in the maintainer's name, and merge PR 54 after that. Recommended: they can fix it, and an owner is helped more by a fix than by a page. (b) Merge now. (c) Merge without the part on passwords.
+<!-- SECTION:QUESTIONS:END -->
