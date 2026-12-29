@@ -49,9 +49,10 @@ Read in the source of esptool-js 0.8.1:
 1. **Read in pieces.** `readFlash` copies all it has received at each packet. The page reads 256 KB at a time.
 2. **Switch the watchdogs off** at the beginning. esptool does it for the ESP32-S3 on its own USB port. The library does not, and [CrossPoint's page](https://github.com/crosspoint-reader/crosspoint-tools/blob/a329bca0ec20a8fa352ffd8090397b5314f6622d/src/lib/flasher.js) does it too.
 3. **Restart with the watchdog** at the end. The library has only the usual reset for this chip on that port, and that one [left a reader standing](two-firmwares-on-a-reader.md#the-restart-at-the-end-of-a-command). What starts afterwards is the open point of ISW-79.
-4. **Not ask for the chip's revision** when it starts the stub. For the ESP32-S3 the library reads the address of the older ESP32, 0x3ff5a00c. The emulated chip crashes there. What a real one does was not tried.
+4. **Not ask for the chip's revision** when it starts the stub. For the ESP32-S3 the library reads the address of the older ESP32, 0x3ff5a00c. The emulated chip crashes there. It was not asked on a reader, and the page avoids it.
 5. **End a broken read.** The stub waits for an answer of 4 bytes with the count that arrived. One of another length ends its read ([command_handler.c](https://github.com/espressif/esp-flasher-stub/blob/v1.5.0/src/command_handler.c)). Then the same piece can be read again, without a restart.
-6. **Refuse what it does not need.** The library can write and erase, also through the registers of the flash's controller. All its commands go through one function, and the page puts a list there of those that may pass. `guard_test.mjs` tries every other command, and each way of the library to write.
+6. **Refuse what it does not need.** The library can write and erase, also through the registers of the flash's controller. All its commands go through one function, and the page puts a list there of those that may pass. `guard_test.mjs` tries every other command, and each way of the library to write. The list lets the stub into the memory, and what runs there could write. So this rests on the stub being the library's own, which the hash in the lock file holds.
+7. **Leave the baud rate alone.** It means nothing on the chip's own USB port. For another one the library may close the port and open it again, and if no answer comes, it resets the chip.
 
 The library asks for four packets in flight. The stub of 1.5.0 takes that number and sends one at a time all the same.
 
@@ -59,7 +60,7 @@ The library asks for four packets in flight. The stub of 1.5.0 takes that number
 
 With the owner's yes. It writes nothing to the flash.
 
-1. `npm ci` in `tests/browser`, then `node tests/browser/serve.mjs`, and open the address that it prints.
+1. `npm ci --ignore-scripts` in `tests/browser`, then `node tests/browser/serve.mjs`, and open the address that it prints.
 2. Right before it, `inkswitch backup` with a new file. That command restarts the reader, so a firmware runs between the two reads, and nvs may differ. The chip's own MD5, which the page asks for in the same connection, is the comparison that counts.
 3. In each browser, a read in both ways. Write down the times, the pieces that were read again, both MD5, and what differs from the file.
 4. Does the reader come back by itself at the end?

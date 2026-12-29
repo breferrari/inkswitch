@@ -1,10 +1,10 @@
-// What the page may send to a reader: `node --test tests/browser/guard_test.mjs`, after `npm ci` in that folder. No emulator.
+// What the page may send to a reader: `node --test tests/browser/guard_test.mjs`, after `npm ci --ignore-scripts` in that folder. No emulator.
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as library from "esptool-js";
 import { guard } from "./reader.js";
 
-const READS = [0x05, 0x06, 0x07, 0x08, 0x0a, 0x0d, 0x0f, 0x13, 0x14, 0xd2];
+const READS = [0x05, 0x06, 0x07, 0x08, 0x0a, 0x0d, 0x13, 0x14, 0xd2];
 
 function guarded() {
   const sent = [];

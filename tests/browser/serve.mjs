@@ -1,10 +1,10 @@
-// Serves the page to this computer alone: `node tests/browser/serve.mjs`, after `npm ci` in that folder.
+// Serves the page to this computer alone: `node tests/browser/serve.mjs`, after `npm ci --ignore-scripts` in that folder.
 import { readFile } from "node:fs/promises";
 import http from "node:http";
 
 const KINDS = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css" };
 const FILES = ["read.html", "read.css", "page.js", "reader.js", "node_modules/esptool-js/bundle.js", "node_modules/esptool-js/lib/md5.js"];
-// The browser itself holds the page to this: nothing from another place, and no way to send anything.
+// The browser itself holds the page to this, and the page says it too, for another server. frame-ancestors works from here alone: nothing from another place, and no way to send anything.
 const POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 const server = http.createServer(async (request, response) => {

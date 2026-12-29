@@ -5,10 +5,12 @@ import { md5 } from "./node_modules/esptool-js/lib/md5.js";
 const PIECE = 0x40000; // the library copies all it has received at each packet, so a read is cut into pieces
 const TRIES = 3;
 const PATIENCE = 5000; // ms without a packet
+// Never another one: it means nothing on the chip's own USB port, and the library may open the port again for it, which can reset the reader.
+const RATE = 115200;
 
 const COMMAND = {
   memBegin: 0x05, memEnd: 0x06, memData: 0x07, // the stub, into the chip's memory
-  sync: 0x08, writeRegister: 0x09, readRegister: 0x0a, spiAttach: 0x0d, changeBaud: 0x0f, md5: 0x13, securityInfo: 0x14, readFlash: 0xd2,
+  sync: 0x08, writeRegister: 0x09, readRegister: 0x0a, spiAttach: 0x0d, md5: 0x13, securityInfo: 0x14, readFlash: 0xd2,
 }
 
 // ESP32-S3 technical reference manual, "Low-power Management": the RTC watchdog and the super watchdog.
@@ -43,11 +45,11 @@ export class Reader {
   #loader; #transport; #way; #failures = [];
 
   /** `way` is "library" for its own read, or "small" for packets of 256 bytes, one at a time. */
-  constructor(library, port, { way = "library", reset = "default_reset", baud = 921600, log = () => {} } = {}) {
+  constructor(library, port, { way = "library", reset = "default_reset", log = () => {} } = {}) {
     const terminal = { clean() {}, writeLine: log, write: log };
     this.#transport = new library.Transport(port);
     this.#transport.trace = () => {};
-    this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: baud, romBaudrate: 115200, terminal }));
+    this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: RATE, romBaudrate: RATE, terminal }));
     this.#loader.FLASH_READ_TIMEOUT = PATIENCE;
     this.#way = way;
     this.reset = reset;
@@ -62,7 +64,6 @@ export class Reader {
     // To choose a stub, the library asks for the revision where the older ESP32 has it. The ESP32-S3 has nothing there.
     this.#loader.chip.getChipRevision = undefined;
     await this.#loader.runStub();
-    if (this.#loader.baudrate !== this.#loader.romBaudrate) await this.#loader.changeBaud();
   }
 
   /** Nothing feeds them in download mode, and one would restart the chip in the middle of a read. */

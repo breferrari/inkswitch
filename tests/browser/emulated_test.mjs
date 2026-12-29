@@ -1,5 +1,5 @@
 // Reads the flash of an emulated chip with the page's own module, without a browser:
-//     node tests/browser/emulated_test.mjs --qemu <path to qemu-system-xtensa of eink-qemu>      after `npm ci` in that folder
+//     node tests/browser/emulated_test.mjs --qemu <path to qemu-system-xtensa of eink-qemu>      after `npm ci --ignore-scripts` in that folder
 // The chip is in download mode behind a socket on this computer, so no USB port is opened. What it does not show: a browser,
 // which has a buffer of its own that may lose bytes, and a reset or a restart over USB.
 import assert from "node:assert/strict";
