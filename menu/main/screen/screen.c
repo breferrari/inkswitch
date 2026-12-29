@@ -4,14 +4,16 @@
 #include <string.h>
 
 #include "font.h"
+#include "isw_rows.h"
 #include "panel/panel.h"
 
 // Held upright: the panel's rows run from the bottom to the top of what the owner sees.
 #define WIDTH PANEL_HEIGHT
-#define EDGE 24
-#define SLOT_TOP 140
-#define SLOT_STEP 130
-#define SLOT_HEIGHT 110
+#define EDGE ISW_ROWS_LEFT
+
+#define THIRD_TOP (ISW_ROWS_TOP + 2 * ISW_ROWS_STEP)
+#define THIRD_HEIGHT 68
+#define LINE_STEP 34
 
 static uint8_t frame[PANEL_HEIGHT * PANEL_ROW];
 
@@ -44,17 +46,48 @@ static void text(int x, int y, int right, size_of_t size, bool black, const char
     }
 }
 
-const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], int last, const char *message)
+static void lines(int y, const char *what)
+{
+    for (const char *end; what; what = end ? end + 1 : NULL, y += LINE_STEP) {
+        char line[40];
+        end = strchr(what, '\n');
+        snprintf(line, sizeof line, "%.*s", end ? (int)(end - what) : (int)sizeof line - 1, what);
+        text(32, y, WIDTH - EDGE, SMALL, true, line);
+    }
+}
+
+static void begin(const char *title, const char *keys)
 {
     memset(frame, 0xFF, sizeof frame);
-    text(32, 60, WIDTH - EDGE, LARGE, true, "Choose a firmware");
+    text(32, 60, WIDTH - EDGE, LARGE, true, title);
     box(32, 104, WIDTH - 64, 2, true);
+    box(32, 730, WIDTH - 64, 2, true);
+    text(32, 746, WIDTH, SMALL, true, keys);
+}
+
+// An empty box, or a black one if it is marked.
+static void row(int top, int height, bool marked)
+{
+    box(EDGE, top, ISW_ROWS_WIDTH, height, true);
+    if (!marked) box(EDGE + 2, top + 2, ISW_ROWS_WIDTH - 4, height - 4, false);
+}
+
+const uint8_t *screen_page(const char *title, const char *what, const char *keys)
+{
+    begin(title, keys);
+    lines(ISW_ROWS_TOP, what);
+    return frame;
+}
+
+const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], int last, const char *missing,
+                           const char *message)
+{
+    begin("Choose a firmware", "Left/Right: move   Power: select");
 
     for (int i = 0; i < 2; i++) {
-        int top = SLOT_TOP + i * SLOT_STEP, right = WIDTH - 44;
+        int top = ISW_ROWS_TOP + i * ISW_ROWS_STEP, right = WIDTH - 44;
         bool marked = i == menu->at && menu->usable[i];
-        box(EDGE, top, WIDTH - 2 * EDGE, SLOT_HEIGHT, true);
-        if (!marked) box(EDGE + 2, top + 2, WIDTH - 2 * EDGE - 4, SLOT_HEIGHT - 4, false);
+        row(top, ISW_ROWS_HEIGHT, marked);
         text(44, top + 18, right, LARGE, !marked, slot[i].name);
         if (i == last) {
             right -= 9 * SMALL;
@@ -64,17 +97,20 @@ const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], in
         text(44, top + 64, right, SMALL, !marked, slot[i].version);
     }
 
-    const char *second = strchr(message, '\n');
-    char first[40];
-    snprintf(first, sizeof first, "%.*s", second ? (int)(second - message) : (int)sizeof first - 1, message);
-    text(32, 440, WIDTH - EDGE, SMALL, true, first);
-    if (second) text(32, 474, WIDTH - EDGE, SMALL, true, second + 1);
+    int below = 440;
+    if (menu->third) {
+        char put[40];
+        bool marked = menu->at == ISW_MENU_THIRD;
+        snprintf(put, sizeof put, "Put %.15s back", missing);
+        row(THIRD_TOP, THIRD_HEIGHT, marked);
+        text(44, THIRD_TOP + 18, WIDTH - 44, LARGE, !marked, put);
+        below = THIRD_TOP + THIRD_HEIGHT + 30;
+    }
+    lines(below, message);
     if (menu->counting) {
         char counts[40];
         snprintf(counts, sizeof counts, "Starts the last used in %d seconds", ISW_MENU_START_MS / 1000);
         text(32, 690, WIDTH, SMALL, true, counts);
     }
-    box(32, 730, WIDTH - 64, 2, true);
-    text(32, 746, WIDTH, SMALL, true, "Left/Right: move   Power: select");
     return frame;
 }

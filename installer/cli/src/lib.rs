@@ -35,7 +35,8 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
        inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
-       inkswitch restore <file> [--other-reader --backup <file>] [--port <port>] [--esptool <file>]
+       inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
+       inkswitch restore <file> [--other-reader --backup <new file>] [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes.
@@ -43,9 +44,12 @@ const USAGE_WRITE: &str = "
   add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
            chosen, or the one without a whole firmware.
            Makes a full backup into the new file first.
+  update   Writes the loader and the menu app of another build of inkswitch, after a typed yes. The firmwares,
+           their settings and the names stay.
+           Makes a full backup into the new file first.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
-           With --other-reader: to another reader of the same model. --backup is then a backup of that other one,
-           the one that is connected.
+           With --other-reader: to another reader of the same model. Makes a full backup of that one into the new
+           file first.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
            install that ends in .originals.
@@ -179,8 +183,15 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             }
         }
         #[cfg(feature = "install")]
+        (Some("update"), Some(file), None, Some(build), [], (None, None, None)) => {
+            match write::update::prepare(file, build, out)? {
+                Some(ready) => Task::Write(write::Task::Update(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
+        #[cfg(feature = "install")]
         (Some("restore"), own, Some(file), None, [], (None, None, None)) if own.is_some() == other_reader => {
-            match write::restore::prepare(file, own, &profiles, out)? {
+            match write::restore::prepare(file, own, out)? {
                 Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }

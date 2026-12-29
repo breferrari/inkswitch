@@ -5,7 +5,7 @@ mod support;
 
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::image::Content;
-use inkswitch_core::restore::{between, range, RestoreRefusal};
+use inkswitch_core::restore::{between, range, RestoreRefusal, Target};
 use inkswitch_core::{FlashRange, Refusal, Report, SecurityInfo};
 use support::{earlier_table, profile, shipped_table, Reader};
 
@@ -99,42 +99,32 @@ fn a_backup_of_another_kind_is_refused() {
     assert_eq!(asked(&Reader::as_sold(), &other), Err(RestoreRefusal::Length));
 }
 
-/// A backup may go to another reader only if the two are of one kind, whatever the owner allows.
+/// A backup may go to another reader only if the two are of one kind, whatever the owner allows. The chip and the length
+/// are for `range`, with or without that.
 #[test]
 fn between_two_readers() {
-    type Change = fn(&mut Description, &mut Report);
-    let named = |mac: &str| Description { mac: mac.to_owned(), revision: "v0.2".to_owned(), ..description() };
-    let cases: [(Change, Result<(), RestoreRefusal>); 8] = [
-        (|_, _| (), Ok(())),
-        (|d, _| "one".clone_into(&mut d.mac), Err(RestoreRefusal::OneReader)),
-        (|d, _| "esp32".clone_into(&mut d.chip), Err(RestoreRefusal::Chip)),
-        (|d, _| d.hashes.bytes /= 2, Err(RestoreRefusal::Length)),
-        (|_, r| r.model = Some("another".to_owned()), Err(RestoreRefusal::Model)),
-        (|_, r| r.model = None, Err(RestoreRefusal::UnknownModel)),
-        // Two units may differ in it. The firmwares say which ones they are for.
-        (|d, _| "v0.1".clone_into(&mut d.revision), Ok(())),
-        // Words of the file, which anybody can change. What is inside the flash decides.
-        (|d, _| "another".clone_into(&mut d.model), Ok(())),
-    ];
-    for (change, want) in cases {
-        let (one, holds) = (named("one"), Reader::as_sold().check().0);
-        let (mut other, mut other_holds) = (named("other"), Reader::installed().check().0);
-        change(&mut other, &mut other_holds);
-        assert_eq!(between((&one, &holds), (&other, &other_holds)), want);
-        assert_eq!(between((&other, &other_holds), (&one, &holds)), want);
+    let from = Description { mac: "one".to_owned(), ..description() };
+    let holds = Reader::as_sold().check().0;
+    let model = holds.model.clone().unwrap();
+    let to = |mac, model| Target { mac, revision: "v0.2", model };
+    for (to, want) in [
+        (to("other", Some(model.as_str())), Ok(())),
+        (to("one", Some(model.as_str())), Err(RestoreRefusal::OneReader)),
+        (to("other", Some("another")), Err(RestoreRefusal::Model)),
+        (to("other", None), Err(RestoreRefusal::UnknownModel)),
+    ] {
+        assert_eq!(between(&from, &holds, to), want, "{to:?}");
     }
-    let nothing = Report::default();
-    assert_eq!(between((&named("one"), &nothing), (&named("other"), &nothing)), Err(RestoreRefusal::UnknownModel));
+    // The word in the file, which anybody can change, does not count. What is inside the flash does.
+    let renamed = Description { model: "another".to_owned(), ..from.clone() };
+    assert_eq!(between(&renamed, &holds, to("other", Some(&model))), Ok(()));
+    assert_eq!(between(&from, &Report::default(), to("other", Some(&model))), Err(RestoreRefusal::UnknownModel));
 }
 
 /// Only the firmwares that are written count, and the chip that they are written to.
 #[test]
 fn a_firmware_for_other_revisions() {
-    let named = |mac: &str, revision: &str| {
-        let (mac, revision) = (mac.to_owned(), revision.to_owned());
-        Description { mac, revision, ..description() }
-    };
-    let own_holds = Reader::as_sold().check().0;
+    let from = Description { mac: "one".to_owned(), revision: "v9.9".to_owned(), ..description() };
     for (revisions, is, fits) in [
         ([Some(2), Some(99)], "v0.2", true),
         ([Some(3), None], "v0.2", false),
@@ -147,9 +137,9 @@ fn a_firmware_for_other_revisions() {
             _ => None,
         });
         image.unwrap().revisions = revisions;
-        let (from, to) = (named("one", "v9.9"), named("other", is));
+        let model = holds.model.clone();
+        let to = Target { mac: "other", revision: is, model: model.as_deref() };
         let want = if fits { Ok(()) } else { Err(RestoreRefusal::Revision) };
-        assert_eq!(between((&from, &holds), (&to, &own_holds)), want, "{revisions:?} {is}");
-        assert_eq!(between((&to, &own_holds), (&from, &holds)), Ok(()));
+        assert_eq!(between(&from, &holds, to), want, "{revisions:?} {is}");
     }
 }

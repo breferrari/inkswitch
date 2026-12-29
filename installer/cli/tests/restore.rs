@@ -185,7 +185,7 @@ fn another_reader_after_the_yes() {
     let (end, out, log) = it.restore("yes\n");
     assert!(out.contains("Type yes"), "{out}");
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
-    has(&out, &["from another reader", "Nothing was written"]);
+    has(&out, &["another reader is connected now", "Nothing was written"]);
 }
 
 /// esptool reads the backup's own file, so what it wrote is only known if that did not change.
@@ -208,7 +208,7 @@ fn a_backup_that_changes_after_its_check() {
     }
 }
 
-/// The reader on the cable, with its own backup, and the backup of another one.
+/// The reader on the cable, a new name for its own backup, and the backup of another one.
 struct Two {
     it: Try,
     other: String,
@@ -223,8 +223,6 @@ impl Two {
         let mut it = Try::new(&theirs, now);
         let other = std::mem::replace(&mut it.file, it.bench.folder.join("own.bin").to_str().unwrap().to_owned());
         change(&other, "1a:2b:3c:4d:5e:6f", "1a:2b:3c:4d:5e:70");
-        let (end, out, _) = it.bench.run("backup", &[port("/dev/reader")], &[&it.file]);
-        assert_eq!(end, End::Success, "{out}");
         it.backup.clone_from(&now.flash);
         Self { it, other, theirs: theirs.flash }
     }
@@ -234,6 +232,15 @@ impl Two {
         let _ = fs::remove_file(self.it.bench.folder.join("log"));
         let more = [self.other.as_str(), "--other-reader", "--backup", &self.it.file];
         self.it.bench.run("restore", &[port("/dev/reader")], &more)
+    }
+
+    fn say(mut self, key: &str, value: &str) -> Self {
+        self.it = self.it.say(key, value);
+        self
+    }
+
+    fn note(&self) -> String {
+        fs::read_to_string(format!("{}.other-reader", self.it.file)).unwrap()
     }
 }
 
@@ -247,51 +254,80 @@ fn change(backup: &str, from: &str, to: &str) {
 #[test]
 fn the_backup_of_another_reader() {
     let mut two = Two::new(&Reader::installed());
-    for file in [&two.it.file, &two.other] {
-        fs::write(format!("{file}.install"), "2026-12-28 installed\n").unwrap();
-    }
-    let (end, out, log) = two.restore("no\n");
-    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
-
+    fs::write(format!("{}.install", two.other), "2026-12-28 installed\n").unwrap();
     let (end, out, log) = two.restore("yes\n");
     assert_eq!((end, count(&log, "write-flash")), (End::Success, 1), "{out}");
     assert!(two.it.flash() == two.theirs);
+    assert!(fs::read(&two.it.file).unwrap() == two.it.backup, "the backup is not the reader as it was");
+    let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
+    assert!(at("read-flash 0x0 0x1000000") < at("write-flash"));
     let asked = &out[..out.find("Type yes").unwrap()];
     has(
         asked,
         &["FROM ANOTHER READER", "networks and passwords", "sign-in", "The card stays", "make a new backup of it"],
     );
     has(asked, &["This brings it back:", "own.bin", "different", "screens", "tested on an emulated reader"]);
-    assert!(!asked.contains("not as its own backup has it") && !asked.contains("tested on a reader"), "{asked}");
+    assert!(!asked.contains("was cut off here") && !asked.contains("tested on a reader"), "{asked}");
     assert!(!out.contains("5e:6f") && !out.contains("5e:70"), "an address is shown: {out}");
-    let note = |file: &str| fs::read_to_string(format!("{file}.install")).unwrap();
-    assert!(note(&two.it.file).trim_end().ends_with("the backup of another reader was written"));
-    assert_eq!(note(&two.other), "2026-12-28 installed\n");
+    assert!(two.note().trim_end().ends_with("written") && !two.note().contains("1a:2b"));
+    let theirs = fs::read_to_string(format!("{}.install", two.other)).unwrap();
+    assert_eq!(theirs, "2026-12-28 installed\n");
+
+    // Once more, with the same backup and with a new name for one: nothing to do, and no backup for nothing.
+    for ending in ["", "2"] {
+        two.it.file.push_str(ending);
+        let (end, out, log) = two.restore("yes\n");
+        assert_eq!((end, count(&log, "write-flash"), count(&log, "0x1000000")), (End::Success, 0, 0), "{out}");
+    }
+    assert!(!fs::exists(&two.it.file).unwrap());
+    two.it.file.pop();
 
     // And back, with the reader's own backup alone.
     assert_eq!(two.it.restore("yes\n").0, End::Success);
     assert!(two.it.flash() == Reader::installed().flash);
+    assert!(two.note().trim_end().ends_with("restored"));
+
+    // The reader is used after that, so this backup does not have all of it any more.
+    let mut used = two.it.flash();
+    used[0x9000..0x9010].fill(0x33);
+    fs::write(two.it.bench.folder.join("flash"), &used).unwrap();
+    let (end, out, log) = two.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["no restore was cut off", "a new name for the backup"]);
+    assert!(two.it.flash() == used);
 }
 
-/// Without the option, and without a backup of the reader that would lose everything, nothing is written.
 #[test]
-fn another_reader_needs_its_own_backup() {
+fn another_reader_without_a_yes() {
+    let mut two = Two::new(&Reader::installed());
+    let (end, out, log) = two.restore("no\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["The backup stays", "needs a new name"]);
+    let (end, out, log) = two.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["never overwrites"]);
+    assert!(two.it.flash() == Reader::installed().flash);
+}
+
+/// Without the option, or for a reader of another kind, nothing is written.
+#[test]
+fn another_reader_that_is_refused() {
     type Change = fn(&mut Two);
-    let cases: [(Change, &str); 6] = [
-        (|t| fs::remove_file(&t.it.file).unwrap(), "cannot be read"),
-        (|t| change(&t.it.file, "sha256 = \"", "sha256 = \"0"), "does not pass"),
-        // The backup of a third reader protects nothing here.
-        (|t| change(&t.it.file, "5e:6f", "5e:71"), "is not a backup of this reader"),
-        (|t| change(&t.it.file, "5e:6f", "5e:70"), "both backups are from the same reader"),
+    let cases: [(Change, &str); 5] = [
+        (|t| fs::write(&t.it.file, "somebody's").unwrap(), "never overwrites"),
+        (|t| change(&t.other, "5e:70", "5e:6f"), "from this reader itself"),
         (|t| change(&t.other, "ESP32-S3", "ESP32"), "another chip"),
-        (|t| t.it.file.clone_from(&t.other), "both backups are from the same reader"),
+        (|t| change(&t.other, "sha256 = \"", "sha256 = \"0"), "does not pass"),
+        // Nothing on it tells the model, and there is no backup from before.
+        (|t| fs::write(t.it.bench.folder.join("flash"), damaged().flash).unwrap(), "does not tell the model"),
     ];
     for (change, why) in cases {
         let mut two = Two::new(&Reader::installed());
         change(&mut two);
+        let before = two.it.flash();
         let (end, out, log) = two.restore("yes\n");
-        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{why}: {out}");
-        assert!(two.it.flash() == Reader::installed().flash, "{why}");
+        assert_eq!((end, count(&log, "write-flash"), count(&log, "0x1000000")), (End::Refusal, 0, 0), "{why}: {out}");
+        assert!(two.it.flash() == before, "{why}");
         has(&out, &[why]);
     }
     let two = Two::new(&Reader::installed());
@@ -309,16 +345,39 @@ fn another_reader_needs_its_own_backup() {
     assert!(two.it.flash() == Reader::installed().flash);
 }
 
+/// The same command goes on with the backup that the first run made, also if the reader tells nothing any more.
 #[test]
 fn a_restore_to_another_reader_that_was_cut_runs_again() {
-    let mut two = Two::new(&Reader::installed());
-    two.it = two.it.say("cut", "1 middle");
-    let (end, out, _) = two.restore("yes\n");
-    assert_eq!(end, End::Failure, "{out}");
-    has(&out, &["--other-reader --backup '", "safe"]);
-    two.it = two.it.say("cut", "0 ");
-    let (end, out, _) = two.restore("yes\n");
-    assert_eq!(end, End::Success, "{out}");
-    has(&out, &["not as its own backup has it any more", "was cut off before, go on"]);
-    assert!(two.it.flash() == two.theirs);
+    for damage in [false, true] {
+        let mut two = Two::new(&Reader::installed()).say("cut", "1 middle");
+        let (end, out, _) = two.restore("yes\n");
+        assert_eq!(end, End::Failure, "{out}");
+        has(&out, &["--other-reader --backup '", "safe"]);
+        assert!(two.note().trim_end().ends_with("begins"));
+        if damage {
+            let mut flash = two.it.flash();
+            flash[..0x9000].fill(0xFF);
+            fs::write(two.it.bench.folder.join("flash"), flash).unwrap();
+        }
+        two = two.say("cut", "0 ");
+        let (end, out, log) = two.restore("yes\n");
+        assert_eq!((end, count(&log, "0x1000000")), (End::Success, 0), "{out}");
+        has(&out, &["was cut off here", "with a new name for its backup"]);
+        assert!(two.it.flash() == two.theirs);
+        assert!(fs::read(&two.it.file).unwrap() == two.it.backup, "the good backup was replaced");
+    }
+}
+
+/// The backup of a cut run is that of one reader. Another one on the cable is not protected by it.
+#[test]
+fn a_third_reader_after_a_cut() {
+    let mut two = Two::new(&Reader::installed()).say("cut", "1 middle");
+    assert_eq!(two.restore("yes\n").0, End::Failure);
+    change(&two.it.file, "5e:6f", "5e:71");
+    let before = two.it.flash();
+    two = two.say("cut", "0 ");
+    let (end, out, log) = two.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["from another reader than the one that is connected", "a new name"]);
+    assert!(two.it.flash() == before);
 }

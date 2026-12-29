@@ -17,6 +17,8 @@ BUILT = {
     "menu for x4c": ROOT / "menu/build/x4c/inkswitch_menu.bin",
     "menu whose panel hangs": ROOT / "menu/build/hangs/inkswitch_menu.bin",
     "menu with the card": ROOT / "menu/build/card/inkswitch_menu.bin",
+    "menu that puts back, and hangs": ROOT / "menu/build/backhangs/inkswitch_menu.bin",
+    "menu that puts back": ROOT / "menu/build/back/inkswitch_menu.bin",
     "two": ROOT / "tests/emulator/app/build/two/isw_test_two.bin",
 }
 

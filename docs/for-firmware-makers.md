@@ -5,9 +5,9 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 ## At a start
 
 - **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
-- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first.
-- **The register `RTC_CNTL_STORE0`** is where the loader counts crashes, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone and counts nothing. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
-- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first, and again at each wake until the owner chooses.
+- **The register `RTC_CNTL_STORE0`** is where the loader counts crashes and notes that it checked your image, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone, counts nothing, and checks the whole image at each wake. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
+- **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start but a wake: there it looks at the header and the segments alone, if it checked the image at an earlier start. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the rules.
 
 ## If you want a button for the other firmware
 
@@ -24,6 +24,7 @@ You need none: the owner has the boot menu. This is what happens if you offer on
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.
 - **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
 - **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 256 KB smaller, so the second one begins at 0x7B0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **A partition of your own** is not in it. Your app may accept a setting then, and lose it at the next restart, unless it falls back to `nvs` or the card. HA Paper 0.3.1 looks for `userdata` and `www`, and on 2026-12-29 [its settings did not last](proofs/released-firmware-in-the-emulator.md#a-firmware-with-partitions-of-its-own).
 - **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart. A fork may use the same folder on the card as its origin: CrossInk 2.1.0 has its settings and the reading progress in `/.crosspoint`, as CrossPoint has.
 
 ## At an update

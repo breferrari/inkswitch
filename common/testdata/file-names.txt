@@ -1,0 +1,17 @@
+# The name of the file on the card for the name of a firmware, for common/ and for the installer: the firmware's name in quotes,
+# then the file's in quotes. Small letters and digits stay, capital letters become small, each run of anything else becomes
+# one dash, and none is at the ends. It has up to 31 letters. An empty one means that there is no file for this name.
+"First" "first.bin"
+"HA Paper" "ha-paper.bin"
+"Second firmware 2.1" "second-firmware-2-1.bin"
+"a  _ b" "a-b.bin"
+".hidden" "hidden.bin"
+"-dash-" "dash.bin"
+"../up" "up.bin"
+"Lesegerät" "leseger-t.bin"
+"" ""
+"---" ""
+"読書" ""
+"abcdefghijklmnopqrstuvwxyz012345" "abcdefghijklmnopqrstuvwxyz01234.bin"
+"abcdefghijklmnopqrstuvwxyz0123 5" "abcdefghijklmnopqrstuvwxyz0123.bin"
+"First!" "first.bin"

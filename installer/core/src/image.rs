@@ -71,9 +71,12 @@ pub enum Content {
     Image(Image),
 }
 
+/// The first byte of every image.
+pub(crate) const MAGIC: u8 = 0xE9;
+
 /// Whether an app with a description begins here, be it whole or not.
 pub(crate) fn begins(bytes: &[u8]) -> bool {
-    bytes.first() == Some(&0xE9) && u32_at(bytes, DETAILS_AT as usize) == Some(DETAILS_MAGIC)
+    bytes.first() == Some(&MAGIC) && u32_at(bytes, DETAILS_AT as usize) == Some(DETAILS_MAGIC)
 }
 
 /// Reads the image in a slot of `slot_size` bytes. `read` gives `length` bytes at an offset of the slot.
@@ -90,7 +93,7 @@ pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>,
     else {
         return Ok(Content::None);
     };
-    if magic != 0xE9 {
+    if magic != MAGIC {
         return Ok(Content::None);
     }
     if segments == 0 || segments > MAX_SEGMENTS {

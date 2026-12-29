@@ -1,8 +1,8 @@
-# Install, add, restore and remove against an emulated chip
+# Install, add, update, restore and remove against an emulated chip
 
-2026-12-28, esptool 5.7.0, eink-qemu 0.12.2. No reader was connected to anything here.
+2026-12-28, and `update` on 2026-12-29, esptool 5.7.0, eink-qemu 0.12.2. No reader was connected to anything here.
 
-[`tests/emulator/chip.py`](../../tests/emulator/chip.py) starts an emulated ESP32-S3 in download mode, behind a socket on the same computer. The installer's own code runs `backup`, `install`, `add`, `restore` and `remove` against it, and esptool puts its real stub on the emulated chip.
+[`tests/emulator/chip.py`](../../tests/emulator/chip.py) starts an emulated ESP32-S3 in download mode, behind a socket on the same computer. The installer's own code runs `backup`, `install`, `add`, `update`, `restore` and `remove` against it, and esptool puts its real stub on the emulated chip.
 
 | Looked at | One firmware, in the second slot | Two, the second starts |
 |---|---|---|
@@ -19,7 +19,9 @@
 | The emulator is killed while `remove` writes, and the same command goes on to the same flash | yes, inside the loader | yes, inside the copy to the first slot |
 | `add` makes a backup equal to the flash, leaves what the core's list gives, and the firmware that was chosen still starts | yes, into the empty slot | yes, over the first |
 | The emulator is killed while `add` writes the image, and the same command goes on to the same flash | yes | yes |
-| `restore --other-reader`, added on 2026-12-29: refused without the option, and without a backup of the connected reader. The emulator is killed while it writes, the same command goes on, and the flash is the other reader's backup. Then the connected reader's own backup brings it back, byte for byte | yes | yes |
+| `update` makes a backup equal to the flash, leaves the new build with every other byte as it was, and the reader starts. The same command again finds nothing to do | yes | yes |
+| The emulator is killed while `update` writes, and the same command goes on to the same flash | yes, inside the loader | yes, inside the menu app |
+| `restore --other-reader`: refused without the option. With it, it makes a backup of the connected reader first, equal to the flash. The emulator is killed while it writes, the same command goes on and makes no second backup, and the flash is the other reader's backup. Then the connected reader's own backup brings it back, byte for byte | yes | yes |
 
 A single `write-flash` of 12 KB, over a flash filled with one value, changed its three sectors and no other byte. `verify-flash` found the same bytes there, and a difference one sector further.
 

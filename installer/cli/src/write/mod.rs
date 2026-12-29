@@ -1,11 +1,13 @@
 //! The commands that have a reader written to. The core decides what is written.
 
 pub(crate) mod add;
+mod build;
 pub(crate) mod install;
 mod own;
 pub(crate) mod remove;
 pub(crate) mod restore;
 mod steps;
+pub(crate) mod update;
 mod words;
 
 use std::fs::OpenOptions;
@@ -29,6 +31,7 @@ pub(crate) enum Task {
     Restore(Box<restore::Ready>),
     Remove(Box<remove::Ready>),
     Add(Box<add::Ready>),
+    Update(Box<update::Ready>),
 }
 
 impl Task {
@@ -38,6 +41,7 @@ impl Task {
             Self::Install(ready) => &ready.place,
             Self::Remove(ready) => &ready.own.place,
             Self::Add(ready) => &ready.own.place,
+            Self::Update(ready) => &ready.own.place,
             Self::Restore(_) => return None,
         };
         Some(&place.file)
@@ -71,6 +75,7 @@ pub(crate) fn run(task: &Task, reader: Reader, input: &mut dyn BufRead, out: &mu
         Task::Restore(ready) => restore::run(reader, ready, input, out),
         Task::Remove(ready) => remove::run(reader, ready, input, out),
         Task::Add(ready) => add::run(reader, ready, input, out),
+        Task::Update(ready) => update::run(reader, ready, input, out),
     };
     if let Ok(Outcome::Stopped) = outcome {
         // No restart: a firmware that runs now may change otadata, and then the list of an install cannot go on. And after

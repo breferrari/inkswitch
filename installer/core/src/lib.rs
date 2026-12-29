@@ -10,6 +10,7 @@ mod answers;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
 mod bytes;
+pub mod card;
 mod check;
 mod chip;
 mod crc;
@@ -32,6 +33,7 @@ mod settings;
 pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
+pub mod update;
 
 pub use answers::Answers;
 pub use check::{check, inside, Step};

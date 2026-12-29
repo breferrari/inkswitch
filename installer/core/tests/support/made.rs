@@ -68,8 +68,17 @@ pub fn sold(slots: [Option<&[u8]>; 2], entries: [Option<(u32, u32)>; 2]) -> Read
 }
 
 pub fn built() -> Built {
-    let mut loader = firmware("[x] inkswitch loader: reset", 20_000);
-    let mut menu = image(Some("inkswitch_menu"), "");
+    build("reset", 20_000)
+}
+
+/// A build after that one: both parts are others, and longer or shorter than before.
+pub fn newer() -> Built {
+    build("newer", 23_000)
+}
+
+fn build(text: &str, length: usize) -> Built {
+    let mut loader = firmware(&format!("[x] inkswitch loader: {text}"), length);
+    let mut menu = image(Some("inkswitch_menu"), text);
     seal(&mut loader);
     seal(&mut menu);
     Built { loader, menu }

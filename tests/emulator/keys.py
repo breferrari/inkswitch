@@ -35,7 +35,13 @@ BOTH = ("one", "two")
 UNDONE = "menu: an update was undone, app0 starts"
 WENT_BACK = "menu: a firmware went back, app0 starts"
 SHORTEST = "the shortest press that the menu sees"
+STARTED = "test app: name="  # each start of a firmware says it
 KEPT = "test app: its own value is still in the register"
+
+
+def apps(slot, last, first=1):
+    """The lines of its starts from the first number to the last."""
+    return [app(slot, start) for start in range(first, last + 1)]
 
 
 def app(slot, start):
@@ -44,11 +50,14 @@ def app(slot, start):
 
 
 HANGS = "the panel hangs"
+FIRST, SECOND, BETWEEN = "200,195", "300,330", "240,260"
 
 # name: machine, slot of otadata, images, damaged, record, steps, what is written, and the choice in the record.
+# In round brackets is a finger: a tap, after a "+" one that comes down or moves and stays, "-" lifts it, and "wait" is a little
+# more than a second.
 # Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
 # A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, after a "!" what was not said, or
-# after a "1x " what was said once.
+# after a "1x " what was said once. A firmware that starts before the line that is waited for is a fault.
 CASES = {
     "choose the second": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -64,6 +73,41 @@ CASES = {
     "choose without a record": (
         "x4pro", None, BOTH, (), b"",
         [f"menu: {NOT_CHOSEN}", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", f"loader {SOFTWARE}"],
+        ("otadata", "iswrec"), 1),
+    "tap the second": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({SECOND})", f"menu: tap at {SECOND}", "menu: start app1"] + three_starts("two", "app1"),
+        ("otadata", "iswrec"), 1),
+    "tap the first, which is used last": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({FIRST})", "menu: start app0"] + three_starts("one", "app0"), (), 0),
+    "tap the first after a key": (
+        "x4pro", 1, BOTH, (), record(1, ONE, TWO),
+        ["menu: ready", "[down]", "menu: at 0", "[down]", "menu: at 1", f"({FIRST})", "menu: start app0"]
+        + three_starts("one", "app0"), ("otadata", "iswrec"), 0),
+    "what is no tap on a firmware": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({BETWEEN})", f"menu: tap at {BETWEEN}", f"(+{SECOND})", f"(+{FIRST})", "(-)", f"(+{SECOND})", "(wait)",
+         "(-)", "(300,600)", "menu: tap at 300,600", f"1x menu: tap at {BETWEEN}", f"!menu: tap at {SECOND}",
+         f"!menu: tap at {FIRST}", "!menu: start", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    "a finger that was there first": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["inkswitch boot menu", f"(+{SECOND})", "menu: ready", "(-)", "(wait)", "!menu: tap", "menu: start app0",
+         f"loader {SOFTWARE}"], (), 0),
+    "tap an empty slot": (
+        "x4pro", 0, ("one", None), (), record(0, ONE, ("", "", None)),
+        ["menu: ready", f"({SECOND})", f"menu: tap at {SECOND}", "(wait)", "!menu: start", "menu: start app0"], (), 0),
+    "tap a damaged one": (
+        "x4pro", 0, BOTH, ("app1",), record(0, ONE, TWO),
+        ["menu: ready", f"({SECOND})", "menu: app1 cannot start", "menu: at 0", f"({FIRST})", "menu: start app0"], (), 0),
+    # The X4 Classic has none.
+    "no touch chip answers": (
+        "x4c,panel=ssd1677", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: shown", "menu: no touch chip answers", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1",
+         app(1, 1)], ("otadata", "iswrec"), 1),
+    "a tap after the sleep of the menu": (
+        "x4pro", None, BOTH, (), b"",
+        ["menu: ready", "menu: sleep", "[power]", f"loader {WAKE}", "menu: ready", f"({SECOND})", "menu: start app1", app(1, 1)],
         ("otadata", "iswrec"), 1),
     "walk away after a key": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -94,20 +138,41 @@ CASES = {
         ["menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready",
          "[power]", "menu: start app1", app(1, 1), app(1, 2), app(1, 3), "menu: app1 keeps crashing"],
         ("otadata", "iswrec"), 1, "crash crash crash"),
+    # A wake does not read the whole image again. Every other start does.
+    "an image is damaged in the sleep, and restarts after it": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", app(0, 2), f"loader {SOFTWARE}", "inkswitch boot menu",
+         "menu: app0 does not start"], ("app0",), 0, "damage restart done"),
+    "an image is damaged in the sleep, and crashes after it": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", app(0, 2), f"loader {SOFTWARE}", "inkswitch boot menu",
+         "menu: app0 does not start"], ("app0",), 0, "damage crash done"),
+    "the same with an empty register": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", "inkswitch boot menu", "menu: app0 does not start"],
+        ("app0",), 0, "forget done"),
+    "an update that sleeps before it is confirmed is undone": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), "test app: updated", "test app: name=isw_test_one partition=app1 start=2 *",
+         f"loader {WAKE}", app(0, 3), "test app: done"], ("otadata", "app1"), 0, "try sleep done"),
+    "a sleep between crashes begins the count anew": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", *apps(0, 6), "test app: done",
+         "1x inkswitch boot menu"], (), 0, "crash crash sleep crash crash done"),
     "two crashes, a restart, and two more": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 6), "test app: done", "!keeps crashing"], (), 0,
+        ["menu: ready", "[power]", *apps(0, 6), "test app: done", "!keeps crashing"], (), 0,
         "crash crash restart crash crash done"),
     "a crash after a minute does not count": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
+        ["menu: ready", "[power]", *apps(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
     "a firmware that uses the loader's register": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 2), KEPT, app(0, 3), KEPT, app(0, 7), KEPT, "test app: done",
+        ["menu: ready", "[power]", *apps(0, 2), KEPT, app(0, 3), KEPT, *apps(0, 7, 4), KEPT, "test app: done",
          "!keeps crashing"], (), 0, "keep sleep crash crash crash crash done"),
     "a choice is not on trial": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[down]", "menu: at 1", "[power]", app(1, 3), "test app: done", "[reset]", "menu: ready",
+        ["menu: ready", "[down]", "menu: at 1", "[power]", *apps(1, 3), "test app: done", "[reset]", "menu: ready",
          "[power]", "menu: start app1"], ("otadata", "iswrec"), 1, "restart restart done", flash.UNDEFINED),
     "Reset right after an update, which then works": (
         "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
@@ -225,6 +290,12 @@ CASES = {
     f"{HANGS} from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", "[power]", "!menu: start", "menu: start app0",
         f"loader {SOFTWARE}"], (), 0),
+    f"{HANGS} from the start, and a finger": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", f"({SECOND})", "(wait)", "!menu: tap",
+        "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    f"{HANGS} after a key, and a finger": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]", f"({SECOND})", f"menu: tap at {SECOND}",
+        "(wait)", "!menu: start", "[power]", "menu: start app1", app(1, 1)], ("otadata", "iswrec"), 1),
     # The firmware used last is the broken one: the other has to be within reach.
     f"{HANGS} after three crashes and a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready", "[+up]",
@@ -233,7 +304,7 @@ CASES = {
     f"{HANGS} after three crashes, from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "[+up]",
         "menu: the panel hangs", "menu: ready", "[-up]", "menu: sleep", "1x menu: start", "[power]", f"loader {WAKE}",
-        "menu: ready"], (), 0, "crash crash crash"),
+        "menu: app0 keeps crashing", "menu: ready", "1x partition=app0 start=1 "], (), 0, "crash crash crash"),
     f"{HANGS} after a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "<menu>", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]", "[power]", "menu: start app1"]
         + three_starts("two", "app1"), ("otadata", "iswrec"), 1),
@@ -254,6 +325,15 @@ def follow(emulator, steps, limit, save):
                 return f"said {count} times: {step[3:]}"
         elif step.startswith(("[+", "[-")):  # down until told otherwise, and up
             emulator.key(step[2:-1], step[1] == "+")
+        elif step == "(wait)":
+            emulator.wait(1.2)
+        elif step.startswith("(+"):
+            emulator.finger(step[2:-1])
+        elif step == "(-)":
+            emulator.finger("up")
+        elif step.startswith("("):
+            emulator.finger(step[1:-1])
+            emulator.finger("up")
         elif step.startswith("["):
             emulator.press(step.strip("[]"))
         elif step.startswith("<"):
@@ -271,6 +351,9 @@ def follow(emulator, steps, limit, save):
                 lines = emulator.said()
                 found = [i for i in range(seen, len(lines)) if re.match(re.escape(step).replace(r"\*", ".*"), lines[i])]
                 if found:
+                    passed = [line for line in lines[seen:found[0]] if line.startswith(STARTED)]
+                    if passed:
+                        return f"started before \"{step}\", and no step says so: {passed[0]}"
                     seen = found[0] + 1
                     break
                 if emulator.process.poll() is not None or time.monotonic() - began > limit:

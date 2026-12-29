@@ -62,6 +62,7 @@ After each cut the same order was given again, and the flash was then the same a
 - How long it takes on a reader, what it does to the battery, and a real cut: ISW-10.
 - Whether our code finds a real card. The lines, the power and the four tries are as in freeink-sdk, and the emulator is more patient than a card.
 - How the card that is sold with a reader is formatted.
+- A card with a GUID partition table, as a Mac can make one. The test cards have an MBR. By their sources, neither FatFs with our settings nor SdFat 2.3.1, the card library in CrossPoint 2.1.0, reads such a card.
 - A flash that is half erased. Here the half of a block is clean. In a real one the bits may be in between.
 - An image that the loader refuses for the chip's revision or for a segment's address. The check does not look at them, and the installer does not either.
 - A card that is taken out in the middle. That reading fails is tested on a computer only.

@@ -25,6 +25,7 @@ typedef enum {
     ISW_WHOLE_TOO_LONG, // for its slot
     ISW_WHOLE_MORE,     // something is behind the image
     ISW_WHOLE_UNREADABLE,
+    ISW_WHOLE_ANOTHER, // whole, and not the one that was asked for
 } isw_whole_t;
 
 // What tells two whole images apart.

@@ -16,11 +16,11 @@ pub enum RestoreRefusal {
     Chip,
     /// The backup is not as long as the reader's flash.
     Length,
-    /// Both backups are from one reader, so neither is from another one.
+    /// The backup is from this reader, so it needs no leave to go to another one.
     OneReader,
     /// The backups are from two models.
     Model,
-    /// What is in one of the backups does not tell the model.
+    /// What is in the backup, or on the reader, does not tell the model.
     UnknownModel,
     /// A firmware in the backup is for other revisions of the chip than the reader's.
     Revision,
@@ -35,9 +35,9 @@ impl fmt::Display for RestoreRefusal {
             }
             Self::Chip => f.write_str("the backup is from another chip"),
             Self::Length => f.write_str("the backup is not as long as the reader's flash"),
-            Self::OneReader => f.write_str("both backups are from the same reader"),
+            Self::OneReader => f.write_str("it is from this reader itself. Leave out --other-reader"),
             Self::Model => f.write_str("the backup is from another model of reader"),
-            Self::UnknownModel => f.write_str("one of the two backups does not tell which model of reader it is from"),
+            Self::UnknownModel => f.write_str("what is in the backup or on the reader does not tell the model"),
             Self::Revision => f.write_str("a firmware in the backup is for another revision of the chip"),
         }
     }
@@ -58,28 +58,32 @@ pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -
     flash.filter(|f| u64::from(f.length()) == backup.hashes.bytes).ok_or(RestoreRefusal::Length)
 }
 
-/// Whether the backup of one reader may go to another one, by a backup of that other one. Each comes with what is inside it.
-/// [`range`] still has to agree, with the reader that is connected.
+/// The reader that a backup of another one goes to.
+#[derive(Debug, Clone, Copy)]
+pub struct Target<'a> {
+    /// Its address.
+    pub mac: &'a str,
+    /// The revision of its chip, such as `v0.2`.
+    pub revision: &'a str,
+    /// Its model, as what is or was on it tells.
+    pub model: Option<&'a str>,
+}
+
+/// Whether the backup of one reader may go to another one. `holds` is what is inside the backup. [`range`] still has to
+/// agree: it asks for the chip and the length.
 ///
 /// # Errors
 /// Says why nothing may be written.
-pub fn between(backup: (&Description, &Report), own: (&Description, &Report)) -> Result<(), RestoreRefusal> {
-    let ((from, holds), (to, own_holds)) = (backup, own);
-    if from.mac == to.mac {
+pub fn between(backup: &Description, holds: &Report, to: Target) -> Result<(), RestoreRefusal> {
+    if backup.mac == to.mac {
         return Err(RestoreRefusal::OneReader);
     }
-    if from.chip != to.chip {
-        return Err(RestoreRefusal::Chip);
-    }
-    if from.hashes.bytes != to.hashes.bytes {
-        return Err(RestoreRefusal::Length);
-    }
-    match (&holds.model, &own_holds.model) {
+    match (holds.model.as_deref(), to.model) {
         (Some(a), Some(b)) if a == b => {}
         (Some(_), Some(_)) => return Err(RestoreRefusal::Model),
         _ => return Err(RestoreRefusal::UnknownModel),
     }
-    let is = number(&to.revision);
+    let is = number(to.revision);
     let fits = |slot: &Slot| match &slot.content {
         Content::Image(image) => {
             let [lowest, highest] = image.revisions;

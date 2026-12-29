@@ -102,6 +102,11 @@ impl Steps {
         is_yes(typed).then_some(self.writes.as_slice())
     }
 
+    /// What is written, in that order.
+    pub fn parts(&self) -> impl Iterator<Item = Part> + '_ {
+        self.writes.iter().map(|w| w.part)
+    }
+
     /// How many writes there are.
     #[must_use]
     pub fn count(&self) -> usize {

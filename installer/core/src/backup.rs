@@ -4,7 +4,10 @@ use md5::Md5;
 use sha2::{Digest, Sha256};
 use toml::{Table, Value};
 
+use crate::check::inside;
 use crate::chip::FlashRange;
+use crate::profile::Profile;
+use crate::report::Report;
 
 const FORMAT: i64 = 1;
 const FIRST_LINE: &str = "# Private, like the backup beside it: it has the address by which networks know this reader.";
@@ -157,6 +160,18 @@ pub struct CheckedBackup {
 }
 
 impl CheckedBackup {
+    /// What `check` finds inside it.
+    #[must_use]
+    pub fn holds(&self, profiles: &[Profile]) -> Report {
+        inside(profiles, &self.chip, self.flash.clone())
+    }
+
+    /// Whether these are the bytes that passed the check.
+    #[must_use]
+    pub fn is(&self, bytes: &[u8]) -> bool {
+        self.flash == bytes
+    }
+
     /// # Errors
     /// Says why the file does not pass.
     pub fn new(description: &Description, flash: Vec<u8>) -> Result<Self, BackupFault> {

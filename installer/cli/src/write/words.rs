@@ -49,6 +49,12 @@ pub(super) fn what(part: Part) -> String {
     }
 }
 
+/// For the beginning of a sentence.
+pub(super) fn capital(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_ascii_uppercase()).into_iter().chain(chars).collect()
+}
+
 /// After a write that failed.
 pub(super) fn still_in_download_mode(out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "The reader should be in download mode still, with a screen that stands still.")?;
