@@ -54,22 +54,24 @@ TICKS = 136000
 FAILED = pathlib.Path(__file__).parent / "build" / "failed"
 
 
-# What a script gives the reader for each thing it waits for, in seconds on its clock. The menu alone waits 30.
-LIMIT = 180
+# What a script gives the reader for each thing it waits for, in seconds on its clock. The menu may wait for 5 minutes, which
+# is ISW_MENU_LEFT_MS, before it goes on by itself.
+LIMIT = 420
 # A reader whose clock stood still for so long on the computer's does nothing any more, or sleeps for good.
 STILL = 60
 # And an end for a script that waits for ever on a clock that creeps. Both in seconds on the computer's clock.
 FOR_EVER = 1200
-# What ended each wait that failed, for the last line of a script.
+# What ended each wait in vain, for the last line of a script.
 ENDS = []
 
 
 def ends():
-    """The waits that failed, those of the reader apart from those where its clock stood still. Empty if there was none."""
+    """The waits for something that did not come, those of the reader apart from those where its clock stood still. Empty if
+    there was none. A case may expect one, as after a cut inside the loader."""
     if not ENDS:
         return ""
     late = sum(ENDS)
-    return f". Waits that failed: {late} by the reader's clock, {len(ENDS) - late} because it stood still"
+    return f". Waits in vain: {late} by the reader's clock, {len(ENDS) - late} because it stood still"
 
 
 class Stopwatch:
