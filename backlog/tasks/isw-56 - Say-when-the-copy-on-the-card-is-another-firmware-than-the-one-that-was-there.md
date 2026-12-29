@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:10Z'
-updated_date: '2026-12-29T14:58:20Z'
+updated_date: '2026-12-29T14:58:54Z'
 field_updated_at:
-  content: '2026-12-28T23:35:22.541Z'
   status: '2026-12-29T14:58:20.679Z'
   assignee: '2026-12-29T14:58:20.679Z'
+  content: '2026-12-29T14:58:54.180Z'
 labels: []
 milestone: 001-boot-menu
 dependencies:
@@ -35,3 +35,9 @@ ISW-17 writes a displaced firmware back from a file on the card. Everything that
 - [ ] #2 Nothing is written before the owner confirms
 - [ ] #3 If the record keeps the SHA-256 of the displaced firmware, its format, the test data in C and Rust and an older record without it are covered
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. The record gets the SHA-256 of the displaced firmware, as version 2 of its format: 284 bytes, the new field before the CRC. Version 2 is written only while that hash is known. Otherwise the record stays version 1, byte for byte, so an older menu app on a reader still reads what a newer installer writes. A version 1 is read as before, with the hash unknown. 2. isw_identity_update keeps the hash when it keeps the name. Putting it back clears both. 3. common/ decides: the same, another one, or not known, with tests on a computer. Not known: an image without a hash of its own, or a record of version 1. 4. The question of the menu says which of the three it is, before the yes. Nothing is refused for it. 5. The same record in Rust, against the same new test file, record-v2.bin, made by a script of its own. 6. Emulator: put_back.py has a case for each of the three, and one with an old record. 7. data-model.md and plan.md say so, and the stale 220 bytes go.
+<!-- SECTION:PLAN:END -->
