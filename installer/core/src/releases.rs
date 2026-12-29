@@ -56,14 +56,18 @@ pub struct Seen {
     pub model: String,
     /// The version, as the firmware or its project writes it.
     pub version: String,
-    /// The SHA-256 of the file, if it was written down.
-    pub sha256: Option<[u8; 32]>,
+    /// The SHA-256 of the file as it is offered.
+    pub sha256: [u8; 32],
+    /// The SHA-256 of the app alone, as it lies in a slot, if the file has more in it.
+    pub app_sha256: Option<[u8; 32]>,
+    /// The document that has what was seen.
+    pub proof: String,
     /// Where.
     pub on: Place,
     /// When, as year-month-day.
     pub date: String,
-    /// Whether it slept, and woke into itself.
-    pub slept_and_woke: bool,
+    /// Whether it slept, and woke into itself. `None` if nobody tried.
+    pub slept_and_woke: Option<bool>,
 }
 
 /// Where something was seen. An emulator shows how code behaves, not how a reader does.
@@ -73,6 +77,17 @@ pub enum Place {
     Emulator,
     /// On a reader.
     Reader,
+}
+
+/// What is known of one file on one model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Known {
+    /// This very file worked there.
+    ThisFile(Place),
+    /// Another file that says the same version worked there. A build of one's own may say it too.
+    ThisVersion(Place),
+    /// Nobody tried it.
+    No,
 }
 
 /// A version that was not seen to work after the boot menu.
@@ -87,10 +102,14 @@ pub struct NotSeen {
 }
 
 impl Firmware {
-    /// The best place where this version was seen to work on this model, or `None` if it never was.
+    /// What is known of a file with this SHA-256, or of an app in a slot with it, that says it is `version`.
     #[must_use]
-    pub fn seen_on(&self, model: &str, version: &str) -> Option<Place> {
-        self.seen.iter().filter(|s| s.model == model && s.version == version).map(|s| s.on).max()
+    pub fn known(&self, model: &str, version: &str, sha256: &[u8; 32]) -> Known {
+        let of_it = || self.seen.iter().filter(|s| s.model == model);
+        let this = |s: &&Seen| s.sha256 == *sha256 || s.app_sha256.as_ref() == Some(sha256);
+        let file = of_it().filter(this).map(|s| s.on).max().map(Known::ThisFile);
+        let same = || of_it().filter(|s| s.version == version).map(|s| s.on).max().map(Known::ThisVersion);
+        file.or_else(same).unwrap_or(Known::No)
     }
 }
 
@@ -98,7 +117,7 @@ impl Firmware {
 ///
 /// # Errors
 /// Names the first firmware that does not fit: a name that the menu cannot show or that is there twice, an address that
-/// is not https, a pattern without a list, a model that is not there, or a version that was seen and not seen to work.
+/// is not https, a pattern without a list, a package without the sum of its app, a model that is not there, or a version that was seen and not seen to work.
 pub fn releases(text: &str, models: &[String]) -> Result<Vec<Firmware>, ProfileError> {
     let all: Toml = text.parse().map_err(|e: toml::de::Error| wrong(e.message()))?;
     let mut firmwares: Vec<Firmware> = Vec::new();
@@ -136,6 +155,10 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
     let not_seen_to_work = each(table, "not_seen_to_work", |t| {
         Ok(NotSeen { model: known(&plain(t, "model")?, models)?, version: plain(t, "version")?, way: plain(t, "way")? })
     })?;
+    let package = flag(table, "package")?;
+    if package && seen.iter().any(|s| s.app_sha256.is_none()) {
+        return Err(wrong("a package needs the app_sha256 of each version seen"));
+    }
     if not_seen_to_work.iter().any(|n| seen.iter().any(|s| s.model == n.model && s.version == n.version)) {
         return Err(wrong("a version was seen to work and not seen to work"));
     }
@@ -150,7 +173,7 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
         },
         files,
         needs: one("needs")?,
-        package: flag(table, "package")?,
+        package,
         update: Some(plain(table, "update")?).filter(|u| u != "not known"),
         seen,
         not_seen_to_work,
@@ -158,7 +181,6 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
 }
 
 fn seen(table: &Toml, models: &[String]) -> Result<Seen, ProfileError> {
-    let sha256 = table.get("sha256").and_then(Value::as_str).ok_or_else(|| wrong("sha256"))?;
     let date = plain(table, "date")?;
     let parts: Vec<&str> = date.split('-').collect();
     let digits = |text: &str, length| text.len() == length && text.bytes().all(|b| b.is_ascii_digit());
@@ -168,14 +190,16 @@ fn seen(table: &Toml, models: &[String]) -> Result<Seen, ProfileError> {
     Ok(Seen {
         model: known(&plain(table, "model")?, models)?,
         version: plain(table, "version")?,
-        sha256: if sha256.is_empty() { None } else { Some(hash(sha256)?) },
+        sha256: hash(&plain(table, "sha256")?)?,
+        app_sha256: table.contains_key("app_sha256").then(|| hash(&plain(table, "app_sha256")?)).transpose()?,
+        proof: plain(table, "proof")?,
         on: match plain(table, "on")?.as_str() {
             "reader" => Place::Reader,
             "emulator" => Place::Emulator,
             _ => return Err(wrong("on is reader or emulator")),
         },
         date,
-        slept_and_woke: table.get("slept_and_woke").and_then(Value::as_bool).ok_or_else(|| wrong("slept_and_woke"))?,
+        slept_and_woke: table.contains_key("slept_and_woke").then(|| flag(table, "slept_and_woke")).transpose()?,
     })
 }
 

@@ -6,7 +6,7 @@ mod support;
 use std::fs;
 
 use inkswitch_core::models::{models, Model, Support};
-use inkswitch_core::releases::{releases, Firmware, Place, Source};
+use inkswitch_core::releases::{releases, Firmware, Known, Place, Source};
 use inkswitch_core::Profile;
 use support::repository;
 
@@ -126,24 +126,37 @@ fn the_known_firmwares_say_where_they_were_seen() {
     assert!(places.contains(&Place::Reader) && places.contains(&Place::Emulator));
     for firmware in &all {
         for seen in &firmware.seen {
-            assert!(firmware.seen_on(&seen.model, &seen.version) >= Some(seen.on));
+            let of = |sum| firmware.known(&seen.model, &seen.version, sum);
+            assert_eq!(of(&seen.sha256), Known::ThisFile(seen.on));
+            assert!(seen.app_sha256.iter().all(|sum| of(sum) == Known::ThisFile(seen.on)));
+            // The proof has the version and the day.
+            let proof = fs::read_to_string(repository().join(&seen.proof)).unwrap();
+            assert!(proof.contains(&seen.version) && proof.contains(&seen.date), "{} {}", firmware.name, seen.proof);
         }
-        assert_eq!(firmware.seen_on("no model", "0"), None);
-        // A whole flash is never written as it is, and its own update is not known until it was seen.
-        assert!(!firmware.package || firmware.update.is_none());
     }
 }
 
 #[test]
-fn a_reader_counts_more_than_the_emulator() {
-    let one = |on: &str| {
-        format!("[[firmware.seen]]\nmodel = {:?}\nversion = \"1\"\nsha256 = \"\"\non = \"{on}\"\ndate = \"2026-01-01\"\nslept_and_woke = true\n", names()[0])
+fn a_version_is_not_a_file_and_a_reader_counts_more_than_the_emulator() {
+    let one = |on: &str, sum: &str| {
+        format!(
+            "[[firmware.seen]]\nmodel = {:?}\nversion = \"1\"\nsha256 = \"{}\"\nproof = \"p.md\"\non = \"{on}\"\ndate = \"2026-01-01\"\n",
+            names()[0],
+            sum.repeat(32)
+        )
     };
     let head = "[[firmware]]\nname = \"F\"\nproject = \"https://f.example\"\nchannel = \"release\"\nfiles = {}\nupdate = \"not known\"\n";
-    let at = |text: String| read_releases(&text).unwrap()[0].seen_on(&names()[0], "1");
-    assert_eq!(at(head.to_owned()), None);
-    assert_eq!(at(format!("{head}{}", one("emulator"))), Some(Place::Emulator));
-    assert_eq!(at(format!("{head}{}{}", one("reader"), one("emulator"))), Some(Place::Reader));
+    let read = |text: String| read_releases(&text).unwrap().remove(0);
+    let (reader, emulator) = (one("reader", "aa"), one("emulator", "bb"));
+    let both = read(format!("{head}{reader}{emulator}"));
+    let known = |version: &str, sum: u8| both.known(&names()[0], version, &[sum; 32]);
+    assert_eq!(known("1", 0xaa), Known::ThisFile(Place::Reader));
+    assert_eq!(known("1", 0xbb), Known::ThisFile(Place::Emulator));
+    assert_eq!(known("1", 0xcc), Known::ThisVersion(Place::Reader));
+    assert_eq!(known("2", 0xcc), Known::No);
+    assert_eq!(both.known(&names()[1], "1", &[0xaa; 32]), Known::No);
+    assert_eq!(both.seen[0].slept_and_woke, None);
+    assert_eq!(read(head.to_owned()).known(&names()[0], "1", &[0xaa; 32]), Known::No);
 }
 
 #[test]
@@ -151,7 +164,7 @@ fn a_firmware_that_does_not_fit_is_refused() {
     let text = format!(
         "[[firmware]]\nname = \"F\"\nproject = \"https://f.example/f\"\nlist = \"a/b\"\nchannel = \"release\"\n\
          files = {{ {model:?} = \"f-*.bin\" }}\npackage = true\nupdate = \"not known\"\n\
-         [[firmware.seen]]\nmodel = {model:?}\nversion = \"1\"\nsha256 = \"{sum}\"\non = \"reader\"\ndate = \"2026-01-31\"\nslept_and_woke = true\n\
+         [[firmware.seen]]\nmodel = {model:?}\nversion = \"1\"\nsha256 = \"{sum}\"\napp_sha256 = \"{sum}\"\nproof = \"p.md\"\non = \"reader\"\ndate = \"2026-01-31\"\nslept_and_woke = true\n\
          [[firmware.not_seen_to_work]]\nmodel = {model:?}\nversion = \"0\"\nway = \"Take 1.\"\n",
         model = names()[0],
         sum = "ab".repeat(32),
@@ -176,7 +189,9 @@ fn a_firmware_that_does_not_fit_is_refused() {
         ("abab", "abzz", "sha256"),
         ("on = \"reader\"", "on = \"desk\"", "reader or emulator"),
         ("2026-01-31", "31.1.2026", "date"),
-        ("slept_and_woke = true", "", "slept_and_woke"),
+        ("slept_and_woke = true", "slept_and_woke = \"yes\"", "slept_and_woke"),
+        ("proof = \"p.md\"\n", "", "proof"),
+        ("app_sha256", "app_sum", "needs the app_sha256"),
         ("version = \"0\"", "version = \"1\"", "seen to work and not"),
         ("way = \"Take 1.\"", "", "way"),
     ] {

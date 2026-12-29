@@ -14,7 +14,7 @@ question = "Check the name on the box or in your order. What does it say?"
 [[model]]
 brand = "Xteink"
 name = "X4C"
-why_not = "Its keys and its screen are wired differently, so it needs a boot menu of its own."
+why_not = "Its keys and its screen are wired differently, so it needs a boot menu of its own. And nothing was found yet that tells it from the X4 Pro over the cable."
 
 [[model]]
 brand = "Xteink"
@@ -29,22 +29,22 @@ why_not = "It has another chip, the ESP32-C3, and needs a loader of its own."
 [[model]]
 brand = "EEGO"
 name = "A4"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "LilyGo"
 name = "T5"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "M5Stack"
 name = "Paper S3"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "M5Stack"
 name = "PaperMono"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "M5Stack"
@@ -54,7 +54,7 @@ why_not = "It has another chip, the ESP32, and needs a loader of its own."
 [[model]]
 brand = "Metalio"
 name = "E-INK4"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "Metalio"
@@ -64,7 +64,7 @@ why_not = "It has another chip, the ESP32-S31, and needs a loader of its own."
 [[model]]
 brand = "MindReset"
 name = "Read Pico"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "OnePage"
@@ -74,12 +74,12 @@ why_not = "It has another chip, the ESP32-C61, and needs a loader of its own."
 [[model]]
 brand = "Seeed"
 name = "Sticky"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "Waveshare"
 name = "ePaper 3.97"
-why_not = "The boot menu has to be made for its screen and keys."
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 # Not shown. It stands here so that nobody adds a profile for it.
 [[model]]
