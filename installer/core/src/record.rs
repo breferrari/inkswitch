@@ -3,6 +3,9 @@ use crate::crc32;
 
 const VERSION: u16 = 1;
 const BYTES: usize = 252;
+/// Behind the record, and only while it is known: the hash of the overwritten firmware, and a CRC over the record's own and it.
+/// A CRC over the whole record would not tell two records apart: over something and its own CRC it is always the same.
+const WITH_HASH: usize = BYTES + 32 + 4;
 
 /// What a slot held when it was last seen.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -30,6 +33,8 @@ pub struct Record {
     pub slots: [Identity; 2],
     /// The name of the firmware that was overwritten.
     pub displaced: String,
+    /// The hash that its image carried. All zero if that is not known.
+    pub displaced_sha256: [u8; 32],
 }
 
 /// What one of the record's two sectors holds.
@@ -92,7 +97,17 @@ pub fn encode(record: &Record) -> Option<Vec<u8>> {
     }
     out.extend(field(&record.displaced)?);
     out.extend(crc32(&out).to_le_bytes());
+    if record.displaced_sha256 != [0; 32] {
+        out.extend(record.displaced_sha256);
+        out.extend(crc32(out.get(BYTES - 4..)?).to_le_bytes());
+    }
     Some(out)
+}
+
+/// `None` also if a cut left the record whole, and this not.
+fn hash_behind(sector: &[u8]) -> Option<[u8; 32]> {
+    let covered = sector.get(BYTES - 4..WITH_HASH - 4)?;
+    (u32_at(sector, WITH_HASH - 4)? == crc32(covered)).then(|| array(sector, BYTES))?
 }
 
 fn fields(sector: &[u8]) -> Option<Record> {
@@ -114,5 +129,6 @@ fn fields(sector: &[u8]) -> Option<Record> {
         otadata_seen: [u32_at(sector, 16)?, u32_at(sector, 20)?],
         slots: [slot(24)?, slot(120)?],
         displaced: text(sector.get(216..248)?),
+        displaced_sha256: hash_behind(sector).unwrap_or_default(),
     })
 }

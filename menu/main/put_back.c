@@ -86,9 +86,23 @@ static bool yes(void)
     return false;
 }
 
+static const char *compared(void)
+{
+    isw_copy_t it = slots_compare(&checked.image);
+    printf("menu: the copy is %s\n", it == ISW_COPY_SAME ? "the same" : it == ISW_COPY_ANOTHER ? "another one" : "not to compare");
+    switch (it) {
+    case ISW_COPY_SAME:
+        return "It is the one that was there.";
+    case ISW_COPY_ANOTHER:
+        return "It is not the one that was there.\nIt may be another version.";
+    default:
+        return "Whether it is the one that was\nthere cannot be told.";
+    }
+}
+
 static bool ask(int slot, int last, const slot_text_t text[2])
 {
-    static char lines[400];
+    static char lines[480];
     char own[ISW_FILE_NAME_ROOM], other[80] = "";
     char padded[32];
     memcpy(padded, checked.image.name, sizeof padded);
@@ -98,8 +112,8 @@ static bool ask(int slot, int last, const slot_text_t text[2])
         snprintf(other, sizeof other, "It calls itself:\n  %.32s\n", checked.image.name);
     }
     bool replaces = text[slot].version[0] || strcmp(text[slot].name, "Empty") != 0;
-    snprintf(lines, sizeof lines, "The file on the card is\n  %s%.32s\n%s\n%s\n  %.18s %.14s\n\nThis one stays as it is:\n  %.18s %.14s",
-             checked.is.version[0] ? "version " : "without a version", checked.is.version, other,
+    snprintf(lines, sizeof lines, "The file on the card is\n  %s%.32s\n%s\n%s\n%s\n  %.18s %.14s\n\nThis one stays as it is:\n  %.18s %.14s",
+             checked.is.version[0] ? "version " : "without a version", checked.is.version, compared(), other,
              replaces ? "It takes the place of the old copy" : "It goes into the slot that is", replaces ? text[slot].name : "empty",
              text[slot].version, text[last].name, text[last].version);
     char title[40];

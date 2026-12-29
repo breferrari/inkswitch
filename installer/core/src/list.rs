@@ -142,6 +142,7 @@ impl List<'_> {
             otadata_seen: self.otadata.seen(),
             slots: self.slots.clone(),
             displaced: String::new(),
+            displaced_sha256: [0; 32],
         };
         let mut bytes = padded(record::encode(&record).ok_or(InstallRefusal::Profile)?, SECTOR);
         if sector == 0 {

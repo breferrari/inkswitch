@@ -50,7 +50,7 @@ At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the
 
 **After it,** by the owner's words:
 
-- The boot menu opens, and a tap on CrossInk starts it. CrossPoint ran after that too. With which key or tap was not said, but only the menu changes which firmware starts.
+- The boot menu opens, and a tap on CrossInk starts it. CrossPoint ran after that too. With which key or tap was not said, but only the menu changes which firmware starts. Asked again after the next update, the owner said that the tap on the other firmware worked too.
 - Waking is quicker in both. It was not timed.
 - CrossInk showed its "What's New" again. It keeps the note that it was read in `/.crosspoint/state.json` on the card, and CrossPoint saves the same file without it ([CrossInk 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointState.cpp)). That this is the cause here is a conclusion from the source.
 
@@ -63,6 +63,8 @@ On 2026-12-29, on the same reader, with its owner's yes for each run:
 - **With the build that was on it,** the menu app and the loader of b9fccc6, read back from the chip. The command said that this build is on the reader already, and made no backup and no write. It took 6 seconds.
 - **With the build of 4bf3e47.** It made a full backup and compared it with the chip, wrote the menu app and then the loader, and compared both with the chip. It took 100 seconds, most of it for the backup.
 - **After it,** by the owner's words, the menu opens and both firmwares start.
+
+**From the normal build,** the one that has `update` since commit 10d748a, later the same day: `check` named the reader, its partitions and its loader, and `update` with the build of 4bf3e47 said that this one is on the reader already. Neither wrote anything. Each took 6 seconds.
 
 No write was cut off there. That was tried in [the emulator](update-in-the-emulator.md) alone.
 

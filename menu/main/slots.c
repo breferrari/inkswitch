@@ -61,15 +61,16 @@ static bool read_entries(isw_entry_t out[2])
 // says of it stays.
 static bool write_record(int told)
 {
-    static uint8_t bytes[ISW_RECORD_BYTES];
+    static uint8_t bytes[ISW_RECORD_ROOM];
     const esp_partition_t *place = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ISW_RECORD_SUBTYPE, NULL);
     isw_entry_t now[2];
     if (read_entries(now)) isw_undone_keep(&kept.record, now, told);
     kept.record.sequence = isw_record_next_sequence(&kept);
     size_t at = (size_t)kept.next * ISW_SECTOR_BYTES;
-    if (!place || !isw_record_encode(&kept.record, bytes) ||
+    size_t length = isw_record_encode(&kept.record, bytes);
+    if (!place || !length ||
         esp_partition_erase_range(place, at, ISW_SECTOR_BYTES) != ESP_OK ||
-        esp_partition_write(place, at, bytes, sizeof bytes) != ESP_OK) {
+        esp_partition_write(place, at, bytes, length) != ESP_OK) {
         printf("menu: the record was not written\n");
         return false;
     }
@@ -241,4 +242,9 @@ const esp_partition_t *slots_partition(int slot)
 const char *slots_label(int slot)
 {
     return slots[slot]->label;
+}
+
+isw_copy_t slots_compare(const isw_image_t *image)
+{
+    return isw_put_back_compare(&kept.record, image);
 }

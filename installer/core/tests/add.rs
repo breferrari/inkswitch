@@ -228,6 +228,15 @@ fn a_record_that_is_damaged_or_later() {
     assert_eq!(new.slots[0].name, got.stays.name.unwrap());
     assert_eq!(new.slots[0].sha256[..], images()[0][images()[0].len() - 32..]);
 
+    // A firmware is missing, and its hash is known. After it, neither is there.
+    let (at, mut missing) = record(&now).unwrap();
+    (missing.layout_changed, missing.displaced, missing.displaced_sha256) = (true, "Gone".to_owned(), [7; 32]);
+    let bytes = encode(&missing).unwrap();
+    let mut with_hash = now.clone();
+    with_hash[at..at + bytes.len()].copy_from_slice(&bytes);
+    let (_, new) = record(&after(&with_hash, writes(&addition(&with_hash, None).unwrap()))).unwrap();
+    assert_eq!((new.layout_changed, new.displaced.as_str(), new.displaced_sha256), (false, "", [0; 32]));
+
     let mut later = now;
     // Beside ours, which still counts for the loader.
     let at = if record(&later).unwrap().0 == RECORD { RECORD + 4096 } else { RECORD };

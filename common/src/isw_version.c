@@ -145,6 +145,7 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
     if (lost && !record->layout_changed) {
         record->layout_changed = true;
         memcpy(record->displaced, now->name, 32);
+        memcpy(record->displaced_sha256, now->sha256, 32);
     }
     // The version alone may have changed, as at the first opening after an install.
     if (memcmp(now->sha256, is.sha256, 32) != 0) isw_undone_forget(record, slot);
