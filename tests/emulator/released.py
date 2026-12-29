@@ -96,7 +96,9 @@ class Reader(WithClock):
         self.until("the menu", lambda: "menu: ready" in self.said())
         self.menu = self.picture()
         self.hold("power", LONG)
-        self.screen("home")
+        self.until("the start of the firmware", lambda: len(self.starts()) == 2)
+        # The menu's last picture stands until the firmware draws, and with the second row marked it looks like a home.
+        self.screen("home", not_this=self.picture())
         self.ask(f"qom-set /machine/gt911 tap {BROWSE}")
         self.screen("files")
         self.ask(f"qom-set /machine/gt911 tap {FIRST_FILE}")
@@ -162,10 +164,19 @@ COURSES = {
 }
 
 
-def run(qemu, folder, name, content, keep):
+def content_with(slot):
+    """The released firmware in this slot, chosen, and the test app in the other one."""
+    apps = {slot: "released", 1 - slot: "one"}
+    names = {"released": (NAME, VERSION, "released"), "one": ("Test app", "1", "one")}
+    return flash.image(slot, (apps[0], apps[1]), (), (flash.record(slot, names[apps[0]], names[apps[1]]),), orders="")
+
+
+def run(qemu, folder, name, slot, keep):
+    course, name = COURSES[name], f"{name}, from slot {slot}"
+    content = content_with(slot)
     reader, fault = Reader(qemu, folder, name, content), None
     try:
-        COURSES[name](reader)
+        course(reader)
     except (Fault, OSError) as e:
         fault = str(e)
     finally:
@@ -194,12 +205,10 @@ def main():
         sys.exit(f"This is not {NAME} {VERSION} as it was tried here, and is not started.")
     flash.need("loader", "menu", "one")
     flash.BUILT["released"] = args.firmware
-    record = flash.record(0, (NAME, VERSION, "released"), ("Test app", "1", "one"))
-    content = flash.image(0, ("released", "one"), (), (record,), orders="")
     bad = 0
-    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(len(COURSES)) as pool:
-        jobs = [pool.submit(run, args.qemu, pathlib.Path(folder), name, content, args.keep)
-                for name in COURSES if args.only in name]
+    with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(2 * len(COURSES)) as pool:
+        jobs = [pool.submit(run, args.qemu, pathlib.Path(folder), name, slot, args.keep)
+                for slot in (0, 1) for name in COURSES if args.only in f"{name}, from slot {slot}"]
         for name, fault, changed, said, kept in (job.result() for job in jobs):
             print(f"{'FAIL' if fault else 'ok  '} {name}. Changed in the flash: {', '.join(changed) or 'nothing'}")
             if fault:
