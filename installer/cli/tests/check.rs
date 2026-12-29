@@ -24,7 +24,7 @@ fn a_reader_as_it_is_sold() {
     let (last, before) = log.split_last().unwrap();
     assert_eq!(before[0], "version");
     assert!(before[1..].iter().all(|l| l.contains("--after no-reset-stub ")), "{log:#?}");
-    assert_eq!(last, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
+    assert_eq!(last, "--chip auto --port /dev/reader --before no-reset --after watchdog-reset flash-id");
     assert_eq!(log.iter().filter(|l| l.contains("default-reset")).count(), 1, "one reset, at the first question");
 }
 
@@ -76,7 +76,7 @@ fn a_reader_that_does_not_answer_is_still_restarted() {
         &["does not answer in download mode", "No serial data received", "download mode by hand", "reset button"],
     );
     assert_eq!(log.len(), 6, "each asked twice, then the restart: {log:#?}");
-    assert!(log[5].contains("--after hard-reset"));
+    assert!(log[5].contains("--after watchdog-reset"));
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_question_that_fails() {
         let (end, out, log) = Bench::new(&Reader::as_sold()).say("fail", fail).check(&ports, &[]);
         assert_eq!(end, End::Refusal);
         has(&out, &["a part of the flash cannot be read"]);
-        assert!(log.last().unwrap().contains("--after hard-reset"));
+        assert!(log.last().unwrap().contains("--after watchdog-reset"));
     }
     let (end, out, _) = Bench::new(&Reader::as_sold()).say("fail", "read-mem").check(&ports, &[]);
     assert_eq!(end, End::Refusal);
@@ -100,7 +100,7 @@ fn a_question_that_fails() {
     has(&out, &["security information cannot be read"]);
     let (end, out, _) = Bench::new(&Reader::as_sold()).say("fail", "restart").check(&ports, &[]);
     assert_eq!(end, End::Failure);
-    has(&out, &["could not be restarted", "press its reset button and then Power"]);
+    has(&out, &["could not be restarted", "take the cable off and press Power"]);
 }
 
 #[test]
@@ -173,10 +173,10 @@ fn the_whole_argument_lists() {
     };
     let base = "--chip auto --port /dev/reader --before default-reset --after";
     assert_eq!(line(Run::Version), "version");
-    assert_eq!(line(Run::Restart), format!("{base} hard-reset flash-id"));
+    assert_eq!(line(Run::Restart), format!("{base} watchdog-reset flash-id"));
     let later = arguments(&port, false, Run::Restart).into_iter().map(|a| a.into_string().unwrap());
     let later = later.collect::<Vec<_>>().join(" ");
-    assert_eq!(later, "--chip auto --port /dev/reader --before no-reset --after hard-reset flash-id");
+    assert_eq!(later, "--chip auto --port /dev/reader --before no-reset --after watchdog-reset flash-id");
     let (_, asked) = Reader::installed().check();
     let mut commands = BTreeSet::from(["version".to_owned()]);
     for operation in asked {

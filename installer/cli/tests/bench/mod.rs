@@ -31,7 +31,7 @@ known = os.path.exists(mark)
 assert args[5] == ("no-reset" if known else "default-reset"), args
 calls = sum(1 for line in file("log") if command in line)
 fail = said.get("fail", "").split()
-if command in fail or (command + ":once" in fail and calls == 1) or ("restart" in fail and after == "hard-reset"):
+if command in fail or (command + ":once" in fail and calls == 1) or ("restart" in fail and after == "watchdog-reset"):
     if known: os.remove(mark)
     print("MAC:                " + mac)
     print("A fatal error occurred: Failed to connect, MAC " + mac, file=sys.stderr)
@@ -159,7 +159,8 @@ impl Bench {
         assert!(!out.to_lowercase().contains("1a:2b"), "the MAC address is shown:\n{out}");
         // After a write that stopped, a reset could leave a reader that does not start.
         let stopped = out.contains("Leave it on the cable, and run this");
-        assert!(!(stopped && out.contains("reset button")), "it says to reset, and not to:\n{out}");
+        let by_hand = ["reset button", "take the cable off"].iter().any(|w| out.contains(w));
+        assert!(!(stopped && by_hand), "it says to reset, and not to:\n{out}");
         (end, out, log.lines().map(str::to_owned).collect())
     }
 }

@@ -49,7 +49,7 @@ fn a_backup_and_its_check() {
     let tail = &log[log.len() - 3..];
     assert!(tail[0].contains(&format!("--after no-reset-stub read-flash 0x0 0x1000000 {file}.unchecked")), "{log:#?}");
     assert!(tail[1].contains("--after no-reset-stub verify-flash"));
-    assert!(tail[2].contains("--after hard-reset"));
+    assert!(tail[2].contains("--after watchdog-reset"));
 
     let (end, out, _) = bench.check(&[], &["--backup", &file]);
     assert_eq!(end, End::Success, "{out}");
@@ -133,7 +133,7 @@ fn nothing_is_left_of_a_backup_that_fails() {
         assert_eq!(end, End::Failure, "{fail}: {out}");
         has(&out, &["There is no backup"]);
         assert_eq!(left(&bench), Vec::<String>::new(), "{fail}");
-        assert!(log.last().unwrap().contains("--after hard-reset"), "{fail}");
+        assert!(log.last().unwrap().contains("--after watchdog-reset"), "{fail}");
         let compared = log.iter().filter(|l| l.contains("verify-flash")).count();
         assert_eq!(compared, usize::from(["verify-flash", "differs", "silent"].contains(&fail)), "{fail}");
     }

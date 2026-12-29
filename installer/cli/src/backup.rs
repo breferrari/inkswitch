@@ -57,7 +57,12 @@ pub(crate) fn make(
     if cfg!(not(unix)) {
         writeln!(out, "Whoever can read its folder can read it: this system gives the file no rights of its own.")?;
     }
-    writeln!(out, "If this is interrupted, press the reader's reset button and delete {}.", place.unchecked.display())?;
+    writeln!(
+        out,
+        "If this is interrupted, delete {}. To start the reader, {}",
+        place.unchecked.display(),
+        say::BY_HAND
+    )?;
 
     let read = ask(esptool, profiles, out).and_then(|asked| read(esptool, port, profiles, place, &asked, out));
     // Whatever happened before: a reader that stays in download mode looks broken to its owner.

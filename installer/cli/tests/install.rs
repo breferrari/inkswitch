@@ -100,8 +100,8 @@ fn an_install() {
         let at = |l: &str| l.split(" keep ").last().unwrap().split(' ').next().unwrap().to_owned();
         assert!(log[i + 1].contains("verify-flash") && at(&log[i + 1]) == at(line), "{log:#?}");
     }
-    assert_eq!(count(&log, "hard-reset"), 1);
-    assert!(log.last().unwrap().contains("hard-reset"));
+    assert_eq!(count(&log, "watchdog-reset"), 1);
+    assert!(log.last().unwrap().contains("watchdog-reset"));
 
     let originals = fs::read(format!("{}.originals", it.file)).unwrap();
     assert!(originals == reader.flash[..0x9000]);
@@ -144,7 +144,7 @@ fn nothing_is_written_without_a_yes() {
         assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{typed:?}: {out}");
         assert!(it.flash() == before && !it.there(".originals") && !it.there(".install"));
         has(&out, &["Nothing was written"]);
-        assert!(log.last().unwrap().contains("hard-reset"));
+        assert!(log.last().unwrap().contains("watchdog-reset"));
     }
 }
 
@@ -246,7 +246,7 @@ fn cut(reader: &Reader, names: &[&str], number: usize, how: &str, want: &[u8]) {
     let (end, out, log) = it.install(YES, names);
     assert_eq!(end, End::Failure, "{case}: {out}");
     assert_eq!(count(&log, "write-flash"), number, "{case}: a write is never tried again");
-    assert_eq!(count(&log, "hard-reset"), 0, "{case}: no firmware runs in the middle of the list");
+    assert_eq!(count(&log, "watchdog-reset"), 0, "{case}: no firmware runs in the middle of the list");
     has(&out, &["with the same backup", "should be in download mode", "--name", "write-flash --flash-mode keep"]);
     let at = log.iter().rfind(|l| l.contains("write-flash")).unwrap();
     let start = at.contains(" keep 0x0 ") || at.contains(" keep 0x8000 ");
