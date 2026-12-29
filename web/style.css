@@ -1,0 +1,97 @@
+/* The look of the page: one ink, square corners, and grey made of dots, like the screen of a reader. */
+@font-face { font-family: Literata; src: url(fonts/literata.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: Literata; font-weight: 600; src: url(fonts/literata-600.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: Literata; font-style: italic; src: url(fonts/literata-italic.woff2) format("woff2"); font-display: swap }
+/* The boot menu's own font, in its two sizes. It is drawn at 24 and 32 dots, so 12 and 16 px are dot for dot on a screen with two dots a pixel. */
+@font-face { font-family: Spleen; src: url(fonts/spleen-12x24.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: "Spleen Big"; src: url(fonts/spleen-16x32.woff2) format("woff2"); font-display: swap }
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#e9e9e4, #171716);
+  --ink: light-dark(#161615, #dededa);
+  --soft: light-dark(#4b4b48, #b0b0aa);
+  --page: light-dark(#f4f4f0, #1f1f1e);
+  /* Everything grows with the window. The dots do not, so they stay sharp. */
+  --z: 1;
+  --dot: calc(4px / var(--z)) calc(4px / var(--z));
+  --half: repeating-conic-gradient(var(--ink) 0 25%, transparent 0 50%) 0 0 / var(--dot);
+  --quarter: conic-gradient(var(--ink) 25%, transparent 0) 0 0 / var(--dot);
+  --small: 400 12px/1.3 Spleen, monospace;
+  --big: 400 16px/1.25 "Spleen Big", monospace;
+}
+@media (min-width: 1100px) and (min-height: 700px) { :root { --z: 1.125 } }
+@media (min-width: 1500px) and (min-height: 850px) { :root { --z: 1.25 } }
+
+* { box-sizing: border-box; min-width: 0; border-radius: 0 }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Literata, Georgia, serif; overflow-x: clip; zoom: var(--z) }
+a { color: inherit; text-underline-offset: 4px }
+h1 { font: 600 30px/1.1 Literata, Georgia, serif; letter-spacing: -.015em; margin: 0 0 8px; text-wrap: balance }
+h2 { font: var(--big); margin: 20px 0 8px }
+p { margin: 0 0 10px; max-width: 58ch }
+small { font-size: 13px; line-height: 1.4; color: var(--soft) }
+code { font: var(--small); overflow-wrap: anywhere }
+button { font: 400 16px/1.2 "Spleen Big", monospace; color: inherit; cursor: pointer; background: var(--page); border: 1px solid var(--ink) }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px }
+
+.wrap { max-width: 900px; margin: auto; padding-inline: 20px }
+.told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.note { border: 1px solid; background: var(--page); padding: 11px 13px; margin: 18px 0 }
+.note :last-child { margin-bottom: 0 }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 12px 10px; flex-wrap: wrap; border-bottom: 1px solid }
+header nav { display: flex; gap: 18px; font-size: 14px }
+main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; align-items: start; padding-block: 28px 52px }
+
+/* The drawn reader. Its screen stays light in the dark, as the real one does. */
+.reader { position: sticky; top: 20px }
+.reader::before { content: ""; position: absolute; inset: 14px -11px auto 11px; aspect-ratio: 264 / 447; border-radius: 21px; background: var(--quarter) }
+.case { background: var(--page); border: 1.5px solid; border-radius: 21px; padding: 17px 14px 10px; position: relative }
+.case::before, .case::after { content: ""; position: absolute; right: -5px; width: 5px; border: 1.5px solid; border-left: 0; background: var(--page) }
+.case::before { top: 62px; height: 40px }
+.case::after { top: 160px; height: 62px }
+.home { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid; margin: 9px auto 0 }
+.screen { aspect-ratio: 3 / 5; background: #f7f7f3; color: #111; border: 1px solid #111; padding: 8% 5% 4%; display: flex; flex-direction: column; font: var(--small); overflow: hidden }
+.screen .title { font: var(--big); padding: 0 5px 7px; border-bottom: 1px solid }
+.screen .row { border: 1px solid #111; font: var(--big); min-height: 52px; padding: 6px 8px; margin-top: 9px; cursor: pointer }
+.screen .row.marked { background: #111; color: #f7f7f3 }
+.screen .row > span { display: flex; justify-content: space-between; font: var(--small); gap: 8px; margin-top: 2px }
+.screen .say { margin: 12px 5px 0 }
+.screen .keys-say { margin-top: auto; letter-spacing: -.35px }
+.screen .keys-say p { margin: 0; padding: 6px 2px; max-width: none; white-space: nowrap }
+.screen .keys-say p + p { border-top: 1px solid }
+.screen .started { margin: auto; text-align: center; font: var(--big) }
+.screen .started span { display: block; font: var(--small) }
+.keys { display: flex; justify-content: center; gap: 6px; margin-top: 30px; position: relative }
+.keys button { font: 400 12px/1 Spleen, monospace; min-height: 28px; padding: 6px 10px }
+.keys button:hover { box-shadow: inset 0 0 0 1px var(--ink) }
+.keys button:active { background: var(--ink); color: var(--bg) }
+.caption { display: block; text-align: center; margin-top: 8px; font-style: italic; position: relative }
+/* A screen of e-ink turns dark once when it changes. */
+.blink { animation: ink .42s steps(1) }
+@keyframes ink { 0% { filter: invert(1) } 45% { filter: none } }
+
+.facts { padding-block: 28px 10px; font-size: 14px; position: relative }
+.facts::before, .facts::after { content: ""; position: absolute; inset: -16px 0 auto; height: 8px; background: var(--quarter) }
+.facts::after { top: -8px; background: var(--half) }
+.facts .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px }
+.facts h2 { margin: 0 0 5px }
+.facts p { margin: 0; color: var(--soft) }
+.foot { padding-block: 16px; font-size: 13px; color: var(--soft) }
+.foot p { max-width: none; margin-bottom: 6px }
+
+@media (pointer: coarse) { button, .keys button { min-height: 44px } }
+@media (max-width: 860px) {
+  main { gap: 34px; grid-template-columns: 230px minmax(0, 1fr) }
+  .reader::before { aspect-ratio: 230 / 391 }
+  .screen .keys-say { font-size: 10px }
+}
+@media (max-width: 680px) {
+  main { grid-template-columns: minmax(0, 1fr); padding-top: 18px }
+  .reader { position: relative; top: 0; width: 230px; margin: auto }
+  .steps { order: -1 }
+  .facts .wrap { grid-template-columns: 1fr; gap: 18px }
+  h1 { font-size: 27px }
+}
+@media (prefers-reduced-motion: reduce) { .blink { animation: none } }

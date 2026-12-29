@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+      - name: Let git read the folder, which belongs to somebody else in the container. The menu app's version is the commit
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Build the loader
         shell: bash
         run: |
@@ -68,6 +70,13 @@ jobs:
           if grep -E '^(sdmmc_write_.*|f_write|card_trial)$' with; then echo "it could write a card, or has the trial"; exit 1; fi
           if grep -aq 'can be put back' menu/build/inkswitch_menu.bin; then echo "a reader would get the row"; exit 1; fi
           grep -aq 'can be put back' menu/build/back/inkswitch_menu.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loader-and-menu-app
+          path: |
+            bootloader/build/bootloader/bootloader.bin
+            menu/build/inkswitch_menu.bin
+          if-no-files-found: error
 
   common:
     name: shared C code
@@ -101,6 +110,11 @@ jobs:
           cargo tree -p inkswitch-core -e normal --target wasm32-unknown-unknown --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/have"
           printf '%s\n' block-buffer cfg-if crypto-common digest hybrid-array inkswitch-core md-5 serde_core serde_spanned sha2 toml toml_datetime toml_parser toml_writer typenum winnow | sort -u > "$RUNNER_TEMP/want"
           diff "$RUNNER_TEMP/want" "$RUNNER_TEMP/have"
+      - name: What gives them to the page adds the interface to JavaScript and nothing else
+        run: |
+          cargo tree -p inkswitch-web -e normal --target wasm32-unknown-unknown --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/page"
+          printf '%s\n' bumpalo inkswitch-web proc-macro2 quote syn unicode-ident wasm-bindgen wasm-bindgen-macro wasm-bindgen-macro-support wasm-bindgen-shared | sort -u > "$RUNNER_TEMP/added"
+          comm -13 "$RUNNER_TEMP/want" "$RUNNER_TEMP/page" | diff "$RUNNER_TEMP/added" -
 
   tools:
     name: tools
@@ -112,3 +126,29 @@ jobs:
       - run: python3 tests/emulator/emulator_test.py
       - run: npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs
         working-directory: tests/browser
+
+  page:
+    name: web page
+    needs: firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: loader-and-menu-app
+      - name: Get the tool that makes the interface to the rules
+        run: |
+          cd "$RUNNER_TEMP"
+          name=wasm-bindgen-0.2.131-x86_64-unknown-linux-musl
+          curl -fsSLO "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/$name.tar.gz"
+          echo "98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862  $name.tar.gz" | sha256sum -c
+          tar xzf "$name.tar.gz"
+          echo "WASM_BINDGEN=$RUNNER_TEMP/$name/wasm-bindgen" >> "$GITHUB_ENV"
+      - run: node web/build.mjs --public
+      - name: Test the page in Chrome
+        run: BROWSER=$(command -v google-chrome) node --test web/test/*.test.mjs
+      - name: Test the page in Firefox
+        run: BROWSER=$(command -v firefox) node --test web/test/*.test.mjs

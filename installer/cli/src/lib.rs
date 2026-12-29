@@ -79,8 +79,8 @@ pub enum End {
 /// # Errors
 /// If one of them cannot be read.
 pub fn profiles() -> Result<Vec<Profile>, ProfileError> {
-    let files: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
-    files.iter().map(|(profile, table)| Profile::parse(profile, table)).collect()
+    let files: &[(&str, &str, &str)] = &include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
+    files.iter().map(|(_, profile, table)| Profile::parse(profile, table)).collect()
 }
 
 #[derive(Default)]
