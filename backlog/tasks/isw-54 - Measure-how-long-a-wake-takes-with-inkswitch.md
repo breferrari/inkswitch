@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:59Z'
-updated_date: '2026-12-29T11:41:01Z'
+updated_date: '2026-12-29T11:51:12Z'
 field_updated_at:
   status: '2026-12-29T11:41:01.345Z'
   assignee: '2026-12-29T00:32:03.520Z'
-  content: '2026-12-29T11:41:01.345Z'
+  content: '2026-12-29T11:51:12.979Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -64,4 +64,6 @@ The maintainer decided on 2026-12-29 that a wake needs no check: decision-14. Op
 The times before are in docs/proofs/two-firmwares-on-a-reader.md: 2.7 to 3.1 s from the press to the first change on the screen. The new loader is on the reader since 2026-12-29, and the maintainer finds the wake quicker in both firmwares. Open: the same film with the new loader.
 
 The maintainer dropped the measurement on 2026-12-29: no numbers are needed, the improvement on the reader is stark. So criterion 1, to write down the times, is taken out. No time with the new loader was measured.
+
+The maintainer decided on 2026-12-29 that FR-002 needs no measurement either: they judge the time of a start by using a reader. FR-002, SC-003 and the plan say so now. The number for a switch, SC-002, stays.
 <!-- SECTION:NOTES:END -->
