@@ -1,15 +1,15 @@
 ---
 id: ISW-71
 title: Refuse a stale build in the emulator's scripts
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T10:42:20Z'
-updated_date: '2026-12-29T13:17:35Z'
+updated_date: '2026-12-29T13:35:22Z'
 field_updated_at:
-  status: '2026-12-29T13:17:35.422Z'
+  status: '2026-12-29T13:35:22.325Z'
   assignee: '2026-12-29T13:17:35.422Z'
-  content: '2026-12-29T13:17:35.422Z'
+  content: '2026-12-29T13:35:22.325Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2026-12-29T13:17:35Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T13:35:22Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -30,9 +34,9 @@ The emulator's scripts take whatever is in the build folders. On 2026-12-29 the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Before its first case, each script compares what each image was built from with the sources of this tree, and stops with the command that builds it anew
-- [ ] #2 It says which commit or sum of sources it ran on
-- [ ] #3 A test copies a build from another tree and sees the refusal
+- [x] #1 Before its first case, each script compares what each image was built from with the sources of this tree, and stops with the command that builds it anew
+- [x] #2 It says which commit or sum of sources it ran on
+- [x] #3 A test copies a build from another tree and sees the refusal
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,3 +48,9 @@ The emulator's scripts take whatever is in the build folders. On 2026-12-29 the 
 4. tests/emulator/flash.test.py, without an emulator, so CI can run it: a folder of another tree, a source that is newer, a folder without CMakeCache.txt, and a good one.
 No loader, menu or installer code changes.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The build folder names its own sources, so no list is kept by hand. A source of the same time as the image counts as newer. Not covered: the installer, because the scripts build it with cargo each time; a source that was changed and got an old time back. Seen on 2026-12-29 with real builds: a touched source, a menu that was not built, and a build folder copied from another worktree were refused.
+<!-- SECTION:NOTES:END -->
