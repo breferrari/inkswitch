@@ -1,12 +1,15 @@
 ---
 id: ISW-11
 title: Read a reader's whole flash in a browser
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:04Z'
-updated_date: '2026-12-27T22:55:03Z'
+updated_date: '2026-12-29T18:11:47Z'
 field_updated_at:
   content: '2026-12-27T22:55:03.013Z'
+  status: '2026-12-29T18:11:47.883Z'
+  assignee: '2026-12-29T18:11:47.883Z'
 labels:
   - phase-1
 milestone: 001-boot-menu
@@ -21,6 +24,9 @@ ordinal: 11000
 workflow_history:
   - at: '2026-12-27T22:54:05Z'
     status: To Do
+  - at: '2026-12-29T18:11:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
