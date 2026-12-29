@@ -35,7 +35,13 @@ BOTH = ("one", "two")
 UNDONE = "menu: an update was undone, app0 starts"
 WENT_BACK = "menu: a firmware went back, app0 starts"
 SHORTEST = "the shortest press that the menu sees"
+STARTED = "test app: name="  # each start of a firmware says it
 KEPT = "test app: its own value is still in the register"
+
+
+def apps(slot, last, first=1):
+    """The lines of its starts from the first number to the last."""
+    return [app(slot, start) for start in range(first, last + 1)]
 
 
 def app(slot, start):
@@ -51,7 +57,7 @@ FIRST, SECOND, BETWEEN = "200,195", "300,330", "240,260"
 # more than a second.
 # Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
 # A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, after a "!" what was not said, or
-# after a "1x " what was said once.
+# after a "1x " what was said once. A firmware that starts before the line that is waited for is a fault.
 CASES = {
     "choose the second": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
@@ -134,18 +140,18 @@ CASES = {
         ("otadata", "iswrec"), 1, "crash crash crash"),
     "two crashes, a restart, and two more": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 6), "test app: done", "!keeps crashing"], (), 0,
+        ["menu: ready", "[power]", *apps(0, 6), "test app: done", "!keeps crashing"], (), 0,
         "crash crash restart crash crash done"),
     "a crash after a minute does not count": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
+        ["menu: ready", "[power]", *apps(0, 5), "test app: done", "!keeps crashing"], (), 0, "crash crash late crash done"),
     "a firmware that uses the loader's register": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[power]", app(0, 2), KEPT, app(0, 3), KEPT, app(0, 7), KEPT, "test app: done",
+        ["menu: ready", "[power]", *apps(0, 2), KEPT, app(0, 3), KEPT, *apps(0, 7, 4), KEPT, "test app: done",
          "!keeps crashing"], (), 0, "keep sleep crash crash crash crash done"),
     "a choice is not on trial": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
-        ["menu: ready", "[down]", "menu: at 1", "[power]", app(1, 3), "test app: done", "[reset]", "menu: ready",
+        ["menu: ready", "[down]", "menu: at 1", "[power]", *apps(1, 3), "test app: done", "[reset]", "menu: ready",
          "[power]", "menu: start app1"], ("otadata", "iswrec"), 1, "restart restart done", flash.UNDEFINED),
     "Reset right after an update, which then works": (
         "x4pro", (1, flash.NEW), BOTH, (), record(0, ONE, TWO),
@@ -324,6 +330,9 @@ def follow(emulator, steps, limit, save):
                 lines = emulator.said()
                 found = [i for i in range(seen, len(lines)) if re.match(re.escape(step).replace(r"\*", ".*"), lines[i])]
                 if found:
+                    passed = [line for line in lines[seen:found[0]] if line.startswith(STARTED)]
+                    if passed:
+                        return f"started before \"{step}\", and no step says so: {passed[0]}"
                     seen = found[0] + 1
                     break
                 if emulator.process.poll() is not None or time.monotonic() - began > limit:
