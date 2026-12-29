@@ -52,5 +52,26 @@ int main(void)
     m = begin(false, false, -1, true);
     CHECK_EQUAL("nothing there: select does nothing", isw_menu_step(&m, ISW_KEY_SELECT, 0), ISW_DO_NOTHING);
     CHECK_EQUAL("nothing there: it sleeps", isw_menu_step(&m, ISW_KEY_NONE, UINT32_MAX), ISW_DO_SLEEP);
+
+    m = begin(true, true, 1, true);
+    m.third = true;
+    CHECK_EQUAL("a third row is not marked at first", m.at, 1);
+    CHECK_EQUAL("next leads to it", isw_menu_step(&m, ISW_KEY_NEXT, 0) == ISW_DO_DRAW && m.at == ISW_MENU_THIRD, true);
+    CHECK_EQUAL("select there starts nothing", isw_menu_step(&m, ISW_KEY_SELECT, 0), ISW_DO_PUT_BACK);
+    CHECK_EQUAL("left alone there, a firmware starts", isw_menu_step(&m, ISW_KEY_NONE, ISW_MENU_LEFT_MS), ISW_DO_START);
+    CHECK_EQUAL("the slot used last", m.at, 1);
+    m = begin(true, true, 1, true);
+    m.third = true;
+    int seen[4];
+    for (int i = 0; i < 4; i++) isw_menu_step(&m, ISW_KEY_NEXT, 0), seen[i] = m.at;
+    CHECK("next goes around", seen[0] == 2 && seen[1] == 0 && seen[2] == 1 && seen[3] == 2);
+    for (int i = 0; i < 4; i++) isw_menu_step(&m, ISW_KEY_PREVIOUS, 0), seen[i] = m.at;
+    CHECK("previous goes the other way", seen[0] == 1 && seen[1] == 0 && seen[2] == 2 && seen[3] == 1);
+    m = begin(false, true, 1, true);
+    m.third = true;
+    isw_menu_step(&m, ISW_KEY_PREVIOUS, 0);
+    CHECK_EQUAL("past an empty slot", m.at, ISW_MENU_THIRD);
+    isw_menu_step(&m, ISW_KEY_NEXT, 0);
+    CHECK_EQUAL("and back past it", m.at, 1);
     return finish("menu");
 }

@@ -6,10 +6,10 @@
 
 #include "bootloader_common.h"
 #include "esp_flash_partitions.h"
+#include "esp_image_format.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
-#include "isw_image.h"
-#include "isw_record.h"
+#include "isw_put_back.h"
 #include "isw_undone.h"
 #include "isw_version.h"
 
@@ -59,7 +59,7 @@ static bool read_entries(isw_entry_t out[2])
 
 // `told` is the entry of an update that the owner has just heard of, or -1. Before otadata was looked at, what the record
 // says of it stays.
-static void write_record(int told)
+static bool write_record(int told)
 {
     static uint8_t bytes[ISW_RECORD_BYTES];
     const esp_partition_t *place = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ISW_RECORD_SUBTYPE, NULL);
@@ -71,11 +71,12 @@ static void write_record(int told)
         esp_partition_erase_range(place, at, ISW_SECTOR_BYTES) != ESP_OK ||
         esp_partition_write(place, at, bytes, sizeof bytes) != ESP_OK) {
         printf("menu: the record was not written\n");
-        return;
+        return false;
     }
     kept.found = ISW_FOUND;
     kept.current = kept.next;
     kept.next = 1 - kept.next;
+    return true;
 }
 
 static bool read_slot(void *slot, uint32_t offset, void *out, size_t length)
@@ -140,6 +141,8 @@ void slots_look_at_otadata(slots_named_t *named)
     named->undone = undone >= 0;
     named->went_back = named->undone && now[undone].state == ISW_ENTRY_INVALID;
     int active = bootloader_common_get_active_otadata(entries); // it passes over an entry with a wrong CRC
+    named->on_trial = active >= 0 && (entries[active].ota_state == ESP_OTA_IMG_NEW ||
+                                     entries[active].ota_state == ESP_OTA_IMG_PENDING_VERIFY);
     if (active >= 0 && entries[active].ota_state == ESP_OTA_IMG_PENDING_VERIFY) {
         // The loader undoes this one at its next start, and goes by the other entry.
         on_trial = active;
@@ -184,6 +187,50 @@ const char *slots_displaced(void)
     static char name[33];
     memcpy(name, kept.record.displaced, 32);
     return kept.record.layout_changed ? name : NULL;
+}
+
+void slots_settle(slot_text_t text[2], bool usable[2])
+{
+    int slot = kept.found == ISW_FOUND ? isw_put_back_begun(&kept.record) : -1;
+    if (slot < 0 || !usable[slot]) return;
+    const esp_partition_pos_t place = {.offset = slots[slot]->address, .size = slots[slot]->size};
+    esp_image_metadata_t found;
+    if (esp_image_verify(ESP_IMAGE_VERIFY_SILENT, &place, &found) == ESP_OK) {
+        isw_put_back_done(&kept.record);
+        if (write_record(-1)) printf("menu: %s is whole, and nothing is missing\n", slots[slot]->label);
+        return;
+    }
+    printf("menu: %s is damaged\n", slots[slot]->label);
+    usable[slot] = false;
+    text[slot] = (slot_text_t){.name = "Damaged"};
+}
+
+int slots_to_put_back(const bool usable[2], const slots_named_t *named, bool fails)
+{
+    const isw_put_back_t now = {.ours = kept.found == ISW_FOUND, .usable = {usable[0], usable[1]}, .last = named->last,
+                                .fails = fails, .on_trial = named->on_trial};
+    return isw_put_back_slot(&kept.record, &now);
+}
+
+void slots_identity(isw_read_t read, void *context, const isw_image_t *image, isw_identity_t *is)
+{
+    char version[33] = {0};
+    *is = (isw_identity_t){0};
+    memcpy(is->name, kept.record.displaced, 32);
+    isw_version_find(read, context, image, rules, is->name, version);
+    memcpy(is->version, version, 32);
+    memcpy(is->sha256, image->sha256, 32);
+}
+
+bool slots_name(int slot, const isw_identity_t *is)
+{
+    isw_put_back_name(&kept.record, slot, is);
+    return write_record(-1);
+}
+
+const esp_partition_t *slots_partition(int slot)
+{
+    return slots[slot];
 }
 
 const char *slots_label(int slot)

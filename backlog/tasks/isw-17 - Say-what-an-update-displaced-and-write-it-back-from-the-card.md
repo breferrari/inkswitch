@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T20:54:18Z'
+updated_date: '2026-12-28T22:14:07Z'
 field_updated_at:
   status: '2026-12-28T20:53:24.525Z'
   assignee: '2026-12-28T20:53:24.525Z'
-  content: '2026-12-28T20:54:18.451Z'
+  content: '2026-12-28T22:14:07.503Z'
 labels:
   - phase-3
   - US3
@@ -79,4 +79,6 @@ From ISW-47, before the menu of a release gets the code for the card:
 
 Also from the review of ISW-47: decide whether the menu checks the chip's revisions itself before it erases a slot. Neither the installer nor ISW-47 does, and here the old image is gone when the loader refuses the new one. The menu can read the chip's fuses. And say in what state the card's power (GPIO 5) is left at a start and at a sleep.
 On exFAT: FatFs's application note (elm-chan.org/fsw/ff/doc/appnote.html, read on 2026-12-28) calls exFAT a patent of Microsoft, and says that a commercial product may need a licence, depending on where it goes.
+
+The copy on the card is only as trustworthy as everything that can write to the card, a dessen app in CrossPoint included. The menu checks that the file is whole, and shows its version, but not where it came from. The proof has to say so.
 <!-- SECTION:NOTES:END -->
