@@ -45,11 +45,11 @@ export class Reader {
   #loader; #transport; #way; #failures = [];
 
   /** `way` is "library" for its own read, or "small" for packets of 256 bytes, one at a time. */
-  constructor(library, port, { way = "library", reset = "default_reset", log = () => {} } = {}) {
+  constructor(library, port, { way = "library", reset = "default_reset", log = () => {}, gate = null } = {}) {
     const terminal = { clean() {}, writeLine: log, write: log };
     this.#transport = new library.Transport(port);
     this.#transport.trace = () => {};
-    this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: RATE, romBaudrate: RATE, terminal }));
+    this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: RATE, romBaudrate: RATE, terminal }), gate);
     this.#loader.FLASH_READ_TIMEOUT = PATIENCE;
     this.#way = way;
     this.reset = reset;
@@ -123,7 +123,10 @@ export class Reader {
   }
 
   /** What the chip itself reads in its flash, and not what came over the cable. */
-  md5(size) { return this.#loader.flashMd5sum(0, size); }
+  md5(size, at = 0) { return this.#loader.flashMd5sum(at, size); }
+
+  /** One command, through the guard as all others. */
+  send(name, code, data, checksum, patience = PATIENCE) { return this.#loader.checkCommand(name, code, data, checksum, 0, patience); }
 
   /** The watchdog restarts the chip. The library has only the reset that leaves this model standing: see ISW-79. */
   async restart() {
