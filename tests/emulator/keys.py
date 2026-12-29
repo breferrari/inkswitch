@@ -200,9 +200,18 @@ CASES = {
     f"{HANGS} from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", "[power]", "!menu: start", "menu: start app0",
         f"loader {SOFTWARE}"], (), 0),
+    # The firmware used last is the broken one: the other has to be within reach.
+    f"{HANGS} after three crashes and a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready", "[+up]",
+        "menu: the panel hangs", "menu: at 0", "[-up]", "[down]", "menu: at 1", "[power]", "menu: start app1", app(1, 1)],
+        ("otadata", "iswrec"), 1, "crash crash crash"),
+    f"{HANGS} after three crashes, from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "[+up]",
+        "menu: the panel hangs", "menu: ready", "[-up]", "menu: sleep", "1x menu: start", "[power]", f"loader {WAKE}",
+        "menu: ready"], (), 0, "crash crash crash"),
     f"{HANGS} after a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
-        "menu: ready", "<menu>", "[+up]", "menu: the panel hangs", "[power]", "!menu: start", "menu: start app0",
-        f"loader {SOFTWARE}"], (), 0),
+        "menu: ready", "<menu>", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]", "[power]", "menu: start app1"]
+        + three_starts("two", "app1"), ("otadata", "iswrec"), 1),
 }
 
 
@@ -218,8 +227,8 @@ def follow(emulator, steps, limit, save):
         elif step.startswith("1x "):
             if (count := sum(step[3:] in line for line in emulator.said())) != 1:
                 return f"said {count} times: {step[3:]}"
-        elif step.startswith("[+"):  # and never up again
-            emulator.key(step.strip("[+]"), True)
+        elif step.startswith(("[+", "[-")):  # down until told otherwise, and up
+            emulator.key(step[2:-1], step[1] == "+")
         elif step.startswith("["):
             emulator.press(step.strip("[]"))
         elif step.startswith("<"):

@@ -40,7 +40,7 @@ Both were started from the menu, and neither slot was changed. The version of Cr
 
 - Whether a released firmware confirms its own update. One that is built for rollback, never confirms, and runs today under a loader without rollback would have each update undone at its second start. This is the first thing to look at on a reader.
 - Pins that a firmware holds for its sleep. The menu app releases them first, as freeink-sdk does.
-- How soon a real panel says that a refresh has begun. The SDK allows one tick on a UC panel, where the code before it waited up to 100 ms.
+- How soon a real panel says that a refresh has begun. The SDK allows one tick on a UC panel, where the code before it waited up to 100 ms. If that is too short on a reader, the next picture is sent before the last one is done: look for one that is missing or half drawn.
 - How any of this looks on a real panel, and how long it takes there.
 - The shortest press that the menu sees on a reader, and whether a quick second press is lost there. The menu takes a key as up after 60 ms: that is ISW-9.
 - Which level the keys have on a reader, and whether Power wakes it from the menu app's sleep.

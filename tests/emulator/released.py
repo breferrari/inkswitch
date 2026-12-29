@@ -94,6 +94,7 @@ class Reader(WithClock):
     def open_book(self, turns):
         """From the menu to a page after the first. Gives its picture."""
         self.until("the menu", lambda: "menu: ready" in self.said())
+        self.menu = self.picture()
         self.hold("power", LONG)
         self.screen("home")
         self.ask(f"qom-set /machine/gt911 tap {BROWSE}")
@@ -112,10 +113,16 @@ class Reader(WithClock):
         self.wait(2)
 
     def reset(self):
-        """Resets it, and waits for the menu."""
-        count = self.menus()
+        """Resets it, and waits for the menu, which has to look as it did over an empty panel."""
+        count, left = self.menus(), self.picture()
         self.ask("system_reset")
+        self.until("the start after a reset", lambda: self.menus() == count + 1, pause=0.01)
+        if self.picture() != left or left == self.menu:
+            raise Fault("the menu had not the firmware's picture before it")
         self.until("the menu after a reset", lambda: self.menus() == count + 1 and self.said()[-1] == "menu: ready")
+        self.pictures.append(("menu", self.picture()))
+        if self.pictures[-1][1] != self.menu:
+            raise Fault("the menu looks different over the firmware's picture")
 
 
 def sleeps(reader):

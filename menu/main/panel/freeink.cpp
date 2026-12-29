@@ -9,7 +9,7 @@
 
 using BoardConfig::DisplayController;
 
-static EInkDisplay display(0, 0, 0, 0, 0, 0); // it takes the pins from its profile of the reader
+static EInkDisplay display(0, 0, 0, 0, 0, 0); // its constructor touches no hardware
 
 bool freeink_begin(freeink_panel_t panel, uint8_t variant)
 {
@@ -27,7 +27,7 @@ bool freeink_begin(freeink_panel_t panel, uint8_t variant)
     pins.rst = ISW_PIN_RESET;
     pins.busy = ISW_PIN_BUSY;
     display.begin();
-    return display.getFrameBuffer();
+    return display.getFrameBuffer(); // from the heap: this build has no PSRAM
 }
 
 void freeink_show(const uint8_t *frame, bool whole)
