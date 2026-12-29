@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-28T22:14:07Z'
+updated_date: '2026-12-29T00:27:06Z'
 field_updated_at:
   status: '2026-12-28T20:53:24.525Z'
   assignee: '2026-12-28T20:53:24.525Z'
-  content: '2026-12-28T22:14:07.503Z'
+  content: '2026-12-29T00:27:06.663Z'
 labels:
   - phase-3
   - US3
@@ -81,4 +81,11 @@ Also from the review of ISW-47: decide whether the menu checks the chip's revisi
 On exFAT: FatFs's application note (elm-chan.org/fsw/ff/doc/appnote.html, read on 2026-12-28) calls exFAT a patent of Microsoft, and says that a commercial product may need a licence, depending on where it goes.
 
 The copy on the card is only as trustworthy as everything that can write to the card, a dessen app in CrossPoint included. The menu checks that the file is whole, and shows its version, but not where it came from. The proof has to say so.
+
+Built, behind ISW_PUT_BACK, which is off in the normal build. plan.md has how it works, under 'How a firmware is put back'.
+Not as planned: install and add do not print the name of the file yet. While the row is off in a normal build, they would promise something that is not there. The rule is in installer/core, tested against the same data as in common/, for the day the row is switched on.
+A question that the panel could not draw took Power for a yes, and would have written over a slot. Found when the display was changed (ISW-53). Now no picture means no yes, and put_back.py has the case.
+The lost key press: on the emulator's fast clock, the 30 seconds of the menu pass in about one second on the computer. A script that comes that late presses into a firmware that has started already, and leaves the same log as the failed runs. Pressed late on purpose, it happens each time. put_back.py runs on a clock no faster than a reader's now. keys.py still uses the fast clock and could meet the same.
+Size: 275,840 bytes of 516,096 with the row, 258,928 without.
+The asserts need not be silent any more: it fits in 516 KB with their texts.
 <!-- SECTION:NOTES:END -->

@@ -53,7 +53,21 @@ jobs:
           functions menu/build/inkswitch_menu.elf > without
           grep -qx app_main without && grep -qx card_trial with
           if grep -E '^(sdmmc_write_.*|f_write)$' with; then echo "it could write a card"; exit 1; fi
-          if grep -E '^(sdmmc_|card_|isw_back|isw_whole)' without; then echo "a reader would get the trial"; exit 1; fi
+          if grep -E '^(sdmmc_|card_|isw_back|isw_whole|put_back)' without; then echo "a reader would get the code for the card"; exit 1; fi
+      - name: Build the menu app that puts a firmware back
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -C menu -B menu/build/back -DISW_PUT_BACK=1 app
+          size=$(stat -c %s menu/build/back/inkswitch_menu.bin)
+          room=$(($(awk -F', *' '$1 == "menu" { print $5 }' profiles/xteink-x4-pro/partitions.csv)))
+          echo "menu app that puts back: $size bytes of $room"
+          test "$size" -le "$room"
+          xtensa-esp32s3-elf-nm menu/build/back/inkswitch_menu.elf | awk '{ print $3 }' | sort -u > with
+          grep -qx put_back with
+          if grep -E '^(sdmmc_write_.*|f_write|card_trial)$' with; then echo "it could write a card, or has the trial"; exit 1; fi
+          if grep -aq 'can be put back' menu/build/inkswitch_menu.bin; then echo "a reader would get the row"; exit 1; fi
+          grep -aq 'can be put back' menu/build/back/inkswitch_menu.bin
 
   common:
     name: shared C code

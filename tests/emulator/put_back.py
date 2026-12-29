@@ -26,7 +26,7 @@ import card
 import flash
 import images
 from back import Card, done
-from emulator import FAILED, Emulator, keep_log, png
+from emulator import FAILED, WithClock, keep_log, png
 
 MENU, HANGS = "menu that puts back", "menu that puts back, and hangs"
 MINE, OTHER = "First firmware", "Second one"  # the one that updates itself, and the one that this overwrites
@@ -69,7 +69,8 @@ class Job:
         """Goes through the steps: a line to wait for, a key in brackets, a picture in angle brackets, or after a "!" the
         beginning of a line that must not have come so far."""
         self.starts += 1
-        emulator = Emulator(self.args.qemu, self.folder, name, "x4pro", content, extra=drive)
+        # Not the fast clock: there the 30 seconds of the menu are one second here, and a key may come too late.
+        emulator = WithClock(self.args.qemu, self.folder, name, "x4pro", content, extra=drive)
         wrong, at = None, 0
         try:
             for step in steps:
@@ -226,10 +227,10 @@ def others(job):
     yield "no card", None, before, missing
     yield "no file of this name", {"inkswitch/second one.bin": job.file}, before, missing
     yield "the answer is no", good, before, at_question + ["[down]", "menu: at 1", "!menu: erase"]
-    # Nobody saw the question, so Power is no yes to it.
+    # Nobody saw the question, so it is not asked. The panel hangs at it, or at the picture before it.
     yield "the panel hangs at the question", good, job.updated(1, menu=HANGS), [
-        offered(0), "menu: ready", "[down]", "menu: at 2", "[power]", "[+up]", "menu: checked: 0", "menu: the panel hangs", "[-up]",
-        "[power]", "menu: at 1", "!menu: asked", "!menu: erase"]
+        offered(0), "menu: ready", "[down]", "menu: at 2", "[power]", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]",
+        "!menu: asked", "!menu: erase"]
     yield "the file is damaged", {FILE: bytes(broken)}, before, refused + ["menu: checked: 2", "menu: at 1", "<8-damaged>", "!menu: asked"]
     yield "the file is cut short", {FILE: job.file[:-1000]}, before, unfit
     # The header's lowest revision of the chip, times 100.
