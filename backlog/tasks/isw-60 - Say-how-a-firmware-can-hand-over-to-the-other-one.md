@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:33Z'
-updated_date: '2026-12-29T01:11:15Z'
+updated_date: '2026-12-29T01:13:47Z'
 field_updated_at:
   status: '2026-12-29T01:11:14.510Z'
   assignee: '2026-12-29T01:04:57.571Z'
-  content: '2026-12-29T01:11:15.999Z'
+  content: '2026-12-29T01:13:47.207Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -56,6 +56,9 @@ To find out, from the review: with rollback on, a firmware that does not confirm
 
 Five cases in keys.py, no change to the loader or the menu. Handing over with ESP-IDF's function and with an otadata of its own: the other firmware starts, comes back after its sleep, and the menu calls neither an update. As a firmware built with ESP-IDF's rollback does it: the other one is undone at its next start, a wake included, and the menu says so. That state was written by the test app by hand, as ESP-IDF v5.5.5 sets it (esp_ota_ops.c line 117). Naming the factory partition: otadata is erased, and the menu opens at each start until the owner chooses.
 Open is criterion 4 alone. The page says that it is no promise yet.
+
+Which state the released firmwares write and how they meet it, read in source, not run. CrossPoint 2.1.0 writes otadata itself, with the state NEW (src/network/OtaBootSwitch.cpp line 65), and has Arduino's confirmation at its start. CrossInk does the same, but confirms itself later, once it runs well (src/platform/PendingFirmwareBoot.cpp). arduino-esp32's libraries are built with the rollback on. So between these two a hand-over would be on trial and would be confirmed. Neither has such a button.
+For the maintainer, beside the question: any app can empty otadata with one call, by naming the factory partition. The menu then opens at each start, and after five minutes without a key it sleeps. Should it start the firmware used last instead, as after a power-on? The record knows which that was. And if an app should ever be able to open the menu, the loader's own word in RTC_CNTL_STORE0 could carry that wish for one start, without otadata. It would be a promise to every firmware, for good.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

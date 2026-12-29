@@ -77,7 +77,8 @@ static const esp_partition_t *other_slot(void)
     return esp_ota_get_next_update_partition(NULL);
 }
 
-// Without ESP-IDF's function, which looks at the image first and picks the entry and its number.
+// Without ESP-IDF's function, which looks at the image first and picks the entry and its number. At least one of the
+// two entries has to be there.
 static void write_otadata(void)
 {
     const esp_partition_t *otadata = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_OTA, NULL);
