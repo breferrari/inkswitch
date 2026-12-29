@@ -38,7 +38,7 @@ pub struct Profile {
 
 /// What is wrong with a profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProfileError(String);
+pub struct ProfileError(pub(crate) String);
 
 impl fmt::Display for ProfileError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -48,11 +48,11 @@ impl fmt::Display for ProfileError {
 
 impl std::error::Error for ProfileError {}
 
-fn wrong(what: &str) -> ProfileError {
+pub(crate) fn wrong(what: &str) -> ProfileError {
     ProfileError(what.to_owned())
 }
 
-fn string(table: &Toml, key: &str) -> Result<String, ProfileError> {
+pub(crate) fn string(table: &Toml, key: &str) -> Result<String, ProfileError> {
     table.get(key).and_then(Value::as_str).map(str::to_owned).ok_or_else(|| wrong(key))
 }
 
@@ -98,7 +98,7 @@ impl Profile {
     }
 }
 
-fn hash(text: &str) -> Result<[u8; 32], ProfileError> {
+pub(crate) fn hash(text: &str) -> Result<[u8; 32], ProfileError> {
     let mut out = [0; 32];
     if text.len() != 64 || !text.is_ascii() {
         return Err(wrong("sha256"));

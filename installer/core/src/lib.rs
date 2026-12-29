@@ -21,12 +21,16 @@ pub mod image;
 pub mod install;
 mod list;
 mod locks;
+/// The readers that an owner can pick from.
+pub mod models;
 mod names;
 mod otadata;
 pub mod package;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
+/// The firmwares that are known by name.
+pub mod releases;
 pub mod remove;
 mod report;
 pub mod restore;

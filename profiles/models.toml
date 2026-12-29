@@ -1,0 +1,88 @@
+# The readers for the picker of the web installer. installer/core/src/models.rs says what the fields mean and refuses what does not fit.
+# The order here means nothing: the page shows what works first, and then A to Z.
+# Facts are from specs/002-web-installer/research.md, read and not seen, but for the X4 Pro.
+
+[[model]]
+brand = "Xteink"
+name = "X4 Pro"
+profile = "xteink-x4-pro"
+# Chip, size of the flash and USB ids are the same on both. Their pins differ, and nothing was found yet that a page can read.
+[[model.mixed_up_with]]
+model = "X4C"
+question = "Check the name on the box or in your order. What does it say?"
+
+[[model]]
+brand = "Xteink"
+name = "X4C"
+why_not = "Its keys and its screen are wired differently, so it needs a boot menu of its own. And nothing was found yet that tells it from the X4 Pro over the cable."
+
+[[model]]
+brand = "Xteink"
+name = "X4"
+why_not = "It has another chip, the ESP32-C3, and needs a loader of its own."
+
+[[model]]
+brand = "Xteink"
+name = "X3"
+why_not = "It has another chip, the ESP32-C3, and needs a loader of its own."
+
+[[model]]
+brand = "EEGO"
+name = "A4"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "LilyGo"
+name = "T5"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "M5Stack"
+name = "Paper S3"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "M5Stack"
+name = "PaperMono"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "M5Stack"
+name = "Paper v1.1"
+why_not = "It has another chip, the ESP32, and needs a loader of its own."
+
+[[model]]
+brand = "Metalio"
+name = "E-INK4"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "Metalio"
+name = "E-INK4 Plus"
+why_not = "It has another chip, the ESP32-S31, and needs a loader of its own."
+
+[[model]]
+brand = "MindReset"
+name = "Read Pico"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "OnePage"
+name = "Reader"
+why_not = "It has another chip, the ESP32-C61, and needs a loader of its own."
+
+[[model]]
+brand = "Seeed"
+name = "Sticky"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+[[model]]
+brand = "Waveshare"
+name = "ePaper 3.97"
+why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
+
+# Not shown. It stands here so that nobody adds a profile for it.
+[[model]]
+brand = "BOOX"
+name = "Picco"
+never = "Its maker's boot region must not be written, and no way back is documented."

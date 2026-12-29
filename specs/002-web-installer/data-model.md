@@ -24,7 +24,7 @@ A model with `profile` has to name one that exists. A test holds both files toge
 | `needs` | What it wants beyond a slot, such as partitions of its own |
 | `package` | Whether the file is a full package, from which only the app is taken |
 | `update` | What its own update does to the other slot, or "not known" |
-| `seen` | Version, model, SHA-256 of the file, on a reader or in the emulator, date, and whether it slept and woke. Any number of them |
+| `seen` | Version, model, SHA-256 of the file, that of the app alone where the file is a full package, on a reader or in the emulator, date, the document that has it, and whether it slept and woke, or that nobody tried. Any number of them. The page tells apart: this very file was seen, another one of this version was, or none |
 | `not_seen_to_work` | Versions that were tried and did not, with the way there is |
 
 The name also picks the rule for its version in `profiles/firmwares.txt`.

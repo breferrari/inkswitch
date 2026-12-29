@@ -12,3 +12,8 @@ version "CrossPoint" "CrossPoint version: "
 
 # seen: the release 2.1.0 for the X4 Pro, 2026-12-29. The text is the name that it gives to web servers.
 version "CrossInk" "CrossInk-ESP32-"
+
+# seen in the emulator: the app of the full package 26102901 for the X4 Pro, 2026-12-29. Its app description has the name of
+# an example, dragon_example, and a commit as version. So that name says nothing about a firmware either.
+library "dragon_example"
+version "Licorice" "XT Licorice "
