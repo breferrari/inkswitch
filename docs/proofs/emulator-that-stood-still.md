@@ -10,7 +10,7 @@ Task ISW-76, 2026-12-29. Three times that day the emulator stood still in a scri
 | put_back.py, "a chip too low" | 4.60 s | It checked a file on the card |
 | put_back.py, "the name, write, cut" | 6.24 s | It wrote a firmware from the card |
 
-Both scripts give the emulator a card. The other scripts did not show it.
+One of the 404 cuts of back.py stopped too, before the scripts read the clock, so whether it was the same is not known. Both scripts give the emulator a card. The other scripts did not show it.
 
 ## How it was looked for
 
