@@ -1,7 +1,7 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
 // "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute,
 // "confirm" for a restart after it said that it works, "back" for the firmware from before, by its own call, "update" for
-// an update with a copy of itself, and a restart, "try" for one that is on trial, "damage" for a sleep after a change in the hash of its own
+// an update with a copy of itself, and a restart, "try" for one that is on trial, "damage" for a sleep after a change inside its own
 // image, "forget" for the same with an empty register, or "done". The orders are words in the
 // partition coredump, one for each start.
 #include <stddef.h>
@@ -13,7 +13,6 @@
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_flash_partitions.h"
-#include "esp_image_format.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_sleep.h"
@@ -22,6 +21,7 @@
 #include "freertos/task.h"
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc.h"
+#include "spi_flash_mmap.h"
 
 #define KEPT 0x15377E57u
 #define OWN_VALUE 0x12345678u
@@ -71,15 +71,15 @@ static void update(bool on_trial)
     esp_restart();
 }
 
-// The hash is at the end, and nothing that runs reads it.
+// In the image and mapped as the rest of it, and nothing reads it. An erased byte can be written.
+static const uint8_t spare[64] __attribute__((used, aligned(4))) = {[0 ... 63] = 0xFF};
+
+// Changes bytes inside a segment, so neither the checksum nor the hash of the image fits any more.
 static void damage(void)
 {
     const esp_partition_t *own = esp_ota_get_running_partition();
-    const esp_partition_pos_t place = {.offset = own->address, .size = own->size};
-    esp_image_metadata_t image;
-    ESP_ERROR_CHECK(esp_image_get_metadata(&place, &image));
-    const uint8_t none[32] = {0};
-    ESP_ERROR_CHECK(esp_partition_write(own, image.image_len - sizeof none, none, sizeof none));
+    const uint8_t none[sizeof spare] = {0};
+    ESP_ERROR_CHECK(esp_partition_write(own, spi_flash_cache2phys(spare) - own->address, none, sizeof none));
 }
 
 void app_main(void)

@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:59Z'
-updated_date: '2026-12-29T00:50:31Z'
+updated_date: '2026-12-29T00:57:51Z'
 field_updated_at:
   status: '2026-12-29T00:32:03.520Z'
   assignee: '2026-12-29T00:32:03.520Z'
-  content: '2026-12-29T00:50:31.512Z'
+  content: '2026-12-29T00:57:51.243Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -48,4 +48,6 @@ To try on a reader, in this order, before a new loader is written to it: with th
 
 In the emulator: an image that is damaged in the sleep starts at the wake, is refused at the next restart, and after a crash the menu opens and says that it does not start. With an empty register the wake refuses it. With the condition for the bit taken out of the loader, that last case fails, so it does test the bit. An update that sleeps before it is confirmed is undone at the wake. keys.py 49 of 49, run.py 22 of 22. The loader has 19,792 bytes of its 32 KB, 320 more than before.
 Not measured: any time on a reader.
+
+After the review: the loader does not write a firmware's own word back. The damage in the test is inside a segment now, and not in the hash behind it. If the cable is on at a wake on the reader, read the serial log too: the time from the loader's first line to the firmware's first line is what the films cannot give.
 <!-- SECTION:NOTES:END -->

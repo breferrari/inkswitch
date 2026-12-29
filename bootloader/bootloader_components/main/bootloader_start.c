@@ -96,6 +96,8 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
     int named = start == ISW_BY_HAND ? slot_named(bs, &on_trial) : bootloader_utility_get_selected_boot_partition(bs);
     if (start == ISW_GO_ON && (named == 0 || named == 1) && keeps_crashing(named)) start = ISW_GIVE_UP;
     if (start == ISW_GO_ON && (named == 0 || named == 1)) {
+        // ESP-IDF's function undoes an update that sleeps before it is confirmed. This is for the start before that: it notes
+        // nothing about an update on trial, so the first wake after it is confirmed checks the whole image.
         slot_named(bs, &on_trial);
         going_on.offset = on_trial ? 0 : bs->ota[named].offset;
         going_on.quick = esp_rom_get_reset_reason(0) == RESET_REASON_CORE_DEEP_SLEEP && isw_checked(kept, named);
@@ -143,7 +145,11 @@ esp_err_t __wrap_bootloader_load_image(const esp_partition_pos_t *part, esp_imag
     bool ours = going_on.offset && part->offset == going_on.offset;
     esp_err_t result = ours && going_on.quick ? bootloader_load_image_no_verify(part, data) : ESP_FAIL;
     if (result != ESP_OK) result = __real_bootloader_load_image(part, data);
-    if (result == ESP_OK && ours) REG_WRITE(RTC_CNTL_STORE0_REG, isw_checked_yes(REG_READ(RTC_CNTL_STORE0_REG)));
+    if (result == ESP_OK && ours) {
+        // As in keeps_crashing, a firmware's own word is not written back.
+        uint32_t word = REG_READ(RTC_CNTL_STORE0_REG);
+        if (isw_checked_yes(word) != word) REG_WRITE(RTC_CNTL_STORE0_REG, isw_checked_yes(word));
+    }
     return result;
 }
 

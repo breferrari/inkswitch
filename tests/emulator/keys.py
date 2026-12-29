@@ -94,19 +94,19 @@ CASES = {
         ["menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready",
          "[power]", "menu: start app1", app(1, 1), app(1, 2), app(1, 3), "menu: app1 keeps crashing"],
         ("otadata", "iswrec"), 1, "crash crash crash"),
-    # A wake does not read the whole image again. Every other start does. The menu takes the damaged one for a new one.
+    # A wake does not read the whole image again. Every other start does.
     "an image is damaged in the sleep, and restarts after it": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", app(0, 2), f"loader {SOFTWARE}", "inkswitch boot menu",
-         "menu: app0 does not start"], ("app0", "iswrec"), 0, "damage restart done"),
+         "menu: app0 does not start"], ("app0",), 0, "damage restart done"),
     "an image is damaged in the sleep, and crashes after it": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", app(0, 2), f"loader {SOFTWARE}", "inkswitch boot menu",
-         "menu: app0 does not start"], ("app0", "iswrec"), 0, "damage crash done"),
+         "menu: app0 does not start"], ("app0",), 0, "damage crash done"),
     "the same with an empty register": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), f"loader {WAKE}", "inkswitch boot menu", "menu: app0 does not start"],
-        ("app0", "iswrec"), 0, "forget done"),
+        ("app0",), 0, "forget done"),
     "an update that sleeps before it is confirmed is undone": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), "test app: updated", "test app: name=isw_test_one partition=app1 start=2 *",
