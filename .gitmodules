@@ -1,0 +1,3 @@
+[submodule "menu/freeink/sdk"]
+	path = menu/freeink/sdk
+	url = https://github.com/Free-Ink/freeink-sdk.git

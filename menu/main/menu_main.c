@@ -73,8 +73,7 @@ void app_main(void)
     words_for(why, &seen, text, message);
     isw_menu_begin(&menu, usable, last, by_hand);
 
-    bool visible = panel_open();
-    panel_show(screen_draw(&menu, text, last, message));
+    bool visible = panel_open() && panel_show(screen_draw(&menu, text, last, message));
     printf("menu: shown\n");
     if (visible && (why == ISW_WHY_UNDONE || why == ISW_WHY_WENT_BACK)) slots_told();
     keys_wait_for_release(); // of the hand that started the reader
@@ -104,6 +103,7 @@ void app_main(void)
             sleep_until_power();
         }
         if (todo == ISW_DO_DRAW) {
+            // If the panel hangs here, the keys go on: the owner saw the rows, and may need the other firmware.
             panel_show(screen_draw(&menu, text, last, message));
             printf("menu: at %d\n", menu.at);
         }

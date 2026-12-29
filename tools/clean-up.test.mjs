@@ -63,10 +63,26 @@ mkdirSync(join(merged('other-build'), 'elsewhere', 'build'), { recursive: true }
 merged('spec-notes'); for (const f of ['feature.json', 'notes']) writeFileSync(join(at('spec-notes'), '.specify', f), 'x'); refused['spec-notes'] = /still has \.specify\/notes \(ignored\)$/
 git(merged('hidden'), 'update-index', '--skip-worktree', 'a.txt'); writeFileSync(join(at('hidden'), 'a.txt'), 'edited'); refused.hidden = /a\.txt/
 rmSync(merged('gone'), { recursive: true }); refused.gone = /folder is missing/
+// A linked repository goes with its worktree, unless something is in it alone.
+const other = join(dir, 'other'); mkdirSync(other); git(other, 'init', '-q', '-b', 'main'); writeFileSync(join(other, 'a.txt'), 'one'); git(other, 'add', '-A'); git(other, 'commit', '-qm', 'one')
+const withLink = branch => {
+  const d = task(branch); git(d, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', other, 'link'); git(d, 'commit', '-qam', 'link'); pull(branch); return join(d, 'link')
+}
+writeFileSync(join(withLink('link-changed'), 'a.txt'), 'edited'); refused['link-changed'] = /link: a\.txt/
+writeFileSync(join(withLink('link-untracked'), 'note.txt'), 'x'); refused['link-untracked'] = /link: note\.txt/
+{ const l = withLink('link-commit'); git(l, 'switch', '-qc', 'mine'); commit(l, 'only here'); git(l, 'checkout', '-q', 'origin/main'); refused['link-commit'] = /link: \w+ only here/ }
+{ const l = withLink('link-stash'); git(l, 'switch', '-qc', 'mine'); writeFileSync(join(l, 'a.txt'), 'edited'); git(l, 'stash', '-q'); refused['link-stash'] = /link: stash/ }
+// A linked repository of the linked one.
+const outer = join(dir, 'outer'); mkdirSync(outer); git(outer, 'init', '-q', '-b', 'main'); git(outer, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', other, 'inner'); git(outer, 'commit', '-qam', 'one')
+{ const d = task('link-nested'); git(d, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', outer, 'link'); git(d, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'update', '--init', '--recursive'); git(d, 'commit', '-qam', 'link'); pull('link-nested')
+  const l = join(d, 'link', 'inner'); git(l, 'switch', '-qc', 'mine'); commit(l, 'deep down'); git(l, 'checkout', '-q', 'origin/main'); refused['link-nested'] = /link: inner: \w+ deep down/ }
 git(repo, 'worktree', 'add', '-q', '--detach', at('detached'), 'main')
 git(repo, 'config', 'status.showUntrackedFiles', 'no') // a person's own setting must not hide a file
 // Finished: Spec Kit's note of the feature is no reason to stay, and a branch may have lost its worktree already.
 // Add a file in each build folder that clean-up spares, so the test shows that it is no reason either.
+withLink('link-done')
+withLink('link-late')
+withLink('link-not-fetched'); git(at('link-not-fetched'), 'submodule', '--quiet', 'deinit', '--all')
 merged('done'); writeFileSync(join(at('done'), '.specify', 'feature.json'), '{}'); built('done')
 // The last commit came from another clone, and this one never fetched it: only GitHub has it.
 const far = join(dir, 'far'); task('copy'); git(dir, 'clone', '-q', '-b', 'copy', repo, far); commit(far, 'from another clone')
@@ -92,13 +108,16 @@ same('--dry-run removes nothing')
 // A hook leaves GIT_DIR behind, which would point every question at one worktree.
 // Another run removes `raced` just before this one does.
 const realGit = execFileSync('sh', ['-c', 'command -v git'], { env, encoding: 'utf8' }).trim()
-writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase "$*" in *"worktree remove ${at('raced')}") "${realGit}" "$@"; "${realGit}" branch -qD raced;; esac\nexec "${realGit}" "$@"\n`); chmodSync(join(bin, 'git'), 0o755)
+writeFileSync(join(bin, 'git'), `#!/bin/sh\ncase "$*" in *"worktree remove ${at('raced')}") "${realGit}" "$@"; "${realGit}" branch -qD raced;; *"${at('link-late')} status"*) if [ -e "${dir}/looked" ]; then echo x > "${at('link-late')}/late.txt"; fi; touch "${dir}/looked";; esac\nexec "${realGit}" "$@"\n`); chmodSync(join(bin, 'git'), 0o755)
 const real = cleanUp([], { GIT_DIR: join(repo, '.git'), GIT_WORK_TREE: repo })
 check('it ends well', real.status === 0, `exit ${real.status}, said ${real.said}`)
 check('a merged task loses its worktree', !existsSync(at('done')), real.said)
 check('what another run removed is no failure', !has('raced') && !existsSync(at('raced')) && !/git failed/.test(real.said), real.said)
 check('a local copy that is only behind goes', !has('copy') && !existsSync(at('copy')), real.said)
 check('and its branch', !has('done'), real.said)
+check('so does one whose link was never fetched', !existsSync(at('link-not-fetched')) && !has('link-not-fetched'), real.said)
+check('a file that comes between the two looks is kept', existsSync(join(at('link-late'), 'late.txt')) && has('link-late') && /link-late now has late\.txt/.test(real.said), real.said)
+check('so does one with a linked repository', !existsSync(at('link-done')) && !has('link-done'), real.said)
 check('a merged branch without a worktree goes too', !has('done-no-tree'), real.said)
 for (const [branch, why] of Object.entries(refused)) {
   check(`${branch} stays`, has(branch), 'it was removed')

@@ -3,6 +3,7 @@
 // --dry-run only shows what it would do. Anything that may exist nowhere else stays, for a person to decide.
 const { execFileSync } = require('node:child_process')
 const { existsSync } = require('node:fs')
+const { join } = require('node:path')
 
 const args = process.argv.slice(2), dry = args.includes('--dry-run')
 if (args.some(a => a !== '--dry-run')) { console.error('Usage: tools/clean-up [--dry-run]'); process.exit(2) }
@@ -38,6 +39,14 @@ const files = path => [
   // Git was told not to look at these, so status says nothing about them.
   ...git('-C', path, 'ls-files', '-v', '-z').split('\0').filter(l => /^[a-zS]/.test(l)).map(l => `${l.slice(2)} (hidden from git status)`),
 ]
+// The linked repositories of this folder that were fetched, and what is in them alone. They go with the folder, history included.
+const links = path => git('-C', path, 'ls-files', '--stage', '-z').split('\0').filter(l => l.startsWith('160000 ')).map(l => l.slice(l.indexOf('\t') + 1))
+const linked = path => links(path).filter(l => existsSync(join(path, l, '.git'))).flatMap(l => {
+  const inside = join(path, l)
+  return [...files(inside), ...linked(inside), ...git('-C', inside, 'log', '--format=%h %s', 'HEAD', '--branches', '--not', '--remotes').split('\n'),
+    ...git('-C', inside, 'stash', 'list').split('\n')].filter(Boolean).map(what => `${l}: ${what}`)
+})
+const inIt = path => [...files(path), ...linked(path)]
 // The local copy may only be behind, when the last commits came from another clone. GitHub keeps the head of a merged pull request.
 const behind = (tip, pull) => {
   try {
@@ -73,10 +82,15 @@ for (const [branch, tip] of branches) {
   }
   try {
     if (tree && !existsSync(tree.path) && holds(tree.path)) { ask(`merged in #${pull.number}, but its folder is missing: ${tree.path}`); continue }
-    const there = tree && existsSync(tree.path) ? files(tree.path) : []
+    const there = tree && existsSync(tree.path) ? inIt(tree.path) : []
     if (there.length) { ask(`merged in #${pull.number}, but ${tree.path} still has ${some(there)}`); continue }
     if (!dry) {
-      if (tree) drop(() => holds(tree.path), 'worktree', 'remove', tree.path) // never --force: git looks once more by itself
+      // Git looks once more by itself, but it refuses every worktree that has a linked repository, fetched or not. That is
+      // each one since menu/freeink/sdk. With --force it does not look, so the second look is ours, right before.
+      const force = tree && existsSync(tree.path) && links(tree.path).length ? ['--force'] : []
+      const late = force.length ? inIt(tree.path) : []
+      if (late.length) { ask(`merged in #${pull.number}, but ${tree.path} now has ${some(late)}`); continue }
+      if (tree) drop(() => holds(tree.path), 'worktree', 'remove', ...force, tree.path)
       drop(() => stands(branch), 'branch', '-D', branch) // -d refuses, because a squash merge leaves the branch's own commits unmerged
     }
     say(dry ? 'would remove' : 'removed', branch, `merged in #${pull.number}, last commit ${tip.slice(0, 10)}${tree ? `, with its worktree ${tree.path}` : ''}`)
