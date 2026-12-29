@@ -4,9 +4,9 @@ title: Find out what two firmwares do to each other's settings
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:30:05Z'
-updated_date: '2026-12-28T23:35:17Z'
+updated_date: '2026-12-29T01:06:28Z'
 field_updated_at:
-  content: '2026-12-28T23:35:17.044Z'
+  content: '2026-12-29T01:06:28.388Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -33,4 +33,6 @@ Both firmwares use the same nvs, littlefs and card. First case seen: CrossInk 2.
 
 <!-- SECTION:NOTES:BEGIN -->
 Look at both directions, since an owner goes back and forth, and at the reading progress and the caches of books, not only at settings: the same place was page 8 of 20 in one and 8 of 21 in the other. In nvs, look for a key with the same name and another meaning, the time zone first.
+
+A known case from another project (docs/research/2026-12-29-launcher.md): Launcher keeps the Bluetooth pairings of its firmwares apart in nvs, because one that another firmware left there can make the next one crash at each start. Look whether CrossPoint and CrossInk both write pairings.
 <!-- SECTION:NOTES:END -->
