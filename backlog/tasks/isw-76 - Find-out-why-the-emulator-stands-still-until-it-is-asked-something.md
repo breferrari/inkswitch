@@ -1,15 +1,15 @@
 ---
 id: ISW-76
 title: Find out why the emulator stands still until it is asked something
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T14:43:33Z'
-updated_date: '2026-12-29T17:04:48Z'
+updated_date: '2026-12-29T18:09:14Z'
 field_updated_at:
-  status: '2026-12-29T16:51:26.079Z'
+  status: '2026-12-29T18:09:14.240Z'
   assignee: '2026-12-29T16:51:26.079Z'
-  content: '2026-12-29T17:04:48.904Z'
+  content: '2026-12-29T18:09:14.240Z'
 labels: []
 dependencies: []
 ordinal: 64000
@@ -19,6 +19,10 @@ workflow_history:
   - at: '2026-12-29T16:51:26Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T18:09:14Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -29,9 +33,9 @@ Twice on 2026-12-29 the reader's clock stood at 4.6 and 6.2 s after 180 s of the
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A firmware that prints a line each second runs for minutes with nothing asked of the emulator, many times and also on a busy computer, and the lines are counted
-- [ ] #2 The cause is named with its source, or the note says what was ruled out
-- [ ] #3 If chip.py can meet it, its waits are changed
+- [x] #1 A firmware that prints a line each second runs for minutes with nothing asked of the emulator, many times and also on a busy computer, and the lines are counted
+- [x] #2 The cause is named with its source, or the note says what was ruled out
+- [x] #3 If chip.py can meet it, its waits are changed
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,4 +48,6 @@ Twice on 2026-12-29 the reader's clock stood at 4.6 and 6.2 s after 180 s of the
 
 <!-- SECTION:NOTES:BEGIN -->
 Added before its first counted run: the menu app of back.py that writes a firmware from an emulated card, 6000 starts at most, 10 at once, half of them beside the load, with the same rule for what stood still. Why: QEMU's issue 4914 describes a wake-up that is lost when the emulated chip reads a card or a flash while the main loop is being woken, and both scripts that met the fault, back.py and put_back.py, use a card.
+
+It did not happen again: 12,000 starts and 40 emulators for 5 minutes each, half of all beside a load. docs/proofs/emulator-that-stood-still.md has the counts, what they rule out, and a suspect in QEMU's tracker, issue 4914. Criterion 2 is met by what was ruled out: the cause is not known. chip.py is not changed, because it starts the emulator without -icount and without a card.
 <!-- SECTION:NOTES:END -->
