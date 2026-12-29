@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write to an emulated chip</title>
+<link rel="stylesheet" href="read.css">
+<script type="module" src="write_page.js"></script>
+<h1>Write to an emulated chip</h1>
+<p><strong>A test for inkswitch's own development, and not for a reader.</strong> It writes to a flash that carries the mark of this test. On any other it stops before the first write.</p>
+<p><button id="start">Choose the emulated chip and write</button></p>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="now" role="status"></p>
+<table id="result" hidden><caption>Result</caption><tbody></tbody></table>
+</html>

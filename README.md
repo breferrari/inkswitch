@@ -79,7 +79,7 @@ There is nothing to change in it: no other build, no call, no library. [What you
 | [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs), [`add.rs`](installer/core/src/add.rs), [`update.rs`](installer/core/src/update.rs), [`remove.rs`](installer/core/src/remove.rs) |
 | [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And where known firmwares keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
-| [`tests/browser/`](tests/browser) | A page that reads a reader's flash, as a trial for the installer in the browser | [`reader.js`](tests/browser/reader.js) |
+| [`tests/browser/`](tests/browser) | A page that reads a reader's flash, and one that writes to an emulated chip, as trials for the installer in the browser | [`reader.js`](tests/browser/reader.js) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
 | [`specs/`](specs/001-boot-menu) | What it has to do, and the plan with its reasons | [`plan.md`](specs/001-boot-menu/plan.md) |
 | [`backlog/`](backlog) | Tasks and decisions | `tools/backlog board` |

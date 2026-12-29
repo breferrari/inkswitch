@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-29T22:18:24Z'
+updated_date: '2026-12-29T22:32:39Z'
 field_updated_at:
-  content: '2026-12-29T22:18:24.574Z'
+  content: '2026-12-29T22:32:39.281Z'
 labels:
   - phase-4
   - US2
@@ -38,6 +38,7 @@ For the maintainer, with their own yes for each step and a fresh backup by the c
 - [ ] #5 A proof in docs/proofs names model, firmware, version and browser (principle VI)
 - [ ] #6 The normal build offers restore (FR-009)
 - [ ] #7 The cut in the loader and the restore on the page (step 4) were tried with the maintainer's own yes to what the quickstart says there, or the maintainer left it out and the reason is written down. It is not tried if the page did not reach the reader through the buttons
+- [ ] #8 What the reader did when the page connected again after a pulled cable is written down
 <!-- AC:END -->
 
 ## Implementation Notes
