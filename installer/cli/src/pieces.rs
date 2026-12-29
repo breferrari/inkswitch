@@ -46,7 +46,6 @@ impl Pieces {
     }
 
     /// A file with these bytes, for this place in the flash.
-    #[cfg(feature = "install")]
     pub(crate) fn piece(&self, offset: u32, bytes: &[u8]) -> io::Result<PathBuf> {
         self.new_file(offset, PIECE, bytes)
     }
@@ -98,7 +97,6 @@ fn make(folder: &Path) -> io::Result<()> {
     builder.create(folder)
 }
 
-#[cfg(feature = "install")]
 mod beside {
     use std::fs::{self, File, OpenOptions, TryLockError};
     use std::io;

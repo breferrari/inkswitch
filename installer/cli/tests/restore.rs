@@ -1,5 +1,5 @@
 //! `inkswitch restore`, against the stand-in, which writes to a file. No test here can reach a reader.
-#![cfg(all(unix, feature = "install"))]
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;
@@ -100,6 +100,7 @@ fn a_reader_with_another_builds_table() {
 
 /// The way back must not wait for what it does not ask. A reader that does not start, and whose revisions cannot be read,
 /// gets its own backup. Another reader's is refused, because its firmwares might not start here.
+#[cfg(feature = "install")]
 #[test]
 fn a_reader_whose_revisions_cannot_be_read() {
     for word in ["0x60007040", "0x60007050", "0x6000706c"] {
@@ -225,6 +226,7 @@ fn a_backup_that_changes_after_its_check() {
     }
 }
 
+#[cfg(feature = "install")]
 /// The reader on the cable, a new name for its own backup, and the backup of another one.
 struct Two {
     it: Try,
@@ -232,6 +234,7 @@ struct Two {
     theirs: Vec<u8>,
 }
 
+#[cfg(feature = "install")]
 impl Two {
     fn new(now: &Reader) -> Self {
         let mut theirs = Reader::as_sold();
@@ -261,6 +264,7 @@ impl Two {
     }
 }
 
+#[cfg(feature = "install")]
 fn change(backup: &str, from: &str, to: &str) {
     let name = format!("{backup}.toml");
     let text = fs::read_to_string(&name).unwrap();
@@ -268,6 +272,7 @@ fn change(backup: &str, from: &str, to: &str) {
     fs::write(name, text.replace(from, to)).unwrap();
 }
 
+#[cfg(feature = "install")]
 #[test]
 fn the_backup_of_another_reader() {
     let mut two = Two::new(&Reader::installed());
@@ -314,6 +319,7 @@ fn the_backup_of_another_reader() {
     assert!(two.it.flash() == used);
 }
 
+#[cfg(feature = "install")]
 #[test]
 fn another_reader_without_a_yes() {
     let mut two = Two::new(&Reader::installed());
@@ -327,6 +333,7 @@ fn another_reader_without_a_yes() {
 }
 
 /// Without the option, or for a reader of another kind, nothing is written.
+#[cfg(feature = "install")]
 #[test]
 fn another_reader_that_is_refused() {
     type Change = fn(&mut Two);
@@ -363,6 +370,7 @@ fn another_reader_that_is_refused() {
 }
 
 /// The same command goes on with the backup that the first run made, also if the reader tells nothing any more.
+#[cfg(feature = "install")]
 #[test]
 fn a_restore_to_another_reader_that_was_cut_runs_again() {
     for damage in [false, true] {
@@ -390,6 +398,7 @@ fn a_restore_to_another_reader_that_was_cut_runs_again() {
 
 /// A run that ended after its write and before its note was no cut. The next run finds that out, so the backup cannot
 /// later be taken for that of a cut, when the reader was used.
+#[cfg(feature = "install")]
 #[test]
 fn a_note_that_was_not_written_is_made_up() {
     let mut two = Two::new(&Reader::installed());
@@ -411,6 +420,7 @@ fn a_note_that_was_not_written_is_made_up() {
 }
 
 /// The backup of a cut run is that of one reader. Another one on the cable is not protected by it.
+#[cfg(feature = "install")]
 #[test]
 fn a_third_reader_after_a_cut() {
     let mut two = Two::new(&Reader::installed()).say("cut", "1 middle");

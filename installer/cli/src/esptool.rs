@@ -15,17 +15,9 @@ use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo}
 use crate::pieces::Pieces;
 use crate::Port;
 
-/// Every command of esptool that this program may start. Only the last one, which comes with `install`, can write.
-pub const COMMANDS: &[&str] = &[
-    "version",
-    "get-security-info",
-    "flash-id",
-    "read-mem",
-    "read-flash",
-    "verify-flash",
-    #[cfg(feature = "install")]
-    "write-flash",
-];
+/// Every command of esptool that this program may start. Only the last one can write.
+pub const COMMANDS: &[&str] =
+    &["version", "get-security-info", "flash-id", "read-mem", "read-flash", "verify-flash", "write-flash"];
 
 /// With another value than keep, esptool changes a loader's header before it writes or compares it, and then the hash in
 /// the loader no longer fits.
@@ -44,7 +36,6 @@ pub enum Run<'a> {
     Compare(u32, &'a Path),
     /// Writes a file to the flash from an offset on. esptool erases the sectors that the file fills, and no other: that
     /// holds with its stub on the chip, so there is never a `--no-stub`.
-    #[cfg(feature = "install")]
     Write(u32, &'a Path),
     /// Ends download mode. The command is one that reads: esptool resets the reader after it.
     Restart,
@@ -58,7 +49,6 @@ pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
     let after = match run {
         Run::Version => return vec!["version".into()],
         Run::Ask(..) | Run::Compare(..) => "no-reset-stub",
-        #[cfg(feature = "install")]
         Run::Write(..) => "no-reset-stub",
         Run::Restart => "hard-reset",
     };
@@ -77,7 +67,6 @@ pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
             args.push(file.into());
         }
         Run::Compare(offset, file) => args.extend(with_file("verify-flash", offset, file)),
-        #[cfg(feature = "install")]
         Run::Write(offset, file) => args.extend(with_file("write-flash", offset, file)),
         Run::Version | Run::Restart | Run::Ask(Operation::FlashId, _) => args.push("flash-id".into()),
     }
@@ -292,14 +281,12 @@ impl<'a> Esptool<'a> {
         }
     }
     /// Whether the flash holds these bytes. Not for a whole backup: esptool gets them as another file.
-    #[cfg(feature = "install")]
     pub(crate) fn holds(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
         self.holds_file(offset, &self.pieces.piece(offset, bytes)?, waiting)
     }
 
     /// Whether the flash holds what is in this file. A question that fails is asked once more, without a reset. A
     /// difference is an answer.
-    #[cfg(feature = "install")]
     pub(crate) fn holds_file(&self, offset: u32, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<bool, Problem> {
         let mut once = || match self.start_long(Run::Compare(offset, file), waiting) {
             Ok(text) if text.contains("digest matched") => Ok(true),
@@ -311,13 +298,11 @@ impl<'a> Esptool<'a> {
     }
 
     /// Not for a whole backup, like [`Esptool::holds`].
-    #[cfg(feature = "install")]
     pub(crate) fn write(&self, offset: u32, bytes: &[u8], waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
         self.write_file(offset, &self.pieces.piece(offset, bytes)?, waiting)
     }
 
     /// Started once and never again: after a failure nobody knows what the flash holds until it is compared.
-    #[cfg(feature = "install")]
     pub(crate) fn write_file(&self, offset: u32, file: &Path, waiting: &mut dyn FnMut(u64)) -> Result<(), Problem> {
         self.start_long(Run::Write(offset, file), waiting).map(|_| ())
     }

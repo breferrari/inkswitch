@@ -1,5 +1,5 @@
 //! `inkswitch update`, against the stand-in, which writes to a file. No test here can reach a reader.
-#![cfg(all(unix, feature = "install"))]
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;

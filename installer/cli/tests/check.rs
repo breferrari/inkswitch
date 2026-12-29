@@ -133,7 +133,7 @@ fn what_is_not_a_command() {
     let mut out = Vec::new();
     for args in [
         vec![],
-        vec!["install"],
+        vec!["update"],
         vec!["check", "--port"],
         vec!["check", "--force", "x"],
         vec!["check", "--backup", "x", "--port", "y"],
@@ -194,19 +194,12 @@ fn the_whole_argument_lists() {
     let piece = Path::new("/tmp/piece");
     assert_eq!(line(Run::Compare(0, piece)), format!("{base} no-reset-stub verify-flash {keep} 0x0 /tmp/piece"));
     commands.insert("verify-flash".to_owned());
-    #[cfg(feature = "install")]
-    {
-        assert_eq!(
-            line(Run::Write(0x8000, piece)),
-            format!("{base} no-reset-stub write-flash {keep} 0x8000 /tmp/piece")
-        );
-        commands.insert("write-flash".to_owned());
-    }
+    assert_eq!(line(Run::Write(0x8000, piece)), format!("{base} no-reset-stub write-flash {keep} 0x8000 /tmp/piece"));
+    commands.insert("write-flash".to_owned());
     assert_eq!(commands, COMMANDS.iter().map(|c| (*c).to_owned()).collect());
 }
 
-/// What this program may ever start. `write-flash` is only there with the feature `install`, and it and `verify-flash`
-/// have fixed shapes: flash mode, frequency and size as `keep`, and never `--force`, `--encrypt` or `--erase-all`.
+/// What this program may ever start. `write-flash` and `verify-flash` have fixed shapes: flash mode, frequency and size as `keep`, and never `--force`, `--encrypt` or `--erase-all`.
 const MAY_EVER: [&str; 7] =
     ["version", "get-security-info", "flash-id", "read-mem", "read-flash", "write-flash", "verify-flash"];
 
@@ -229,7 +222,6 @@ const NEVER: [&str; 12] = [
 
 #[test]
 fn no_command_can_write_a_fuse() {
-    assert_eq!(COMMANDS.contains(&"write-flash"), cfg!(feature = "install"));
     for command in COMMANDS {
         assert!(MAY_EVER.contains(command), "{command} is not one that may be started");
     }
@@ -261,4 +253,28 @@ fn no_command_can_write_a_fuse() {
 #[test]
 fn the_profiles_in_the_program_are_read() {
     assert!(matches!(check(&profiles().unwrap(), &Answers::default()), Step::Ask(Operation::SecurityInfo)));
+}
+
+/// The normal build has the writes that worked on a reader, and does not know the others.
+#[cfg(not(feature = "install"))]
+#[test]
+fn only_what_was_tried_on_a_reader_is_offered() {
+    let bench = Bench::new(&Reader::installed());
+    let ports = [port("/dev/reader")];
+    for (command, args) in [
+        ("install", vec!["--backup", "b", "--build", "f"]),
+        ("add", vec!["image", "--backup", "b"]),
+        ("remove", vec!["--keep", "1", "--backup", "b", "--originals", "o"]),
+        ("restore", vec!["b", "--other-reader", "--backup", "c"]),
+    ] {
+        let (end, out, log) = bench.run(command, &ports, &args);
+        assert_eq!((end, log.len()), (End::Refusal, 0), "{command}: {out}");
+        has(&out, &[&format!("`inkswitch {command}"), "is not in this build yet", "Nothing was written"]);
+        assert_eq!(out.contains("--other-reader"), command == "restore", "{out}");
+    }
+    let (_, usage, _) = bench.run("help", &ports, &[]);
+    has(&usage, &["usage: ", "inkswitch update --build", "inkswitch restore <file>"]);
+    for other in ["inkswitch install", "inkswitch add", "inkswitch remove", "--other-reader"] {
+        assert!(!usage.contains(other), "{other}: {usage}");
+    }
 }

@@ -6,7 +6,8 @@ mod files;
 mod pieces;
 mod ports;
 mod say;
-#[cfg(feature = "install")]
+// The commands that a build does not offer are left out of the program. What they share with the others stays.
+#[cfg_attr(not(feature = "install"), allow(dead_code))]
 mod write;
 
 use std::io::{self, BufRead, Write};
@@ -25,35 +26,42 @@ const USAGE: &str = "\
 usage: inkswitch check [--port <port>] [--esptool <file>]
        inkswitch check --backup <file>
        inkswitch backup <file> [--port <port>] [--esptool <file>]
+       inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
+       inkswitch restore <file> [--port <port>] [--esptool <file>]
 
   check    Looks at the reader that is connected and says what is on it. Writes nothing to it.
            With --backup: looks at a file that backup made. Needs no reader.
   backup   Reads the reader's whole flash into a file and compares it with the chip. Writes nothing to the reader.
+  update   Writes the loader and the menu app of another build of inkswitch, after a typed yes. The firmwares,
+           their settings and the names stay. The folder has bootloader.bin and inkswitch_menu.bin.
+           Makes a full backup into the new file first.
+  restore  Writes a whole backup back to the reader that it is from, after a typed yes.
 ";
 
-#[cfg(feature = "install")]
-const USAGE_WRITE: &str = "
+const USAGE_UNTRIED: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
        inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
-       inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
-       inkswitch restore <file> [--other-reader --backup <new file>] [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
+       inkswitch restore <file> --other-reader --backup <new file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes.
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
   add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
            chosen, or the one without a whole firmware.
            Makes a full backup into the new file first.
-  update   Writes the loader and the menu app of another build of inkswitch, after a typed yes. The firmwares,
-           their settings and the names stay.
-           Makes a full backup into the new file first.
-  restore  Writes a whole backup back to the reader that it is from, after a typed yes.
-           With --other-reader: to another reader of the same model. Makes a full backup of that one into the new
-           file first.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
            install that ends in .originals.
+  restore --other-reader
+           Writes a backup to another reader of the same model. Makes a full backup of that one into the new file
+           first.
 ";
+
+/// Whether this build offers the command. A write is offered once it worked on a reader and the maintainer said yes. The
+/// feature `install` offers the others too. The arms of `run` hold the same, so that a mistake here reaches no write.
+fn offered(command: Option<&str>, other_reader: bool) -> bool {
+    cfg!(feature = "install") || !other_reader && !matches!(command, Some("install" | "add" | "remove"))
+}
 
 /// How a command ended, as the contract numbers it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,7 +132,6 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
 enum Task {
     Look,
     Backup(Place),
-    #[cfg(feature = "install")]
     Write(write::Task),
 }
 
@@ -143,8 +150,6 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             return Ok(End::Failure);
         }
     };
-    #[cfg(not(feature = "install"))]
-    let _ = input;
     let Some(Options {
         port: wanted,
         esptool: program,
@@ -162,6 +167,9 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     };
     if other_reader && command != Some("restore") {
         return usage(out);
+    }
+    if !offered(command, other_reader) {
+        return not_yet(command.unwrap_or_default(), other_reader, out);
     }
     let task = match (command, backup, file, build, names.as_slice(), (keep, originals, slot)) {
         (Some("check"), Some(file), None, None, [], (None, None, None)) if wanted.or(program).is_none() => {
@@ -182,15 +190,15 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
                 None => return Ok(End::Refusal),
             }
         }
-        #[cfg(feature = "install")]
         (Some("update"), Some(file), None, Some(build), [], (None, None, None)) => {
             match write::update::prepare(file, build, out)? {
                 Some(ready) => Task::Write(write::Task::Update(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
-        #[cfg(feature = "install")]
-        (Some("restore"), own, Some(file), None, [], (None, None, None)) if own.is_some() == other_reader => {
+        (Some("restore"), own, Some(file), None, [], (None, None, None))
+            if own.is_some() == other_reader && (cfg!(feature = "install") || !other_reader) =>
+        {
             match write::restore::prepare(file, own, out)? {
                 Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
                 None => return Ok(End::Refusal),
@@ -221,7 +229,6 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
         }
     };
     let beside: Option<Result<Pieces, String>> = match &task {
-        #[cfg(feature = "install")]
         Task::Write(task) => task.backup().map(Pieces::beside),
         _ => None,
     };
@@ -245,17 +252,29 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     match task {
         Task::Backup(place) => backup::make(&esptool, port, &profiles, &place, out),
         Task::Look => look(&esptool, port, &profiles, out),
-        #[cfg(feature = "install")]
         Task::Write(task) => {
             write::run(&task, write::Reader { esptool: &esptool, port, profiles: &profiles }, input, out)
         }
     }
 }
 
+/// The menu app and the documents name commands that this build does not offer. Who types one is told that it exists.
+fn not_yet(command: &str, other_reader: bool, out: &mut dyn Write) -> io::Result<End> {
+    let option = if other_reader { " --other-reader" } else { "" };
+    writeln!(
+        out,
+        "`inkswitch {command}{option}` is not in this build yet. It writes to a reader, and is still being tried."
+    )?;
+    writeln!(out, "CONTRIBUTING.md says how to build it: {}", env!("CARGO_PKG_REPOSITORY"))?;
+    writeln!(out, "Nothing was written to the reader.")?;
+    Ok(End::Refusal)
+}
+
 fn usage(out: &mut dyn Write) -> io::Result<End> {
     write!(out, "{USAGE}")?;
-    #[cfg(feature = "install")]
-    write!(out, "{USAGE_WRITE}")?;
+    if cfg!(feature = "install") {
+        write!(out, "{USAGE_UNTRIED}")?;
+    }
     Ok(End::Failure)
 }
 
