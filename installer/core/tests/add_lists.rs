@@ -10,7 +10,7 @@ use std::{env, fs, path::Path};
 use inkswitch_core::add::{plan, Released};
 use sha2::{Digest, Sha256};
 use support::made::{backup, entry, firmware, images, installed, FIRST, NEW_SECOND, OTADATA};
-use support::profile;
+use support::{profile, Reader};
 
 /// What otadata has: the sequence and the state of its first entry.
 const OTADATAS: [(&str, Option<(u32, u32)>); 5] = [
@@ -35,7 +35,7 @@ fn slot(state: &str, image: &[u8]) -> Vec<u8> {
 
 fn lists() -> String {
     let (_, base) = installed([true, true], 0);
-    let released = Released::new(&profile(), "v0.2", &firmware("three", 0x2_0000)).unwrap();
+    let released = Released::new(&profile(), Reader::as_sold().revisions(), &firmware("three", 0x2_0000)).unwrap();
     let mut text = String::new();
     for (otadata, named) in OTADATAS {
         for first in ["whole", "damaged", "cut off", "empty"] {

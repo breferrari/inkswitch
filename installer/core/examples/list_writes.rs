@@ -12,7 +12,7 @@ use std::{env, fs, path::Path};
 use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
-use inkswitch_core::{inside, remove, update, Profile};
+use inkswitch_core::{inside, remove, update, Profile, Revisions};
 
 /// The flash is made and not read, so it stands for the backup and for the reader.
 fn backup(profile: &Profile, flash: Vec<u8>) -> Result<CheckedBackup, Box<dyn Error>> {
@@ -48,7 +48,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             remove::plan(&profile, &backup(&profile, flash)?, &sold, keep.parse()?, "")?.steps
         }
         ("add", [image, name, slot @ ..]) => {
-            let released = Released::new(&profile, "v0.2", &fs::read(image)?)?;
+            let released = Released::new(&profile, Revisions::new("v0.2", [0; 3]), &fs::read(image)?)?;
             let slot = slot.first().map(|s| s.parse()).transpose()?;
             add::plan(&profile, &backup(&profile, flash)?, &released, name, slot, "")?.steps
         }

@@ -5,6 +5,7 @@ use crate::locks::locks;
 use crate::profile::Profile;
 use crate::record::{self, Sector};
 use crate::report::{Inkswitch, Layout, Loader, Missing, Note, Refusal, Report, Slot};
+use crate::revisions;
 use crate::table::{self, Checksum, Partition, Table};
 
 pub(crate) const TABLE_AT: u32 = 0x8000;
@@ -59,6 +60,7 @@ fn look(profiles: &[Profile], answers: &Answers, report: &mut Report) -> Result<
     };
     report.chip = Some(chip.name.to_owned());
     locks(chip, security, answers, report)?;
+    revisions::ask(chip, answers)?;
 
     let Some(flash_id) = flash_id else { return Ok(()) };
     fitting.retain(|p| flash_id.size() == Some(p.flash_bytes));

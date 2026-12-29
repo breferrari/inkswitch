@@ -10,7 +10,7 @@ use inkswitch_core::{inside, Inkswitch};
 use support::made::{
     after, backup, built, entry, firmware, images, installed, named, seal, undone, FIRST, NEW_SECOND, OTADATA,
 };
-use support::profile;
+use support::{profile, Reader};
 
 const RECORD: usize = 0xFC_E000;
 const SLOTS: [usize; 2] = [FIRST, NEW_SECOND];
@@ -21,7 +21,7 @@ fn new() -> Vec<u8> {
 }
 
 fn released(file: &[u8]) -> Result<Released, AddRefusal> {
-    Released::new(&profile(), "v0.2", file)
+    Released::new(&profile(), Reader::as_sold().revisions(), file)
 }
 
 fn addition(now: &[u8], slot: Option<u8>) -> Result<Addition, AddRefusal> {
@@ -286,9 +286,7 @@ fn what_is_no_image_to_add() {
     let filled = released(&with(&[0xFF; 100])).unwrap();
     let got = plan(&profile(), &backup(&now), &filled, "Three", None, "").unwrap();
     assert_eq!(got, addition(&now, None).unwrap());
-    for unknown in ["", "0.2", "v0", "vx.y", "v700.0"] {
-        assert_eq!(Released::new(&profile(), unknown, &good), Err(AddRefusal::UnknownRevision), "{unknown}");
-    }
+    assert_eq!(Released::new(&profile(), None, &good), Err(AddRefusal::UnknownRevision));
 }
 
 /// Its header says that it carries none.

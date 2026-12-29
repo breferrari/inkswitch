@@ -7,6 +7,8 @@ const SEGMENT_HEADER: u32 = 8;
 const MAX_SEGMENTS: u8 = 16;
 const DETAILS_AT: u32 = HEADER + SEGMENT_HEADER;
 const DETAILS_READ: u32 = 80;
+/// Behind the names in the app description: the lowest and the highest revision of the fuse block.
+const BLOCKS: u32 = 176;
 const DETAILS_MAGIC: u32 = 0xABCD_5432;
 const HASH: u32 = 32;
 
@@ -23,6 +25,8 @@ pub struct Image {
     pub details: Option<Details>,
     /// The lowest and the highest chip revision it is for, major times 100 plus minor. `None` where it names none.
     pub revisions: [Option<u16>; 2],
+    /// The same for the revision of the chip's fuse block, from the app description.
+    pub blocks: [Option<u16>; 2],
 }
 
 impl Image {
@@ -136,6 +140,19 @@ pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>,
         }
     }
     // ESP-IDF takes both values for one that is not set.
-    let revision = |at| u16_at(&header, at).filter(|r| ![0, u16::MAX].contains(r));
-    Ok(Content::Image(Image { chip, length: at, sha256, details, revisions: [revision(15), revision(17)] }))
+    let limit = |bytes: &[u8], at| u16_at(bytes, at).filter(|r| ![0, u16::MAX].contains(r));
+    let blocks = if details.is_some() && first >= BLOCKS + 4 {
+        let bytes = read(DETAILS_AT + BLOCKS, 4)?;
+        [limit(&bytes, 0), limit(&bytes, 2)]
+    } else {
+        [None, None]
+    };
+    Ok(Content::Image(Image {
+        chip,
+        length: at,
+        sha256,
+        details,
+        revisions: [limit(&header, 15), limit(&header, 17)],
+        blocks,
+    }))
 }

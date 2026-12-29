@@ -10,7 +10,7 @@ use std::io::{self, BufRead, Write};
 use inkswitch_core::backup::{CheckedBackup, Description};
 use inkswitch_core::restore::{between, range, Target};
 use inkswitch_core::steps::is_yes;
-use inkswitch_core::{inside, FlashRange, Inkswitch, Profile, Report};
+use inkswitch_core::{inside, FlashRange, Inkswitch, Profile, Report, Revisions};
 
 use super::own::{Change, Own};
 use super::words::{quoted, still_in_download_mode, way_back};
@@ -195,7 +195,7 @@ fn may_go(reader: Reader, ready: &Ready, asked: &Asked, mac: &str, out: &mut dyn
         Some((_, earlier)) => earlier.holds(reader.profiles).model,
         None => asked.report.model.clone(),
     };
-    let to = Target { mac, revision: asked.answers.revision().unwrap_or_default(), model: model.as_deref() };
+    let to = Target { mac, revisions: Revisions::of(&asked.answers), model: model.as_deref() };
     if let Err(why) = between(description, &ready.backup.holds(reader.profiles), to) {
         refused(&why, out)?;
         return Ok(false);

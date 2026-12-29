@@ -56,6 +56,22 @@ fn a_backup_and_its_check() {
     has(&out, &["is the file that its description describes", "calls itself YACP", "not installed"]);
 }
 
+/// Two of the fuse words with the revisions have more in them. It is shown nowhere, and is not kept beside the backup.
+#[test]
+fn no_fuse_word_is_told() {
+    let mut reader = Reader::as_sold();
+    (reader.fuses[5], reader.fuses[6], reader.fuses[7]) = (Some(0x1234_5670), Some(0xA2B3_C4D5), Some(0x1D2E_3F41));
+    let (bench, file) = bench(&reader);
+    let (end, out, _) = bench.run("backup", &[port("/dev/reader")], &[&file]);
+    assert_eq!(end, End::Success, "{out}");
+    let (end, checked, _) = bench.check(&[port("/dev/reader")], &[]);
+    assert_eq!(end, End::Success, "{checked}");
+    let told = [out, checked, fs::read_to_string(format!("{file}.toml")).unwrap()].concat().to_lowercase();
+    for word in [0x1234_5670_u32, 0xA2B3_C4D5, 0x1D2E_3F41] {
+        assert!(!told.contains(&format!("{word:x}")) && !told.contains(&word.to_string()), "{told}");
+    }
+}
+
 #[test]
 fn a_backup_that_others_can_read_says_so() {
     for (rights, wide) in [("644", true), ("640", true), ("604", true), ("600", false), ("700", false)] {

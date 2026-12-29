@@ -1,0 +1,109 @@
+# Which revisions of a chip an image may go to. The installer's tests ask its rule, tests/emulator/run.py starts each with the
+# real loader on a chip with these fuses, and tests/emulator/put_back.py gives it to the menu app. All have to say what is here.
+# case <name>, then: chip and block, the revisions that the reader's chip and its fuse block have; lifted <none|chip|block>,
+# the fuse that is burned, with which a highest revision no longer counts; chip-limits and block-limits, the lowest and the
+# highest revision that the image names; starts <yes|no>. A revision is major times 100 plus minor. 0 and 65535 are no limit.
+
+case as-firmwares-are-released
+chip 2
+block 102
+lifted none
+chip-limits 0 65535
+block-limits 0 199
+starts yes
+
+case no-limit-at-all
+chip 2
+block 307
+lifted none
+chip-limits 0 0
+block-limits 65535 0
+starts yes
+
+case the-lowest-block-that-it-names
+chip 2
+block 102
+lifted none
+chip-limits 0 65535
+block-limits 102 199
+starts yes
+
+case a-block-too-low
+chip 2
+block 102
+lifted none
+chip-limits 0 65535
+block-limits 103 199
+starts no
+
+case a-block-too-low-with-its-highest-lifted
+chip 2
+block 102
+lifted block
+chip-limits 0 65535
+block-limits 103 199
+starts no
+
+case the-highest-block-that-it-names
+chip 2
+block 107
+lifted none
+chip-limits 0 65535
+block-limits 0 107
+starts yes
+
+case a-block-too-high
+chip 2
+block 200
+lifted none
+chip-limits 0 65535
+block-limits 0 199
+starts no
+
+case a-block-too-high-with-its-highest-lifted
+chip 2
+block 200
+lifted block
+chip-limits 0 65535
+block-limits 0 199
+starts yes
+
+case a-block-too-high-with-the-chips-highest-lifted
+chip 2
+block 200
+lifted chip
+chip-limits 0 65535
+block-limits 0 199
+starts no
+
+case a-chip-too-low
+chip 2
+block 102
+lifted chip
+chip-limits 3 65535
+block-limits 0 199
+starts no
+
+case a-chip-too-high
+chip 2
+block 102
+lifted none
+chip-limits 0 1
+block-limits 0 199
+starts no
+
+case a-chip-too-high-with-its-highest-lifted
+chip 2
+block 102
+lifted chip
+chip-limits 0 1
+block-limits 0 199
+starts yes
+
+case a-chip-too-high-with-the-blocks-highest-lifted
+chip 2
+block 102
+lifted block
+chip-limits 0 1
+block-limits 0 199
+starts no
