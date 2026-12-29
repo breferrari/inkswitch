@@ -1,0 +1,6 @@
+{
+  "name": "inkswitch-browser-read",
+  "private": true,
+  "type": "module",
+  "dependencies": { "esptool-js": "0.8.1" }
+}
