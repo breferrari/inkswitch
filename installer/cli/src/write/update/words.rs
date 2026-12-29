@@ -1,0 +1,68 @@
+//! What the owner reads during an update of inkswitch.
+
+use std::io::{self, Write};
+
+use inkswitch_core::steps::Part;
+use inkswitch_core::update::Update;
+use inkswitch_core::{Note, Profile, Report};
+
+use super::Ready;
+use crate::backup::Place;
+use crate::write::words::{back, capital, quoted, still_in_download_mode, what};
+use crate::Port;
+
+/// What the owner reads before the yes.
+pub(super) fn explain(
+    update: &Update,
+    begin: usize,
+    report: &Report,
+    port: &Port,
+    profile: &Profile,
+    place: &Place,
+    out: &mut dyn Write,
+) -> io::Result<()> {
+    writeln!(out, "\nThis would write another build of inkswitch to the reader:")?;
+    for part in [Part::Menu, Part::Loader] {
+        let how = if update.steps.parts().any(|p| p == part) { "is replaced" } else { "is that of the build already" };
+        writeln!(out, "  {} {how}.", capital(&what(part)))?;
+    }
+    writeln!(out, "  Both firmwares, their settings, the names in the menu and the card stay as they are.")?;
+    if report.notes.contains(&Note::RecordLater) {
+        writeln!(
+            out,
+            "  A later version of inkswitch wrote the names. With an older build the menu may not show them."
+        )?;
+    }
+    if begin > 0 {
+        writeln!(out, "An update was cut off here. This goes on where it stopped.")?;
+    }
+    writeln!(out, "\nThis command was tested on an emulated reader, and not on a real one yet.")?;
+    writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
+    writeln!(out, "If it is cut off, the same command goes on where it stopped.")?;
+    writeln!(out, "If that is while the menu app is written, the firmware that you used last still starts.")?;
+    writeln!(out, "If it is while the loader is written, the reader does not start.")?;
+    writeln!(out, "Then, and whenever you want the reader as it was, this is the way back:")?;
+    back(port, profile, place, out)?;
+    writeln!(out)
+}
+
+pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, out: &mut dyn Write) -> io::Result<()> {
+    still_in_download_mode(out)?;
+    writeln!(out, "Your firmwares and their settings were not touched.")?;
+    writeln!(out, "Do not reset it. Leave it on the cable, and run this again:")?;
+    let file = quoted(&ready.own.place.file.to_string_lossy());
+    writeln!(out, "  inkswitch update --build {} --backup {file}", quoted(&ready.build))?;
+    writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
+    if part == Part::Loader {
+        writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
+    } else {
+        writeln!(out, "You may reset it: that starts the firmware that you used last. You can run this again later.")?;
+    }
+    writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
+    back(port, profile, &ready.own.place, out)
+}
+
+pub(super) fn done(place: &Place, out: &mut dyn Write) -> io::Result<()> {
+    writeln!(out, "The other build of inkswitch is on the reader, and the chip has what was written.")?;
+    writeln!(out, "To go back, run this with the build from before, or restore {}.", place.file.display())
+}

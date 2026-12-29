@@ -9,6 +9,7 @@ use inkswitch_core::backup::{BackupFault, CheckedBackup, Description};
 use crate::backup::{load, make_now, Place};
 use crate::files::{there, with_ending};
 use crate::write::steps::{Found, Job, Stopped};
+use crate::write::words::capital;
 use crate::write::{note, typed, Reader};
 use crate::Asked;
 
@@ -27,6 +28,8 @@ pub(super) struct Change {
     pub(super) cannot: &'static str,
     /// What an owner reads if there is nothing left to write.
     pub(super) already: &'static str,
+    /// What else than a write may have changed since the backup.
+    pub(super) since: &'static str,
 }
 
 /// How it went. What was written is told by whoever began it.
@@ -155,11 +158,6 @@ impl Own {
     }
 }
 
-fn capital(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map(|c| c.to_ascii_uppercase()).into_iter().chain(chars).collect()
-}
-
 /// What is there, and with which write to begin. `None` if it was told why there is none.
 fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Result<Option<Found>> {
     match job.begin(out) {
@@ -170,7 +168,7 @@ fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Re
                 "The reader is not as the backup has it, and not as {} that was cut off leaves it.",
                 change.a
             )?;
-            writeln!(out, "Something was written to it since, or another firmware was chosen.")?;
+            writeln!(out, "Something was written to it since, or {}.", change.since)?;
             if whole {
                 writeln!(out, "inkswitch is whole on it. Begin again, with a new name for the backup.")?;
             }

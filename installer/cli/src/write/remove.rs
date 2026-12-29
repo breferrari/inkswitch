@@ -19,6 +19,7 @@ pub(super) const CHANGE: Change = Change {
     done: "removed",
     cannot: "inkswitch cannot be removed",
     already: "inkswitch is removed already",
+    since: "another firmware was chosen",
 };
 
 /// What a removal needs before it looks at a reader.

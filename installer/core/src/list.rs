@@ -151,7 +151,7 @@ impl List<'_> {
 }
 
 /// The whole place before the table, so that nothing of the shipped loader stays.
-fn loader(profile: &Profile, built: &Built) -> Result<Vec<u8>, InstallRefusal> {
+pub(crate) fn loader(profile: &Profile, built: &Built) -> Result<Vec<u8>, InstallRefusal> {
     let refused = InstallRefusal::Built(Part::Loader);
     if !is_our_loader(&built.loader) || !whole(profile, &built.loader, TABLE_AT) {
         return Err(refused);
@@ -161,7 +161,7 @@ fn loader(profile: &Profile, built: &Built) -> Result<Vec<u8>, InstallRefusal> {
     Ok(bytes)
 }
 
-fn menu(profile: &Profile, built: &Built, places: &Places) -> Result<Vec<u8>, InstallRefusal> {
+pub(crate) fn menu(profile: &Profile, built: &Built, places: &Places) -> Result<Vec<u8>, InstallRefusal> {
     match read(&built.menu, places.menu.size) {
         Some(image) if is_menu(&image) && whole(profile, &built.menu, places.menu.size) => Ok(built.menu.clone()),
         _ => Err(InstallRefusal::Built(Part::Menu)),

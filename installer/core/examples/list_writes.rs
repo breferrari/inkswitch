@@ -1,9 +1,10 @@
-//! Writes the list of an install, an addition or a removal to files, for the scripts in `tests/emulator`. It opens no port and knows
-//! no reader.
+//! Writes the list of an install, an addition, an update or a removal to files, for the scripts in `tests/emulator`. It
+//! opens no port and knows no reader.
 //!
 //! `list_writes install <profile folder> <folder for the writes> <flash> <loader> <menu app> <name>...`
 //! `list_writes remove <profile folder> <folder for the writes> <flash> <flash before the install> <slot to keep, 0 or 1>`
 //! `list_writes add <profile folder> <folder for the writes> <flash> <image> <name> [<slot, 0 or 1>]`
+//! `list_writes update <profile folder> <folder for the writes> <flash> <loader> <menu app>`
 use std::error::Error;
 use std::fmt::Write as _;
 use std::{env, fs, path::Path};
@@ -11,7 +12,7 @@ use std::{env, fs, path::Path};
 use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
-use inkswitch_core::{inside, remove, Profile};
+use inkswitch_core::{inside, remove, update, Profile};
 
 /// The flash is made and not read, so it stands for the backup and for the reader.
 fn backup(profile: &Profile, flash: Vec<u8>) -> Result<CheckedBackup, Box<dyn Error>> {
@@ -50,6 +51,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             let released = Released::new(&profile, "v0.2", &fs::read(image)?)?;
             let slot = slot.first().map(|s| s.parse()).transpose()?;
             add::plan(&profile, &backup(&profile, flash)?, &released, name, slot, "")?.steps
+        }
+        ("update", [loader, menu]) => {
+            let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
+            update::plan(&profile, &backup(&profile, flash)?, &built)?.steps
         }
         _ => return Err("see the head of this file".into()),
     };

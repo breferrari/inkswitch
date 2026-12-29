@@ -32,6 +32,7 @@ mod settings;
 pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
+pub mod update;
 
 pub use answers::Answers;
 pub use check::{check, inside, Step};

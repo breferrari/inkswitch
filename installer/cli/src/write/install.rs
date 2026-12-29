@@ -4,7 +4,6 @@ mod words;
 
 use std::fs;
 use std::io::{self, BufRead, Write};
-use std::path::Path;
 
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{firmwares, plan, Built, Plan};
@@ -14,13 +13,11 @@ use crate::backup::{load, Place};
 use crate::files::{there, with_ending, write_whole};
 use crate::write::steps::Job;
 use crate::write::words::way_back;
-use crate::write::{note, typed, Outcome, Reader, FIRMWARES};
+use crate::write::{build, note, typed, Outcome, Reader, FIRMWARES};
 use crate::{ask, say};
 
 /// The ending of the note beside the backup that an install began from.
 pub(super) const NOTE: &str = ".install";
-/// The names that the two builds give their files.
-const BUILT: [&str; 2] = ["bootloader.bin", "inkswitch_menu.bin"];
 
 /// What an install needs before it looks at a reader.
 pub(crate) struct Ready {
@@ -33,7 +30,7 @@ pub(crate) struct Ready {
 }
 
 /// Reads the backup and the build. `None` if it was told what is wrong with them.
-pub(crate) fn prepare(file: &str, build: &str, names: &[&str], out: &mut dyn Write) -> io::Result<Option<Ready>> {
+pub(crate) fn prepare(file: &str, folder: &str, names: &[&str], out: &mut dyn Write) -> io::Result<Option<Ready>> {
     let place = Place::of(file)?;
     let Some((description, flash)) = load(&place, out)? else {
         return Ok(None);
@@ -45,21 +42,9 @@ pub(crate) fn prepare(file: &str, build: &str, names: &[&str], out: &mut dyn Wri
             return Ok(None);
         }
     };
-    let mut images = Vec::new();
-    for name in BUILT {
-        let path = Path::new(build).join(name);
-        match fs::read(&path) {
-            Ok(image) => images.push(image),
-            Err(e) => {
-                writeln!(out, "{} of the build cannot be read ({e}).", path.display())?;
-                return Ok(None);
-            }
-        }
-    }
-    let [loader, menu] = <[Vec<u8>; 2]>::try_from(images).unwrap_or_default();
+    let Some(built) = build::read(folder, out)? else { return Ok(None) };
     let names = names.iter().map(|n| (*n).to_owned()).collect();
-    let (build, built) = (build.to_owned(), Built { loader, menu });
-    Ok(Some(Ready { place, description, backup, build, built, names }))
+    Ok(Some(Ready { place, description, backup, build: folder.to_owned(), built, names }))
 }
 
 pub(super) fn run(
