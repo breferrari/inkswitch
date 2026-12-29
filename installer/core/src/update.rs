@@ -44,6 +44,8 @@ impl std::error::Error for UpdateRefusal {}
 pub struct Update {
     /// What is written: only the parts that are not the build's already.
     pub steps: Steps,
+    /// What does not start in the backup. If there is any, the backup is no way back to a reader that works.
+    pub damaged: Vec<Part>,
 }
 
 /// Whether this reader has a place for the two parts. One of them may be damaged: a cut leaves it like that, and this is
@@ -85,10 +87,10 @@ pub fn plan(profile: &Profile, backup: &CheckedBackup, built: &Built) -> Result<
     let writes = parts.into_iter().filter(differs).collect();
 
     // Not otadata, the slots and the record: they change as the reader is used, and no cut of this touches them.
-    let menu = Places::of(profile).ok_or(UpdateRefusal::Profile)?.menu;
-    let ranges = [(0, START_BYTES), (menu.offset, menu.size)];
+    let places = Places::of(profile).ok_or(UpdateRefusal::Profile)?;
+    let ranges = [(0, START_BYTES), (places.menu.offset, places.menu.size)];
     let compared: Option<Vec<FlashRange>> =
         ranges.into_iter().map(|(at, size)| FlashRange::new(at, size, profile.flash_bytes)).collect();
     let steps = compared.and_then(|compared| Steps::new(writes, compared, 0..0)).ok_or(UpdateRefusal::Profile)?;
-    Ok(Update { steps })
+    Ok(Update { steps, damaged: list::damaged(profile, backup.flash(), &places) })
 }

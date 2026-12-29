@@ -91,6 +91,7 @@ fn an_update() {
         asked,
         &["The menu app is replaced", "The loader is replaced", "stay as they are", "and not on a real one yet"],
     );
+    assert!(!out.contains("damaged"), "{out}");
     has(asked, &["does not start", "inkswitch restore '", "write-flash --flash-mode keep"]);
     assert!(fs::read(&it.file).unwrap() == it.before, "the new backup is not the reader as it was");
     let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
@@ -173,7 +174,9 @@ fn a_cut_and_a_lost_backup() {
     it = it.say("cut", "0 ");
     let (end, out, _) = it.update(YES);
     assert_eq!(end, End::Success, "{out}");
-    has(&out, &["The menu app is that of the build already"]);
+    has(&out, &["The menu app is that of the build already", "The loader was damaged when the backup was made"]);
+    has(&out, &["does not bring back one that works", "Make a new one now"]);
+    assert!(!out.contains("still starts") && !out.contains("this is the way back"), "{out}");
     assert!(it.is_updated());
 }
 

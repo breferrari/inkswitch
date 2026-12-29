@@ -49,6 +49,7 @@ fn only_what_differs_is_written() {
     let (_, now) = installed([true, true], 0);
     let parts = |build: &Built| -> Vec<Part> { writes(&update(&now, build).unwrap()).iter().map(|w| w.part).collect() };
     assert_eq!(parts(&built()), []);
+    assert_eq!(update(&now, &newer()).unwrap().damaged, []);
     assert_eq!(parts(&Built { loader: newer().loader, ..built() }), [Part::Loader]);
     assert_eq!(parts(&Built { menu: newer().menu, ..built() }), [Part::Menu]);
 }
@@ -135,4 +136,18 @@ fn what_it_refuses() {
         seal(&mut b.loader);
     });
     assert!(settings.to_string().contains("flash settings"), "{settings}");
+}
+
+/// A cut can leave an image that begins and ends well, so its own checksum and hash have to say it.
+#[test]
+fn a_backup_of_a_damaged_reader_is_named() {
+    let (_, now) = installed([true, true], 0);
+    let whole = update(&now, &newer()).unwrap();
+    for write in writes(&whole) {
+        let mut cut = now.clone();
+        // Inside the image: what is written goes on behind it.
+        let length = if write.part == Part::Loader { built().loader.len() } else { built().menu.len() };
+        cut[write.offset as usize + length - 40] ^= 1;
+        assert_eq!(update(&cut, &newer()).unwrap().damaged, [write.part]);
+    }
 }

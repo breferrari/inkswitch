@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:16Z'
-updated_date: '2026-12-29T10:20:33Z'
+updated_date: '2026-12-29T10:38:27Z'
 field_updated_at:
-  content: '2026-12-29T10:20:33.300Z'
   status: '2026-12-29T10:20:33.300Z'
   assignee: '2026-12-29T10:20:33.300Z'
+  content: '2026-12-29T10:38:27.712Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -47,6 +47,8 @@ Today a newer loader or menu app gets onto a reader only by restore and install.
 
 <!-- SECTION:NOTES:BEGIN -->
 Done once by hand on 2026-12-29, with esptool: backup, menu app, loader, compare. In docs/proofs/two-firmwares-on-a-reader.md.
+
+check, add and remove still take the maintainer's reader for one with inkswitch, by their source. Neither was run on it since the write of 2026-12-29.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

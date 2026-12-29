@@ -80,9 +80,9 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     match own.carry_out(&job, &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
-        Went::Done => drop(words::done(&own.place, out)),
+        Went::Done => drop(words::done(&update, &own.place, out)),
         Went::Stopped(stopped) => {
-            let _ = words::go_on(stopped.part, port, profile, ready, out);
+            let _ = words::go_on(&update, stopped.part, port, profile, ready, out);
             return Ok(Outcome::Stopped);
         }
     }

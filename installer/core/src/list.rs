@@ -1,5 +1,7 @@
 //! The writes of an install, and their order.
 
+use std::ops::Range;
+
 use crate::bytes::padded;
 use crate::check::{is_menu, is_our_loader, START_BYTES, TABLE_AT};
 use crate::chip::{id_of, FlashRange};
@@ -166,6 +168,23 @@ pub(crate) fn menu(profile: &Profile, built: &Built, places: &Places) -> Result<
         Some(image) if is_menu(&image) && whole(profile, &built.menu, places.menu.size) => Ok(built.menu.clone()),
         _ => Err(InstallRefusal::Built(Part::Menu)),
     }
+}
+
+/// Which of the two parts on a flash a loader would not start, or are not inkswitch's.
+pub(crate) fn damaged(profile: &Profile, flash: &[u8], places: &Places) -> Vec<Part> {
+    let at = |range: Range<usize>| flash.get(range).unwrap_or_default();
+    let menu = places.menu.offset as usize..(places.menu.offset + places.menu.size) as usize;
+    let starts = |bytes: &[u8], room: u32| {
+        let image = read(bytes, room)?;
+        let whole = image.starts(bytes.get(..image.length as usize)?, id_of(&profile.chip));
+        whole.then_some(image)
+    };
+    let loader = at(0..TABLE_AT as usize);
+    let parts = [
+        (Part::Menu, starts(at(menu), places.menu.size).is_some_and(|image| is_menu(&image))),
+        (Part::Loader, starts(loader, TABLE_AT).is_some() && is_our_loader(loader)),
+    ];
+    parts.into_iter().filter(|(_, whole)| !whole).map(|(part, _)| part).collect()
 }
 
 fn read(bytes: &[u8], room: u32) -> Option<image::Image> {
