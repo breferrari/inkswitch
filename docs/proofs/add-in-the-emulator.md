@@ -20,6 +20,6 @@ By hand, with the files as their projects release them: CrossPoint 2.1.0 for the
 
 ## Not shown
 
-- **What two firmwares do to each other's settings.** Both keep them in the same `nvs`.
+- **What two firmwares do to each other's settings.** Both keep them in the same `nvs` and on the same card. [Two firmwares on one card](two-firmwares-one-card.md) has it for two of them.
 - **A sector that is half erased,** as a real flash chip can leave it.
 - **A reader.**

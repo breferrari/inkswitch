@@ -34,7 +34,7 @@ By the owner's words, and in a video of 68 s that is not in the repository:
 
 ## Not known yet
 
-- What each firmware does to the settings of the other, and to the reading progress after pages were turned. Both use `/.crosspoint` on the card.
+- What each firmware does to the settings of the other, on a reader. In the emulator [it was tried later](two-firmwares-one-card.md), and that explains the clock and the Home button.
 - Sleep and wake of CrossInk.
 - How long a start and a wake take, with inkswitch and without. No time was taken between the restore and the install.
 - Twenty switches, `remove`, and an update.
