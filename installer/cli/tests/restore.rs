@@ -184,7 +184,11 @@ fn a_restore_that_was_cut_runs_again() {
     for how in ["before", "middle", "after", "wrong"] {
         let mut it = Try::new(&Reader::as_sold(), &Reader::installed()).say("cut", &format!("1 {how}"));
         let (end, out, log) = it.restore("yes\n");
-        assert_eq!((end, count(&log, "write-flash"), count(&log, "watchdog-reset")), (End::Failure, 1, 0), "{how}: {out}");
+        assert_eq!(
+            (end, count(&log, "write-flash"), count(&log, "watchdog-reset")),
+            (End::Failure, 1, 0),
+            "{how}: {out}"
+        );
         has(&out, &["should be in download mode", "inkswitch restore '", "write-flash --flash-mode keep", "safe"]);
         it = it.say("cut", "0 ");
         let (end, out, _) = it.restore("yes\n");

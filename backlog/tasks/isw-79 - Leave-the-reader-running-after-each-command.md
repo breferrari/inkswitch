@@ -1,12 +1,15 @@
 ---
 id: ISW-79
 title: Leave the reader running after each command
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T15:27:56Z'
-updated_date: '2026-12-29T15:43:16Z'
+updated_date: '2026-12-29T16:02:57Z'
 field_updated_at:
-  content: '2026-12-29T15:43:16.178Z'
+  content: '2026-12-29T16:02:57.875Z'
+  status: '2026-12-29T16:02:57.875Z'
+  assignee: '2026-12-29T16:02:57.875Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -14,6 +17,9 @@ ordinal: 67000
 workflow_history:
   - at: '2026-12-29T15:27:58Z'
     status: To Do
+  - at: '2026-12-29T16:02:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -33,4 +39,6 @@ On the maintainer's reader, 2026-12-29: after check, and update four seconds lat
 
 <!-- SECTION:NOTES:BEGIN -->
 Since ISW-78 each command says at its end: press the reset button and then Power, and if that does not help, take the cable off and press Power again. The first is known from docs/proofs/two-firmwares-on-a-reader.md, the second is what brought the reader back here. To try first: whether Power alone does it, with the cable on. If so, the reader was off with its last picture, and no command is at fault.
+
+Plan: end each command with esptool's watchdog-reset instead of hard-reset, and name first what worked by hand. Found on the reader, in docs/proofs/two-firmwares-on-a-reader.md: it was neither off nor asleep, the stub was still running. Next on the reader: the first command of this build.
 <!-- SECTION:NOTES:END -->
