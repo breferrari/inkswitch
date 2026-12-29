@@ -98,8 +98,7 @@ void app_main(void)
     int missing = offer(&menu, &named, fails, why == ISW_WHY_DISPLACED, message);
 #endif
 
-    bool visible = panel_open();
-    panel_show(screen_draw(&menu, text, last, slots_displaced(), message));
+    bool visible = panel_open() && panel_show(screen_draw(&menu, text, last, slots_displaced(), message));
     printf("menu: shown\n");
     if (visible && (why == ISW_WHY_UNDONE || why == ISW_WHY_WENT_BACK)) slots_told();
     keys_wait_for_release(); // of the hand that started the reader
@@ -144,7 +143,10 @@ void app_main(void)
             sleep_until_power();
         }
         if (todo == ISW_DO_DRAW) {
-            panel_show(screen_draw(&menu, text, last, slots_displaced(), message));
+            if (visible && !panel_show(screen_draw(&menu, text, last, slots_displaced(), message))) {
+                visible = false;
+                isw_menu_begin(&menu, usable, last, by_hand); // as if no key had been pressed
+            }
             printf("menu: at %d\n", menu.at);
         }
         if (key != ISW_KEY_NONE) keys_wait_for_release();

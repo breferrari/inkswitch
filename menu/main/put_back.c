@@ -100,8 +100,8 @@ static bool ask(int slot, int last, const slot_text_t text[2])
              text[slot].version, text[last].name, text[last].version);
     char title[40];
     snprintf(title, sizeof title, "Put %.15s back?", checked.is.name);
-    panel_show(screen_page(title, lines, "Power: yes   Left/Right: no"));
-    return yes();
+    // A question that nobody could see has no yes.
+    return panel_show(screen_page(title, lines, "Power: yes   Left/Right: no")) && yes();
 }
 
 static const char *refusal(isw_whole_t why)

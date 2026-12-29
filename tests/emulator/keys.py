@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Presses the reader's buttons in the boot menu, in an emulator, and checks what starts, what is written and what is shown.
 
-Build what run.py needs, and the menu app once more for the reader with the third kind of panel:
+Build what run.py needs, and the menu app twice more, for the reader with the third kind of panel, and for a panel that hangs while Left is held:
 
     idf.py -C menu -B menu/build/x4c -DISW_BOARD=$PWD/tests/emulator/x4c.h app
+    idf.py -C menu -B menu/build/hangs -DISW_BOARD=$PWD/tests/emulator/hangs.h app
 
 Then: tests/emulator/keys.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
@@ -41,6 +42,8 @@ def app(slot, start):
     """The line of the test app in this slot, at its start with this number."""
     return f"test app: name=isw_test_{BOTH[slot]} partition=app{slot} start={start} *"
 
+
+HANGS = "the panel hangs"
 
 # name: machine, slot of otadata, images, damaged, record, steps, what is written, and the choice in the record.
 # Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
@@ -194,6 +197,12 @@ CASES = {
         "menu: panel UC8179", "menu: ready", "<menu>", "[down]", "menu: at 1", "<moved>"], (), 0),
     "the panel is an SSD1677": ("x4c,panel=ssd1677", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: panel SSD1677", "menu: ready", "<menu>", "[down]", "menu: at 1", "<moved>"], (), 0),
+    f"{HANGS} from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", "[power]", "!menu: start", "menu: start app0",
+        f"loader {SOFTWARE}"], (), 0),
+    f"{HANGS} after a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "<menu>", "[+up]", "menu: the panel hangs", "[power]", "!menu: start", "menu: start app0",
+        f"loader {SOFTWARE}"], (), 0),
 }
 
 
@@ -239,7 +248,7 @@ def follow(emulator, steps, limit, save):
 def run_case(qemu, folder, name, limit, save):
     machine, slot, slots, damaged, kept, steps, written, chosen, *more = CASES[name]
     orders, state = (*more, None, None)[:2]
-    menu = "menu for x4c" if machine.startswith("x4c") else "menu"
+    menu = "menu for x4c" if machine.startswith("x4c") else "menu whose panel hangs" if name.startswith(HANGS) else "menu"
     content = flash.image(slot, slots, damaged, (kept,), menu=menu, **({"orders": orders} if orders else {}))
     began, wrong = time.monotonic(), None
     try:
