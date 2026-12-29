@@ -240,6 +240,20 @@ CASES = {
         ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(1, 3), "test app: done", "[reset]",
          "menu: ready", "!was overwritten", "!undone", "!went back", "[power]", "menu: start app1"],
         ("otadata", "iswrec"), 1, "hand sleep done", flash.UNDEFINED),
+    "a firmware in the second slot hands over with an otadata of its own": (
+        "x4pro", 1, BOTH, (), record(1, ONE, TWO),
+        ["menu: ready", "[power]", app(1, 1), app(0, 2), f"loader {WAKE}", app(0, 3), "test app: done", "[reset]",
+         "menu: ready", "!was overwritten", "!undone", "!went back", "[power]", "menu: start app0"],
+        ("otadata", "iswrec"), 0, "hand sleep done", flash.UNDEFINED),
+    # The owner pressed a button for the other firmware, and has to end up somewhere.
+    "a firmware hands over to one that is damaged": (
+        "x4pro", 0, BOTH, ("app1",), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), f"loader {SOFTWARE}", "inkswitch boot menu",
+         "menu: app1 does not start", "menu: ready"], ("otadata",), None, "hand"),
+    "a firmware hands over to an empty slot": (
+        "x4pro", 0, ("one", None), (), record(0, ONE, ("", "", None)),
+        ["menu: ready", "[power]", app(0, 1), f"loader {SOFTWARE}", "inkswitch boot menu", "menu: ready"],
+        ("otadata",), None, "hand"),
     "a firmware hands over as an update, and the other one does not confirm it": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(0, 3), "test app: done", "[reset]", UNDONE, "menu: ready",

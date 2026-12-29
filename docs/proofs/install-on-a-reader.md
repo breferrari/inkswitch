@@ -43,6 +43,6 @@ From the owner's words and a video of 63 s, looked at in steps of a fifth of a s
 - How long the same firmware takes to start without inkswitch. So it is not known what inkswitch adds to a start. The wake was seen and not timed, neither before the install nor after it: ISW-9.
 - Sleep and wake of the second firmware, right after it was chosen.
 - A firmware as it is released. Both were builds from CrossPoint's development.
-- Twenty starts and twenty switches: ISW-14 and ISW-16.
+- Twenty switches: ISW-16. The maintainer judges a start by use since 2026-12-29.
 - `add`, `remove` and `inkswitch restore` on a reader, and an update by a firmware itself.
 - What the panel said that it is. The log was not read.

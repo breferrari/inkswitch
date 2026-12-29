@@ -6,8 +6,6 @@
 
 Love your reading firmware, and want to try another one? Today that means flashing back and forth. With inkswitch both stay on the reader: press Reset, then Power, pick one, and read on.
 
-Made for the Xteink X4 Pro first, and built so that other readers can follow.
-
 ## What you get
 
 - **A boot menu on the reader itself.** Press Reset, then Power, to open it. Left and Right move, Power starts. Touch nothing, and the firmware you used last starts after 30 seconds.

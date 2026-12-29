@@ -1,15 +1,15 @@
 ---
 id: ISW-60
 title: Say how a firmware can hand over to the other one
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:33Z'
-updated_date: '2026-12-29T11:23:24Z'
+updated_date: '2026-12-29T11:51:11Z'
 field_updated_at:
-  status: '2026-12-29T01:11:14.510Z'
+  status: '2026-12-29T11:51:11.972Z'
   assignee: '2026-12-29T01:04:57.571Z'
-  content: '2026-12-29T11:23:24.586Z'
+  content: '2026-12-29T11:51:11.972Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -24,6 +24,10 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [1, 2, 3]}
+  - at: '2026-12-29T11:51:11Z'
+    from: To verify
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -37,7 +41,7 @@ A firmware's own restart goes back to the same firmware and never opens the menu
 - [x] #1 In the emulator, a test app starts the other slot that way, and the menu does not call it an update, or the page says that it does
 - [x] #2 docs/for-firmware-makers.md says how, and whether an app can open the menu
 - [x] #3 The test app does it with esp_ota_set_boot_partition() and by writing otadata by hand, and one that does not confirm itself is among the cases
-- [ ] #4 The maintainer decided what the loader and the menu promise about it, because FR-019 names only a power cycle and a reset
+- [x] #4 The maintainer decided what the loader and the menu promise about it, because FR-019 names only a power cycle and a reset
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -61,6 +65,8 @@ Which state the released firmwares write and how they meet it, read in source, n
 For the maintainer, beside the question: any app can empty otadata with one call, by naming the factory partition. The menu then opens at each start, and after five minutes without a key it sleeps. Should it start the firmware used last instead, as after a power-on? The record knows which that was. And if an app should ever be able to open the menu, the loader's own word in RTC_CNTL_STORE0 could carry that wish for one start, without otadata. It would be a promise to every firmware, for good.
 
 One way it ends badly with these two: a hand-over to CrossInk, or an update of it by CrossPoint, and then a sleep or a restart before CrossInk has confirmed itself. The next start is then the firmware from before. That is the case "does not confirm it" in keys.py.
+
+The maintainer's answer (b) was given on the board and confirmed in words on 2026-12-29. The page has the promise now.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
@@ -75,4 +81,6 @@ Asked 2026-12-29T01:11:15Z
 Answered 2026-12-29T11:23:24Z
 
 > B
+
+Decision: decision-19 <!-- promotion: 7aeec383-cff4-4d4c-a8dc-248a5ae8a130 -->
 <!-- SECTION:QUESTIONS:END -->
