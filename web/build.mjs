@@ -1,7 +1,7 @@
 // Puts the page together: `node web/build.mjs`, after the loader and the menu app of this commit are built. The result is the folder web/build, for any static server.
 //   --trial        takes a loader and a menu app of another commit. The page then says so
+//   --public       refuses a tree with changes and a trial. The page for the public is made with it, in CI alone
 //   --to <folder>  another folder. What it holds of an earlier page goes
-// A page for the public comes from CI alone, and is refused there if it says that it has changes or is a trial.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,9 @@ const IMAGES = [
   { title: "Loader", from: "bootloader/build/bootloader/bootloader.bin" },
   { title: "Menu app", from: "menu/build/inkswitch_menu.bin" },
 ];
-// Nothing but what the page is made of, and the lists of releases that the maintainer approved. Each script is named by its hash and not by its place.
+// Nothing but what the page is made of, and the lists of releases that the maintainer approved. Each script is named by its hash and
+// not by its place, so a part that is changed, or that belongs to another build, does not run. That is no help against somebody who can
+// change this policy too: the page itself is trusted as it comes. No worker, so that no old page outlives a corrected one.
 const policy = (scripts) =>
   [
     "default-src 'none'",
@@ -24,6 +26,7 @@ const policy = (scripts) =>
     ...["style-src", "font-src"].map((kind) => `${kind} 'self'`),
     "img-src data:",
     "connect-src 'self' https://api.github.com",
+    "worker-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");
@@ -36,12 +39,13 @@ const stop = (why) => {
   process.exit(1);
 };
 
-const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
+const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, public: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
 const commit = run("git", ["rev-parse", "HEAD"]).trim();
 const changed = run("git", ["status", "--porcelain"]).trim() !== "";
+if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => n !== "README.md")) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
 const images = IMAGES.map(image);
 const metadata = rules();
@@ -114,7 +118,7 @@ function rules() {
   });
   const made = join(known.target_directory, "page-rules");
   rmSync(made, { recursive: true, force: true });
-  run(tool, ["--target", "web", "--no-typescript", "--out-name", "rules", "--out-dir", made, join(known.target_directory, "wasm32-unknown-unknown/page/inkswitch_web.wasm")]);
+  run(tool, ["--target", "web", "--no-typescript", "--remove-name-section", "--remove-producers-section", "--out-name", "rules", "--out-dir", made, join(known.target_directory, "wasm32-unknown-unknown/page/inkswitch_web.wasm")]);
   for (const name of ["rules.js", "rules_bg.wasm"]) parts.set(`rules/${name}`, readFileSync(join(made, name)));
   return { version: of("inkswitch-web") };
 }

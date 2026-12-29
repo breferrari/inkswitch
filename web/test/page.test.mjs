@@ -1,4 +1,4 @@
-// The built page in a browser: `node web/build.mjs`, then `node --test web/test/`. PAGE names another folder than web/build.
+// The built page in a browser: `node web/build.mjs`, then `node --test web/test/`. PAGE names another folder than web/build, BROWSER the browser.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -103,16 +103,15 @@ test("it reaches no other place, and runs nothing that is written into it", asyn
   assert.equal(await refused(`const i = new Image(); i.onload = () => r('sent'); i.onerror = () => r('refused'); i.src = '${elsewhere}'`), "refused");
   assert.equal(await refused(`const s = document.createElement('script'); s.onload = () => r('ran'); s.onerror = () => r('refused'); s.src = '${elsewhere}'; document.body.append(s)`), "refused");
   assert.equal(await refused(`window.ran = 'no'; const s = document.createElement('script'); s.textContent = "window.ran = 'yes'"; document.body.append(s); r(window.ran)`), "no");
+  const worker = parts.find((name) => name.endsWith("/menu.js"));
+  assert.equal(await refused(`if (!navigator.serviceWorker) r('refused'); navigator.serviceWorker.register('${worker}').then(() => r('ran'), () => r('refused'))`), "refused");
   assert.equal(asked, 0);
   const allowed = /connect-src ([^;]*)/.exec(html)[1];
   assert.equal(allowed, "'self' https://api.github.com");
 });
 
 test("a browser without a serial port is told at once, with the command line named", async () => {
-  const page = await browser.open("about:blank");
-  await page.send("Page.enable");
-  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: "delete Navigator.prototype.serial" });
-  await page.send("Page.navigate", { url: await served() });
+  const page = await browser.open(await served(), "delete Navigator.prototype.serial");
   assert.ok(await page.until(ready));
   assert.match(await page.run(step), /cannot talk to a reader.*command line/);
 });

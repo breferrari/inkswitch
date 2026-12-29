@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const values = (file, keys) => [...readFileSync(new URL(`../../profiles/${file}`, import.meta.url), "utf8").matchAll(new RegExp(`^(?:${keys}) = "(.+)"`, "gm"))].map((found) => found[1]);
 const names = [...new Set([...values("models.toml", "brand|name"), ...values("releases.toml", "name")])];
-// A word of one language, and no name where it stands alone.
-const WORDS = ["Reader"];
+// Words that mean something else in the code. Their brand is held.
+const WORDS = ["Reader", "Sticky"];
 
 test("no model and no firmware is named in the page or in what gives it the rules", () => {
   assert.ok(names.length > 15);
