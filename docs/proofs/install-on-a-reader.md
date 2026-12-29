@@ -9,7 +9,7 @@ The table that was written here was replaced on the same day by [one with more r
 | | |
 |---|---|
 | Reader | Xteink X4 Pro, the unit of [P1](p1-read-restore.md) |
-| Firmware | CrossPoint 2.1.0-dev+2ef913b in the first slot, the one in use, and 2.1.0-dev+5666388 in the second |
+| Firmware | CrossPoint 2.1.0-dev+2ef913b in the first slot, the one in use, and 2.1.0-dev+5666388 in the second. The first has the SHA-256 `9845ca3d1d8923c2d9a31816153753c095676604fc49387c054524787041afb7`, read from the slot to the length of the image |
 | inkswitch | Commit 3e24e4c: installer, loader and menu app |
 | Tool | esptool 5.7.0 on macOS, over the reader's own USB |
 

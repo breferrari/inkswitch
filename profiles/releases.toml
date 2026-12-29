@@ -1,0 +1,84 @@
+# The known firmwares of the web installer. installer/core/src/releases.rs says what the fields mean and refuses what does not fit.
+# "seen" is under inkswitch, and says whether on a reader or in the emulator (principle VI). "proof" is the document that has it.
+# "sha256" is that of the file as it is offered. "app_sha256" is that of the app alone, as it lies in a slot, where the file has more in it.
+# Without "slept_and_woke" nobody tried it.
+# A row says that it worked in the slot that its proof names, and not in both.
+# "update" is from docs/updates.md, which links the source of each project at its version.
+
+[[firmware]]
+name = "CrossPoint"
+project = "https://github.com/crosspoint-reader/crosspoint-reader"
+list = "crosspoint-reader/crosspoint-reader"
+channel = "release"
+files = { "Xteink X4 Pro" = "crosspoint-*-x4pro.bin" }
+update = "It replaces the other firmware. Read in the source of 2.1.0, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0"
+sha256 = "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771"
+proof = "docs/proofs/released-firmware-in-the-emulator.md"
+on = "emulator"
+date = "2026-12-28"
+slept_and_woke = true
+
+# The sum is that of the image in the slot, to its own length. The file was not at hand.
+[[firmware]]
+name = "CrossPoint nightly"
+project = "https://crosspointreader.com"
+channel = "nightly"
+files = { "Xteink X4 Pro" = "https://crosspointreader.com" }
+update = "It replaces the other firmware. Read in the source of the release 2.1.0, not in that of a nightly, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0-dev+2ef913b"
+sha256 = "9845ca3d1d8923c2d9a31816153753c095676604fc49387c054524787041afb7"
+proof = "docs/proofs/install-on-a-reader.md"
+on = "reader"
+date = "2026-12-28"
+slept_and_woke = true
+
+[[firmware]]
+name = "CrossInk"
+project = "https://github.com/uxjulia/CrossInk"
+list = "uxjulia/CrossInk"
+channel = "release"
+files = { "Xteink X4 Pro" = "firmware-x4-pro-v*.bin" }
+update = "It replaces the other firmware. Read in CrossInk's source of 2.1.0, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0"
+sha256 = "77e76a2d8613cb3e19f2076cc6f14cfb3a7e9e978c3cdbc3f11995d42705767f"
+proof = "docs/proofs/two-firmwares-on-a-reader.md"
+on = "reader"
+date = "2026-12-29"
+slept_and_woke = true
+
+[[firmware]]
+name = "Licorice"
+project = "https://www.xteink.com/pages/firmware"
+channel = "release"
+files = { "Xteink X4 Pro" = "https://www.xteink.com/pages/firmware" }
+package = true
+update = "not known"
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "26102901"
+sha256 = "25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0"
+app_sha256 = "ea26cc60a214ab1cbd456f5c1c02eaea032cb5f3c19062ce92005cd26cbfaf59"
+proof = "specs/002-web-installer/research.md"
+on = "emulator"
+date = "2026-12-29"
+slept_and_woke = true
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "26102901"
+sha256 = "25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0"
+app_sha256 = "ea26cc60a214ab1cbd456f5c1c02eaea032cb5f3c19062ce92005cd26cbfaf59"
+proof = "docs/proofs/two-firmwares-on-a-reader.md"
+on = "reader"
+date = "2026-12-29"
+slept_and_woke = true # with its Power button set to a short press. After a long one the reader is off, and the menu opens
+[[firmware.not_seen_to_work]]
+model = "Xteink X4 Pro"
+version = "7.6.8"
+way = "It runs after the boot menu, and no picture of it was seen in the emulator. Take the newest one."

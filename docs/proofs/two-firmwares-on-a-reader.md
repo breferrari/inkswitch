@@ -96,3 +96,34 @@ No write was cut off there. That was tried in [the emulator](update-in-the-emula
 - What the menu does on a reader after three crashes, a sleep and a wake.
 - A touch chip at its second address.
 - Twenty switches, and `remove`.
+
+## The stock firmware in the second slot
+
+On 2026-12-29, on the same reader, its owner asked for the maker's own firmware beside CrossPoint. It is the first time that it ran under inkswitch on a reader.
+
+| | |
+|---|---|
+| Firmware | XT Licorice 26102901, from [Xteink's list](https://www.xteink.com/pages/firmware). The full package has the SHA-256 `25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0` |
+| What was written | Only its app: the bytes of the package from 0x10000 on, 6,446,912 of them, SHA-256 `ea26cc60a214ab1cbd456f5c1c02eaea032cb5f3c19062ce92005cd26cbfaf59`. They were taken out by hand. The app's own hash and checksum fit |
+| Command | `inkswitch add --slot 2`, the normal build of af8237d, in place of CrossInk 2.1.0 |
+| Before | A full backup, equal to the chip by MD5 |
+| After | The chip has what was written |
+
+In the owner's video of 35 seconds:
+
+- Licorice draws on the real panel after the boot menu, with its home screen and a book from the card.
+- Reset opens the menu, with Licorice as the last used. CrossPoint starts from it, and its home screen has its book.
+- Reset opens the menu again, now with CrossPoint as the last used. Licorice starts, and opens a book.
+
+**Sleep and wake.** Licorice has a setting for its Power button, and the owner tried both choices:
+
+| Power button in Licorice | What the owner saw |
+|---|---|
+| Long press, as it was set on this reader | A tap does nothing. A hold turns the reader off. The next press of Power opens the boot menu, and Licorice, chosen there, goes back to the book |
+| Short press | It sleeps, and wakes into Licorice without the menu |
+
+So after the hold the loader saw a start from off. In the emulator the hold is a deep sleep and a wake. One thing that the emulator lacks is the line that keeps the reader powered: by [CrossPoint's source](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.1.0/lib/hal/HalPowerManager.cpp#L113-L131) the next press is a cold start if a firmware does not hold it. Whether that is the reason here was not looked at.
+
+The menu shows the version of Licorice as `87a73a0e-dirty`, which its app description says. The rule for its real one came after this run. The record on the reader keeps the first until the firmware is written again, which is a write with its owner's yes.
+
+Not seen: its own update, a start from the first slot, and what it changed in the settings that both share. Its owner was told not to take an update inside it until that was tried in the emulator (ISW-106).
