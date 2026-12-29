@@ -213,6 +213,16 @@ So the other firmware never starts in place of the chosen one while the menu app
 
 Before anything starts, the menu app waits until all keys are up, so that the firmware does not take the press for its own, and takes the high voltage off the panel.
 
+### How a firmware is put back
+
+This is built behind a switch of the build, `ISW_PUT_BACK`, and is off in the menu app of a release until it was tried on a reader.
+
+- The menu has a third row, "Put <name> back", if the record says that an update overwrote a firmware, no update is on trial, the file is on the card, and nothing else would be lost: the slot to write is not the one that starts, and is empty, damaged, or has the firmware that updated itself. The card is looked at only then. The row is never marked at the opening, and never starts by itself.
+- Power on the row reads and checks the whole file, and its header against the revisions of the chip and of its fuses. Then the menu asks, with the version in the file and what it takes the place of. Power again is the yes. A question that could not be drawn has no yes.
+- It erases, writes and compares all but the first 4 KB. Then it writes the name, the version and the hash into the record, and then the first 4 KB. A cut before the last write leaves a slot that is not whole, and the row is offered again. A cut after it leaves a whole firmware with its own name.
+- When the slot was seen to be whole, the record no longer says that something is missing. `otadata` stays.
+- Without a file, the menu names the one that it looked for, and `inkswitch add`. The menu cannot tell where a file came from: it is as trustworthy as what can write to the card.
+
 ### How the menu app draws
 
 The X4 Pro is sold with one of three panel controllers: SSD1677, UC8179 or UC8279. The menu app asks the panel, which writes nothing to it, and pulses its reset line afterwards. The two UC parts answer with an id. The SSD1677 does not know the question, so it is taken from the silence. With an answer that is not known, the menu app draws nothing, ignores the keys and starts the chosen slot after 30 seconds. The drawing is done by freeink-sdk, linked at one commit in `menu/freeink`. It waits for a UC panel without a limit, so it runs in a task of its own: if a picture takes longer than 15 seconds, the menu app draws no more. If that was the first picture, it takes no keys, as without a panel. If a picture was there before, the keys go on, so that the owner can still leave a firmware that is broken. The SDK keeps readings of a panel's voltage in `nvs`, which belongs to the firmwares. The menu app leaves that out and uses the value that the driver has without them. All three panels draw the same picture in the emulator, the SSD1677 on another model there. None was tried on a reader with this code. The one before it, a port of the same drivers, was tried on one reader, with one of the three.
@@ -255,7 +265,7 @@ specs/001-boot-menu/
 - **P2 fails.** A released firmware does not start under a self-built bootloader. Then the design has no base, and the plan goes back to the maintainer.
 - **A hosted firmware's install from a computer replaces the bootloader and the table.** That removes inkswitch. The documentation says so, and `inkswitch check` detects it.
 - **Both firmwares share nvs and the card.** One may write what the other reads wrongly. Out of scope in the spec, and noted in the documentation for each pair that was tried.
-- **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes no copy: a reader in download mode does not reach its card. How a copy gets there is for ISW-17.
+- **The displaced firmware has no copy on the card.** Then only the installer brings it back. `add` writes no copy: a reader in download mode does not reach its card. The owner puts the file on the card, as `/inkswitch/<name>.bin`: the firmware's name in small letters and digits, with one dash for each run of anything else, so "HA Paper" is `ha-paper.bin`.
 
 - **Writing the originals back is not proven.** If a cut between two steps leaves a reader that does not start, and neither the order nor the loader can close it, `remove` asks for the full backup from the install instead, and FR-015 goes back to the maintainer.
 

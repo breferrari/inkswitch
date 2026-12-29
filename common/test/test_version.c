@@ -132,5 +132,9 @@ int main(void)
     strcpy(image.version, "y");
     CHECK("and never shows the version of an earlier one", UPDATE(1) && !strcmp(a.record.slot[1].version, "y"));
 
+    char library[32] = "some-builder", other[32] = "Listed";
+    CHECK("a library's name is known as one", isw_version_is_library(rules, library));
+    CHECK("another name is not", !isw_version_is_library(rules, other));
+
     return finish("version");
 }

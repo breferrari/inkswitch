@@ -9,10 +9,15 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     endforeach()
     configure_file(ffconf.h "${fat}/ffconf.h" COPYONLY)
 endif()
-idf_component_register(SRCS "card.c" "trial.c" "${fat}/ff.c" "${fat}/ffunicode.c"
+set(own "card.c" "back.c")
+if(ISW_CARD_TRIAL)
+    list(APPEND own "trial.c")
+endif()
+idf_component_register(SRCS ${own} "${fat}/ff.c" "${fat}/ffunicode.c"
                        INCLUDE_DIRS "include"
                        PRIV_INCLUDE_DIRS "${fat}"
-                       PRIV_REQUIRES common esp_driver_gpio esp_driver_sdmmc esp_partition mbedtls sdmmc)
+                       REQUIRES common esp_partition
+                       PRIV_REQUIRES esp_driver_gpio esp_driver_sdmmc mbedtls sdmmc)
 target_compile_definitions(${COMPONENT_LIB} PRIVATE "ISW_BOARD_FILE=\"${ISW_BOARD}\"")
 
 # FatFs has functions that these settings do not use.
