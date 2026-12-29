@@ -47,7 +47,7 @@ cargo run -p inkswitch -- backup x4pro.bin  # copies its flash
 
 A backup holds what your reader holds, saved Wi-Fi passwords included, so [keep it private](docs/backups.md).
 
-The commands that write come with the first release. Until then they are in the code, behind a switch.
+`install`, `add`, `update` and `restore` write to the reader, each with a checked backup and after a typed yes. `remove` is next.
 
 No reader at hand? The loader, the menu and the installer also run on an emulated X4 Pro. [AGENTS.md](AGENTS.md#checks) has the commands.
 

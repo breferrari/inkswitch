@@ -27,12 +27,10 @@ const FIRMWARES: &str = include_str!("../../../../profiles/firmwares.txt");
 
 /// A command, with all that it needs beside a reader.
 pub(crate) enum Task {
-    #[cfg(feature = "install")]
     Install(Box<install::Ready>),
     Restore(Box<restore::Ready>),
-    #[cfg(feature = "install")]
+    #[cfg(feature = "untried")]
     Remove(Box<remove::Ready>),
-    #[cfg(feature = "install")]
     Add(Box<add::Ready>),
     Update(Box<update::Ready>),
 }
@@ -41,11 +39,9 @@ impl Task {
     /// The backup that its pieces of firmware lie beside. A restore has none: esptool gets the backup itself.
     pub(crate) fn backup(&self) -> Option<&Path> {
         let place = match self {
-            #[cfg(feature = "install")]
             Self::Install(ready) => &ready.place,
-            #[cfg(feature = "install")]
+            #[cfg(feature = "untried")]
             Self::Remove(ready) => &ready.own.place,
-            #[cfg(feature = "install")]
             Self::Add(ready) => &ready.own.place,
             Self::Update(ready) => &ready.own.place,
             Self::Restore(_) => return None,
@@ -77,12 +73,10 @@ pub(crate) fn run(task: &Task, reader: Reader, input: &mut dyn BufRead, out: &mu
     writeln!(out, "Looking at the reader on {}. Nothing is written before you type yes.", reader.port.name)?;
     writeln!(out, "Its screen stays as it is until the end.")?;
     let outcome = match task {
-        #[cfg(feature = "install")]
         Task::Install(ready) => install::run(reader, ready, input, out),
         Task::Restore(ready) => restore::run(reader, ready, input, out),
-        #[cfg(feature = "install")]
+        #[cfg(feature = "untried")]
         Task::Remove(ready) => remove::run(reader, ready, input, out),
-        #[cfg(feature = "install")]
         Task::Add(ready) => add::run(reader, ready, input, out),
         Task::Update(ready) => update::run(reader, ready, input, out),
     };

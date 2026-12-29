@@ -7,7 +7,7 @@ mod pieces;
 mod ports;
 mod say;
 // The commands that a build does not offer are left out of the program. What they share with the others stays.
-#[cfg_attr(not(feature = "install"), allow(dead_code))]
+#[cfg_attr(not(feature = "untried"), allow(dead_code))]
 mod write;
 
 use std::io::{self, BufRead, Write};
@@ -26,12 +26,19 @@ const USAGE: &str = "\
 usage: inkswitch check [--port <port>] [--esptool <file>]
        inkswitch check --backup <file>
        inkswitch backup <file> [--port <port>] [--esptool <file>]
+       inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
+       inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
        inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
        inkswitch restore <file> [--port <port>] [--esptool <file>]
 
   check    Looks at the reader that is connected and says what is on it. Writes nothing to it.
            With --backup: looks at a file that backup made. Needs no reader.
   backup   Reads the reader's whole flash into a file and compares it with the chip. Writes nothing to the reader.
+  install  Writes inkswitch to the reader, after a typed yes.
+           The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
+  add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
+           chosen, or the one without a whole firmware.
+           Makes a full backup into the new file first.
   update   Writes the loader and the menu app of another build of inkswitch, after a typed yes. The firmwares,
            their settings and the names stay. The folder has bootloader.bin and inkswitch_menu.bin.
            Makes a full backup into the new file first.
@@ -39,16 +46,9 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 ";
 
 const USAGE_UNTRIED: &str = "
-       inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
-       inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
        inkswitch restore <file> --other-reader --backup <new file> [--port <port>] [--esptool <file>]
 
-  install  Writes inkswitch to the reader, after a typed yes.
-           The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
-  add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
-           chosen, or the one without a whole firmware.
-           Makes a full backup into the new file first.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
            install that ends in .originals.
@@ -58,9 +58,9 @@ const USAGE_UNTRIED: &str = "
 ";
 
 /// Whether this build offers the command. A write is offered once it worked on a reader and the maintainer said yes. The
-/// feature `install` offers the others too. The arms of `run` hold the same, so that a mistake here reaches no write.
+/// feature `untried` offers the others too. The arms of `run` hold the same, so that a mistake here reaches no write.
 fn offered(command: Option<&str>, other_reader: bool) -> bool {
-    cfg!(feature = "install") || !other_reader && !matches!(command, Some("install" | "add" | "remove"))
+    cfg!(feature = "untried") || !other_reader && !matches!(command, Some("remove"))
 }
 
 /// How a command ended, as the contract numbers it.
@@ -183,7 +183,6 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             }
             Task::Backup(place)
         }
-        #[cfg(feature = "install")]
         (Some("install"), Some(file), None, Some(build), names, (None, None, None)) => {
             match write::install::prepare(file, build, names, out)? {
                 Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
@@ -197,21 +196,20 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             }
         }
         (Some("restore"), own, Some(file), None, [], (None, None, None))
-            if own.is_some() == other_reader && (cfg!(feature = "install") || !other_reader) =>
+            if own.is_some() == other_reader && (cfg!(feature = "untried") || !other_reader) =>
         {
             match write::restore::prepare(file, own, out)? {
                 Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
-        #[cfg(feature = "install")]
+        #[cfg(feature = "untried")]
         (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals), None)) => {
             match write::remove::prepare(file, originals, u8::from(keep == "2"), out)? {
                 Some(ready) => Task::Write(write::Task::Remove(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
-        #[cfg(feature = "install")]
         (Some("add"), Some(backup), Some(file), None, [] | [_], (None, None, None | Some("1" | "2"))) => {
             let slot = slot.map(|s| u8::from(s == "2"));
             match write::add::prepare(backup, file, names.first().copied(), slot, out)? {
@@ -272,7 +270,7 @@ fn not_yet(command: &str, other_reader: bool, out: &mut dyn Write) -> io::Result
 
 fn usage(out: &mut dyn Write) -> io::Result<End> {
     write!(out, "{USAGE}")?;
-    if cfg!(feature = "install") {
+    if cfg!(feature = "untried") {
         write!(out, "{USAGE_UNTRIED}")?;
     }
     Ok(End::Failure)
