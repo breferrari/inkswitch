@@ -164,6 +164,31 @@ CASES = {
         ["menu: ready", "[power]", "menu: start app1", app(1, 1), app(0, 2), "test app: done", "[reset]", WENT_BACK,
          "menu: ready", "<back>", "[reset]", "menu: ready", f"1x {WENT_BACK}", "[power]", "menu: start app0",
          f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "back done"),
+    # A firmware hands over to the other one. "over" is ESP-IDF's function, "hand" writes otadata itself.
+    "a firmware hands over with ESP-IDF's function": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(1, 3), "test app: done", "[reset]",
+         "menu: ready", "!was overwritten", "!undone", "!went back", "[power]", "menu: start app1"],
+        ("otadata", "iswrec"), 1, "over sleep done", flash.UNDEFINED),
+    "a firmware hands over with an otadata of its own": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(1, 3), "test app: done", "[reset]",
+         "menu: ready", "!was overwritten", "!undone", "!went back", "[power]", "menu: start app1"],
+        ("otadata", "iswrec"), 1, "hand sleep done", flash.UNDEFINED),
+    "a firmware hands over as an update, and the other one does not confirm it": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(0, 3), "test app: done", "[reset]", UNDONE, "menu: ready",
+         "[power]", f"loader {SOFTWARE}"], ("otadata", "iswrec"), 0, "unsure sleep done"),
+    # The menu app uses the memory in which the test app counts, so that one begins at 1 again.
+    "a firmware names the menu": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), f"loader {SOFTWARE}", "inkswitch boot menu", f"menu: {NOT_CHOSEN}", "menu: ready",
+         "[down]", "menu: at 1", "[power]", "menu: start app1", app(1, 1)], ("otadata", "iswrec"), 1, "menu"),
+    # Then otadata is empty, and nothing starts by itself until the owner chooses.
+    "a firmware names the menu, and nobody is there": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", "[power]", app(0, 1), "inkswitch boot menu", f"menu: {NOT_CHOSEN}", "menu: ready", "menu: sleep",
+         "[power]", f"loader {WAKE}", f"menu: {NOT_CHOSEN}", "menu: ready"], ("otadata",), None, "menu done"),
     "an update that was undone before the install is no news": (
         "x4pro", (1, flash.ABORTED), BOTH, (), record(0, ONE, TWO, told=(0xFFFFFFFF, 4)),
         ["menu: ready", f"!{UNDONE}", "menu: start app0", f"loader {SOFTWARE}"], (), 0),

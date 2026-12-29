@@ -9,6 +9,14 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 - **The register `RTC_CNTL_STORE0`** is where the loader counts crashes, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone and counts nothing. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
 - **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start, a wake included.
 
+## If you want a button for the other firmware
+
+You need none: the owner has the boot menu. This is what happens if you offer one all the same, as tried in the emulator with a test app. It is no promise yet.
+
+- **To start the other firmware,** call `esp_ota_set_boot_partition()` for the other OTA slot and restart. The other firmware starts, also after its next sleep, and the boot menu marks it as used last. It does not take this for an update. An entry in `otadata` that you write yourself does the same, if its state is `ESP_OTA_IMG_UNDEFINED`.
+- **If your app is built with `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`,** ESP-IDF's function marks the other firmware as an update on trial. If that firmware does not confirm itself, your app starts again at its next start, a wake included, and the menu says that an update was undone. So write the entry yourself, or do not offer the button.
+- **To open the boot menu,** there is no good way. An app that names the `factory` partition makes ESP-IDF erase `otadata`. The menu then opens at each start, wakes included, until the owner chooses, and no firmware starts by itself.
+
 ## In the flash
 
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.

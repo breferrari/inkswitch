@@ -1,15 +1,15 @@
 ---
 id: ISW-60
 title: Say how a firmware can hand over to the other one
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:33Z'
-updated_date: '2026-12-29T01:04:57Z'
+updated_date: '2026-12-29T01:11:15Z'
 field_updated_at:
-  content: '2026-12-29T01:04:57.571Z'
-  status: '2026-12-29T01:04:57.571Z'
+  status: '2026-12-29T01:11:14.510Z'
   assignee: '2026-12-29T01:04:57.571Z'
+  content: '2026-12-29T01:11:15.999Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2026-12-29T01:04:57Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T01:11:14Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -30,9 +34,9 @@ A firmware's own restart goes back to the same firmware and never opens the menu
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, a test app starts the other slot that way, and the menu does not call it an update, or the page says that it does
-- [ ] #2 docs/for-firmware-makers.md says how, and whether an app can open the menu
-- [ ] #3 The test app does it with esp_ota_set_boot_partition() and by writing otadata by hand, and one that does not confirm itself is among the cases
+- [x] #1 In the emulator, a test app starts the other slot that way, and the menu does not call it an update, or the page says that it does
+- [x] #2 docs/for-firmware-makers.md says how, and whether an app can open the menu
+- [x] #3 The test app does it with esp_ota_set_boot_partition() and by writing otadata by hand, and one that does not confirm itself is among the cases
 - [ ] #4 The maintainer decided what the loader and the menu promise about it, because FR-019 names only a power cycle and a reset
 <!-- AC:END -->
 
@@ -49,4 +53,17 @@ No change to the loader or the menu. If a case shows a fault, it becomes a task.
 
 <!-- SECTION:NOTES:BEGIN -->
 To find out, from the review: with rollback on, a firmware that does not confirm itself is undone at its next start, a wake included. An app that names the factory partition makes ESP-IDF erase otadata, and the menu may then open at every start: the page has to warn of that.
+
+Six cases in keys.py, no change to the loader or the menu. Handing over with ESP-IDF's function and with an otadata of its own: the other firmware starts, comes back after its sleep, and the menu calls neither an update. As a firmware built with ESP-IDF's rollback does it: the other one is undone at its next start, a wake included, and the menu says so. That state was written by the test app by hand, as ESP-IDF v5.5.5 sets it (esp_ota_ops.c line 117). Naming the factory partition: otadata is erased, and the menu opens at each start until the owner chooses.
+Open is criterion 4 alone. The page says that it is no promise yet.
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-29T01:11:15Z
+
+> What do the loader and the menu promise to a firmware that hands over to the other one? (a) Nothing: the page says what happens now, and that it may change. (b) An entry with the state UNDEFINED starts the other firmware and is never called an update, kept by the cases in keys.py. Recommended is (b): it costs nothing, and a button in one's own firmware would need no Reset.
+<!-- SECTION:QUESTIONS:END -->
