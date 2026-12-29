@@ -1,12 +1,15 @@
 ---
 id: ISW-39
 title: Let restore write the backup of another reader
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T12:21:19Z'
-updated_date: '2026-12-28T12:34:39Z'
+updated_date: '2026-12-29T02:08:35Z'
 field_updated_at:
   content: '2026-12-28T12:34:39.083Z'
+  status: '2026-12-29T02:08:35.860Z'
+  assignee: '2026-12-29T02:08:35.860Z'
 labels:
   - phase-4
   - US5
@@ -17,6 +20,9 @@ ordinal: 35000
 workflow_history:
   - at: '2026-12-28T12:21:21Z'
     status: To Do
+  - at: '2026-12-29T02:08:35Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
