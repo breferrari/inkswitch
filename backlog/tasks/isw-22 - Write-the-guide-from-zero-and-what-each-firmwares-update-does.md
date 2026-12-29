@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:30Z'
-updated_date: '2026-12-29T16:24:38Z'
+updated_date: '2026-12-29T16:32:47Z'
 field_updated_at:
-  content: '2026-12-28T23:31:18.508Z'
   status: '2026-12-29T16:24:38.813Z'
   assignee: '2026-12-29T16:24:38.813Z'
+  content: '2026-12-29T16:32:47.236Z'
 labels:
   - phase-5
 milestone: 001-boot-menu
@@ -41,6 +41,12 @@ README and docs/: from one firmware to two by the README alone, what was seen on
 - [ ] #1 Somebody who has not seen inkswitch goes from one firmware to two with the README alone
 - [ ] #2 Each claim about a reader names the model, firmware and version, or is marked unverified
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+A page from one firmware to two, with the way back first and what was tried where. A page on what an update of CrossPoint, CrossInk and HA Paper writes, read in their source. One link in the README. The commands of the page are run as written on an emulated reader. No objection from mind and inkslate, 2026-12-29.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
