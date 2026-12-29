@@ -1,15 +1,15 @@
 ---
 id: ISW-53
 title: Draw the boot menu with Free-Ink's display code
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-29T00:17:41Z'
+updated_date: '2026-12-29T10:20:58Z'
 field_updated_at:
-  status: '2026-12-28T23:57:43.070Z'
+  status: '2026-12-29T10:19:07.890Z'
   assignee: '2026-12-28T23:43:27.334Z'
-  content: '2026-12-29T00:17:41.474Z'
+  content: '2026-12-29T10:20:58.519Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -29,6 +29,10 @@ workflow_history:
   - at: '2026-12-28T23:57:43Z'
     from: In Progress
     status: To verify
+  - at: '2026-12-29T10:19:07Z'
+    from: To verify
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -42,7 +46,7 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 - [x] #1 The menu app fits its partition, and the task names its size
 - [x] #2 In the emulator keys.py passes, and the pictures are those of the menu before, or each difference is named
 - [x] #3 A test shows that the menu writes nothing to nvs
-- [ ] #4 On a reader, the menu opens and starts both firmwares
+- [x] #4 On a reader, the menu opens and starts both firmwares
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -83,4 +87,8 @@ The SDK's wait for a UC panel sleeps a tick in each round, so a panel that hangs
 On the last code: keys.py 44 of 44, run.py 22 of 22, released.py 3 of 3. back.py had one case of 404 that did not end. The menu app of main has the same stop, in 1 of 141 repeats of that case: the run stopped, the emulator's clock stood, and asking for the clock let it go on. It is looked at apart from this task.
 The first head of the pull request was red: 'make -C common test' was not run before the push, and would have shown it.
 Not checked: the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
+
+On the maintainer's reader, 2026-12-29: the menu opens and both firmwares run. In docs/proofs/two-firmwares-on-a-reader.md. The line 'menu: panel' was not read.
+
+CrossInk was started by a tap. CrossPoint ran after it, which only the menu can bring about: a wake and a restart keep the firmware that ran last.
 <!-- SECTION:NOTES:END -->

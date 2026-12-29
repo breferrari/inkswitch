@@ -21,6 +21,9 @@ static struct {
     bool flips_last;        // in its last byte, and not in its middle
     uint32_t unreadable;    // reading the file fails from here on
     bool changes;           // the file has another byte once something was erased
+    const isw_sum_t *wanted;
+    int told_at;            // the step before which the caller was told that the first piece comes, or -1
+    bool refuses;           // the caller says no then
     bool off, badly_asked;
 } world;
 
@@ -65,18 +68,25 @@ static bool write(void *context, uint32_t at, const void *bytes, uint32_t length
     return !world.off;
 }
 
+static bool told(void *context)
+{
+    (void)context;
+    world.told_at = world.step;
+    return !world.refuses;
+}
+
 static isw_back_result_t back(uint32_t size, isw_whole_t *why)
 {
     isw_back_t job = {.read_file = read_file, .file = &size, .file_size = size, .read_slot = read_slot, .erase = erase,
                       .write = write, .slot = NULL, .slot_size = SLOT, .chip = CHIP, .hash = &sha256,
-                      .first = first, .piece = piece};
+                      .first = first, .piece = piece, .wanted = world.wanted, .before_first = told};
     return isw_back(&job, why);
 }
 
 static void good_world(void)
 {
     memset(&world, 0, sizeof world);
-    world.cut_at = world.fails_at = world.flips_at = -1;
+    world.cut_at = world.fails_at = world.flips_at = world.told_at = -1;
     world.unreadable = UINT32_MAX;
 }
 
@@ -217,6 +227,10 @@ int main(void)
     CHECK("nothing behind its last block is erased", memcmp(flash + 2 * ISW_BLOCK, before + 2 * ISW_BLOCK, 2 * ISW_BLOCK) == 0);
     int steps = world.step;
     CHECK_EQUAL("two blocks and 25 pieces", steps, 27);
+    CHECK_EQUAL("the caller is told before the last one", world.told_at, steps - 1);
+    good_world();
+    world.refuses = true;
+    CHECK("and can stop it", back(size, &why) == ISW_BACK_NOT_WRITTEN && empty() && world.step == steps - 1);
 
     bool safe = true, repaired = true;
     for (int cut = 0; cut < steps; cut++) {
@@ -269,6 +283,15 @@ int main(void)
     file[size + 8000] = 0;
     refuse("something is behind it", size + 9000, ISW_WHOLE_MORE);
     file[size + 8000] = 0xFF;
+    isw_sum_t wanted;
+    CHECK("the sum of the file", isw_whole_file(read_file, &size, size, SLOT, CHIP, &sha256, piece, &wanted) == ISW_WHOLE);
+    world.wanted = &wanted;
+    CHECK("the one that is wanted", back(size, &why) == ISW_BACK_DONE);
+    good_world();
+    wanted.hash[31] ^= 1;
+    world.wanted = &wanted;
+    refuse("a whole one that is not wanted", size, ISW_WHOLE_ANOTHER);
+    good_world();
     CHECK("0xFF behind it is nothing", back(size + 9001, &why) == ISW_BACK_DONE && whole(size));
     good_world();
     size = make(file, &good, SLOT);

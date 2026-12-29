@@ -49,3 +49,16 @@ void words_for(isw_why_t why, const isw_seen_t *seen, const slot_text_t text[2],
         break;
     }
 }
+
+void words_for_missing(const char *file, bool unfit, char message[WORDS_ROOM])
+{
+    printf("menu: its file is %s: \"%s\"\n", unfit ? "no firmware for this slot" : "not on the card", file);
+    int length = snprintf(message, WORDS_ROOM, "%.18s was overwritten.\n", slots_displaced());
+    if (!file[0]) {
+        snprintf(message + length, (size_t)(WORDS_ROOM - length), "To put it back, run inkswitch add\non a computer.");
+        return;
+    }
+    snprintf(message + length, (size_t)(WORDS_ROOM - length),
+             unfit ? "On the card, in inkswitch, this is\nno firmware for this reader:\n%s"
+                   : "To put it back: inkswitch add on a\ncomputer, or copy it to the folder\ninkswitch on the card, as\n%s", file);
+}

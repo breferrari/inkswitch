@@ -24,6 +24,8 @@ The card had a book of nine pages, a Wi-Fi network and an OPDS server with an in
 
 The stored passwords can be read here because the emulated chip has the number 0. On a reader they are mixed with the chip's own, the same way in both firmwares, so the same is to be expected there. It was not seen.
 
+**Whose change it is.** CrossPoint made these files ([#920](https://github.com/crosspoint-reader/crosspoint-reader/pull/920)), and CrossInk had them from there. CrossInk then put the prefix into `password_obf` ([#177](https://github.com/uxjulia/CrossInk/pull/177)). CrossPoint later added a check for Wi-Fi in fields beside it, and left that one as it was ([#2834](https://github.com/crosspoint-reader/crosspoint-reader/pull/2834)). Reported on 2026-12-29: [CrossInk #1077](https://github.com/uxjulia/CrossInk/issues/1077).
+
 ## Read in source, not tried
 
 - **KOReader sync** has the same two forms of a password as the other two ([CrossInk](https://github.com/uxjulia/CrossInk/blob/v2.1.0/lib/Serialization/ObfuscationUtils.cpp), [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.1.0/lib/Serialization/ObfuscationUtils.cpp)).

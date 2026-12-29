@@ -32,9 +32,36 @@ By the owner's words, and in a video of 68 s that is not in the repository:
 - The Home button works in CrossPoint and does nothing in CrossInk. The likely cause is in the settings, not in inkswitch: without a file of its own, CrossInk 2.1.0 takes over CrossPoint's `settings.json` and saves it as `crossink-settings.json` ([source](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointSettings.cpp)). The tap on Home is 0 there, which CrossInk reads as "Ignore"; its own number for going home is 23. Setting it again in CrossInk was not tried yet.
 - **Reset alone does not open it.** It turns the reader off, and the last picture stays on the screen. Power then starts it, and the menu opens. CrossInk's manual says the same of a reader without inkswitch: "press and release the Reset button, then quickly press and hold Power" ([user guide, 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/docs/user-guide.md)). That the reset lets go of the pin that holds the power is a conclusion from [the research](../../specs/001-boot-menu/research.md), and was not measured.
 
+## Sleep and wake, and a newer loader and menu
+
+Tasks ISW-49, ISW-53, ISW-54 and ISW-57, later on 2026-12-29, on the same unit and with the same two firmwares.
+
+**Before, with the loader and the menu app of the run above.** The owner filmed three sleeps and three wakes of a book in each firmware, without a cable. The times are from the sound of the button and the change of the screen, 20 frames per second, so they are good to about 0.1 s. One sleep in CrossPoint had a wrong press, by the owner's words.
+
+| From the press of Power | CrossPoint, in a book | CrossInk, in a book |
+|---|---|---|
+| Wake, to the first change on the screen | 2.9 to 3.1 s | 2.7 s |
+| Wake, to the page | 3.7 to 3.9 s | about 6.2 s |
+| Sleep, to the finished picture | 4.9 to 5.6 s | 2.9 to 3.6 s |
+
+At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the screen and draws the cover. The loader does not run there.
+
+**The write.** After a new backup that was compared with the chip, and with the owner's yes, esptool wrote two parts by hand: the menu app at 0xF50000, then the loader at 0. Both are the build of commit b9fccc6. Table, slots, nvs, littlefs, otadata and record were not written. The loader's write took 0.2 s and the menu app's 1.1 s. Both were compared with the files afterwards.
+
+**After it,** by the owner's words:
+
+- The boot menu opens, and a tap on CrossInk starts it. CrossPoint ran after that too. With which key or tap was not said, but only the menu changes which firmware starts.
+- Waking is quicker in both. It was not timed.
+- CrossInk showed its "What's New" again. It keeps the note that it was read in `/.crosspoint/state.json` on the card, and CrossPoint saves the same file without it ([CrossInk 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointState.cpp)). That this is the cause here is a conclusion from the source.
+
+**Power and Reset together.** In a second video, before the write, the owner taps Reset with a finger at Power, and the menu opens without another step.
+
 ## Not known yet
 
 - What each firmware does to the settings of the other, on a reader. In the emulator [it was tried later](two-firmwares-one-card.md), and that explains the clock and the Home button.
-- Sleep and wake of CrossInk.
-- How long a start and a wake take, with inkswitch and without. No time was taken between the restore and the install.
+- How long a wake takes with the newer loader, and how long one takes without inkswitch.
+- Whether the touch and the clock of each firmware are as before after a tap in the menu.
+- The battery after a night asleep from the menu, which holds the power of the touch chip off.
+- What the menu does on a reader after three crashes, a sleep and a wake.
+- A touch chip at its second address.
 - Twenty switches, `remove`, and an update.

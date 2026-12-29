@@ -24,7 +24,20 @@ From the second slot the script did not reach a page at first. The fault was the
 What is said here of CrossPoint's insides was read in the source of its main branch, and not in that of 2.1.0. None of it was seen in this run.
 
 - **How a reader's Power button behaves:** that a sleep and a wake report the same reasons there, and that "off" is a sleep and does not cut the power. If it does, each power-on opens the menu.
-- **How long a wake takes, and how long Power has to be held for it.** inkswitch's loader checks the whole image at each wake, because `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP` is off in it. CrossPoint may look early in its start whether Power is still down, and then that check asks for a longer press. Whether the loader that is on a reader before the install checks it too is not known. The one in the backup of the first reader was built with ESP-IDF 6.1 and apart from the firmware, and its texts do not say.
+- **How long a wake takes, and how long Power has to be held for it.** In this run inkswitch's loader checked the whole image at each wake. Since ISW-54 it does so only if it did not check it before. CrossPoint may look early in its start whether Power is still down, and then that check asks for a longer press. Whether the loader that is on a reader before the install checks it too is not known. The one in the backup of the first reader was built with ESP-IDF 6.1 and apart from the firmware, and its texts do not say.
 - **What loses its power** while a slower loader runs. CrossPoint may be what holds the power rails, from its first lines on. The emulator has none.
 - **A restart that CrossPoint may make itself** and want unseen, and **a recovery mode** that may use the second slot. Neither was tried.
 - **Its update.**
+
+## A firmware with partitions of its own
+
+On 2026-12-29, HA Paper 0.3.1 (`ed1b4961`) as released, in two flash images: one with its own partition table and no boot menu, one with inkswitch's table and HA Paper in slot 0. `nvs` had the name of a Wi-Fi that is not there, so that HA Paper left its setup screen. Two settings were changed by touch, and the reader was reset.
+
+| Table | Light off, live data: changed to | After the reset | What HA Paper logs |
+| --- | --- | --- | --- |
+| Its own | 2 min, 60 s | 2 min, 60 s | `userdata` is empty at the first start, and is made ready |
+| inkswitch's | 2 min, 60 s | 1 min, 30 s, its defaults | `partition "userdata" could not be found`, and the same for `www` |
+
+Its source (`firmware/src/net/storage.cpp`, `device_services.cpp`) keeps the owner's screens in `userdata` too, and the Wi-Fi and the link to Home Assistant in `nvs`, which is there in both. The Wi-Fi from `nvs` was found again after the reset.
+
+Not tried: a screen saved from the web console, which needs a network, and the console itself, which is in `www`.
