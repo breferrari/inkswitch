@@ -37,7 +37,8 @@ pub enum Run<'a> {
     /// Writes a file to the flash from an offset on. esptool erases the sectors that the file fills, and no other: that
     /// holds with its stub on the chip, so there is never a `--no-stub`.
     Write(u32, &'a Path),
-    /// Ends download mode. The command is one that reads: esptool resets the reader after it.
+    /// Ends download mode. The command is one that reads: esptool resets the reader after it, with the chip's watchdog. Its
+    /// `hard-reset` moves a line of the USB port, and left an X4 Pro standing with the stub still running.
     Restart,
 }
 
