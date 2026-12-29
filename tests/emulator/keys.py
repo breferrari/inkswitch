@@ -250,6 +250,10 @@ CASES = {
         "x4pro", 0, BOTH, ("app1",), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), f"loader {SOFTWARE}", "inkswitch boot menu",
          "menu: app1 does not start", "menu: ready"], ("otadata",), None, "hand"),
+    "a firmware hands over to an empty slot": (
+        "x4pro", 0, ("one", None), (), record(0, ONE, ("", "", None)),
+        ["menu: ready", "[power]", app(0, 1), f"loader {SOFTWARE}", "inkswitch boot menu", "menu: ready"],
+        ("otadata",), None, "hand"),
     "a firmware hands over as an update, and the other one does not confirm it": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[power]", app(0, 1), app(1, 2), f"loader {WAKE}", app(0, 3), "test app: done", "[reset]", UNDONE, "menu: ready",
