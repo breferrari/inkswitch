@@ -35,6 +35,7 @@ import time
 import add
 import flash
 import install
+import revisions
 import update
 from emulator import FAILED, keep_log
 
@@ -71,14 +72,15 @@ class Given:
 class Chip:
     """An emulated chip in download mode. Its flash is a file that stays when it ends."""
 
-    def __init__(self, qemu, file):
+    def __init__(self, qemu, file, fuses=()):
         with socket.socket() as free:
             free.bind(("127.0.0.1", 0))
             self.port = free.getsockname()[1]
         self.process = subprocess.Popen(
             [qemu, "-machine", "x4pro", "-display", "none", "-nic", "none",
              "-global", "driver=esp32s3.gpio,property=strap_mode,value=0x07",
-             "-drive", f"file={file},if=mtd,format=raw", "-serial", f"tcp:127.0.0.1:{self.port},server=on,wait=off"],
+             "-drive", f"file={file},if=mtd,format=raw", "-serial", f"tcp:127.0.0.1:{self.port},server=on,wait=off",
+             *fuses],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1.5)
 
@@ -342,6 +344,25 @@ def added(args, name, tools, folder, given):
     yield f"it starts: {saw}, and not {planned}", saw == planned, log
 
 
+def add_by_revision(args, name, tools, folder, given):
+    """A chip with the revisions of each case in revisions.txt that is refused, and of two that a fuse lets through. The loader
+    was given the same chips by run.py. So the installer reads the bits that ESP-IDF reads."""
+    program, _, esptool = tools
+    cases = {n: c for n, c in revisions.cases().items() if c["starts"] == "no" or n.endswith("with-its-highest-lifted")}
+    half = sorted(cases)[CASES.index(name)::len(CASES)]
+    for case in half:
+        own, chip_file, line = addition(folder, f"add-{case}", given)
+        image = own / "limits.bin"
+        image.write_bytes(revisions.image(add.third(), cases[case]))
+        line = [str(image) if part.endswith("third.bin") else part for part in line]
+        with Chip(args.qemu, chip_file, revisions.fuses(own, "chip", cases[case])) as chip:
+            code, log = ran(command(program, chip, esptool, *line), "no\n")
+        refused = "for another revision of the chip or of its fuses" in log
+        asked = "Type yes" in log
+        yield f"{case}: refused or asked as the loader has it", (refused, asked) == (cases[case]["starts"] == "no", cases[case]["starts"] == "yes"), log
+        yield f"{case}: nothing was written", chip_file.read_bytes() == given.installed, log
+
+
 def add_cut(args, name, tools, folder, given):
     """The emulator is killed inside the new image, and the same command runs again."""
     program, _, esptool = tools
@@ -400,7 +421,7 @@ def update_cut(args, name, tools, folder, given):
 
 
 PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, other_reader, removed, remove_cut, added,
-         add_cut, updated, update_cut)
+         add_by_revision, add_cut, updated, update_cut)
 
 
 def together(args, tools, folder):

@@ -51,6 +51,8 @@ ISW-67, on 2026-12-29. An image may name the lowest and the highest revision of 
 - **The installer's rule,** in `installer/core/tests/revisions.rs`, for an image that is added and for the backup of another reader.
 - **The menu app** that puts a firmware back, on the same emulated chip, with `tests/emulator/put_back.py`.
 
-The installer reads three fuse words for it. It keeps the revisions alone, and shows none of the words. If one cannot be read, `add` and `restore --other-reader` refuse, and `check` and a plain `restore` go on.
+The scripts set the fuses from a table of their own, `tests/emulator/revisions.py`, and the installer has the places in `chip.rs`. Two things hold those to what ESP-IDF reads. The real loader gave the right answer on each chip that the scripts made. And `add` ran through the real esptool on nine of the same chips: the seven that are refused, and the two that a fuse lets through: `tests/emulator/chip.py --only by_revision`.
+
+The installer reads three fuse words for it. It keeps the revisions alone, and shows none of the words. They have other values of the chip in them, and esptool prints them whole, so what esptool said to these reads is not kept either. If one cannot be read, `add` and `restore --other-reader` refuse, and `check` and a plain `restore` go on.
 
 Not shown: a real reader with another fuse block than the one we have.
