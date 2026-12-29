@@ -51,8 +51,7 @@ class Time(unittest.TestCase):
             self.clocks.go(0.001, 10)
             self.assertEqual(self.watch.over(), (None, False))
         self.clocks.go(0.001, 10)
-        self.assertEqual(self.watch.over()[1], False)
-        self.assertIsNotNone(self.watch.over()[0])
+        self.assertEqual(self.watch.over(), ("the computer's time was over", False))
 
     def test_a_reader_that_restarts_in_a_loop(self):
         for _ in range(3):  # each start lasts for three seconds, and the script looks at each of them
@@ -86,7 +85,7 @@ class Waits(unittest.TestCase):
     def test_what_never_comes(self):
         self.assertFalse(self.until(lambda: False, 1))
         self.assertIn("the reader's time was over", self.reader.short[0])
-        self.assertEqual(emulator.ends(), ". Waits in vain: 1 by the reader's clock, 0 because it stood still")
+        self.assertEqual(emulator.ends(), ". Waits in vain: 1 by the reader's clock, 0 by the computer's")
 
     def test_a_script_that_was_away_while_it_came(self):
         # The computer gave the script no time between two looks, and the reader ran far ahead.

@@ -66,12 +66,12 @@ ENDS = []
 
 
 def ends():
-    """The waits for something that did not come, those of the reader apart from those where its clock stood still. Empty if
+    """The waits for something that did not come, those by the reader's clock apart from those by the computer's. Empty if
     there was none. A case may expect one, as after a cut inside the loader."""
     if not ENDS:
         return ""
     late = sum(ENDS)
-    return f". Waits in vain: {late} by the reader's clock, {len(ENDS) - late} because it stood still"
+    return f". Waits in vain: {late} by the reader's clock, {len(ENDS) - late} by the computer's"
 
 
 class Stopwatch:
@@ -91,8 +91,10 @@ class Stopwatch:
             self.last, self.moved = ticks, now
         if self.passed > self.limit * TICKS:
             return "the reader's time was over", True
-        if now - self.moved > STILL or now - self.began > FOR_EVER:
+        if now - self.moved > STILL:
             return "the reader's clock stood still", False
+        if now - self.began > FOR_EVER:
+            return "the computer's time was over", False
         return None, False
 
     def __str__(self):
@@ -186,7 +188,8 @@ class Emulator:
             try:
                 watch = watch or Stopwatch(self.ticks, limit)
                 why, late = watch.over()
-            except OSError as error:  # also when no answer comes in the time that the socket has
+            except OSError as error:
+                # The emulator is gone, or gave no answer for as long as STILL, which is the patience of the socket. No second try.
                 why, late = f"the emulator did not tell the reader's clock: {error}", False
             # The computer may have been away for long between the two looks.
             if why and not true():
