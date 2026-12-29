@@ -4,9 +4,9 @@ title: Keep the screens and settings of HA Paper under inkswitch
 status: To Do
 assignee: []
 created_date: '2026-12-29T01:53:07Z'
-updated_date: '2026-12-29T04:08:48Z'
+updated_date: '2026-12-29T11:22:53Z'
 field_updated_at:
-  content: '2026-12-29T04:08:48.143Z'
+  content: '2026-12-29T11:22:53.059Z'
 labels:
   - finding
 milestone: 001-boot-menu
@@ -49,4 +49,8 @@ Room: the table is full, no byte is free. Behind the record are littlefs with 80
 Asked 2026-12-29T04:07:37Z
 
 > What should inkswitch do for HA Paper, whose settings and screens do not last under our table? (a) Name it: add says so before it writes, and the page for owners has it. No reader changes. Recommended for now. (b) Add userdata, 128 KB: each slot gets 64 KB smaller, and a reader that has inkswitch needs a restore and a new install. HA Paper's settings and screens last then, and its web console still shows the fallback page. (c) Add www too, 3.25 MB: each slot gets about 1.7 MB smaller. (b) is cheapest before others have inkswitch, so it belongs before the first release if it is wanted at all.
+
+Answered 2026-12-29T11:22:53Z
+
+> I think what will solve this is our own web installer offering options at some point. Or do you see any ohter way? I'm afraid using other web installers would just break things.
 <!-- SECTION:QUESTIONS:END -->
