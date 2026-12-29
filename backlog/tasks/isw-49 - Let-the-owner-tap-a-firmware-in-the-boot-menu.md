@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T21:55:26Z'
-updated_date: '2026-12-29T02:49:50Z'
+updated_date: '2026-12-29T02:50:56Z'
 field_updated_at:
   status: '2026-12-29T02:49:50.623Z'
   assignee: '2026-12-29T02:49:50.623Z'
+  content: '2026-12-29T02:50:56.395Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -36,6 +37,12 @@ Asked by the maintainer after the first use on a reader: the X4 Pro has a touch 
 - [ ] #3 The menu app fits its partition together with the code that puts a firmware back, checked in CI
 - [ ] #4 On a reader, a tap starts a firmware, and the hosted firmware's own touch works afterwards
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. common/: a tap is a finger that comes down and is lifted on the same row, and was not there when the menu opened. A tap on a slot chooses and starts it, one elsewhere does nothing and does not stop the count. With tests on a computer. 2. common/: where the rows are, for the drawing and for the tap. 3. menu/main/touch.c: read the GT911 over I2C, after the first picture is shown, with the pins in the profile. If it does not answer, say so once and never ask again. Leave its pins as they were found before a firmware starts. 4. keys.py: a tap on each row, one elsewhere, a finger that slides off, and a build whose touch chip does not answer. 5. Look at the size.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
