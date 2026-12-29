@@ -1,0 +1,38 @@
+---
+id: ISW-87
+title: Let the shared rules lead install, add, update and restore
+status: To Do
+assignee: []
+created_date: '2026-12-29T22:09:12Z'
+updated_date: '2026-12-29T22:11:04Z'
+field_updated_at:
+  content: '2026-12-29T22:11:04.555Z'
+labels:
+  - phase-2
+milestone: 002-web-installer
+dependencies:
+  - ISW-86
+references:
+  - specs/002-web-installer/spec.md
+documentation:
+  - doc-2
+ordinal: 73000
+workflow_history:
+  - at: '2026-12-29T22:09:14Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+installer/core/src/lead.rs asks for one compare, read or write at a time. installer/cli/src/write/ answers with esptool. Nothing else is in this pull request. Follows decision-21 and contracts/rules-for-the-page.md.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The recorded calls to esptool are the same as before
+- [ ] #2 After a failed answer the lead stops, says what state the reader is in, and says what to do (FR-010)
+- [ ] #3 The scripts install.py, add.py, update.py and chip.py pass
+- [ ] #4 The lead builds for wasm32-unknown-unknown and touches no port
+- [ ] #5 The proofs say that the next write on a reader is the first one after the move (principle VI)
+<!-- AC:END -->

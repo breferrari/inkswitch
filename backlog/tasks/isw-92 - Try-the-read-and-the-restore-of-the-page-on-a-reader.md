@@ -1,0 +1,40 @@
+---
+id: ISW-92
+title: Try the read and the restore of the page on a reader
+status: To Do
+assignee: []
+created_date: '2026-12-29T22:09:42Z'
+updated_date: '2026-12-29T22:11:06Z'
+field_updated_at:
+  content: '2026-12-29T22:11:06.118Z'
+labels:
+  - phase-4
+  - US2
+milestone: 002-web-installer
+dependencies:
+  - ISW-91
+references:
+  - specs/002-web-installer/spec.md
+documentation:
+  - doc-2
+ordinal: 78000
+workflow_history:
+  - at: '2026-12-29T22:09:45Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+For the maintainer, with their own yes for each step and a fresh backup by the command line first. The order is in specs/002-web-installer/quickstart.md, "On a reader".
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The backup of the page equals that of the command line, and its time is written down (SC-004)
+- [ ] #2 The page reaches a healthy reader in download mode through the buttons
+- [ ] #3 A restore from the page leaves the flash equal to the backup, and the reader starts
+- [ ] #4 What the reader does at the restart after a write is written down
+- [ ] #5 A proof in docs/proofs names model, firmware, version and browser (principle VI)
+- [ ] #6 The normal build offers restore (FR-009)
+<!-- AC:END -->

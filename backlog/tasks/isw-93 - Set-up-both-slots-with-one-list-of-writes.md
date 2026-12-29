@@ -1,0 +1,41 @@
+---
+id: ISW-93
+title: Set up both slots with one list of writes
+status: To Do
+assignee: []
+created_date: '2026-12-29T22:09:46Z'
+updated_date: '2026-12-29T22:11:06Z'
+field_updated_at:
+  content: '2026-12-29T22:11:06.447Z'
+labels:
+  - phase-5
+  - US3
+milestone: 002-web-installer
+dependencies:
+  - ISW-84
+  - ISW-87
+references:
+  - specs/002-web-installer/spec.md
+documentation:
+  - doc-2
+ordinal: 79000
+workflow_history:
+  - at: '2026-12-29T22:09:48Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+installer/core/src/setup.rs, by decision-20 and "The list for both slots" in plan.md. The choice is Choice for a slot in specs/002-web-installer/data-model.md. install and add become cases of the list.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Each pair of keep and new, with the first and with the second slot running before, gives a list after whose every write something whole starts, but for the loader and the table (FR-011, principle II)
+- [ ] #2 install and add write the same bytes as before
+- [ ] #3 A firmware that is too long, on trial, or an undone update is refused as an anchor
+- [ ] #4 A firmware in `not_seen_to_work` is not kept and not named to start (FR-021)
+- [ ] #5 nvs and littlefs stay as they are (FR-013)
+- [ ] #6 A script in tests/emulator starts the reader after each write and after a cut inside it
+<!-- AC:END -->
