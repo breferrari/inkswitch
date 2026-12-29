@@ -76,13 +76,13 @@ pub(super) fn explain(
         out,
         "\ninkswitch cannot tell whether the file was made for this reader. One for another device with the"
     )?;
-    writeln!(out, "same chip may show nothing. Then press Reset, and choose the other firmware in the menu.")?;
+    writeln!(out, "same chip may show nothing. Then press Reset, then Power, and choose the other one in the menu.")?;
     writeln!(out, "Both firmwares keep their settings and networks in the same place on the reader. One may not find")?;
     writeln!(out, "its own again after the other ran. The books on the card are not part of that.")?;
     if now.begin > 0 {
         writeln!(out, "\nAn addition was cut off here. This goes on where it stopped.")?;
     }
-    writeln!(out, "\nNobody has tried this on a reader yet. It ran in an emulator only.")?;
+    writeln!(out, "\nThis was tested on a reader, and on an emulated one.")?;
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
     writeln!(
         out,
@@ -124,7 +124,7 @@ pub(super) fn go_on(
 
 pub(super) fn done(new: &New, addition: &Addition, place: &Place, out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "\"{}\" is on the reader, and the chip has what was written.", new.name)?;
-    writeln!(out, "To start it, press Reset and choose it in the boot menu.")?;
+    writeln!(out, "To start it, press Reset, then Power, and choose it in the boot menu.")?;
     if addition.goes.is_some() && addition.goes_whole {
         writeln!(
             out,

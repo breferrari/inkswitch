@@ -34,7 +34,14 @@ pub enum InstallRefusal {
     /// No slot holds a whole firmware.
     NoFirmware,
     /// The firmware in this slot of the backup, 0 or 1, is longer than the new slots.
-    TooLong(u8),
+    TooLong {
+        /// The slot it is in, 0 or 1.
+        from: u8,
+        /// Its length.
+        bytes: u32,
+        /// What a new slot holds.
+        room: u32,
+    },
     /// The update in this slot of the backup has not said yet that it works.
     OnTrial(u8),
     /// There has to be one name for each firmware.
@@ -62,7 +69,11 @@ impl fmt::Display for InstallRefusal {
             ),
             Self::NoLoader => f.write_str("the backup holds no whole loader"),
             Self::NoFirmware => f.write_str("neither slot holds a whole firmware"),
-            Self::TooLong(slot) => write!(f, "the firmware in the {} slot is too long for the new slots", place(slot)),
+            Self::TooLong { from, bytes, room } => write!(
+                f,
+                "the firmware in the {} slot has {bytes} bytes, and a slot of inkswitch holds {room}",
+                place(from)
+            ),
             Self::OnTrial(slot) => write!(
                 f,
                 "the update in the {} slot has not said yet that it works. Start it once, and make a new backup",
@@ -225,8 +236,8 @@ fn whole_firmwares<'a>(
                 continue;
             }
         };
-        if places.slots.iter().any(|s| image.length > s.size) {
-            return Err(InstallRefusal::TooLong(from));
+        if let Some(slot) = places.slots.iter().find(|s| image.length > s.size) {
+            return Err(InstallRefusal::TooLong { from, bytes: image.length, room: slot.size });
         }
         let bytes = backup.part(place.0, image.length).ok_or(InstallRefusal::Profile)?;
         let name = image.details.as_ref().map(|d| d.name.clone());

@@ -6,7 +6,7 @@ mod support;
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::restore::{range, RestoreRefusal};
 use inkswitch_core::{FlashRange, Refusal, SecurityInfo};
-use support::{profile, shipped_table, Reader};
+use support::{earlier_table, profile, shipped_table, Reader};
 
 const FLASH: u32 = 16 << 20;
 
@@ -34,7 +34,9 @@ fn a_damaged_start_is_no_reason_to_refuse() {
     let mut other = profile();
     "other".clone_into(&mut other.shipped[0].0);
     // Empty, damaged, with a wrong check value, and one that no profile has.
-    for bytes in [vec![0xFF; 0x1000], vec![0; 0x1000], b"\xaa\x50\x01\x07".to_vec(), shipped_table(&other)] {
+    for bytes in
+        [vec![0xFF; 0x1000], vec![0; 0x1000], b"\xaa\x50\x01\x07".to_vec(), shipped_table(&other), earlier_table()]
+    {
         let mut damaged = Reader::installed();
         damaged.put(0x8000, &bytes);
         assert!(!damaged.check().0.refusals.is_empty(), "the table is not damaged");

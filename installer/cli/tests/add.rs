@@ -80,7 +80,7 @@ fn an_addition() {
             "\"One\", in the first slot, stays.\n  It is still the one that starts",
             "cannot tell whether the file was made for this reader",
             "settings and networks in the same place",
-            "Nobody has tried this on a reader yet",
+            "This was tested on a reader",
             "inkswitch restore '",
             "write-flash --flash-mode keep",
         ],
@@ -93,7 +93,7 @@ fn an_addition() {
     assert!(first("read-flash 0x0 0x1000000") < first("write-flash"), "it wrote before there was a backup");
     assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (2, 1));
     let flash = it.flash();
-    assert!(flash[0x7D_0000..].starts_with(&firmware("three", 0x2_0000)) && flash[..0x7D_0000] == before[..0x7D_0000]);
+    assert!(flash[0x7B_0000..].starts_with(&firmware("three", 0x2_0000)) && flash[..0x7B_0000] == before[..0x7B_0000]);
     let note = fs::read_to_string(format!("{}.add", it.file)).unwrap();
     assert!(note.trim_end().ends_with(" added") && !note.contains("1a:2b") && !note.contains("Three"), "{note}");
 
@@ -284,12 +284,21 @@ fn a_cut_at_each_write() {
 #[test]
 fn every_refusal_writes_nothing() {
     type Change = fn(&mut Try);
-    let cases: [(Change, bool, &str); 9] = [
+    let cases: [(Change, bool, &str); 10] = [
         (|t| fs::remove_file(&t.image).unwrap(), false, "cannot be read"),
         (|t| fs::write(&t.file, "mine").unwrap(), false, "never overwrites"),
         (|t| fs::write(&t.image, &images()[0][..5000]).unwrap(), false, "damaged or cut off"),
         (|t| fs::write(&t.image, "no image").unwrap(), false, "no firmware image"),
         (|t| t.put(&installed([true, true], 0).0), false, "inkswitch is not whole on this reader"),
+        (
+            |t| {
+                let mut flash = t.flash();
+                flash[0x8000..0x8C00].copy_from_slice(&support::earlier_table());
+                t.put(&flash);
+            },
+            false,
+            "another build of inkswitch",
+        ),
         (|t| t.more = vec!["--name", ""], false, "no name that the menu can show"),
         (|t| t.more = vec!["--name", "One"], true, "has this name already"),
         (
@@ -304,7 +313,7 @@ fn every_refusal_writes_nothing() {
         (
             |t| {
                 let mut flash = t.flash();
-                for at in [0x1_0000, 0x7D_0000] {
+                for at in [0x1_0000, 0x7B_0000] {
                     flash[at + 5000] ^= 1;
                 }
                 t.put(&flash);
@@ -343,7 +352,7 @@ fn another_reader_after_the_yes() {
 /// Nothing else starts while the image is written, so the other firmware is looked at right before that.
 #[test]
 fn a_firmware_that_changed_is_not_left_alone() {
-    let mut it = Try::new(&["--name", "Three", "--slot", "1"]).say("rot", "2 0x7d0100");
+    let mut it = Try::new(&["--name", "Three", "--slot", "1"]).say("rot", "2 0x7b0100");
     let (end, out, log) = it.add(YES);
     assert_eq!((end, count(&log, "write-flash")), (End::Failure, 2), "{out}");
     has(&out, &["Stopped at 3 of", "has to be whole now"]);

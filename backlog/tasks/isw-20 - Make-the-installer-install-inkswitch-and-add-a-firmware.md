@@ -1,15 +1,15 @@
 ---
 id: ISW-20
 title: Make the installer install inkswitch and add a firmware
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:26Z'
-updated_date: '2026-12-28T13:51:13Z'
+updated_date: '2026-12-28T23:17:58Z'
 field_updated_at:
-  status: '2026-12-28T11:18:06.863Z'
+  status: '2026-12-28T23:17:58.529Z'
   assignee: '2026-12-28T10:52:19.861Z'
-  content: '2026-12-28T13:51:13.668Z'
+  content: '2026-12-28T23:17:58.529Z'
 labels:
   - phase-4
   - US2
@@ -38,6 +38,10 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [1, 3, 4]}
+  - at: '2026-12-28T23:17:58Z'
+    from: To verify
+    status: Done
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -49,7 +53,7 @@ installer/core and installer/cli: 'install' and 'add'. The core makes the list o
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A test shows no esptool write command is issued without a checked backup and a yes
-- [ ] #2 On a reader, after install the firmware it had starts with its books and settings, and after add both are in the boot menu
+- [x] #2 On a reader, after install the firmware it had starts with its books and settings, and after add both are in the boot menu
 - [x] #3 The originals are saved before the first write, equal the backup's first bytes up to the end of the table, never reach nvs, and are not made from a reader that has our loader
 - [x] #4 In the emulator, each cut between two steps of install, or while a firmware is moved, leaves a firmware that starts
 <!-- AC:END -->
@@ -134,4 +138,8 @@ Since the review: only the first start of esptool resets the chip. The loader is
 Since the second review: esptool's stub keeps running between two starts (--after no-reset-stub), so nothing resets the chip between the first start and the last. A plain no-reset ends the stub with a reset by software. What check shows on a reader, in this order: that the second start connects at all, since that rests on the running stub, and that no firmware appears on the screen before the end. If either is not so, install must not be run.
 
 To measure at the try too, from the review of PR 30: the time from Reset to the first picture of the menu, with a firmware whose version is found and with one whose version rule finds nothing.
+
+Tried on the maintainer's reader on 2026-12-28, with their yes: docs/proofs/install-on-a-reader.md. The firmware that was there starts with its book, and both are in the boot menu. Criterion 2 stays open for its part about add, which is ISW-35.
+
+On the maintainer's reader on 2026-12-29: docs/proofs/two-firmwares-on-a-reader.md.
 <!-- SECTION:NOTES:END -->

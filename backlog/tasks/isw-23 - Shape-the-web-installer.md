@@ -4,9 +4,9 @@ title: Shape the web installer
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:33Z'
-updated_date: '2026-12-27T22:58:22Z'
+updated_date: '2026-12-28T23:31:16Z'
 field_updated_at:
-  content: '2026-12-27T22:58:22.672Z'
+  content: '2026-12-28T23:31:16.981Z'
 labels: []
 dependencies:
   - ISW-21
@@ -33,3 +33,9 @@ Why: owners of these readers install from a web page, and the first installer is
 - [ ] #2 The maintainer approved the plan
 - [ ] #3 The plan is split into tasks
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Asked for on 2026-12-29: the page makes it easy to put any firmware into either slot. ISW-48, on the branch of ISW-17, is the same task again. This one stays.
+<!-- SECTION:NOTES:END -->

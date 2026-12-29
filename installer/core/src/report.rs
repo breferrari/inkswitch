@@ -139,8 +139,18 @@ pub enum Refusal {
     TableChecksum,
     /// The table is neither the shipped nor the installed one of a profile.
     UnknownTable,
+    /// The same, and the loader is inkswitch's: another build wrote them.
+    OtherInkswitch,
     /// A lock is set.
     Locked(Lock),
+}
+
+impl Refusal {
+    /// Whether it is about the partition table alone. Writing a backup back takes such a reason away.
+    #[must_use]
+    pub const fn is_of_the_table(&self) -> bool {
+        matches!(self, Self::TableFault(_) | Self::TableChecksum | Self::UnknownTable | Self::OtherInkswitch)
+    }
 }
 
 impl fmt::Display for Lock {
@@ -181,6 +191,9 @@ impl fmt::Display for Refusal {
             }),
             Self::TableChecksum => f.write_str("the partition table's check value is wrong or missing"),
             Self::UnknownTable => f.write_str("no profile has this partition table"),
+            Self::OtherInkswitch => f.write_str(
+                "another build of inkswitch is on it, whose partition table this one does not know. To go on, restore the backup from before that install, then install again",
+            ),
             Self::Locked(lock) => write!(f, "the reader is locked: {lock}"),
         }
     }

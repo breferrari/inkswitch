@@ -4,9 +4,9 @@ title: Write the guide from zero and what each firmware's update does
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:30Z'
-updated_date: '2026-12-27T22:55:03Z'
+updated_date: '2026-12-28T23:31:18Z'
 field_updated_at:
-  content: '2026-12-27T22:55:03.640Z'
+  content: '2026-12-28T23:31:18.508Z'
 labels:
   - phase-5
 milestone: 001-boot-menu
@@ -35,3 +35,9 @@ README and docs/: from one firmware to two by the README alone, what was seen on
 - [ ] #1 Somebody who has not seen inkswitch goes from one firmware to two with the README alone
 - [ ] #2 Each claim about a reader names the model, firmware and version, or is marked unverified
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+What an install changes and every way back is ISW-58. What two firmwares do to each other's settings is ISW-55.
+<!-- SECTION:NOTES:END -->

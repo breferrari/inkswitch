@@ -4,11 +4,11 @@ title: Make the loader start what the record says
 status: To verify
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-28T10:32:21Z'
+updated_date: '2026-12-28T23:32:40Z'
 field_updated_at:
   status: '2026-12-28T09:14:19.495Z'
   assignee: '2026-12-28T09:14:33.754Z'
-  content: '2026-12-28T10:32:21.865Z'
+  content: '2026-12-28T23:32:40.287Z'
 labels:
   - phase-2
   - US1
@@ -94,4 +94,8 @@ Seen in the emulator only: 12 of 12 cases, and 7 checks of isw_start_order() on 
 To try on a reader, with ISW-7: criterion 3, twenty starts, and the reset reason of the Reset button, a power cycle, the installer's reset and a wake by Power.
 
 From ISW-29: the loader no longer reads the record, the flash chip's id or a table of its own. That closes the notes here on the 8 KB read at each start, on the size byte of the chip's id, on a damaged table and on a record of a later version, which the menu app handles. ESP-IDF still reads the table and otadata. Criterion 3 is open as before.
+
+Seen on a reader on 2026-12-28, see docs/proofs/install-on-a-reader.md: a wake by Power goes back to the firmware, and the menu opened after Reset and Power were pressed. Whether Reset alone does it was not seen. Criterion 3, twenty measured starts, is still open.
+
+On 2026-12-29 Reset alone did not open the menu on the reader: it turns it off, and Power then opens it. Still open is criterion 3 only. The way to time it is in ISW-54, and the reset reasons are in ISW-9.
 <!-- SECTION:NOTES:END -->

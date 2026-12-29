@@ -1,15 +1,15 @@
 ---
 id: ISW-35
 title: Make the installer add a firmware
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T10:52:15Z'
-updated_date: '2026-12-28T13:55:47Z'
+updated_date: '2026-12-28T23:17:57Z'
 field_updated_at:
-  status: '2026-12-28T13:55:10.659Z'
+  status: '2026-12-28T23:17:57.146Z'
   assignee: '2026-12-28T13:15:32.718Z'
-  content: '2026-12-28T13:55:47.726Z'
+  content: '2026-12-28T23:17:57.146Z'
 labels:
   - phase-4
   - US2
@@ -29,6 +29,10 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [1, 3]}
+  - at: '2026-12-28T23:17:57Z'
+    from: To verify
+    status: Done
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -40,7 +44,7 @@ installer/core and installer/cli: 'add', as the contract has it. It makes a full
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 A test shows no esptool write command is issued without a checked backup and a yes
-- [ ] #2 On a reader, after add both firmwares are in the boot menu, and the one that was there starts with its books and settings
+- [x] #2 On a reader, after add both firmwares are in the boot menu, and the one that was there starts with its books and settings
 - [x] #3 In the emulator, each cut between two steps of add leaves a firmware that starts
 <!-- AC:END -->
 
@@ -90,4 +94,8 @@ Evidence, 2026-12-28: the command's tests see no write before the backup and the
 Open until the maintainer answers, and the merge waits for it: add makes its own backup in place of taking one, and the copy on the card moves to ISW-17. The description of this task still names the copy.
 
 Answered by the maintainer on 2026-12-28: yes to both, decision-11.
+
+For the try on a reader, 2026-12-28: the maintainer may take CrossInk 2.1.0, firmware-x4-pro-v2.1.0.bin, 5,870,176 bytes, which fits. By its source it uses /.crosspoint on the card, as CrossPoint does, so it may change that one's settings and reading progress. inkswitch's backup does not hold the card. Copy the card before the try.
+
+On the maintainer's reader on 2026-12-29, with CrossInk 2.1.0: docs/proofs/two-firmwares-on-a-reader.md. The CrossPoint that was there opened its book with its settings.
 <!-- SECTION:NOTES:END -->

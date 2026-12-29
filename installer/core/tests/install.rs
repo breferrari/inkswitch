@@ -213,9 +213,12 @@ fn what_is_refused() {
     no_loader.flash[..0x8000].fill(0xFF);
     assert_eq!(refused(&no_loader, &names), InstallRefusal::NoLoader);
     assert_eq!(refused(&sold([None, None], BLANK), &[]), InstallRefusal::NoFirmware);
-    let long = firmware("long", 0x7C_0000);
-    assert_eq!(refused(&sold([Some(&long), None], BLANK), &["Long"]), InstallRefusal::TooLong(0));
-    assert_eq!(refused(&sold([None, Some(&long)], BLANK), &["Long"]), InstallRefusal::TooLong(1));
+    // It fits a slot as shipped, and not a new one.
+    let long = firmware("long", 0x7A_0000);
+    let too_long = |from| InstallRefusal::TooLong { from, bytes: long.len() as u32, room: 0x7A_0000 };
+    assert!(long.len() < 0x7E_0000 && too_long(1).to_string().contains(&format!("{} bytes", long.len())));
+    assert_eq!(refused(&sold([Some(&long), None], BLANK), &["Long"]), too_long(0));
+    assert_eq!(refused(&sold([None, Some(&long)], BLANK), &["Long"]), too_long(1));
     for state in [0, 1] {
         let trial = sold([Some(&a), Some(&b)], [Some((1, 2)), Some((2, state))]);
         assert_eq!(refused(&trial, &names), InstallRefusal::OnTrial(1));
@@ -282,7 +285,7 @@ fn no_write_touches_what_is_the_firmwares_own() {
     let a = firmware("one", 5000);
     let reader = sold([Some(&a), None], BLANK);
     let (toml, csv) = support::profile_texts();
-    for (from, to) in [("0xF90000", "0xFD0000"), ("0xFCE000", "0xFCF000"), ("0xF90000", "0xFF0000")] {
+    for (from, to) in [("0xF50000", "0xFD0000"), ("0xFCE000", "0xFCF000"), ("0xF50000", "0xFF0000")] {
         let wrong = inkswitch_core::Profile::parse(&toml, &csv.replace(from, to)).unwrap();
         let names = ["One".to_owned()];
         let got = plan(&wrong, &reader.check().0, &backup(&reader.flash), &built(), &names);

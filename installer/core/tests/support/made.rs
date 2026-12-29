@@ -9,7 +9,7 @@ use super::{image, profile, Reader};
 
 pub const FIRST: usize = 0x1_0000;
 pub const SECOND: usize = 0x7F_0000;
-pub const NEW_SECOND: usize = 0x7D_0000;
+pub const NEW_SECOND: usize = 0x7B_0000;
 pub const OTADATA: usize = 0xE000;
 
 /// An image whose bytes fit its hash, of about `length` bytes.

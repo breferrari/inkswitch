@@ -117,7 +117,8 @@ fn contents(
         return Ok(());
     }
     let Some((profile, layout)) = fits else {
-        report.refusals.push(Refusal::UnknownTable);
+        let ours = kind == Loader::Ours;
+        report.refusals.push(if ours { Refusal::OtherInkswitch } else { Refusal::UnknownTable });
         return Ok(());
     };
     report.model = Some(profile.model.clone());
