@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:12Z'
-updated_date: '2026-12-29T23:41:24Z'
+updated_date: '2026-12-29T23:45:25Z'
 field_updated_at:
-  content: '2026-12-29T23:26:34.656Z'
   status: '2026-12-29T23:41:24.511Z'
   assignee: '2026-12-29T23:41:24.511Z'
+  content: '2026-12-29T23:45:25.336Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -26,6 +26,8 @@ workflow_history:
   - at: '2026-12-29T23:41:24Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T23:45:25Z'
+    checked: {ac: [1, 2, 4, 5, 6, 7, 8]}
 ---
 
 ## Description
@@ -36,14 +38,14 @@ installer/core/src/lead.rs asks for one compare, read or write at a time. instal
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The recorded calls to esptool are the same as before
-- [ ] #2 After a failed answer the lead stops, says what state the reader is in, and says what to do (FR-010)
+- [x] #1 The recorded calls to esptool are the same as before
+- [x] #2 After a failed answer the lead stops, says what state the reader is in, and says what to do (FR-010)
 - [ ] #3 The scripts install.py, add.py, update.py and chip.py pass
-- [ ] #4 The lead builds for wasm32-unknown-unknown and touches no port
-- [ ] #5 The proofs say that the next write on a reader is the first one after the move (principle VI)
-- [ ] #6 installer/cli/tests/calls/ has no change in this pull request, and the other tests of the commands have none
-- [ ] #7 After each cut that the emulator's scripts make, the state that the lead names is what the emulated reader then does
-- [ ] #8 A stop shows no address of a reader
+- [x] #4 The lead builds for wasm32-unknown-unknown and touches no port
+- [x] #5 The proofs say that the next write on a reader is the first one after the move (principle VI)
+- [x] #6 installer/cli/tests/calls/ has no change in this pull request, and the other tests of the commands have none
+- [x] #7 After each cut that the emulator's scripts make, the state that the lead names is what the emulated reader then does
+- [x] #8 A stop shows no address of a reader
 <!-- AC:END -->
 
 ## Implementation Notes
