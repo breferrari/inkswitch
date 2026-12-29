@@ -1,12 +1,15 @@
 ---
 id: ISW-55
 title: Find out what two firmwares do to each other's settings
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:30:05Z'
-updated_date: '2026-12-29T01:06:28Z'
+updated_date: '2026-12-29T01:26:40Z'
 field_updated_at:
   content: '2026-12-29T01:06:28.388Z'
+  status: '2026-12-29T01:26:40.776Z'
+  assignee: '2026-12-29T01:26:40.776Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -14,6 +17,9 @@ ordinal: 48000
 workflow_history:
   - at: '2026-12-28T23:30:09Z'
     status: To Do
+  - at: '2026-12-29T01:26:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
