@@ -4,9 +4,9 @@ title: Install from the page after one typed yes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-29T22:11:07Z'
+updated_date: '2026-12-29T22:18:23Z'
 field_updated_at:
-  content: '2026-12-29T22:11:07.735Z'
+  content: '2026-12-29T22:18:23.437Z'
 labels:
   - phase-5
   - US3
@@ -39,4 +39,12 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 - [ ] #4 Each write is compared with the chip's checksum (FR-010)
 - [ ] #5 The page and `inkswitch setup` leave the same flash (SC-003)
 - [ ] #6 It passes in Chromium and in Firefox, for each starting point of the draft
+- [ ] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
+- [ ] #8 What the rules say of the anchor stands in the list before the yes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The starting points: a reader with the stock firmware alone, one with another firmware alone, and one with inkswitch and two firmwares. Each also with the second slot running.
+<!-- SECTION:NOTES:END -->

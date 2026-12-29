@@ -4,9 +4,9 @@ title: Put the page together from plain files
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:06Z'
-updated_date: '2026-12-29T22:11:03Z'
+updated_date: '2026-12-29T22:18:40Z'
 field_updated_at:
-  content: '2026-12-29T22:11:03.953Z'
+  content: '2026-12-29T22:18:40.697Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -36,3 +36,9 @@ web/index.html, web/style.css, web/page/, web/build.mjs, and the crate installer
 - [ ] #5 No model and no firmware is named in the logic, held by a test (FR-003, principle V)
 - [ ] #6 CI builds the page and runs its tests
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The clickable draft of the page lives outside the repository. This task brings its look in.
+<!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: Hold the readers and the known firmwares as data
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:03Z'
-updated_date: '2026-12-29T22:11:03Z'
+updated_date: '2026-12-29T22:18:14Z'
 field_updated_at:
-  content: '2026-12-29T22:11:03.654Z'
+  content: '2026-12-29T22:18:14.691Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -34,4 +34,5 @@ profiles/models.toml and profiles/releases.toml, read and checked in installer/c
 - [ ] #3 What works comes first, then A to Z, for brands and models (FR-027)
 - [ ] #4 A new firmware, or a model whose chip and panel are supported, needs no change to the logic (SC-005, principle V)
 - [ ] #5 `seen` tells a reader from the emulator, and holds what was seen until now (FR-020, principle VI)
+- [ ] #6 What the update of the stock firmware does to the other slot says "not known" until it was seen
 <!-- AC:END -->

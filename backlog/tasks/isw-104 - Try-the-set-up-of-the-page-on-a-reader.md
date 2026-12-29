@@ -4,9 +4,9 @@ title: Try the set-up of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:10:20Z'
-updated_date: '2026-12-29T22:11:09Z'
+updated_date: '2026-12-29T22:18:25Z'
 field_updated_at:
-  content: '2026-12-29T22:11:09.986Z'
+  content: '2026-12-29T22:18:25.729Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -38,3 +38,9 @@ For the maintainer, with their own yes for each step and a fresh backup first. T
 - [ ] #5 Somebody who never used a command line did it by the page alone (SC-001)
 - [ ] #6 The normal build offers what was seen to work, and a proof names model, firmware and version (principle VI)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The normal build changes only after the maintainer has seen the proof.
+<!-- SECTION:NOTES:END -->

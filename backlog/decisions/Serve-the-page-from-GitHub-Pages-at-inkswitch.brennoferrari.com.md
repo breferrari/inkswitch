@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-29T22:08:00Z'
+updated_date: '2026-12-29T22:18:32Z'
 id: decision-25
 title: Serve the page from GitHub Pages at inkswitch.brennoferrari.com
 date: '2026-12-29T22:07:58Z'
@@ -8,7 +8,7 @@ status: accepted
 ## Context
 
 <!-- SECTION:CONTEXT:BEGIN -->
-The spec of the web installer left open where the page is served from. From specs/002-web-installer/spec.md, decided by the maintainer 5
+The spec of the web installer left open where the page is served from. From specs/002-web-installer/spec.md, "Decided by the maintainer", the fifth point.
 <!-- SECTION:CONTEXT:END -->
 
 ## Decision

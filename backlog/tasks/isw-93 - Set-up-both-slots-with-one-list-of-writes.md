@@ -4,9 +4,9 @@ title: Set up both slots with one list of writes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:46Z'
-updated_date: '2026-12-29T22:11:06Z'
+updated_date: '2026-12-29T22:18:18Z'
 field_updated_at:
-  content: '2026-12-29T22:11:06.447Z'
+  content: '2026-12-29T22:18:18.393Z'
 labels:
   - phase-5
   - US3
@@ -38,4 +38,5 @@ installer/core/src/setup.rs, by decision-20 and "The list for both slots" in pla
 - [ ] #4 A firmware in `not_seen_to_work` is not kept and not named to start (FR-021)
 - [ ] #5 nvs and littlefs stay as they are (FR-013)
 - [ ] #6 A script in tests/emulator starts the reader after each write and after a cut inside it
+- [ ] #7 The list says from which write on the reader depends on a firmware that never started on it, and that a kept older version is the anchor for a while, with settings that a newer one wrote
 <!-- AC:END -->

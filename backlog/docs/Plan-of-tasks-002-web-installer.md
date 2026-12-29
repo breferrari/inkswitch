@@ -7,7 +7,7 @@ labels:
 ---
 # Plan of tasks: 002-web-installer
 
-What the tasks of the [web installer](../../specs/002-web-installer/spec.md) have in common. The maintainer said yes to the plan on 2026-12-29 with "it looks good for now, we adjust as we go once we have it", and to this list on the same day. A change to what was agreed goes back to the maintainer.
+What the tasks of the [web installer](../../specs/002-web-installer/spec.md) have in common. The maintainer said yes to the plan on 2026-12-29 with "i think it looks good for now, we adjust as we go once we have it", and to this list on the same day. A change to what was agreed goes back to the maintainer.
 
 Before the phases: ISW-11 Read a reader's whole flash in a browser. ISW-82 Write to a reader's flash from a browser, on the emulated chip.
 
@@ -38,6 +38,7 @@ Before the phases: ISW-11 Read a reader's whole flash in a browser. ISW-82 Write
 - ISW-88 Pick the reader, connect, and stop at a wrong one
 - ISW-89 Show what is on the reader
 - ISW-90 Save the backup from the page
+- ISW-105 Look for what tells an X4C from an X4 Pro
 
 **Checkpoint:** nothing in the page can write.
 
@@ -64,6 +65,7 @@ Before the phases: ISW-11 Read a reader's whole flash in a browser. ISW-82 Write
 - ISW-96 Choose the firmwares and give their files
 - ISW-97 Install from the page after one typed yes
 - ISW-98 Go on after a cut from the page
+- ISW-106 Try the update of the stock firmware under inkswitch
 
 **Checkpoint:** the page and the command line leave the same flash.
 
@@ -77,7 +79,7 @@ Before the phases: ISW-11 Read a reader's whole flash in a browser. ISW-82 Write
 
 ## Phase 7: To the public
 
-**Purpose:** what has to be right before others use it.
+**Purpose:** what has to be right before others use it. The page may go online with less than it will have: what was not tried on a reader is not in the public build.
 
 - ISW-100 Decide about the older table of the maker
 - ISW-101 Check the logos before the page is public
@@ -87,7 +89,7 @@ Before the phases: ISW-11 Read a reader's whole flash in a browser. ISW-82 Write
 
 ## Order and what can go side by side
 
-- ISW-84, ISW-85, ISW-86 and ISW-95 wait for nothing. ISW-82 is needed by ISW-88.
+- ISW-84, ISW-85, ISW-86, ISW-95 and ISW-105 wait for nothing. ISW-82 is needed by ISW-88.
 - Phase 2 can go beside phase 3. ISW-91 needs both.
 - ISW-93 needs the lead and the data, not the page. ISW-94 comes after it, beside the page's own tasks.
 - Phases 5 and 6 are built while ISW-92 waits for the maintainer. What was not tried on a reader stays in the build with `untried`.

@@ -4,9 +4,9 @@ title: Let the shared rules lead install, add, update and restore
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:12Z'
-updated_date: '2026-12-29T22:11:04Z'
+updated_date: '2026-12-29T22:18:41Z'
 field_updated_at:
-  content: '2026-12-29T22:11:04.555Z'
+  content: '2026-12-29T22:18:41.896Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -36,3 +36,9 @@ installer/core/src/lead.rs asks for one compare, read or write at a time. instal
 - [ ] #4 The lead builds for wasm32-unknown-unknown and touches no port
 - [ ] #5 The proofs say that the next write on a reader is the first one after the move (principle VI)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+chip.py holds restore too, with cuts.
+<!-- SECTION:NOTES:END -->
