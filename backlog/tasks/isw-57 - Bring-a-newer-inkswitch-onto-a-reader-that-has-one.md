@@ -1,13 +1,13 @@
 ---
 id: ISW-57
 title: Bring a newer inkswitch onto a reader that has one
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:16Z'
-updated_date: '2026-12-29T11:03:33Z'
+updated_date: '2026-12-29T11:13:07Z'
 field_updated_at:
-  status: '2026-12-29T10:20:33.300Z'
+  status: '2026-12-29T11:13:07.617Z'
   assignee: '2026-12-29T10:20:33.300Z'
   content: '2026-12-29T11:03:33.311Z'
 labels: []
@@ -23,6 +23,9 @@ workflow_history:
     checked: {ac: [1]}
   - at: '2026-12-29T11:03:33Z'
     checked: {ac: [2, 3]}
+  - at: '2026-12-29T11:13:07Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description
