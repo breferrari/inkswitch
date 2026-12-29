@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:16Z'
-updated_date: '2026-12-29T10:38:27Z'
+updated_date: '2026-12-29T11:03:33Z'
 field_updated_at:
   status: '2026-12-29T10:20:33.300Z'
   assignee: '2026-12-29T10:20:33.300Z'
-  content: '2026-12-29T10:38:27.712Z'
+  content: '2026-12-29T11:03:33.311Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -21,6 +21,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [1]}
+  - at: '2026-12-29T11:03:33Z'
+    checked: {ac: [2, 3]}
 ---
 
 ## Description
@@ -32,8 +34,8 @@ Today a newer loader or menu app gets onto a reader only by restore and install.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The maintainer approved the command and its contract
-- [ ] #2 In the emulator, each cut leaves a reader that starts, or that the same command brings back
-- [ ] #3 Both slots, nvs, littlefs, otadata and the record are the same before and after
+- [x] #2 In the emulator, each cut leaves a reader that starts, or that the same command brings back
+- [x] #3 Both slots, nvs, littlefs, otadata and the record are the same before and after
 - [ ] #4 On a reader, the menu is the new one and both firmwares start
 <!-- AC:END -->
 
@@ -49,6 +51,8 @@ Today a newer loader or menu app gets onto a reader only by restore and install.
 Done once by hand on 2026-12-29, with esptool: backup, menu app, loader, compare. In docs/proofs/two-firmwares-on-a-reader.md.
 
 check, add and remove still take the maintainer's reader for one with inkswitch, by their source. Neither was run on it since the write of 2026-12-29.
+
+docs/proofs/update-in-the-emulator.md has the runs. Criterion 4 needs a reader and the maintainer's yes for the write: run update with a newer build, look at the menu, and start both firmwares.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

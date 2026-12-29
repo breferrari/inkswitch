@@ -19,13 +19,14 @@ Nothing is burned into the chip, so nothing here is for good.
 
 ## Every way back
 
-**Which backup?** `install`, `add` and `remove` each want or make one, so you may have several. The one from before the install is your reader as it was before inkswitch. The newest is your reader before the last change.
+**Which backup?** `install`, `add`, `update` and `remove` each want or make one, so you may have several. The one from before the install is your reader as it was before inkswitch. The newest is your reader before the last change.
 
 | You want | Do this | You need | What is lost |
 |---|---|---|---|
 | **The reader exactly as it was when a backup was made** | `inkswitch restore <backup>` | That backup | What came into the flash since then: a firmware you added or updated, and new settings and networks there. The card stays as it is now |
 | **The same, with esptool alone** | The command below | That backup and [esptool](https://github.com/espressif/esptool) | The same |
 | **inkswitch gone, and today's firmware kept** (not tried on a reader yet) | `inkswitch remove --keep <1 or 2> --backup <new file> --originals <file>.originals` | The originals, or the full backup from before the install | The firmware that you don't keep: it is only in the new backup that `remove` makes first. Afterwards there is one firmware, in the first slot, and the second is empty |
+| **The inkswitch from before an `update`** (not tried on a reader yet) | `inkswitch update --build <folder of that build> --backup <new file>` | The two files of that build | Nothing else: your firmwares and settings stay |
 | **A firmware back that an update overwrote** | `inkswitch add <its file> --backup <new file>` | The file of that firmware, as its project releases it | Whatever is in that slot now. It is in the new backup |
 
 With esptool alone:
@@ -51,6 +52,6 @@ Otherwise the way in is a part of the chip that no write to the flash can change
 
 ## When a command was cut off
 
-Run the same command again, with the same file names. `install`, `add` and `remove` go on where they stopped, and `restore` writes all of it once more. Until then the reader may not start, and that is no damage. Each command prints what to do when it stops.
+Run the same command again, with the same file names. `install`, `add`, `update` and `remove` go on where they stopped, and `restore` writes all of it once more. Until then the reader may not start, and that is no damage. Each command prints what to do when it stops.
 
 Which of these ways was tried, and on what, is in [the proof](proofs/ways-back.md).
