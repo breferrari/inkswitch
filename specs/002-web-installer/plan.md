@@ -174,7 +174,7 @@ As in the command line: a build without `untried` has no write in it that was no
 
 ### How the page is put together
 
-`build.mjs` copies the files, the WebAssembly, the serial library, the loader and the menu app into one folder. It writes the hash of each into the page, and the version and the commit. The page's policy allows its own files and `api.github.com`. Whether browsers refuse a changed module by the hash in an import map is looked at in the first task that needs it. Otherwise the modules are joined into one file with a hash. This is [decision-22](../../backlog/decisions/Build-the-page-from-plain-files-without-a-framework.md).
+`build.mjs` copies the files, the WebAssembly, the serial library, the loader and the menu app into one folder. It writes the hash of each into the page, and the version and the commit. The page's policy allows its own files and `api.github.com`. The policy names each script by its hash and not by its place, and an import map holds the hash of each module. Chromium 160 and Firefox 162 then run no changed module, and none that comes without a hash. So the modules stay as they are, and a browser that does not know hashes in an import map runs nothing. This is [decision-22](../../backlog/decisions/Build-the-page-from-plain-files-without-a-framework.md).
 
 ## Order of the work
 

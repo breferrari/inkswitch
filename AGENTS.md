@@ -102,6 +102,7 @@ tests/emulator/put_back.py --qemu <file>               # after a change to what 
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
+node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 (cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to tests/browser: what its pages may send
@@ -116,7 +117,8 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 
 - Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Files that belong together are in a folder of their own, once there are enough of them to group. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
 - `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. `common/` is the C of both that decides and touches no hardware, with a test that runs on a computer.
-- `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader.
+- `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader. `installer/web` gives the rules to the page and adds none.
+- `web/` is the page: plain files, no framework and no package. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
 - No reader model and no firmware is named outside `profiles/` and test data (principle V).
 - Rust: no `unwrap`, `expect` or `panic!` outside tests, no `unsafe`, a doc comment on every public item. C: warnings are errors.

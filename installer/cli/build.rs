@@ -1,4 +1,4 @@
-//! Puts every profile, a folder in `profiles/`, into the program, so that no source file names a model.
+//! Puts every profile, a folder in `profiles/`, into the program, so that no source file names a model. The page's rules are built with it too.
 
 use std::path::Path;
 use std::{env, fs, io};
@@ -20,7 +20,8 @@ fn main() -> io::Result<()> {
         for file in [&reader, &table] {
             println!("cargo::rerun-if-changed={}", file.display());
         }
-        code += &format!("    (include_str!({reader:?}), include_str!({table:?})),\n");
+        let name = path.file_name().unwrap_or_default();
+        code += &format!("    ({name:?}, include_str!({reader:?}), include_str!({table:?})),\n");
     }
     code += "]\n";
     let out = env::var_os("OUT_DIR").ok_or_else(|| io::Error::other("no OUT_DIR"))?;

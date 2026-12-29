@@ -1,0 +1,20 @@
+[package]
+name = "inkswitch-web"
+description = "Gives the installer's rules to the web page. It adds no rule."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+# The same list of profiles as in the command line.
+build = "../cli/build.rs"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+inkswitch-core = { path = "../core" }
+# web/build.mjs wants the tool of exactly this version.
+wasm-bindgen = "=0.2.131"
+
+[lints]
+workspace = true
