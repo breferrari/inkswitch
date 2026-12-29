@@ -1,12 +1,15 @@
 ---
 id: ISW-61
 title: Show a version for a firmware whose image names none
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:30:38Z'
-updated_date: '2026-12-28T23:35:21Z'
+updated_date: '2026-12-29T00:59:24Z'
 field_updated_at:
   content: '2026-12-28T23:35:21.199Z'
+  status: '2026-12-29T00:59:24.845Z'
+  assignee: '2026-12-29T00:59:24.845Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -14,6 +17,9 @@ ordinal: 54000
 workflow_history:
   - at: '2026-12-28T23:30:42Z'
     status: To Do
+  - at: '2026-12-29T00:59:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
