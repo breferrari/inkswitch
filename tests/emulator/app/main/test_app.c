@@ -1,7 +1,8 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
 // "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute,
 // "confirm" for a restart after it said that it works, "back" for the firmware from before, by its own call, "update" for
-// an update with a copy of itself, and a restart, "try" for one that is on trial,
+// an update with a copy of itself, and a restart, "try" for one that is on trial, "damage" for a sleep after a change inside
+// its own image, "forget" for the same with an empty register,
 // "over" to hand over to the other slot, "hand" for the same with an otadata of its own making, "unsure" for "over" as a
 // firmware does it that is built with ESP-IDF's rollback, "menu" to name the factory partition, or "done". The orders are words in the
 // partition coredump, one for each start.
@@ -23,6 +24,7 @@
 #include "freertos/task.h"
 #include "soc/rtc_cntl_reg.h"
 #include "soc/soc.h"
+#include "spi_flash_mmap.h"
 
 #define KEPT 0x15377E57u
 #define OWN_VALUE 0x12345678u
@@ -70,6 +72,17 @@ static void update(bool on_trial)
     printf("test app: updated\n");
     fflush(stdout);
     esp_restart();
+}
+
+// In the image and mapped as the rest of it, and nothing reads it. An erased byte can be written.
+static const uint8_t spare[64] __attribute__((used, aligned(4))) = {[0 ... 63] = 0xFF};
+
+// Changes bytes inside a segment, so neither the checksum nor the hash of the image fits any more.
+static void damage(void)
+{
+    const esp_partition_t *own = esp_ota_get_running_partition();
+    const uint8_t none[sizeof spare] = {0};
+    ESP_ERROR_CHECK(esp_partition_write(own, spi_flash_cache2phys(spare) - own->address, none, sizeof none));
 }
 
 static const esp_partition_t *other_slot(void)
@@ -134,6 +147,8 @@ void app_main(void)
         esp_restart();
     }
     if (!strcmp(order, "restart") || !strcmp(order, "confirm")) esp_restart();
-    if (!strcmp(order, "sleep")) esp_deep_sleep(200 * 1000);
+    if (!strcmp(order, "damage") || !strcmp(order, "forget")) damage();
+    if (!strcmp(order, "forget")) REG_WRITE(RTC_CNTL_STORE0_REG, 0);
+    if (!strcmp(order, "sleep") || !strcmp(order, "damage") || !strcmp(order, "forget")) esp_deep_sleep(200 * 1000);
     printf("test app: done\n");
 }

@@ -1,8 +1,10 @@
 #include "isw_crash.h"
 
-// The word: a mark in bits 24 to 31, the slot in 23, the count in 21 and 22, and the time of the start below.
+// The word: a mark in bits 24 to 31, the slot in 23, the count in 21 and 22, whether the image was checked in 20, and the time
+// of the start below. The time comes round after 12 days, and only its distance to a crash within a minute counts.
 #define MARK 0xC5u
-#define TIME_MASK 0x1FFFFFu
+#define CHECKED (1u << 20)
+#define TIME_MASK 0xFFFFFu
 
 bool isw_crash_was_one(int reason, uint32_t note)
 {
@@ -40,4 +42,19 @@ uint32_t isw_crash_count(uint32_t kept, bool crashed, bool woke, int slot, uint3
 bool isw_crash_too_many(uint32_t word)
 {
     return word >> 24 == MARK && count_of(word) >= ISW_CRASH_LIMIT;
+}
+
+uint32_t isw_checked_yes(uint32_t word)
+{
+    return word >> 24 == MARK ? word | CHECKED : word;
+}
+
+uint32_t isw_checked_no(uint32_t word)
+{
+    return word >> 24 == MARK ? word & ~CHECKED : word;
+}
+
+bool isw_checked(uint32_t word, int slot)
+{
+    return word >> 24 == MARK && word & CHECKED && (int)(word >> 23 & 1) == slot;
 }

@@ -72,7 +72,7 @@ The split into a bootloader and a menu app is [decision-1](../../backlog/decisio
 
 The bootloader neither reads nor writes the record: that is the menu app's. ESP-IDF's part of it writes otadata, and only for an update on trial.
 
-**How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot and the time of the start are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. A wake from the menu's own sleep does not, if the menu had opened because of the crashes: it opens again. The 60 seconds go by the nominal rate of the chip's internal slow clock. If a firmware switches that clock to a 32 kHz crystal, they become about four minutes, and later crashes count too.
+**How crashes are counted.** A hosted firmware cannot tell us that it started well. But ESP-IDF's panic handler leaves a note in a register before it restarts the chip, and a watchdog is a reset reason of its own. The count, the slot, the time of the start and the bit for a wake are in `RTC_CNTL_STORE0`, a register that ESP-IDF v5.5.5 calls reserved and does not use. So nothing is written to the flash. A restart that was wanted, a wake, a reset by hand, another slot and a later crash each begin a new count. A wake from the menu's own sleep does not, if the menu had opened because of the crashes: it opens again. The 60 seconds go by the nominal rate of the chip's internal slow clock. If a firmware switches that clock to a 32 kHz crystal, they become about four minutes, and later crashes count too.
 
 Not counted: a firmware that hangs without a reset, and one that hangs before it has stopped the RTC watchdog of the bootloader, because that reset clears the register too. The Reset button opens the menu in both cases.
 
@@ -92,7 +92,13 @@ A code search of the default branches of arduino-esp32, freeink-sdk and CrossPoi
 
 **An update** is noticed by the menu app, when it opens: a slot holds an image that the record does not know. The update itself goes on without the menu, as that firmware intends. A wake and a restart go past the menu too, so it can be weeks until the owner learns of it (FR-014). If the firmware that was in the slot is in neither slot now, the record keeps its name.
 
-ESP-IDF has a shorter way for a wake, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`: it starts the last app without a check of its image. The loader leaves it out on purpose, because it goes past the order above. If a wake turns out too slow on a reader (FR-002), this is the place to look, and it needs the order built into it.
+**A wake does not read the whole image again** (FR-021). ESP-IDF reads and hashes an image from end to end before it starts it, some MB at each start. The loader leaves that out at a wake from deep sleep, if it checked the image of the slot that otadata names at an earlier start, and that slot was the last one started. One bit in the word of the crash count says so. The header and the segments are looked at all the same, so a slot that was erased is refused. If that fails, the whole check and the order above follow.
+
+Every other start checks the whole image: the first one of a slot, a restart, a crash, a start from the menu. An update on trial never gets the bit, and a reset by hand takes it away, because a computer may have written to the reader. While a firmware keeps a value of its own in the register, each wake checks the whole image too. That case does not meet FR-021: the loader then has no place for its note, and cannot know that the image was checked.
+
+What is given up: bytes that change inside an image while the reader sleeps are not noticed at the wake. If the firmware then crashes, the next start checks the whole image, and the menu says that it does not start. If it does not crash, it runs on until its next restart.
+
+ESP-IDF's own way, `CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP`, is left out: it goes past the order above, and keeps its note in RTC memory that a firmware may use.
 
 ### What the menu app does
 

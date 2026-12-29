@@ -46,5 +46,20 @@ int main(void)
 
     w = isw_crash_count(0, false, false, 1, 0x1FFFFE); // the time in the word begins again
     CHECK_EQUAL("over the end of the clock", COUNT(isw_crash_count(w, true, false, 1, 0x200003)), 1);
+
+    uint32_t start = isw_crash_count(0, false, false, 1, 5), checked = isw_checked_yes(start);
+    CHECK("a new word does not say that the image was checked", !isw_checked(start, 1));
+    CHECK("then it does, of its slot alone", isw_checked(checked, 1) && !isw_checked(checked, 0));
+    CHECK("the next start has to say it again", !isw_checked(isw_crash_count(checked, false, false, 1, 6), 1));
+    CHECK("it can be taken back", isw_checked_no(checked) == start);
+    CHECK("it is no crash, and changes no count", isw_checked_yes(two) != two && COUNT(isw_checked_yes(two)) == COUNT(two));
+    CHECK_EQUAL("a crash counts on beside it", COUNT(isw_crash_count(isw_checked_yes(two), true, false, 0, 106)), 3);
+    w = isw_crash_count(isw_checked_yes(two), true, false, 0, 106);
+    CHECK("the third crash takes it back, and so it is not there when the menu sleeps", isw_crash_too_many(w) && !isw_checked(isw_crash_count(w, false, true, 0, 900), 0));
+    CHECK("a word of a firmware is left alone", isw_checked_yes(0x12345678) == 0x12345678 && isw_checked_no(0xFFFFFFFF) == 0xFFFFFFFF);
+    CHECK("and never says it", !isw_checked(0xFFFFFFFF, 1) && !isw_checked(0, 0));
+    bool time_says_it = false;
+    for (uint32_t now = 1; now; now <<= 1) time_says_it |= isw_checked(isw_crash_count(0, false, false, 0, now), 0);
+    CHECK("no time looks like it", !time_says_it);
     return finish("crash");
 }
