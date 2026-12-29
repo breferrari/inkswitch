@@ -261,8 +261,8 @@ fn the_backup_of_another_reader() {
         asked,
         &["FROM ANOTHER READER", "networks and passwords", "sign-in", "The card stays", "make a new backup of it"],
     );
-    has(asked, &["This brings it back:", "own.bin", "tested on an emulated reader"]);
-    assert!(!asked.contains("not as that backup has it") && !asked.contains("tested on a reader"), "{asked}");
+    has(asked, &["This brings it back:", "own.bin", "different", "screens", "tested on an emulated reader"]);
+    assert!(!asked.contains("not as its own backup has it") && !asked.contains("tested on a reader"), "{asked}");
     assert!(!out.contains("5e:6f") && !out.contains("5e:70"), "an address is shown: {out}");
     let note = |file: &str| fs::read_to_string(format!("{file}.install")).unwrap();
     assert!(note(&two.it.file).trim_end().ends_with("the backup of another reader was written"));
@@ -277,13 +277,12 @@ fn the_backup_of_another_reader() {
 #[test]
 fn another_reader_needs_its_own_backup() {
     type Change = fn(&mut Two);
-    let cases: [(Change, &str); 7] = [
+    let cases: [(Change, &str); 6] = [
         (|t| fs::remove_file(&t.it.file).unwrap(), "cannot be read"),
         (|t| change(&t.it.file, "sha256 = \"", "sha256 = \"0"), "does not pass"),
         // The backup of a third reader protects nothing here.
         (|t| change(&t.it.file, "5e:6f", "5e:71"), "is not a backup of this reader"),
         (|t| change(&t.it.file, "5e:6f", "5e:70"), "both backups are from the same reader"),
-        (|t| change(&t.other, "v0.2", "v0.1"), "another revision of the chip"),
         (|t| change(&t.other, "ESP32-S3", "ESP32"), "another chip"),
         (|t| t.it.file.clone_from(&t.other), "both backups are from the same reader"),
     ];
@@ -320,6 +319,6 @@ fn a_restore_to_another_reader_that_was_cut_runs_again() {
     two.it = two.it.say("cut", "0 ");
     let (end, out, _) = two.restore("yes\n");
     assert_eq!(end, End::Success, "{out}");
-    has(&out, &["not as that backup has it any more", "go on with the old one"]);
+    has(&out, &["not as its own backup has it any more", "was cut off before, go on"]);
     assert!(two.it.flash() == two.theirs);
 }

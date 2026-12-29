@@ -1,9 +1,11 @@
 //! Whether a backup may be written back. It repairs, so a damaged loader or table does not stop it.
 use std::fmt;
 
+use crate::add::number;
 use crate::backup::Description;
 use crate::chip::FlashRange;
-use crate::report::{Refusal, Report};
+use crate::image::Content;
+use crate::report::{Refusal, Report, Slot};
 
 /// Why a backup may not be written back to this reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,7 +22,7 @@ pub enum RestoreRefusal {
     Model,
     /// What is in one of the backups does not tell the model.
     UnknownModel,
-    /// The chips of the two readers have different revisions, and a firmware may be for one of them only.
+    /// A firmware in the backup is for other revisions of the chip than the reader's.
     Revision,
 }
 
@@ -36,7 +38,7 @@ impl fmt::Display for RestoreRefusal {
             Self::OneReader => f.write_str("both backups are from the same reader"),
             Self::Model => f.write_str("the backup is from another model of reader"),
             Self::UnknownModel => f.write_str("one of the two backups does not tell which model of reader it is from"),
-            Self::Revision => f.write_str("the backup is from a reader with another revision of the chip"),
+            Self::Revision => f.write_str("a firmware in the backup is for another revision of the chip"),
         }
     }
 }
@@ -77,7 +79,15 @@ pub fn between(backup: (&Description, &Report), own: (&Description, &Report)) ->
         (Some(_), Some(_)) => return Err(RestoreRefusal::Model),
         _ => return Err(RestoreRefusal::UnknownModel),
     }
-    if from.revision == to.revision {
+    let is = number(&to.revision);
+    let fits = |slot: &Slot| match &slot.content {
+        Content::Image(image) => {
+            let [lowest, highest] = image.revisions;
+            is.is_some_and(|is| lowest.is_none_or(|l| l <= is) && highest.is_none_or(|h| is <= h))
+        }
+        _ => true,
+    };
+    if holds.slots.iter().all(fits) {
         Ok(())
     } else {
         Err(RestoreRefusal::Revision)

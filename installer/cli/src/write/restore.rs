@@ -233,6 +233,19 @@ fn explain_another(own: &Backup, saved: bool, out: &mut dyn Write) -> io::Result
         "and settings, its saved networks and passwords, and what a firmware or a service may know that reader"
     )?;
     writeln!(out, "by, such as a sign-in or a key. A service may then take the two readers for one.")?;
+    writeln!(out, "A firmware may not be able to read the copied passwords on another chip.")?;
+    writeln!(
+        out,
+        "\nIt copies what belongs to the other reader's screen too. Readers of one model are sold with different"
+    )?;
+    writeln!(
+        out,
+        "screens, and the flash says which one is in it. With the wrong one a firmware may draw badly or nothing,"
+    )?;
+    writeln!(
+        out,
+        "and taps may land beside their place. Firmwares made for the other reader may also not start here."
+    )?;
     writeln!(out, "\nEverything on the reader that is connected is replaced. The card stays as it is.")?;
     writeln!(
         out,
@@ -240,17 +253,20 @@ fn explain_another(own: &Backup, saved: bool, out: &mut dyn Write) -> io::Result
         own.description.date
     )?;
     writeln!(out, "  inkswitch restore {}", own.name())?;
-    if !saved {
-        writeln!(
-            out,
-            "The reader is not as that backup has it any more, and what came to it since is lost. To keep that,"
-        )?;
-        writeln!(out, "answer no and make a new backup. After a restore that was cut off, go on with the old one.")?;
-    }
     writeln!(
         out,
         "Before an install on this reader, make a new backup of it: an install takes none from another reader."
     )?;
+    if !saved {
+        writeln!(
+            out,
+            "\nThe reader is not as its own backup has it any more. If this restore was cut off before, go on."
+        )?;
+        writeln!(
+            out,
+            "If not, what came to the reader since then is lost: to keep it, answer no and make a new backup."
+        )?;
+    }
     writeln!(out, "\nThis was tested on an emulated reader.")
 }
 
