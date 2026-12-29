@@ -1,15 +1,15 @@
 ---
 id: ISW-49
 title: Let the owner tap a firmware in the boot menu
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T21:55:26Z'
-updated_date: '2026-12-29T02:50:56Z'
+updated_date: '2026-12-29T03:04:19Z'
 field_updated_at:
-  status: '2026-12-29T02:49:50.623Z'
+  status: '2026-12-29T03:04:19.341Z'
   assignee: '2026-12-29T02:49:50.623Z'
-  content: '2026-12-29T02:50:56.395Z'
+  content: '2026-12-29T03:04:19.342Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -22,6 +22,10 @@ workflow_history:
   - at: '2026-12-29T02:49:50Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T03:04:19Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 3]}
 ---
 
 ## Description
@@ -32,9 +36,9 @@ Asked by the maintainer after the first use on a reader: the X4 Pro has a touch 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the emulator, a tap on a firmware starts it, and a tap elsewhere does nothing
-- [ ] #2 The menu works with the buttons alone as before, also if the touch chip does not answer
-- [ ] #3 The menu app fits its partition together with the code that puts a firmware back, checked in CI
+- [x] #1 In the emulator, a tap on a firmware starts it, and a tap elsewhere does nothing
+- [x] #2 The menu works with the buttons alone as before, also if the touch chip does not answer
+- [x] #3 The menu app fits its partition together with the code that puts a firmware back, checked in CI
 - [ ] #4 On a reader, a tap starts a firmware, and the hosted firmware's own touch works afterwards
 <!-- AC:END -->
 
@@ -51,4 +55,6 @@ Looked up on 2026-12-28, not tried:
 - The chip is a GT911 at address 0x5D on I2C, SDA 39 and SCL 38, with GPIO 2 low for its power, by freeink-sdk's BoardConfig.h (MIT). The bus is shared with the clock and the battery gauge. eink-qemu has a GT911.
 - Size, from a throwaway build: ESP-IDF's I2C driver and the reading of one touch add 16,464 bytes, 218,576 to 235,040. With the code of ISW-17 it is 252,320 of 253,952, so 1,632 bytes are left. I2C of our own over two pins should be much smaller. That was not measured.
 - A tap that the hand makes while it holds the reader must not start something by accident.
+
+In docs/proofs/menu-in-the-emulator.md, under 'A finger'. Criterion 3: 277,088 bytes, with the trial of the card 290,672, of 516,096, and CI checks both. A tap on a firmware is all that touch does. It does not read the Home key. When the row of ISW-17 comes beside it, a tap does nothing there: that stays with the buttons. A tap beside the rows does not stop the 30 seconds, as criterion 1 has it. The other way, that any finger stops them as a key does, is the maintainer's to choose. To try on a reader: a tap on each row, then the firmware's own touch, its clock and its battery; a hand that only holds the reader; the current while the menu app sleeps. To go back, the backup has to be restored: no command writes the menu app alone (ISW-57).
 <!-- SECTION:NOTES:END -->

@@ -10,7 +10,7 @@ Made for the Xteink X4 Pro first, and built so that other readers can follow.
 
 ## What you get
 
-- **A boot menu on the reader itself.** Press Reset, then Power, to open it. Left and Right move, Power starts. Touch nothing, and the firmware you used last starts after 30 seconds.
+- **A boot menu on the reader itself.** Press Reset, then Power, to open it. Tap a firmware to start it, or use the buttons: Left and Right move, Power starts. Do nothing, and the firmware you used last starts after 30 seconds.
 - **Your book, right where you left it.** Sleep and wake go straight back to your firmware, and never pass the menu.
 - **Firmwares as they are released.** No special builds and no patches. inkswitch sits outside them.
 - **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
@@ -54,7 +54,6 @@ No reader at hand? The loader, the menu and the installer also run on an emulate
 ## What comes next
 
 - **Putting a firmware back** that an update overwrote, right from the menu.
-- **Touch** in the boot menu.
 - **An installer in the browser,** with nothing to set up.
 - **More readers.** A model is a folder in [`profiles/`](profiles).
 

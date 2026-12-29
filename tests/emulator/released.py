@@ -27,6 +27,7 @@ NAME, VERSION = "CrossPoint", "2.1.0"
 SHA256 = "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771"
 # Where its screens have what is needed, in pixels.
 BROWSE, FIRST_FILE = "240,353", "240,147"
+ROWS = "240,195", "240,325"  # of the menu
 # Seconds that a key is down, on the reader's own clock.
 PRESS, LONG = 0.15, 1
 WAKE, BY_HAND = "loader 5, wake", "loader 1, by hand"
@@ -91,11 +92,15 @@ class Reader(WithClock):
     def menus(self):
         return self.said().count("inkswitch boot menu")
 
-    def open_book(self, turns):
+    def tap_row(self):
+        self.finger(ROWS[self.slot])
+        self.finger("up")
+
+    def open_book(self, turns, by_tap=False):
         """From the menu to a page after the first. Gives its picture."""
         self.until("the menu", lambda: "menu: ready" in self.said())
         self.menu = self.picture()
-        self.hold("power", LONG)
+        self.tap_row() if by_tap else self.hold("power", LONG)
         self.until("the start of the firmware", lambda: len(self.starts()) == 2)
         # The menu's last picture stands until the firmware draws, and with the second row marked it looks like a home.
         self.screen("home", not_this=self.picture())
@@ -157,10 +162,23 @@ def reset_while_asleep(reader):
     reader.reset()
 
 
+def tap_in_the_menu(reader):
+    """The menu and the firmware use one touch chip, one after the other. Here in both orders, with a sleep in between."""
+    reader.open_book(1, by_tap=True)
+    reader.sleep()
+    reader.reset()
+    count = len(reader.starts())
+    reader.tap_row()
+    reader.until("the start after a second tap", lambda: len(reader.starts()) == count + 1)
+    if sum(line.startswith("menu: tap at") for line in reader.said()) != 2 or "menu: no touch chip answers" in reader.said():
+        raise Fault("the menu did not see both taps")
+
+
 COURSES = {
     "sleep and wake, four times on one page": sleeps,
     "a reset while reading opens the menu": reset_while_reading,
     "a reset while asleep opens the menu": reset_while_asleep,
+    "a tap in the menu starts it, and its own taps work": tap_in_the_menu,
 }
 
 
@@ -175,6 +193,7 @@ def run(qemu, folder, name, slot, keep):
     course, name = COURSES[name], f"{name}, from slot {slot}"
     content = content_with(slot)
     reader, fault = Reader(qemu, folder, name, content), None
+    reader.slot = slot
     try:
         course(reader)
     except (Fault, OSError) as e:

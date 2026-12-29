@@ -44,8 +44,11 @@ def app(slot, start):
 
 
 HANGS = "the panel hangs"
+FIRST, SECOND, BETWEEN = "200,195", "300,330", "240,260"
 
 # name: machine, slot of otadata, images, damaged, record, steps, what is written, and the choice in the record.
+# In round brackets is a finger: a tap, after a "+" one that comes down or moves and stays, "-" lifts it, and "wait" is a little
+# more than a second.
 # Then, if anything, what the test app does at each of its starts, and the state of otadata's entry in the end.
 # A step is a line to wait for, a key or a reset in brackets, a picture in angle brackets, after a "!" what was not said, or
 # after a "1x " what was said once.
@@ -65,6 +68,37 @@ CASES = {
         "x4pro", None, BOTH, (), b"",
         [f"menu: {NOT_CHOSEN}", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1", f"loader {SOFTWARE}"],
         ("otadata", "iswrec"), 1),
+    "tap the second": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({SECOND})", f"menu: tap at {SECOND}", "menu: start app1"] + three_starts("two", "app1"),
+        ("otadata", "iswrec"), 1),
+    "tap the first, which is used last": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({FIRST})", "menu: start app0"] + three_starts("one", "app0"), (), 0),
+    "tap the first after a key": (
+        "x4pro", 1, BOTH, (), record(1, ONE, TWO),
+        ["menu: ready", "[down]", "menu: at 0", "[down]", "menu: at 1", f"({FIRST})", "menu: start app0"]
+        + three_starts("one", "app0"), ("otadata", "iswrec"), 0),
+    "what is no tap on a firmware": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: ready", f"({BETWEEN})", f"menu: tap at {BETWEEN}", f"(+{SECOND})", f"(+{FIRST})", "(-)", f"(+{SECOND})", "(wait)",
+         "(-)", "(300,600)", "menu: tap at 300,600", f"1x menu: tap at {BETWEEN}", f"!menu: tap at {SECOND}",
+         f"!menu: tap at {FIRST}", "!menu: start", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    "a finger that was there first": (
+        "x4pro", 0, BOTH, (), record(0, ONE, TWO),
+        ["inkswitch boot menu", f"(+{SECOND})", "menu: ready", "(-)", "(wait)", "!menu: tap", "menu: start app0",
+         f"loader {SOFTWARE}"], (), 0),
+    "tap an empty slot": (
+        "x4pro", 0, ("one", None), (), record(0, ONE, ("", "", None)),
+        ["menu: ready", f"({SECOND})", f"menu: tap at {SECOND}", "(wait)", "!menu: start", "menu: start app0"], (), 0),
+    "tap a damaged one": (
+        "x4pro", 0, BOTH, ("app1",), record(0, ONE, TWO),
+        ["menu: ready", f"({SECOND})", "menu: app1 cannot start", "menu: at 0", f"({FIRST})", "menu: start app0"], (), 0),
+    # The X4 Classic has none.
+    "no touch chip answers": (
+        "x4c,panel=ssd1677", 0, BOTH, (), record(0, ONE, TWO),
+        ["menu: shown", "menu: no touch chip answers", "menu: ready", "[down]", "menu: at 1", "[power]", "menu: start app1",
+         app(1, 1)], ("otadata", "iswrec"), 1),
     "walk away after a key": (
         "x4pro", 0, BOTH, (), record(0, ONE, TWO),
         ["menu: ready", "[down]", "menu: at 1", "menu: start app0"], (), 0),
@@ -225,6 +259,12 @@ CASES = {
     f"{HANGS} from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", "[power]", "!menu: start", "menu: start app0",
         f"loader {SOFTWARE}"], (), 0),
+    f"{HANGS} from the start, and a finger": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "inkswitch boot menu", "[+up]", "menu: the panel hangs", "menu: ready", f"({SECOND})", "(wait)", "!menu: tap",
+        "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    f"{HANGS} after a key, and a finger": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]", f"({SECOND})", f"menu: tap at {SECOND}",
+        "(wait)", "!menu: start", "[power]", "menu: start app1", app(1, 1)], ("otadata", "iswrec"), 1),
     # The firmware used last is the broken one: the other has to be within reach.
     f"{HANGS} after three crashes and a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "menu: ready", "[+up]",
@@ -254,6 +294,15 @@ def follow(emulator, steps, limit, save):
                 return f"said {count} times: {step[3:]}"
         elif step.startswith(("[+", "[-")):  # down until told otherwise, and up
             emulator.key(step[2:-1], step[1] == "+")
+        elif step == "(wait)":
+            emulator.wait(1.2)
+        elif step.startswith("(+"):
+            emulator.finger(step[2:-1])
+        elif step == "(-)":
+            emulator.finger("up")
+        elif step.startswith("("):
+            emulator.finger(step[1:-1])
+            emulator.finger("up")
         elif step.startswith("["):
             emulator.press(step.strip("[]"))
         elif step.startswith("<"):
