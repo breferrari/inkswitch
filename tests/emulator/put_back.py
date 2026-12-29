@@ -5,6 +5,9 @@ Build first what run.py says, and the menu app that puts back, which no reader g
 
     mkdir -p menu/build/back
     idf.py -C menu -B menu/build/back -DISW_PUT_BACK=1 app
+    idf.py -C menu -B menu/build/backhangs -DISW_PUT_BACK=1 -DISW_BOARD=$PWD/tests/emulator/hangs.h app
+
+The second one has a panel that hangs while Left is held.
 
 Then: tests/emulator/put_back.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
@@ -25,7 +28,7 @@ import images
 from back import Card, done
 from emulator import FAILED, Emulator, keep_log, png
 
-MENU = "menu that puts back"
+MENU, HANGS = "menu that puts back", "menu that puts back, and hangs"
 MINE, OTHER = "First firmware", "Second one"  # the one that updates itself, and the one that this overwrites
 FILE = "inkswitch/second-one.bin"
 RECORD = flash.offsets()["iswrec"][0]
@@ -55,12 +58,12 @@ class Job:
         self.new = version(self.old, "9.0")
         self.file = version(self.other, "2.5")
 
-    def updated(self, to, state=None):
+    def updated(self, to, state=None, menu=MENU):
         """`MINE` ran in the slot that is not `to`, and has just written its update over `OTHER` into `to`."""
         slots, known = [self.old] * 2, [(MINE, "1.0", "one")] * 2
         slots[to], known[to] = self.new, (OTHER, "2.0", "two")
         named = to if state is None else (1 - to, state)
-        return flash.image(named, slots, (), (flash.record(1 - to, *known),), menu=MENU, orders="sleep done done")
+        return flash.image(named, slots, (), (flash.record(1 - to, *known),), menu=menu, orders="sleep done done")
 
     def play(self, name, content, steps, drive=(), pictures=False):
         """Goes through the steps: a line to wait for, a key in brackets, a picture in angle brackets, or after a "!" the
@@ -70,7 +73,9 @@ class Job:
         wrong, at = None, 0
         try:
             for step in steps:
-                if step[0] == "[":
+                if step[:2] in ("[+", "[-"):
+                    emulator.key(step[2:-1], step[1] == "+")
+                elif step[0] == "[":
                     emulator.press(step[1:-1])
                 elif step[0] == "<":
                     if self.args.pictures and pictures:
@@ -221,6 +226,10 @@ def others(job):
     yield "no card", None, before, missing
     yield "no file of this name", {"inkswitch/second one.bin": job.file}, before, missing
     yield "the answer is no", good, before, at_question + ["[down]", "menu: at 1", "!menu: erase"]
+    # Nobody saw the question, so Power is no yes to it.
+    yield "the panel hangs at the question", good, job.updated(1, menu=HANGS), [
+        offered(0), "menu: ready", "[down]", "menu: at 2", "[power]", "[+up]", "menu: checked: 0", "menu: the panel hangs", "[-up]",
+        "[power]", "menu: at 1", "!menu: asked", "!menu: erase"]
     yield "the file is damaged", {FILE: bytes(broken)}, before, refused + ["menu: checked: 2", "menu: at 1", "<8-damaged>", "!menu: asked"]
     yield "the file is cut short", {FILE: job.file[:-1000]}, before, unfit
     # The header's lowest revision of the chip, times 100.
@@ -265,7 +274,7 @@ def main():
     args.add_argument("--pictures", type=pathlib.Path, help="a folder to keep the screens in")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
-    flash.need("loader", MENU, "one", "two")
+    flash.need("loader", MENU, HANGS, "one", "two")
     if args.pictures:
         args.pictures.mkdir(parents=True, exist_ok=True)
     began, bad = time.monotonic(), 0
