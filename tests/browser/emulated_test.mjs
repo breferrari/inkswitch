@@ -3,48 +3,15 @@
 // The chip is in download mode behind a socket on this computer, so no USB port is opened. What it does not show: a browser,
 // which has a buffer of its own that may lose bytes, and a reset or a restart over USB.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as library from "esptool-js";
+import { chip } from "./emulated.mjs";
 import { Reader } from "./reader.js";
 
-const qemu = process.argv[process.argv.indexOf("--qemu") + 1], SIZE = 0x1000000;
-if (!process.argv.includes("--qemu") || !qemu) { console.error("name the emulator with --qemu"); process.exit(2); }
-const sleep = ms => new Promise(done => setTimeout(done, ms));
-
-/** A port as a browser gives it, over a socket. `harm` may change what arrives. */
-class Port {
-  constructor(number) { this.number = number; this.harm = bytes => bytes; this.arrived = 0; }
-  getInfo() { return {}; }
-  async setSignals() {}
-  async open() {
-    const socket = this.socket ??= await new Promise((done, failed) => {
-      const socket = net.connect(this.number, "127.0.0.1", () => done(socket)).on("error", failed);
-    });
-    socket.setNoDelay(true).removeAllListeners("data");
-    this.readable = new ReadableStream({
-      start: stream => {
-        socket.on("data", bytes => { this.arrived += bytes.length; bytes = this.harm(bytes); if (bytes?.length) try { stream.enqueue(new Uint8Array(bytes)); } catch {} });
-        this.gone = () => { try { stream.error(new DOMException("The device has been lost.", "NetworkError")); } catch {} };
-        socket.once("close", () => { this.gone(); this.readable = this.writable = null; });
-      },
-    });
-    this.writable = new WritableStream({ write: bytes => new Promise((done, failed) => socket.write(bytes, error => error ? failed(error) : done())) });
-  }
-  async close() { this.readable = this.writable = null; }
-}
-
-async function chip(file) {
-  const free = await new Promise(done => { const server = net.createServer().listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => done(port)); }); });
-  const child = spawn(qemu, ["-machine", "x4pro", "-display", "none", "-nic", "none", "-global", "driver=esp32s3.gpio,property=strap_mode,value=0x07",
-    "-drive", `file=${file},if=mtd,format=raw`, "-serial", `tcp:127.0.0.1:${free},server=on,wait=off`], { stdio: "ignore" });
-  await sleep(1500);
-  return { port: new Port(free), end: () => new Promise(done => { child.once("exit", done); child.kill("SIGKILL"); }) };
-}
+const SIZE = 0x1000000;
 
 const folder = mkdtempSync(join(tmpdir(), "inkswitch-browser-")), file = join(folder, "flash.bin");
 // Pieces that are erased, that count, and that are by chance, up to the last byte.

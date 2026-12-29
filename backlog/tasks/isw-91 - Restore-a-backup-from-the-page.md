@@ -4,9 +4,9 @@ title: Restore a backup from the page
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-29T22:11:05Z'
+updated_date: '2026-12-29T22:32:38Z'
 field_updated_at:
-  content: '2026-12-29T22:11:05.789Z'
+  content: '2026-12-29T22:32:38.154Z'
 labels:
   - phase-4
   - US2
@@ -40,4 +40,6 @@ The objects Plan and Work in installer/web for restore, web/reader/ for the writ
 - [ ] #6 The page and the command line write the same bytes (SC-003)
 - [ ] #7 At the end the page says how to restart by hand (FR-014)
 - [ ] #8 It passes in Chromium and in Firefox against the emulated chip
+- [ ] #9 After a cut the page joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again
+- [ ] #10 What the page tells an owner whose reader it refused, or left in download mode, says how to get it going again
 <!-- AC:END -->

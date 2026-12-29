@@ -58,7 +58,7 @@ The 16 models of [CrossPoint's list](https://github.com/crosspoint-reader/crossp
 
 ## What a page has to do that the library does not
 
-[`docs/proofs/p7-browser-read.md`](../../docs/proofs/p7-browser-read.md) has it for reading. Writing in a browser has no proof yet.
+[`docs/proofs/p7-browser-read.md`](../../docs/proofs/p7-browser-read.md) has it for reading. [`docs/proofs/p8-browser-write.md`](../../docs/proofs/p8-browser-write.md) has it for writing, on the emulated chip.
 
 ## Practices of other installers worth keeping
 

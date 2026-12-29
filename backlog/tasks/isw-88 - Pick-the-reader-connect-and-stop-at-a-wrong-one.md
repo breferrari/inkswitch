@@ -4,9 +4,9 @@ title: Pick the reader, connect, and stop at a wrong one
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:30Z'
-updated_date: '2026-12-29T22:18:15Z'
+updated_date: '2026-12-29T22:30:25Z'
 field_updated_at:
-  content: '2026-12-29T22:18:15.877Z'
+  content: '2026-12-29T22:30:25.711Z'
 labels:
   - phase-3
   - US1
@@ -14,6 +14,7 @@ milestone: 002-web-installer
 dependencies:
   - ISW-84
   - ISW-85
+  - ISW-82
 references:
   - specs/002-web-installer/spec.md
 documentation:
