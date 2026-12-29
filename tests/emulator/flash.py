@@ -75,7 +75,7 @@ def table_without(gone):
 
 
 def image(slot, slots, damaged, record=(), gone=(), menu="menu", orders="restart sleep done"):
-    """In `slots` is the name of what was built, the bytes themselves, or None."""
+    """In `slots` is the name of what was built, the bytes themselves, or None. `menu` is one of the first two."""
     flash, at = bytearray(b"\xff" * FLASH_BYTES), offsets()
 
     def put(offset, size, data):
@@ -86,7 +86,7 @@ def image(slot, slots, damaged, record=(), gone=(), menu="menu", orders="restart
     put(0x0, 0x8000, BUILT["loader"].read_bytes())
     put(0x8000, 0x1000, table_without(gone))
     put(*at["otadata"], otadata(slot))
-    put(*at["menu"], BUILT[menu].read_bytes())
+    put(*at["menu"], menu if isinstance(menu, bytes) else BUILT[menu].read_bytes())
     put(*at["coredump"], orders.encode() + b"\0")
     for i, app in enumerate(slots):
         if app:

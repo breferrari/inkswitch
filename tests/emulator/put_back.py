@@ -15,7 +15,6 @@ It uses no reader and no network, and writes to files only. --pictures <folder> 
 """
 import argparse
 import concurrent.futures
-import hashlib
 import pathlib
 import struct
 import sys
@@ -24,27 +23,16 @@ import time
 
 import card
 import flash
-import images
+import revisions
 from back import Card, done
 from emulator import FAILED, WithClock, keep_log, png
+from images import with_changes
 
 MENU, HANGS = "menu that puts back", "menu that puts back, and hangs"
 MINE, OTHER = "First firmware", "Second one"  # the one that updates itself, and the one that this overwrites
 FILE = "inkswitch/second-one.bin"
 RECORD = flash.offsets()["iswrec"][0]
 SECTOR = 0x1000
-
-
-def with_changes(image, *changes):
-    """Other bytes in an image, each as offset and bytes, with the right checksum and hash. Only the checksum of what is in a
-    segment changes."""
-    image = bytearray(image[:-32])
-    for at, new in changes:
-        for i, byte in enumerate(new):
-            if at >= 32:
-                image[-1] ^= image[at + i] ^ byte
-            image[at + i] = byte
-    return bytes(image) + hashlib.sha256(image).digest()
 
 
 def version(image, text):
@@ -261,9 +249,19 @@ def others(job):
     yield "the update was started once", good, job.updated(1, flash.PENDING), ready
 
 
-def untouched(job, name, files, before, steps):
+def on_a_chip(job, name, case):
+    """The cases of revisions.txt: the menu asks if the loader would start the file, and writes nothing if not."""
+    file = revisions.image(job.file, case)
+    before = job.updated(1, menu=revisions.image(flash.BUILT[MENU].read_bytes()))
+    steps = [offered(0), "menu: ready", "[down]", "menu: at 2", "[power]", "menu: checked: 0"]
+    steps += ["menu: asked"] if case["starts"] == "yes" else ["menu: at 1", "!menu: asked"]
+    name = f"revisions, {name}"
+    return untouched(job, name, {FILE: file}, before, steps, revisions.fuses(job.folder, name, case))
+
+
+def untouched(job, name, files, before, steps, chip=()):
     own = Card(job.folder, name, card.image(files, "exFAT")) if files else None
-    wrong, _, log, after = job.play(name, before, steps, own.drive if own else (), True)
+    wrong, _, log, after = job.play(name, before, steps, (*(own.drive if own else ()), *chip), True)
     if not wrong and (more := [part for part in flash.changed(before, after) if part != "iswrec"]):
         wrong = f"changed: {more}"
     if not wrong and own and not own.same():
@@ -300,6 +298,7 @@ def main():
         runs = list(pool.map(lambda some: whole_run(job, *some), [(s, kind) for kind in card.KINDS for s in (0, 1)]))
         bad += report("put back with the keys, and both started", args, runs)
         bad += report("nothing written to a slot", args, pool.map(lambda some: untouched(job, *some), others(job)))
+        bad += report("asked only for the reader's chip", args, pool.map(lambda some: on_a_chip(job, *some), revisions.cases().items()))
         shared = Card(job.folder, "shared", card.image({FILE: job.file}, "exFAT", True))
         found = [(run[3][0], run[3][1], *state) for run in runs[:2] if run[3] for state in states(job, *run[3])]
         in_slot = [state for state in found if state[2][:5] in ("erase", "write") and not state[2].startswith("write 0,")]

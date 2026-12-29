@@ -36,8 +36,21 @@ All three want a full backup first that was compared with the chip. So a firmwar
 ## What was not shown
 
 - **The loader that a reader is sold with.** Before an install the firmwares run under that one, and it comes from another version of ESP-IDF. Whether it has the same rules was not tried.
-- **The chip's revision.** The loader also refuses an image for another revision. The installer asks that of a new image only, and not of a firmware that is on the reader: the loader passes over the highest revision if a fuse says so, and the installer does not read that fuse.
-- **The revision of the fuse block.** The loader asks for it too (`bootloader_common_check_efuse_blk_validity()`), and the installer does not. CrossPoint 2.1.0 and HA Paper 0.3.1 ask for 0 to 1.99, read from their images. Look at it first on a new reader model.
+- **The revisions, for a firmware that is on the reader already.** The installer asks for them only of a firmware that is new to it: with `add`, and with `restore --other-reader`. See below.
 - **The addresses of the segments.** The loader checks them, and the installer does not.
 - **A debugger on the chip.** Then the loader checks neither the checksum nor the hash.
 - **The menu app.** It reads the header and the segments, not the whole image. ESP-IDF checks the image when the owner chooses it.
+
+## Which revisions of the chip
+
+ISW-67, on 2026-12-29. An image may name the lowest and the highest revision of the chip, and of the chip's fuse block. The loader starts no other. CrossPoint 2.1.0, CrossInk 2.1.0 and HA Paper 0.3.1 name 1.99 as the highest of the fuse block, read from their files. A fuse for each of the two says that the highest no longer counts.
+
+[`common/testdata/revisions.txt`](../../common/testdata/revisions.txt) has 13 cases. Three programs gave the same answer to each:
+
+- **The loader,** started by `tests/emulator/run.py` on an emulated chip whose fuses were set to the case.
+- **The installer's rule,** in `installer/core/tests/revisions.rs`, for an image that is added and for the backup of another reader.
+- **The menu app** that puts a firmware back, on the same emulated chip, with `tests/emulator/put_back.py`.
+
+The installer reads three fuse words for it. It keeps the revisions alone, and shows none of the words. If one cannot be read, `add` and `restore --other-reader` refuse, and `check` and a plain `restore` go on.
+
+Not shown: a real reader with another fuse block than the one we have.
