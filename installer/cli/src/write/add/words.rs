@@ -77,8 +77,14 @@ pub(super) fn explain(
         "\ninkswitch cannot tell whether the file was made for this reader. One for another device with the"
     )?;
     writeln!(out, "same chip may show nothing. Then press Reset, then Power, and choose the other one in the menu.")?;
-    writeln!(out, "Both firmwares keep their settings and networks in the same place on the reader. One may not find")?;
-    writeln!(out, "its own again after the other ran. The books on the card are not part of that.")?;
+    writeln!(
+        out,
+        "Both firmwares keep what they save in the same places, on the reader and on the card. One may change"
+    )?;
+    writeln!(
+        out,
+        "what the other saved, such as passwords, settings or your page in a book. The books themselves stay."
+    )?;
     if now.begin > 0 {
         writeln!(out, "\nAn addition was cut off here. This goes on where it stopped.")?;
     }

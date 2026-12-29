@@ -58,7 +58,7 @@ At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the
 
 ## Not known yet
 
-- What each firmware does to the settings of the other, and to the reading progress after pages were turned. Both use `/.crosspoint` on the card.
+- What each firmware does to the settings of the other, on a reader. In the emulator [it was tried later](two-firmwares-one-card.md), and that explains the clock and the Home button.
 - How long a wake takes with the newer loader, and how long one takes without inkswitch.
 - Whether the touch and the clock of each firmware are as before after a tap in the menu.
 - The battery after a night asleep from the menu, which holds the power of the touch chip off.
