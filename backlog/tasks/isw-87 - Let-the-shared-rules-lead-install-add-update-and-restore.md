@@ -1,12 +1,15 @@
 ---
 id: ISW-87
 title: Let the shared rules lead install, add, update and restore
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:12Z'
-updated_date: '2026-12-29T23:26:34Z'
+updated_date: '2026-12-29T23:41:24Z'
 field_updated_at:
   content: '2026-12-29T23:26:34.656Z'
+  status: '2026-12-29T23:41:24.511Z'
+  assignee: '2026-12-29T23:41:24.511Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -20,6 +23,9 @@ ordinal: 73000
 workflow_history:
   - at: '2026-12-29T22:09:14Z'
     status: To Do
+  - at: '2026-12-29T23:41:24Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
