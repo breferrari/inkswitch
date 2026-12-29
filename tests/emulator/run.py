@@ -118,7 +118,7 @@ def start(qemu, folder, name, case, limit, chip=None):
     try:
         # Look on for a moment after the last expected line, so that one start too many is seen.
         if emulator.until(lambda: len(starts(emulator.text())) >= len(expected), limit):
-            time.sleep(2)
+            emulator.wait(5)  # less if the reader sleeps for good
         died, complaint = emulator.process.poll(), emulator.complaint()
     finally:
         emulator.end()
