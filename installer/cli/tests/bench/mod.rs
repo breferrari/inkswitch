@@ -159,10 +159,8 @@ impl Bench {
         assert!(!out.to_lowercase().contains("1a:2b"), "the MAC address is shown:\n{out}");
         // After a write that stopped, a reset could leave a reader that does not start.
         let stopped = out.contains("Leave it on the cable, and run this");
-        assert!(
-            !(stopped && out.contains("If that does not help, press its reset button")),
-            "it says to reset, and not to:\n{out}"
-        );
+        let by_hand = ["reset button", "take the cable off"].iter().any(|w| out.contains(w));
+        assert!(!(stopped && by_hand), "it says to reset, and not to:\n{out}");
         (end, out, log.lines().map(str::to_owned).collect())
     }
 }

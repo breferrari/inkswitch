@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T15:27:56Z'
-updated_date: '2026-12-29T16:23:59Z'
+updated_date: '2026-12-29T16:24:54Z'
 field_updated_at:
   status: '2026-12-29T16:23:59.299Z'
   assignee: '2026-12-29T16:02:57.875Z'
-  content: '2026-12-29T16:23:59.299Z'
+  content: '2026-12-29T16:24:54.816Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -46,7 +46,7 @@ Since ISW-78 each command says at its end: press the reset button and then Power
 
 Plan: end each command with esptool's watchdog-reset instead of hard-reset, and name first what worked by hand. Found on the reader, in docs/proofs/two-firmwares-on-a-reader.md: it was neither off nor asleep, the stub was still running. Next on the reader: the first command of this build.
 
-Open: why the loader saw a reset over USB (21) after the watchdog. It decides whether the menu or the chosen firmware comes after a command. If it arrives as the watchdog's own (16), the chosen firmware starts, which is accepted. To look at on the reader: whether RTC_CNTL_STORE0 is empty after it, and the watchdog for download mode that was entered with the buttons; only then does ways-back.md say that the reader starts by itself. On the first try from Linux or Windows: read the port's line after the reset. Whoever adds a reader with another chip tries the watchdog there first: esptool switches it off for the ESP32-C6.
+Open: why the loader saw a reset over USB (21) after the watchdog. It decides whether the menu or the chosen firmware comes after a command. If it arrives as the watchdog's own (16), the chosen firmware starts. That is not what the maintainer decided on 2026-12-28, where the menu opens after a reset by the installer, so it is open and theirs: is the chosen firmware fine there, or shall the loader open the menu then too? It was not seen on a reader. To look at on the reader: whether RTC_CNTL_STORE0 is empty after it, and the watchdog for download mode that was entered with the buttons; only then does ways-back.md say that the reader starts by itself. On the first try from Linux or Windows: read the port's line after the reset. Whoever adds a reader with another chip tries the watchdog there first: esptool switches it off for the ESP32-C6.
 
 Criterion 1: three of three times that day, with esptool's stub still running. Criterion 3: cable off and Power, each time. To try for criterion 2, with nothing written: run check from this build with the cable in, and touch nothing. The boot menu, or the firmware used last, comes by itself.
 <!-- SECTION:NOTES:END -->
