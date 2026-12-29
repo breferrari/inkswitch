@@ -47,8 +47,8 @@ What does not fit so well: an idle chip wakes the main loop again each time it g
 
 ## What follows
 
-- **The scripts stay as they are.** Since ISW-73 each wait asks for the clock about 20 times a second, and a question is what set it going.
-- **chip.py stays as it is.** It starts the emulator without `-icount` and without a card, so by the source it has neither part of the suspect. The count without `-icount` found nothing. That one was with a running firmware, and not in download mode, where chip.py has the chip.
-- **If it stands still again:** take a sample of its threads before anything asks it something, with `sample <process id>` on a Mac.
+- **The scripts stay as they are.** Every stop came in a wait from before ISW-73, which read the log alone and asked for the clock only once its time was over. Since then each wait asks about 20 times a second. A question is what set it going, and no stop was seen since. That this prevents one was not shown.
+- **chip.py stays as it is,** because nothing showed that it can meet this. That it cannot is not shown. It starts the emulator without `-icount` and without a card, so by the source it has neither part of the suspect. The count without `-icount` found nothing. That one was with a running firmware, and not in download mode, where chip.py has the chip.
+- **If it stands still again:** take a sample of its threads before anything asks it something, with `sample <process id>` on a Mac. To look for it once more, run the real back.py many times, with a watcher that takes the sample and asks nothing. At the one stop in 2,399 repeats, 6,000 starts would have shown two or three. They showed none, which points weakly to the keys or the questions.
 
 The firmwares and the scripts of this count are not in the repository.
