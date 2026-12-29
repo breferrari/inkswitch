@@ -14,6 +14,7 @@ Made for the Xteink X4 Pro first, and built so that other readers can follow.
 - **Your book, right where you left it.** Sleep and wake go straight back to your firmware, and never pass the menu.
 - **Firmwares as they are released.** No special builds and no patches. inkswitch sits outside them.
 - **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
+- **One card for both.** The same books in either firmware. [What else they share](docs/two-firmwares-one-card.md) is good to know before you switch.
 - **A safety net.** If a firmware crashes three times right after its start, the menu opens, and you pick the other one.
 - **Updates take the other slot.** When a firmware updates itself, the new version replaces the other firmware. `inkswitch add` puts that one back.
 - **A way back.** Before anything is written, a full copy of your reader is made and checked. One command brings it back.
