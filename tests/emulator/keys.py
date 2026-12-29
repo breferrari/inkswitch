@@ -270,6 +270,7 @@ def follow(emulator, steps, limit, save):
                     seen = found[0] + 1
                     break
                 if emulator.process.poll() is not None or time.monotonic() - began > limit:
+                    emulator.no_end()
                     return f"never said: {step}"
                 time.sleep(0.05)
     return None

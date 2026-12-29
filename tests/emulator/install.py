@@ -113,12 +113,14 @@ def start(qemu, folder, name, content, app, menu, limit):
     try:
         while not (said := [s for s in emulator.said() if s.startswith("test app: name=")]):
             if time.monotonic() - began > limit or emulator.process.poll() is not None:
+                emulator.no_end()
                 break
             time.sleep(0.1)
-        log = emulator.text() + emulator.complaint()
+        complaint = emulator.complaint()
     finally:
         emulator.end()
         emulator.flash.unlink()
+    log = emulator.text() + complaint
     got = said[0].split()[2].removeprefix("name=isw_test_") if said else "nothing"
     # The installer leaves the versions to the menu, and both test firmwares have one.
     if any(line.startswith("menu: app") and line.endswith('""') for line in log.splitlines()):

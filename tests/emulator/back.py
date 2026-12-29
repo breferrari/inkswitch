@@ -55,6 +55,8 @@ class Run:
                     emulator.press("power")
                     wake = False
                 time.sleep(0.05)
+            if not over(emulator.said()):
+                emulator.no_end()
             complaint = emulator.complaint()
         finally:
             emulator.end()
