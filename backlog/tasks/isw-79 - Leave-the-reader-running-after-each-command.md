@@ -4,6 +4,9 @@ title: Leave the reader running after each command
 status: To Do
 assignee: []
 created_date: '2026-12-29T15:27:56Z'
+updated_date: '2026-12-29T15:43:16Z'
+field_updated_at:
+  content: '2026-12-29T15:43:16.178Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -25,3 +28,9 @@ On the maintainer's reader, 2026-12-29: after check, and update four seconds lat
 - [ ] #2 The command ends with the reader running, or sees that it is not and says so
 - [ ] #3 What the text tells the owner to press is what worked on a reader
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Since ISW-78 each command says at its end: press the reset button and then Power, and if that does not help, take the cable off and press Power again. The first is known from docs/proofs/two-firmwares-on-a-reader.md, the second is what brought the reader back here. To try first: whether Power alone does it, with the cable on. If so, the reader was off with its last picture, and no command is at fault.
+<!-- SECTION:NOTES:END -->

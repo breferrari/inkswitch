@@ -100,7 +100,7 @@ fn a_question_that_fails() {
     has(&out, &["security information cannot be read"]);
     let (end, out, _) = Bench::new(&Reader::as_sold()).say("fail", "restart").check(&ports, &[]);
     assert_eq!(end, End::Failure);
-    has(&out, &["could not be restarted", "Press its reset button"]);
+    has(&out, &["could not be restarted", "press its reset button and then Power"]);
 }
 
 #[test]

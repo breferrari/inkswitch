@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T15:26:46Z'
-updated_date: '2026-12-29T15:34:12Z'
+updated_date: '2026-12-29T15:43:18Z'
 field_updated_at:
   status: '2026-12-29T15:34:12.022Z'
   assignee: '2026-12-29T15:27:10.130Z'
-  content: '2026-12-29T15:34:12.022Z'
+  content: '2026-12-29T15:43:18.106Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -49,4 +49,6 @@ Both worked on the maintainer's reader on 2026-12-29, with two released firmware
 
 <!-- SECTION:NOTES:BEGIN -->
 Criteria 1 and 2: the test only_what_was_tried_on_a_reader_is_offered, and the release build, which has the question of install in it and no text of remove. The feature is called untried now, by what is left in it. What install and add say before the yes, 'This was tested on a reader, and on an emulated one', was true already: docs/proofs/two-firmwares-on-a-reader.md.
+
+add on the reader ran before PR 66, so its look at the revisions of the chip and of the fuse block ran on emulated chips alone. It is the first thing to look at when add runs on a reader next: if it goes wrong, it refuses and writes nothing.
 <!-- SECTION:NOTES:END -->
