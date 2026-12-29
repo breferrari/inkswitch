@@ -1,9 +1,14 @@
 ---
 id: ISW-67
 title: Compare the fuse block's revision in the installer too
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T02:40:39Z'
+updated_date: '2026-12-29T11:51:52Z'
+field_updated_at:
+  status: '2026-12-29T11:51:52.110Z'
+  assignee: '2026-12-29T11:51:52.110Z'
 labels:
   - finding
   - phase-4
@@ -16,6 +21,9 @@ ordinal: 59000
 workflow_history:
   - at: '2026-12-29T02:40:44Z'
     status: To Do
+  - at: '2026-12-29T11:51:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
