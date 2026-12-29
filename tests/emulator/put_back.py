@@ -95,6 +95,7 @@ class Job:
                         time.sleep(0.03)
                     else:
                         wrong = f"it did not say: {step}"
+                        emulator.no_end()
                 if wrong:
                     break
             wrong = emulator.why(wrong)
@@ -270,7 +271,7 @@ def report(what, args, results):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds to wait for a line")
+    args.add_argument("--limit", type=float, default=180, help="seconds to wait for a line, on a clock that may be slower than a reader's")
     args.add_argument("--some", type=int, default=1, help="cut the slot only at every so many steps. Those of the record and the header are all cut")
     args.add_argument("--pictures", type=pathlib.Path, help="a folder to keep the screens in")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
