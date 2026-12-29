@@ -4,9 +4,9 @@ title: Pick the reader, connect, and stop at a wrong one
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:30Z'
-updated_date: '2026-12-29T22:30:25Z'
+updated_date: '2026-12-29T22:50:41Z'
 field_updated_at:
-  content: '2026-12-29T22:30:25.711Z'
+  content: '2026-12-29T22:50:41.975Z'
 labels:
   - phase-3
   - US1
@@ -41,4 +41,5 @@ web/page/ for the picker and the model question, web/reader/ from tests/browser,
 - [ ] #6 All commands go through one guard, and its test tries each one that is not on the list (FR-006)
 - [ ] #7 It passes in Chromium and in Firefox against the emulated chip
 - [ ] #8 A slot that holds a release for another model, by its checksum in the project's list, stops the page at connect
+- [ ] #9 Where a slot or a file is compared with what was seen, a file with a seen version and another SHA-256 is not called seen (ISW-84)
 <!-- AC:END -->
