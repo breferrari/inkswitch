@@ -25,11 +25,25 @@
 
 A single `write-flash` of 12 KB, over a flash filled with one value, changed its three sectors and no other byte. `verify-flash` found the same bytes there, and a difference one sector further.
 
+## The guide's commands, with two released firmwares
+
+Task ISW-22, 2026-12-29. The `inkswitch` commands of [the guide](../from-one-firmware-to-two.md) were taken out of the page by a script and run in its order, on an emulated reader as sold, with CrossPoint 2.1.0 for the X4 Pro (`crosspoint-2.1.0-x4pro.bin`) in the first slot and nothing in the second. The names were those that the installer suggests. Loader and menu app were those of commit 7c05496dc0.
+
+| Command | Seen |
+|---|---|
+| `check` | Names the X4 Pro and both slots, the second one empty |
+| `backup` | "The backup is whole" |
+| `install` | All five steps. It suggested the name "CrossPoint" |
+| `add` with CrossInk 2.1.0 (`firmware-x4-pro-v2.1.0.bin`) | A backup of its own, then both steps. It suggested the name "CrossInk". Both files are in their slots byte for byte |
+| `restore` of the first backup | The flash is that backup again, byte for byte |
+
+The script was made for this run and is not in the repository. `restore` ran in a second start of it. The flash was not started here: [released firmwares in the emulator](released-firmware-in-the-emulator.md) has that. The page's build steps were run as written too, on macOS from a fresh clone of commit 7d6066f with ESP-IDF v5.5.5, which has esptool 4.14 with it: both files were there at the end. Not shown: getting the tools, and finding the port.
+
 ## Not shown
 
 - **A second reader.** There is one emulated chip, so the address in one backup's description was changed to stand for another one.
 - **What another reader's screen values do.** That the flash may say which screen a reader has is read, not seen: [freeink-sdk at 96fae03](https://github.com/Free-Ink/freeink-sdk/blob/96fae03/libs/hardware/XteinkDetect/src/XteinkDetect.cpp#L388) says in a comment that the maker keeps it in nvs, as `screenType` in `hw_calib`, and that a whole flash from another unit overwrites it. The SDK and inkswitch's menu ask the panel itself. CrossInk 2.1.0 keeps the margins of the screen in nvs, as `screen-cal`. Which firmware goes by the maker's value was not looked at.
 - **A reset over USB.** A socket has none. Only the first start of esptool resets the chip. Its stub then keeps running, and each later start goes on with it (`--after no-reset-stub`, `--before no-reset`). Here every command that inkswitch uses worked with a stub that was running already. Whether that holds over a reader's USB is open, and `check`, which only reads, shows it first: it fails at its second question if not.
 - **The reader's flash chip.** The emulated one is of another maker. The script puts the id of the reader's into esptool's answer, and changes nothing else in it.
-- **The shipped loader,** and released firmwares: the test apps and ESP-IDF's loader stand for them.
+- **The shipped loader:** ESP-IDF's stands for it. Outside the guide's run above, the test apps stand for released firmwares too.
 - **A cut while the loader or the table is written.** With the stand-in of the Rust tests, `install` refuses a damaged table and prints the way back.

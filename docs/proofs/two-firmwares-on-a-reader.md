@@ -47,6 +47,8 @@ So the watchdog ends what `hard-reset` left standing. The reason the loader sees
 
 esptool's documentation names a case close to this one: over the chip's own USB, `hard-reset` is a reset of the core alone, a chip whose download mode was entered with the buttons stays in it, and "the `--after watchdog-reset` option must be used" ([troubleshooting](https://github.com/espressif/esptool/blob/v5.7.0/docs/en/troubleshooting.rst)). Here download mode was entered over USB, and the stub was still running, so that is not shown to be the same cause. The same page calls the watchdog reset "a hack", which can differ between revisions of a chip, and is not there in secure download mode. The option is in esptool since 4.9.0, and inkswitch takes none before 5.7.
 
+CrossPoint's installer for the browser says the same of this model, in a comment: the X4 Pro and the X4 Classic "can't be rebooted over serial" and "need a full power cycle" ([FlashTools.jsx](https://github.com/crosspoint-reader/crosspoint-tools/blob/a329bca0ec20a8fa352ffd8090397b5314f6622d/src/pages/install/FlashTools.jsx), read on 2026-12-29).
+
 Seen on one reader and one Mac: `hard-reset` left it standing three times that day, and the watchdog brought it back both times it was tried. Not tried: the watchdog at the end of a command that wrote, a reader whose download mode was entered with the buttons, and another computer. The emulator cannot show any of this, because its chip has no such USB: there only the option and the texts are held.
 
 ## Sleep and wake, and a newer loader and menu

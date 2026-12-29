@@ -49,6 +49,8 @@ A backup holds what your reader holds, saved Wi-Fi passwords included, so [keep 
 
 `install`, `add`, `update` and `restore` write to the reader, each with a checked backup and after a typed yes. `remove` is next.
 
+[From one firmware to two](docs/from-one-firmware-to-two.md) goes through all of it, step by step.
+
 No reader at hand? The loader, the menu and the installer also run on an emulated X4 Pro. [AGENTS.md](AGENTS.md#checks) has the commands.
 
 ## What comes next
