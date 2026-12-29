@@ -115,8 +115,15 @@ In the owner's video of 35 seconds:
 - Reset opens the menu, with Licorice as the last used. CrossPoint starts from it, and its home screen has its book.
 - Reset opens the menu again, now with CrossPoint as the last used. Licorice starts, and opens a book.
 
-Afterwards the owner held Power in Licorice. It turns the reader off, and the next press of Power opens the boot menu, as a start from off does.
+**Sleep and wake.** Licorice has a setting for its Power button, and the owner tried both choices:
 
-The menu shows the version of Licorice as `87a73a0e-dirty`, which its app description says. The rule for its real one came after this run. The record on the reader keeps the first until the firmware is written again.
+| Power button in Licorice | What the owner saw |
+|---|---|
+| Long press, as it was set on this reader | A tap does nothing. A hold turns the reader off. The next press of Power opens the boot menu, and Licorice, chosen there, goes back to the book |
+| Short press | It sleeps, and wakes into Licorice without the menu |
 
-Not seen in it: a sleep and a wake of Licorice, its own update, a start from the first slot, and what it changed in the settings that both share. Its owner was told not to take an update inside it until that was tried in the emulator (ISW-106).
+So after the hold the loader saw a start from off. In the emulator the hold is a deep sleep and a wake. One thing that the emulator lacks is the line that keeps the reader powered: by [CrossPoint's source](https://github.com/crosspoint-reader/crosspoint-reader/blob/2.1.0/lib/hal/HalPowerManager.cpp#L113-L131) the next press is a cold start if a firmware does not hold it. Whether that is the reason here was not looked at.
+
+The menu shows the version of Licorice as `87a73a0e-dirty`, which its app description says. The rule for its real one came after this run. The record on the reader keeps the first until the firmware is written again, which is a write with its owner's yes.
+
+Not seen: its own update, a start from the first slot, and what it changed in the settings that both share. Its owner was told not to take an update inside it until that was tried in the emulator (ISW-106).

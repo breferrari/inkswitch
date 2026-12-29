@@ -35,7 +35,7 @@ eink-qemu 0.12.2, machine `x4pro`, the loader and menu of commit `d4989c3`, empt
 - Licorice wrote `nvs` and `littlefs`, and nothing else under inkswitch.
 - 7.6.8 is an older stock version, not from Xteink's page, for this test only. It starts and its log is the same from both slots. As shipped it draws, whether the 80 KB partition is named `littlefs` or `spiffs`, so the name is not the reason. Under inkswitch it starts after a software restart and after the menu used the panel. Which of the two matters is not known.
 - Two names of that partition are in the field: a reader updated from an earlier stock version is reported to keep the older table, where it is `spiffs`.
-- Licorice sleeps with Power and wakes with Power, from both slots. The loader says "wake", the menu does not open, and Licorice draws again. A reset opens the menu. Once each, with its first screen open and no book.
+- Licorice sleeps when Power is held and wakes with Power, from both slots. On a reader a long press turns it off, and a short one, if set, is the sleep: [see the proof](../../docs/proofs/two-firmwares-on-a-reader.md#the-stock-firmware-in-the-second-slot). The loader says "wake", the menu does not open, and Licorice draws again. A reset opens the menu. Once each, with its first screen open and no book.
 - Not tried: the update of Licorice from under inkswitch, a book in it, a reader with settings, the other panels.
 
 ## The models for the picker
