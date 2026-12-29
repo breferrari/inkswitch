@@ -1,6 +1,6 @@
 // Brings the flash of the test to a wanted state over a serial port of the browser. It connects as the reader does, and what it may write is up to gate.js.
 import { md5 } from "./node_modules/esptool-js/lib/md5.js";
-import { BLOCK, Gate, MARK, MARK_AT, SECTOR } from "./gate.js";
+import { BLOCK, Gate, MARK_AT, SECTOR } from "./gate.js";
 import { Reader, hex } from "./reader.js";
 
 const PIECE = 0x10000; // written, then compared
@@ -28,8 +28,7 @@ export class Writer {
 
   async connect() {
     await this.#reader.connect();
-    if (await this.#reader.md5(SECTOR, MARK_AT) !== hex(md5(MARK))) throw new Error("this flash has no mark of a test, so nothing is written");
-    this.#gate.open();
+    this.#gate.open(await this.#reader.md5(SECTOR, MARK_AT));
   }
 
   /** Writes each piece that is not as wanted. After a cut the same call goes on: what counts is what the chip says of its flash. */

@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as library from "esptool-js";
 import { guard } from "./reader.js";
-import { Gate, MARK_AT, SECTOR } from "./gate.js";
+import { md5 } from "./node_modules/esptool-js/lib/md5.js";
+import { Gate, MARK, MARK_AT, SECTOR } from "./gate.js";
 
 const RANGES = [{ at: 0, size: 0x8000 }, { at: 0x10000, size: 0x20000 }], BLOCK = 0x4000;
+const sum = bytes => Buffer.from(md5(bytes)).toString("hex"), MARKED = sum(MARK);
 const words = (...values) => { const data = new DataView(new ArrayBuffer(values.length * 4)); values.forEach((value, i) => data.setUint32(i * 4, value, true)); return new Uint8Array(data.buffer); };
 const begin = (at, size, block = BLOCK, count = Math.ceil(size / block)) => [0x02, words(size, count, block, at)];
 const block = (sequence, length = BLOCK, told = length) => [0x03, new Uint8Array([...words(told, sequence, 0, 0), ...new Uint8Array(length)])];
@@ -14,7 +16,7 @@ function gated(open = true) {
   const sent = [], gate = new Gate(RANGES);
   const transport = { getInfo: () => "", flushInput() {}, write: async bytes => sent.push(bytes[1]), read: async () => { throw new Error("no answer"); } };
   const loader = guard(new library.ESPLoader({ transport, baudrate: 115200, terminal: { clean() {}, writeLine() {}, write() {} } }), gate);
-  if (open) gate.open();
+  if (open) gate.open(MARKED);
   return { sent, gate, send: ([code, data]) => loader.command(code, data, 0, false) };
 }
 function refused(sends, open) {
@@ -27,10 +29,19 @@ function refused(sends, open) {
 
 test("nothing is written before the mark was seen", () => { refused([begin(0, 0x8000)], false); refused([block(0)], false); });
 
-test("a write inside an announced range passes, block after block, and a block again", () => {
+test("only the chip's sum of the mark opens it", () => {
+  const other = Uint8Array.from(MARK); other[100] ^= 1;
+  for (const told of [undefined, "", sum(other), sum(new Uint8Array(SECTOR).fill(0xff)), MARKED.toUpperCase()]) {
+    const gate = new Gate(RANGES);
+    assert.throws(() => gate.open(told), /no mark/);
+    assert.throws(() => gate.check(...begin(0, 0x8000)), /refused/);
+  }
+});
+
+test("a write inside an announced range passes, block after block", () => {
   const { sent, send } = gated();
-  [begin(0x10000, 0x20000), block(0), block(0), block(1), begin(0, 0x1000, 0x1000), block(0, 0x1000)].forEach(send);
-  assert.deepEqual(sent, [2, 3, 3, 3, 2, 3]);
+  [begin(0x10000, 0x20000), block(0), block(1), begin(0, 0x1000, 0x1000), block(0, 0x1000)].forEach(send);
+  assert.deepEqual(sent, [2, 3, 3, 2, 3]);
 });
 
 test("a write that leaves its range is refused", () => {
@@ -54,6 +65,7 @@ test("a write of an unknown form is refused", () => {
 test("a block without its begin, out of order, too many or of another length is refused", () => {
   refused([block(0)]);
   refused([begin(0x10000, 0x8000), block(1)]);
+  refused([begin(0x10000, 0x8000), block(0), block(0)]);
   refused([begin(0x10000, 0x8000), block(0), block(1), block(2)]);
   refused([begin(0x10000, 0x8000), block(0), block(1), block(0)]);
   refused([begin(0x10000, 0x8000), block(0, 0x1000)]);
@@ -74,7 +86,7 @@ test("a range on the mark, beyond the flash, off a sector or on another one is r
 test("the ranges cannot change afterwards", () => {
   const ranges = [{ at: 0, size: SECTOR }], gate = new Gate(ranges);
   ranges[0].size = 0x100000; ranges.push({ at: 0x10000, size: SECTOR });
-  gate.open();
+  gate.open(MARKED);
   assert.throws(() => gate.check(...begin(0x10000, SECTOR, SECTOR)), /refused/);
   assert.throws(() => gate.check(...begin(0, 2 * SECTOR, SECTOR)), /refused/);
 });

@@ -16,13 +16,18 @@ function row(name, value) {
 
 async function run(port) {
   const writer = new Writer(library, port, PARTS), began = performance.now();
-  let ended = "Every part is as wanted.";
+  let ended = "Every part is as wanted.", connected = false;
   try {
     say("Connecting.");
     await writer.connect();
+    connected = true;
     $("progress").hidden = false;
     await writer.write((done, all) => { $("progress").value = done / all; say(`${done / 1024} of ${all / 1024} KB are as wanted.`); });
-  } catch (error) { ended = `It stopped: ${error.message}`; }
+  } catch (error) {
+    ended = `It stopped: ${error.message}.`;
+    // Whatever was refused at the mark waits in download mode with its watchdogs off.
+    if (!connected) ended += ` Nothing was written. ${await writer.restart().then(() => "It was told to restart.", () => "It could not be told to restart.")} If a reader stays as it is, take the cable off and press Power.`;
+  }
   row("Result", ended);
   row("Pieces written", writer.written.length ? writer.written.map(at => `0x${at.toString(16)}`).join(", ") : "none");
   row("Time", `${((performance.now() - began) / 1000).toFixed(1)} s`);

@@ -38,7 +38,11 @@ After each, the chip's file was compared with what it should be: every byte was 
 
 ## What a web installer has to know
 
-**Leave a chip alone that is still writing.** The stub finishes its last block before it answers. The library asks about ten times a second meanwhile, and more than two of its questions do not fit into the 128 bytes that the emulated chip's serial line holds. After that the stub never answered again. The test waits until the flash is quiet. On a reader the page restarts the chip when it connects, and its USB port holds the sender back when it is full, so this is not expected there. That was not tried.
+**After a pulled cable the stub most likely still runs.** A reader has a battery, so the chip goes on, and may still be writing its last block when the owner plugs it in again. Whether connecting again restarts it is not known: [ISW-79](two-firmwares-on-a-reader.md#the-restart-at-the-end-of-a-command) saw a reset over USB that did not start the reader again. So a web installer has to be able to join a stub that is already there, as the test does in half of its cuts. The way it can rely on needs no USB: cable off, press Power, connect again.
+
+**Wait before the first question.** The stub finishes its last block before it answers, and the library asks about ten times a second meanwhile. On the emulated chip more than two of its questions did not fit into the 128 bytes of the serial line, and nothing answered after that. Whether this is the stub or the emulator is not known. The USB port of a reader should hold the sender back when it is full, which was not tried. The test waits until the flash is quiet, and a page has to wait too.
+
+**Never send a block twice.** The stub does not look at the number of a block and writes it behind the last one ([command_handler.c](https://github.com/espressif/esp-flasher-stub/blob/v1.5.0/src/command_handler.c)). The gate refuses it, and a piece that went wrong begins anew.
 
 ## What this does not show
 
@@ -46,3 +50,4 @@ After each, the chip's file was compared with what it should be: every byte was 
 - How long a real flash takes to erase, and what a real cut leaves in it.
 - A reset over USB: the port in software passes none on.
 - A browser on macOS or Windows.
+- Whether a real chip needs to be told the size of its flash first. The write above 4 MB passed here without that, and with no valid image at 0x0. If one fails on a reader, look there first.

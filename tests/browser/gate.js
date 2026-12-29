@@ -1,4 +1,5 @@
 // Decides which writes may go to the flash of the test. It touches no port. The page that only reads does not load it.
+import { md5 } from "./node_modules/esptool-js/lib/md5.js";
 
 export const FLASH = 0x1000000, SECTOR = 0x1000;
 /** The mark is a whole sector in the middle of the settings, where no reader has such text. */
@@ -6,6 +7,7 @@ export const MARK_AT = 0xc000;
 export const MARK = new Uint8Array(SECTOR).fill(0xff);
 MARK.set(new TextEncoder().encode("inkswitch: the flash of a test, and not of a reader"));
 
+const MARKED = Array.from(md5(MARK), byte => byte.toString(16).padStart(2, "0")).join("");
 const BEGIN = 0x02, DATA = 0x03;
 export const BLOCK = 0x4000; // the most that the stub takes
 
@@ -26,8 +28,11 @@ export class Gate {
     });
   }
 
-  /** Only after the mark was seen in the flash. */
-  open() { this.#open = true; }
+  /** `told` is the MD5 that the chip itself gives for the sector at MARK_AT. */
+  open(told) {
+    if (told !== MARKED) refuse("this flash has no mark of a test");
+    this.#open = true;
+  }
 
   /** Whether this command is one of the two that write. Throws if it is, and may not pass. */
   check(code, data) {
@@ -52,7 +57,8 @@ export class Gate {
     if (!begun) refuse("a block without a begin");
     if (length !== 16 + begun.block || words.getUint32(0, true) !== begun.block) refuse("a block of another length");
     const sequence = words.getUint32(4, true);
-    if (sequence >= begun.count || (sequence !== begun.next && sequence !== begun.next - 1)) refuse("a block out of order");
+    // The stub does not look at the number: it writes each block behind the last one, also one that is sent again.
+    if (sequence >= begun.count || sequence !== begun.next) refuse("a block out of order");
     begun.next = sequence + 1;
   }
 }
