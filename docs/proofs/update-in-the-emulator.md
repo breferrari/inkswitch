@@ -9,9 +9,10 @@
 | One firmware alone | 8 of 8 | 8 of 8 |
 | Two, the first is chosen | 8 of 8 | 8 of 8 |
 | Two, the second is chosen | 8 of 8 | 8 of 8 |
+| Two, and none is chosen | 8 of 8 | 8 of 8 |
 
-- **With a whole menu app,** the menu opens and starts the chosen firmware. That is so for both mixed pairs too: the earlier loader with the new menu app, which a cut between the two writes leaves, and the reverse.
-- **After a cut inside the menu app,** the chosen firmware starts without a menu.
+- **With a whole menu app,** the menu opens and starts the chosen firmware, or waits if none is chosen. That is so for both mixed pairs too: the earlier loader with the new menu app, which a cut between the two writes leaves, and the reverse.
+- **After a cut inside the menu app,** the chosen firmware starts without a menu. If none is chosen, the first does.
 - **Nothing else changed.** In each of these flashes, every byte outside the loader's place and the menu app's partition was as before: both slots, nvs, otadata, the record, littlefs and coredump.
 
 "The build with another version" is this one, with another letter in the version of each image. The build of 2026-12-28 is the loader and the menu app that a reader had until 2026-12-29.

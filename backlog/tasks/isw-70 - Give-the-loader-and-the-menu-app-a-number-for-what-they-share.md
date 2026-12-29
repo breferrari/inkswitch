@@ -4,6 +4,9 @@ title: Give the loader and the menu app a number for what they share
 status: To Do
 assignee: []
 created_date: '2026-12-29T10:38:21Z'
+updated_date: '2026-12-29T11:15:04Z'
+field_updated_at:
+  content: '2026-12-29T11:15:04.694Z'
 labels:
   - waits
 milestone: 001-boot-menu
@@ -26,3 +29,9 @@ Waits for a change of what the loader and the menu app share: otadata's use, the
 - [ ] #2 The menu app says so when the loader's number is another one, and still starts a firmware
 - [ ] #3 update.py starts a pair with two numbers, in both orders
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From the review of PR 63: the number has to cover the partition table that a part expects too. A build has two files and no table, so update takes on trust that they work under the one on the reader. Today both find every place through that table. A part with an address or a size of its own would be written without a word, and fail on the reader.
+<!-- SECTION:NOTES:END -->

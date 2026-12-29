@@ -149,7 +149,8 @@ fn a_cut_everywhere() {
                     assert_eq!((end, count(&log, "write-flash")), (End::Failure, number), "{number} {how}: {out}");
                     assert_eq!(count(&log, "hard-reset"), 0);
                     has(&out, &["were not touched", "inkswitch update --build", "inkswitch restore '"]);
-                    let reset = if number == 1 { "firmware that you used last" } else { "Reset does not help" };
+                    let reset =
+                        if number == 1 { "starts a firmware, the one you used last" } else { "Reset does not help" };
                     has(&out[out.find("Stopped at").unwrap()..], &[reset]);
                     let made = fs::read(&it.file).unwrap();
                     it.change(|flash| flash[0x9000..0x9100].fill(0x33));

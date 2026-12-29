@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:16Z'
-updated_date: '2026-12-29T11:13:07Z'
+updated_date: '2026-12-29T11:15:05Z'
 field_updated_at:
   status: '2026-12-29T11:13:07.617Z'
   assignee: '2026-12-29T10:20:33.300Z'
-  content: '2026-12-29T11:03:33.311Z'
+  content: '2026-12-29T11:15:05.903Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -56,6 +56,8 @@ Done once by hand on 2026-12-29, with esptool: backup, menu app, loader, compare
 check, add and remove still take the maintainer's reader for one with inkswitch, by their source. Neither was run on it since the write of 2026-12-29.
 
 docs/proofs/update-in-the-emulator.md has the runs. Criterion 4 needs a reader and the maintainer's yes for the write: run update with a newer build, look at the menu, and start both firmwares.
+
+Order of the try: first run update with the build that is on the reader already, commit b9fccc6. It has to say that it is there, and make no backup and no write. Then the real one, with a newer build, after a wake was filmed.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

@@ -20,11 +20,12 @@ import flash
 import install
 from emulator import FAILED
 
-# name: the image in each slot, and the slot that is chosen.
+# name: the image in each slot, and the slot that is chosen, if there is one.
 CASES = {
     "one alone": (("one", None), 0),
     "the first is chosen": (("one", "two"), 0),
     "the second is chosen": (("one", "two"), 1),
+    "none is chosen": (("one", "two"), None),
 }
 # Where each kind of image has the text of its version, or of the ESP-IDF that built it.
 VERSION = {"menu": 48, "loader": 40}
@@ -56,9 +57,11 @@ def put(content, offset, data):
 def before(case, program, folder, builds):
     """A flash with the earlier build of inkswitch on it."""
     slots, chosen = CASES[case]
-    content = install.as_sold(slots, (chosen + 3, None))
+    content = install.as_sold(slots, ((chosen or 0) + 3, None))
     for _, offset, data in install.writes(program, folder / "install", content, [f"Firmware {app}" for app in slots if app]):
         content = install.applied(content, offset, data)
+    if chosen is None:
+        content = put(content, flash.offsets()["otadata"][0], b"\xff" * 0x2000)
     loader, menu = builds
     return put(put(content, 0, loader.ljust(0x8000, b"\xff")), flash.offsets()["menu"][0], menu)
 
@@ -76,7 +79,9 @@ def states(case, program, folder, builds):
         parts = {part for part in flash.changed(first, content) if part not in ("loader", "menu")}
         if parts or first[0xFFF000:] != content[0xFFF000:]:
             sys.exit(f"{case}: {name} changed {parts}")
-        return f"{case}: {name}", content, slots[chosen], menu
+        # Without a choice the menu waits for one, and a loader without a menu takes the first slot.
+        app = slots[chosen or 0] if chosen is not None or not menu else "nothing"
+        return f"{case}: {name}", content, app, menu
 
     yield state("before", content, True)
     for i, (part, offset, data) in enumerate(steps):

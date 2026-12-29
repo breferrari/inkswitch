@@ -184,7 +184,7 @@ A record that says which firmware an update had written over is cleared of that,
 
 `update` makes a full backup first. Then it writes the menu app, and the loader last. The order is the point: while there is no whole menu app, the loader that is there starts the firmware that otadata names, and only while the loader is written does nothing start. A part that is the build's already is not written.
 
-Between the two writes the earlier loader is there with the new menu app. They share otadata, and the word in the register that counts crashes. The menu app asks that word only whether there were too many crashes. Whoever changes what they share has to keep such a pair starting, in both orders.
+Between the two writes the earlier loader is there with the new menu app. They share otadata, and the word in the register that counts crashes. The menu app asks that word only whether there were too many crashes. What the earlier loader left there is not trusted: esptool's reset at the end is a start by hand, and there the new loader clears the bit that says an image was checked. Whoever changes what they share has to keep such a pair starting, in both orders.
 
 Nothing else is written, so a run that goes on compares only the loader, the table and the menu app's partition with the backup. The owner may read in between. A damaged loader or menu app under our table is no reason to refuse: a cut leaves that, and the backup from before it may be lost.
 

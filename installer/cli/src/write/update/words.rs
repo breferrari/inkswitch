@@ -43,9 +43,10 @@ pub(super) fn explain(
     writeln!(out, "Charge the reader, leave it on the cable, and keep this computer awake until the end.")?;
     writeln!(out, "If it is cut off, the same command goes on where it stopped.")?;
     if !update.damaged.contains(&Part::Loader) {
-        writeln!(out, "If that is while the menu app is written, the firmware that you used last still starts.")?;
+        writeln!(out, "If that is while the menu app is written, a firmware still starts: the one you used last, if there is one.")?;
     }
-    writeln!(out, "If it is while the loader is written, the reader does not start.")?;
+    writeln!(out, "If it is while the loader is written, the reader does not start and its screen does not change.")?;
+    writeln!(out, "That is no damage: the same command mends it.")?;
     if update.damaged.is_empty() {
         writeln!(out, "Then, and whenever you want the reader as it was, this is the way back:")?;
     } else {
@@ -75,10 +76,11 @@ pub(super) fn go_on(
     let file = quoted(&ready.own.place.file.to_string_lossy());
     writeln!(out, "  inkswitch update --build {} --backup {file}", quoted(&ready.build))?;
     writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
+    writeln!(out, "An empty battery does no more harm than a reset.")?;
     if part == Part::Loader || update.damaged.contains(&Part::Loader) {
         writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
     } else {
-        writeln!(out, "You may reset it: that starts the firmware that you used last. You can run this again later.")?;
+        writeln!(out, "You may reset it: that starts a firmware, the one you used last if there is one. You can run this again later.")?;
     }
     if update.damaged.is_empty() {
         writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
@@ -95,5 +97,10 @@ pub(super) fn done(update: &Update, place: &Place, out: &mut dyn Write) -> io::R
         not_a_way_back(place, out)?;
         return writeln!(out, "Make a new one now, with inkswitch backup.");
     }
-    writeln!(out, "To go back, run this with the build from before, or restore {}.", place.file.display())
+    writeln!(
+        out,
+        "To go back, run this with the build from before, so keep its folder. Or restore {}:",
+        place.file.display()
+    )?;
+    writeln!(out, "it has the reader as it was, both old parts included.")
 }
