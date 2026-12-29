@@ -45,7 +45,7 @@ const changed = run("git", ["status", "--porcelain"]).trim() !== "";
 if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => n !== "README.md")) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
 const images = IMAGES.map(image);
 const metadata = rules();
@@ -80,6 +80,7 @@ for (const [name, bytes] of parts) {
 writeFileSync(join(to, "index.html"), page);
 console.log(`${relative(process.cwd(), to) || "."}: inkswitch ${metadata.version}, commit ${commit.slice(0, 10)}${changed ? ", with changes" : ""}`);
 for (const { file, sha256 } of images) console.log(`${sha256}  ${file}`);
+console.log("The loader does not say of which commit it is. Only the menu app was held to this one.");
 
 /** The loader or the menu app. The menu app says of which commit it is, and the two are built together. */
 function image({ title, from }) {

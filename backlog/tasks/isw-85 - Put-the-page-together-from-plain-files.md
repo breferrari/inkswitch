@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:06Z'
-updated_date: '2026-12-29T23:31:28Z'
+updated_date: '2026-12-29T23:33:40Z'
 field_updated_at:
   status: '2026-12-29T23:31:28.120Z'
   assignee: '2026-12-29T22:58:39.722Z'
-  content: '2026-12-29T23:31:28.120Z'
+  content: '2026-12-29T23:33:40.038Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -61,4 +61,6 @@ web/index.html, web/style.css, web/page/, web/build.mjs, and the crate installer
 The clickable draft of the page lives outside the repository. This task brings its look in.
 
 #1: the tests serve web/build from a plain static server. #2: a test compares the sums on the page with the files. The page offers the same two files, bootloader.bin and inkswitch_menu.bin, that the command line takes with --build. #3: a test changes each script, the WebAssembly and the style in turn, in Chromium and Firefox. Neither runs a changed one, nor a module that comes without its hash. #4: a test takes the serial port away. #5: web/test/names.test.mjs reads the names from profiles/. The logos of the draft wait for ISW-101, because models.toml gives none yet.
+
+What #2 means: the sums on the page are those of the two files that it offers, and the command line takes those files with --build. The command line prints no sums. The loader does not say of which commit it is, so the build holds only the menu app to it and says so. In CI both come from one job.
 <!-- SECTION:NOTES:END -->
