@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-29T01:22:39Z'
+updated_date: '2026-12-29T10:25:57Z'
 field_updated_at:
   status: '2026-12-29T01:17:04.085Z'
   assignee: '2026-12-28T20:53:24.525Z'
-  content: '2026-12-29T01:22:39.901Z'
+  content: '2026-12-29T10:25:57.726Z'
 labels:
   - phase-3
   - US3
@@ -108,15 +108,33 @@ Asked 2026-12-29T01:16:38Z
 
 > How does the copy get onto the card? (a) The owner copies it by hand to /inkswitch/<name>.bin, and the menu names the file. Recommended: inkswitch cannot reach the card of a reader that it installs to. (b) Another way, such as an app or a website that prepares the card.
 
+Answered 2026-12-29T10:25:30Z
+
+> (a). The maintainer, 2026-12-29.
+
+Decision: decision-15 <!-- promotion: d8c0c32d-858e-4745-b45d-6b22f5b9c0b2 -->
+
 ### Q2
 
 Asked 2026-12-29T01:16:39Z
 
 > How long does the menu say that a firmware was overwritten? (a) Until it is back or another one is added. Recommended: it is told at each opening, and the row stays in reach. (b) Until the owner has seen it once.
 
+Answered 2026-12-29T10:25:33Z
+
+> (a). The maintainer, 2026-12-29.
+
+Decision: decision-16 <!-- promotion: 9bf97409-7f7f-4acf-b73d-e78bb579fd0e -->
+
 ### Q3
 
 Asked 2026-12-29T01:16:41Z
 
 > Does the menu read exFAT cards? (a) Yes. Recommended: cards above 32 GB usually come with it. FatFs's own note says that a commercial product may need a licence from Microsoft. (b) FAT32 alone, and the menu says so.
+
+Answered 2026-12-29T10:25:35Z
+
+> (a). The maintainer, 2026-12-29.
+
+Decision: decision-17 <!-- promotion: 712966b5-985d-477c-820e-d7754a0e0184 -->
 <!-- SECTION:QUESTIONS:END -->
