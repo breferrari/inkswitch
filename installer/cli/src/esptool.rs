@@ -15,7 +15,7 @@ use inkswitch_core::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo}
 use crate::pieces::Pieces;
 use crate::Port;
 
-/// Every command of esptool that this program may start. Only the last one, which comes with `install`, can write.
+/// Every command of esptool that this program may start. Only the last one can write.
 pub const COMMANDS: &[&str] =
     &["version", "get-security-info", "flash-id", "read-mem", "read-flash", "verify-flash", "write-flash"];
 

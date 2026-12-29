@@ -6,6 +6,8 @@ mod files;
 mod pieces;
 mod ports;
 mod say;
+// The commands that a build does not offer are left out of the program. What they share with the others stays.
+#[cfg_attr(not(feature = "install"), allow(dead_code))]
 mod write;
 
 use std::io::{self, BufRead, Write};
@@ -56,7 +58,7 @@ const USAGE_UNTRIED: &str = "
 ";
 
 /// Whether this build offers the command. A write is offered once it worked on a reader and the maintainer said yes. The
-/// feature `install` offers the others too.
+/// feature `install` offers the others too. The arms of `run` hold the same, so that a mistake here reaches no write.
 fn offered(command: Option<&str>, other_reader: bool) -> bool {
     cfg!(feature = "install") || !other_reader && !matches!(command, Some("install" | "add" | "remove"))
 }
@@ -181,6 +183,7 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             }
             Task::Backup(place)
         }
+        #[cfg(feature = "install")]
         (Some("install"), Some(file), None, Some(build), names, (None, None, None)) => {
             match write::install::prepare(file, build, names, out)? {
                 Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
@@ -193,18 +196,22 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
                 None => return Ok(End::Refusal),
             }
         }
-        (Some("restore"), own, Some(file), None, [], (None, None, None)) if own.is_some() == other_reader => {
+        (Some("restore"), own, Some(file), None, [], (None, None, None))
+            if own.is_some() == other_reader && (cfg!(feature = "install") || !other_reader) =>
+        {
             match write::restore::prepare(file, own, out)? {
                 Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
+        #[cfg(feature = "install")]
         (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals), None)) => {
             match write::remove::prepare(file, originals, u8::from(keep == "2"), out)? {
                 Some(ready) => Task::Write(write::Task::Remove(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }
+        #[cfg(feature = "install")]
         (Some("add"), Some(backup), Some(file), None, [] | [_], (None, None, None | Some("1" | "2"))) => {
             let slot = slot.map(|s| u8::from(s == "2"));
             match write::add::prepare(backup, file, names.first().copied(), slot, out)? {
