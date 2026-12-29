@@ -1,15 +1,23 @@
 ---
 id: ISW-76
 title: Find out why the emulator stands still until it is asked something
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T14:43:33Z'
+updated_date: '2026-12-29T16:51:26Z'
+field_updated_at:
+  status: '2026-12-29T16:51:26.079Z'
+  assignee: '2026-12-29T16:51:26.079Z'
 labels: []
 dependencies: []
 ordinal: 64000
 workflow_history:
   - at: '2026-12-29T14:43:35Z'
     status: To Do
+  - at: '2026-12-29T16:51:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
