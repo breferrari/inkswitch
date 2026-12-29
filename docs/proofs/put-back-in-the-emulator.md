@@ -24,7 +24,7 @@ The menu app has 294,640 of its 516,096 bytes with the row, and 277,872 without.
 
 Task ISW-56, on 2026-12-29. The question also says whether the file is the firmware that was overwritten. The menu app compares the hash that it has just checked over the whole file with the one in the record.
 
-![The question for the same file, for another version, and for a file without a hash](put-back-same.png)
+![The question for the same file, for another version, for a file without a hash, and with the longest names and versions](put-back-same.png)
 
 | The file | The menu says |
 |---|---|
@@ -34,7 +34,9 @@ Task ISW-56, on 2026-12-29. The question also says whether the file is the firmw
 
 `put_back.py` has these five cases. In each the question came, the answer was no, and no slot was written. With every fifth cut of the slot, and all of the record, 118 starts were as expected, 62 of them after a cut.
 
-An earlier menu app, of 9ec12a5, was started once by hand on a flash whose record has the hash. It named both firmwares right and said what was overwritten. It did not offer to put it back, and it wrote nothing.
+An earlier menu app, of 9ec12a5, was started once by hand on a flash whose record has the hash. It named both firmwares right and said what was overwritten. It did not offer to put it back, and it wrote nothing until another firmware was chosen. Then it wrote a record without the hash, and the new menu app went on from that. The installer's code of 10d748a, from before the hash was kept, reads the test record with it as one of a later version, so its `add` refuses.
+
+The last screen was made by hand, with names and versions of 32 letters. All lines are there. A version is cut at the edge after 19 letters, and in the two lower lines a name after 18 and a version after 14.
 
 "The one that was there" is about the bytes. It does not say who made them.
 
