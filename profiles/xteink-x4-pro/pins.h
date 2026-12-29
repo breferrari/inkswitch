@@ -16,6 +16,14 @@
 #define ISW_PIN_RESET 14
 #define ISW_PIN_BUSY 6
 
+// The touch chip, on one bus with the clock and the gauge of the battery. The menu asks neither of those. Read in freeink-sdk
+// (commit 96fae03), libs/hardware/BoardConfig.
+#define ISW_PIN_TOUCH_SDA 39
+#define ISW_PIN_TOUCH_SCL 38
+#define ISW_PIN_TOUCH_INT 10
+#define ISW_PIN_TOUCH_RESET 4
+#define ISW_PIN_TOUCH_POWER 2 // low gives power to the touch chip, and as far as that source says to nothing else
+
 // The card, on SDMMC with one data line. Read in freeink-sdk (commit f588436f), the one in CrossPoint 2.1.0.
 #define ISW_PIN_CARD_CLK 41
 #define ISW_PIN_CARD_CMD 42

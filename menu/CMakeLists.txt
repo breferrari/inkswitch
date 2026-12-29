@@ -13,6 +13,9 @@ if(NOT ISW_BOARD)
     set(ISW_BOARD "${CMAKE_CURRENT_LIST_DIR}/../profiles/xteink-x4-pro/pins.h")
 endif()
 
+# Which touch chip the reader has.
+include("${CMAKE_CURRENT_LIST_DIR}/../profiles/xteink-x4-pro/touch.cmake")
+
 # Two builds with card/. A menu app for a reader has nothing of it yet: how long a write takes there and what it does to the
 # battery is not known. See ISW-10.
 #   -DISW_PUT_BACK=1    the menu offers to put a firmware back that an update overwrote

@@ -66,7 +66,7 @@ class Job:
         return flash.image(named, slots, (), (flash.record(1 - to, *known),), menu=menu, orders="sleep done done")
 
     def play(self, name, content, steps, drive=(), pictures=False):
-        """Goes through the steps: a line to wait for, a key in brackets, a picture in angle brackets, or after a "!" the
+        """Goes through the steps: a line to wait for, a key in brackets, a tap in round ones, a picture in angle brackets, or after a "!" the
         beginning of a line that must not have come so far."""
         self.starts += 1
         # Not the fast clock: there the 30 seconds of the menu are one second here, and a key may come too late.
@@ -78,6 +78,12 @@ class Job:
                     emulator.key(step[2:-1], step[1] == "+")
                 elif step[0] == "[":
                     emulator.press(step[1:-1])
+                elif step[0] == "(":
+                    emulator.wait(0.3)
+                    emulator.finger(step[1:-1])
+                    emulator.wait(0.1)
+                    emulator.finger("up")
+                    emulator.wait(0.3)
                 elif step[0] == "<":
                     if self.args.pictures and pictures:
                         time.sleep(0.5)
@@ -228,6 +234,12 @@ def others(job):
     yield "no card", None, before, missing
     yield "no file of this name", {"inkswitch/second one.bin": job.file}, before, missing
     yield "the answer is no", good, before, at_question + ["[down]", "menu: at 1", "!menu: erase"]
+    # Writing over a slot is for the buttons alone, and under the question the rows are not on the screen.
+    yield "a tap on the third row", good, before, [
+        offered(0), "menu: ready", "(240,434)", "menu: tap at 240,434", "!menu: asked", "!menu: at", "!menu: start"]
+    yield "taps at the question", good, before, at_question + [
+        "(240,195)", "(240,325)", "(240,434)", "!menu: tap", "!menu: start", "!menu: erase", "[down]", "menu: at 1", "!menu: tap",
+        "(240,325)", "menu: tap at 240,325", "menu: start app1"]
     # Nobody saw the question, so it is not asked. The panel hangs at it, or at the picture before it.
     yield "the panel hangs at the question", good, job.updated(1, menu=HANGS), [
         offered(0), "menu: ready", "[down]", "menu: at 2", "[power]", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]",

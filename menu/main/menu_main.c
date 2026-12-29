@@ -13,6 +13,7 @@
 #include "screen/screen.h"
 #include "screen/words.h"
 #include "slots.h"
+#include "touch/touch.h"
 #ifdef ISW_CARD_TRIAL
 #include "card_trial.h"
 #endif
@@ -30,6 +31,7 @@ static void start(int slot, int last)
         return;
     }
     panel_close();
+    touch_close(false);
     keys_wait_for_release();
     printf("menu: start %s\n", slots_label(slot));
     fflush(stdout);
@@ -39,6 +41,7 @@ static void start(int slot, int last)
 static void sleep_until_power(void)
 {
     panel_close();
+    touch_close(true);
     keys_wait_for_release();
     printf("menu: sleep\n");
     fflush(stdout);
@@ -102,6 +105,10 @@ void app_main(void)
     printf("menu: shown\n");
     if (visible && (why == ISW_WHY_UNDONE || why == ISW_WHY_WENT_BACK)) slots_told();
     keys_wait_for_release(); // of the hand that started the reader
+    // After the picture, so that it does not come later for it. And a finger counts only while a picture shows the rows.
+    bool tappable = visible;
+    if (visible) touch_open();
+    touch_forget();
     printf("menu: ready\n");
 
     for (TickType_t before = xTaskGetTickCount();;) {
@@ -109,7 +116,10 @@ void app_main(void)
         isw_key_t key = keys_next();
         if (!visible) key = ISW_KEY_NONE;
         TickType_t now = xTaskGetTickCount();
-        isw_do_t todo = isw_menu_step(&menu, key, pdTICKS_TO_MS(now - before));
+        uint32_t passed = pdTICKS_TO_MS(now - before);
+        isw_do_t todo = isw_menu_step(&menu, key, passed);
+        int row = touch_row(passed);
+        if (tappable && key == ISW_KEY_NONE && todo == ISW_DO_NOTHING) todo = isw_menu_tap(&menu, row);
         before = now;
 
         if (todo == ISW_DO_START) {
@@ -144,8 +154,9 @@ void app_main(void)
         }
         if (todo == ISW_DO_DRAW) {
             // If the panel hangs here, the keys go on: the owner saw the rows, and may need the other firmware.
-            panel_show(screen_draw(&menu, text, last, slots_displaced(), message));
+            tappable = panel_show(screen_draw(&menu, text, last, slots_displaced(), message)) && visible;
             printf("menu: at %d\n", menu.at);
+            touch_forget();
         }
         if (key != ISW_KEY_NONE) keys_wait_for_release();
     }

@@ -27,6 +27,21 @@ eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The menu app i
 - **An update that was undone before the install** is not told, also when the menu writes the record for another reason.
 - **The picture** is the same on UC8279, UC8179 and SSD1677. The emulator has the SSD1677 only on its X4 Classic, which has the same chip and other pins.
 
+## A finger
+
+ISW-49, on 2026-12-29. The menu app is 277,424 bytes with it, 18,352 more than without, and its partition has 516,096. `keys.py` has 60 cases now, all as expected.
+
+- **A tap on a firmware starts it,** also after a key moved the mark. It counts when the finger is lifted.
+- **Nothing starts** after a tap beside the rows or on an empty slot, a slide from one row to the other, or a finger that stays for more than a second. The 30 seconds go on.
+- **A finger that was there when the menu opened** counts for nothing.
+- **Without a picture of the rows** a tap does nothing: with a panel that hangs from the start, and with one that hangs after a key.
+- **Without a touch chip,** on the X4 Classic, the log says so and the keys do all of it.
+- **CrossPoint 2.1.0, started by a tap, takes its own taps:** it opens a book with them, from each slot. After its sleep and a reset the menu takes a tap again. That is a course of [`released.py`](../../tests/emulator/released.py).
+
+The pins, the start of the chip and its registers are from [freeink-sdk at 96fae03](https://github.com/Free-Ink/freeink-sdk/tree/96fae03/libs/hardware). The menu writes one thing to the chip, the zero that says a report was read. It resets the chip only if it does not answer. When a firmware starts, the chip loses its power until the firmware gives it, and in the menu app's sleep its power is held off, as the SDK does. A tap works after that sleep too.
+
+Not tried: the chip at its other address, 0x14, which the emulator cannot have. That a reader's chip counts from the corner that the emulator's does: the SDK says so for this reader, and if it were turned, a tap would land beside its row. That the chip answers on a reader: the SDK says that it needs the power latch, GPIO 1, high too, which the menu drives for the panel before this. A chip that stops answering later. How the chip of a reader reports a finger that lies still. What the reader uses in the menu app's sleep.
+
 ## Two released firmwares
 
 | Firmware | Slot | SHA-256 of the file, first 8 digits | What came up |

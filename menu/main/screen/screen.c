@@ -4,16 +4,14 @@
 #include <string.h>
 
 #include "font.h"
+#include "isw_rows.h"
 #include "panel/panel.h"
 
 // Held upright: the panel's rows run from the bottom to the top of what the owner sees.
 #define WIDTH PANEL_HEIGHT
-#define EDGE 24
-#define SLOT_TOP 140
-#define SLOT_STEP 130
-#define SLOT_HEIGHT 110
+#define EDGE ISW_ROWS_LEFT
 
-#define THIRD_TOP (SLOT_TOP + 2 * SLOT_STEP)
+#define THIRD_TOP (ISW_ROWS_TOP + 2 * ISW_ROWS_STEP)
 #define THIRD_HEIGHT 68
 #define LINE_STEP 34
 
@@ -70,14 +68,14 @@ static void begin(const char *title, const char *keys)
 // An empty box, or a black one if it is marked.
 static void row(int top, int height, bool marked)
 {
-    box(EDGE, top, WIDTH - 2 * EDGE, height, true);
-    if (!marked) box(EDGE + 2, top + 2, WIDTH - 2 * EDGE - 4, height - 4, false);
+    box(EDGE, top, ISW_ROWS_WIDTH, height, true);
+    if (!marked) box(EDGE + 2, top + 2, ISW_ROWS_WIDTH - 4, height - 4, false);
 }
 
 const uint8_t *screen_page(const char *title, const char *what, const char *keys)
 {
     begin(title, keys);
-    lines(SLOT_TOP, what);
+    lines(ISW_ROWS_TOP, what);
     return frame;
 }
 
@@ -87,9 +85,9 @@ const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], in
     begin("Choose a firmware", "Left/Right: move   Power: select");
 
     for (int i = 0; i < 2; i++) {
-        int top = SLOT_TOP + i * SLOT_STEP, right = WIDTH - 44;
+        int top = ISW_ROWS_TOP + i * ISW_ROWS_STEP, right = WIDTH - 44;
         bool marked = i == menu->at && menu->usable[i];
-        row(top, SLOT_HEIGHT, marked);
+        row(top, ISW_ROWS_HEIGHT, marked);
         text(44, top + 18, right, LARGE, !marked, slot[i].name);
         if (i == last) {
             right -= 9 * SMALL;

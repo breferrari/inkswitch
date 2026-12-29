@@ -42,3 +42,10 @@ isw_do_t isw_menu_step(isw_menu_t *menu, isw_key_t key, uint32_t passed_ms)
     menu->counting = false;
     return moves || counted ? ISW_DO_DRAW : ISW_DO_NOTHING;
 }
+
+isw_do_t isw_menu_tap(isw_menu_t *menu, int slot)
+{
+    if (slot < 0 || !menu->usable[slot]) return ISW_DO_NOTHING;
+    menu->at = slot;
+    return ISW_DO_START;
+}
