@@ -101,7 +101,10 @@ tests/emulator/put_back.py --qemu <file>               # after a change to what 
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
+python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 ```
+
+The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
 
 **Rules for code.**
 

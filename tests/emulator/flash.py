@@ -6,6 +6,8 @@ import struct
 import sys
 import zlib
 
+import built
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FLASH_BYTES = 16 * 1024 * 1024
 TABLE = ROOT / "profiles/xteink-x4-pro/partitions.csv"
@@ -121,6 +123,27 @@ def changed(before, after):
     return [part for part, (at, size) in parts.items() if before[at:at + size] != after[at:at + size]]
 
 
+APP = "idf.py -C tests/emulator/app -B tests/emulator/app/build/{0} -DISW_APP_NAME={0} build"
+HANGS = "-DISW_BOARD=$PWD/tests/emulator/hangs.h"
+BUILD = {
+    "loader": "idf.py -C bootloader bootloader",
+    "table": "idf.py -C bootloader bootloader partition-table",
+    "menu": "idf.py -C menu app",
+    "one": APP.format("one"),
+    "two": APP.format("two"),
+    "menu for x4c": "idf.py -C menu -B menu/build/x4c -DISW_BOARD=$PWD/tests/emulator/x4c.h app",
+    "menu whose panel hangs": f"idf.py -C menu -B menu/build/hangs {HANGS} app",
+    "menu with the card": "idf.py -C menu -B menu/build/card -DISW_CARD_TRIAL=1 app",
+    "menu that puts back": "idf.py -C menu -B menu/build/back -DISW_PUT_BACK=1 app",
+    "menu that puts back, and hangs": f"idf.py -C menu -B menu/build/backhangs -DISW_PUT_BACK=1 {HANGS} app",
+}
+
+
 def need(*names):
-    if missing := [str(BUILT[n].relative_to(ROOT)) for n in names if not BUILT[n].exists()]:
-        sys.exit(f"Not built yet: {', '.join(missing)}. See --help.")
+    """Stops if one of the images is not built from this tree as it is now, and says what the others are."""
+    idf = built.wanted_idf(ROOT)
+    if stale := [(n, why) for n in names if (why := built.why_not(BUILT[n], ROOT, idf))]:
+        for name, why in stale:
+            print(f"The {name} in {BUILT[name].relative_to(ROOT)}: {why}.\n    {BUILD.get(name, 'See --help.')}", file=sys.stderr)
+        sys.exit("Build these first, in an ESP-IDF shell, from the root. If a folder is refused again, remove it and build anew.")
+    print(built.line({n: BUILT[n] for n in names}, ROOT), flush=True)
