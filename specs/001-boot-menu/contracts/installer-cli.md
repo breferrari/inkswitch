@@ -1,6 +1,6 @@
 # Contract: the installer's commands
 
-Every command names the port or finds the one reader connected. Every command that writes needs `--backup <file>` to exist and to pass `check`, shows what it will write, and waits for a typed yes. `add`, `update`, `remove` and `restore --other-reader` make that backup themselves. `--yes` gives that yes in a script; no command has it yet. Exit 0 on success, 1 on a failure, 2 on a refusal. A refusal writes nothing.
+Every command names the port or finds the one reader connected. Every command that writes needs `--backup <file>` to exist and to pass `check`, shows what it will write, and waits for a typed yes. `add`, `update`, `remove` and `restore --other-reader` make that backup themselves. `--yes` gives that yes in a script; no command has it yet. Exit 0 on success, 1 on a failure, 2 on a refusal. A refusal writes nothing. A command that a build does not offer is refused before a file or a reader is looked at, and the text says that it is not in this build yet. That is the choice of one function, `offered`: the program holds the code of all commands.
 
 | Command | Does | Refuses when |
 |---|---|---|

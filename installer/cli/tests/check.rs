@@ -133,7 +133,7 @@ fn what_is_not_a_command() {
     let mut out = Vec::new();
     for args in [
         vec![],
-        vec!["install"],
+        vec!["update"],
         vec!["check", "--port"],
         vec!["check", "--force", "x"],
         vec!["check", "--backup", "x", "--port", "y"],
@@ -268,10 +268,13 @@ fn only_what_was_tried_on_a_reader_is_offered() {
         ("restore", vec!["b", "--other-reader", "--backup", "c"]),
     ] {
         let (end, out, log) = bench.run(command, &ports, &args);
-        assert_eq!((end, log.len()), (End::Failure, 0), "{command}: {out}");
-        has(&out, &["usage: ", "inkswitch update --build", "inkswitch restore <file>"]);
-        for other in ["inkswitch install", "inkswitch add", "inkswitch remove", "--other-reader"] {
-            assert!(!out.contains(other), "{other}: {out}");
-        }
+        assert_eq!((end, log.len()), (End::Refusal, 0), "{command}: {out}");
+        has(&out, &[&format!("`inkswitch {command}"), "is not in this build yet", "Nothing was written"]);
+        assert_eq!(out.contains("--other-reader"), command == "restore", "{out}");
+    }
+    let (_, usage, _) = bench.run("help", &ports, &[]);
+    has(&usage, &["usage: ", "inkswitch update --build", "inkswitch restore <file>"]);
+    for other in ["inkswitch install", "inkswitch add", "inkswitch remove", "--other-reader"] {
+        assert!(!usage.contains(other), "{other}: {usage}");
     }
 }

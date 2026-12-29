@@ -163,8 +163,11 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     else {
         return usage(out);
     };
-    if !offered(command, other_reader) || other_reader && command != Some("restore") {
+    if other_reader && command != Some("restore") {
         return usage(out);
+    }
+    if !offered(command, other_reader) {
+        return not_yet(command.unwrap_or_default(), other_reader, out);
     }
     let task = match (command, backup, file, build, names.as_slice(), (keep, originals, slot)) {
         (Some("check"), Some(file), None, None, [], (None, None, None)) if wanted.or(program).is_none() => {
@@ -246,6 +249,18 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             write::run(&task, write::Reader { esptool: &esptool, port, profiles: &profiles }, input, out)
         }
     }
+}
+
+/// The menu app and the documents name commands that this build does not offer. Who types one is told that it exists.
+fn not_yet(command: &str, other_reader: bool, out: &mut dyn Write) -> io::Result<End> {
+    let option = if other_reader { " --other-reader" } else { "" };
+    writeln!(
+        out,
+        "`inkswitch {command}{option}` is not in this build yet. It writes to a reader, and is still being tried."
+    )?;
+    writeln!(out, "CONTRIBUTING.md says how to build it: {}", env!("CARGO_PKG_REPOSITORY"))?;
+    writeln!(out, "Nothing was written to the reader.")?;
+    Ok(End::Refusal)
 }
 
 fn usage(out: &mut dyn Write) -> io::Result<End> {
