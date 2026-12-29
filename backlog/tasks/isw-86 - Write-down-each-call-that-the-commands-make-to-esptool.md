@@ -1,12 +1,15 @@
 ---
 id: ISW-86
 title: Write down each call that the commands make to esptool
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:09Z'
-updated_date: '2026-12-29T22:11:04Z'
+updated_date: '2026-12-29T23:17:23Z'
 field_updated_at:
   content: '2026-12-29T22:11:04.256Z'
+  status: '2026-12-29T23:17:23.956Z'
+  assignee: '2026-12-29T23:17:23.956Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -19,6 +22,9 @@ ordinal: 72000
 workflow_history:
   - at: '2026-12-29T22:09:11Z'
     status: To Do
+  - at: '2026-12-29T23:17:23Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
