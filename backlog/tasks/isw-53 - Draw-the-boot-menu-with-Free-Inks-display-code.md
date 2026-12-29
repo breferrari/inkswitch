@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-29T10:19:07Z'
+updated_date: '2026-12-29T10:20:58Z'
 field_updated_at:
   status: '2026-12-29T10:19:07.890Z'
   assignee: '2026-12-28T23:43:27.334Z'
-  content: '2026-12-29T10:19:07.891Z'
+  content: '2026-12-29T10:20:58.519Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -89,4 +89,6 @@ The first head of the pull request was red: 'make -C common test' was not run be
 Not checked: the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
 
 On the maintainer's reader, 2026-12-29: the menu opens and both firmwares run. In docs/proofs/two-firmwares-on-a-reader.md. The line 'menu: panel' was not read.
+
+CrossInk was started by a tap. CrossPoint ran after it, which only the menu can bring about: a wake and a restart keep the firmware that ran last.
 <!-- SECTION:NOTES:END -->
