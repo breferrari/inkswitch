@@ -19,6 +19,7 @@ pub(super) const CHANGE: Change = Change {
     done: "added",
     cannot: "The firmware cannot be added",
     already: "The firmware is on the reader already",
+    since: "another firmware was chosen",
 };
 
 /// What an addition needs before it looks at a reader.

@@ -35,6 +35,7 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
        inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
+       inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
        inkswitch restore <file> [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
@@ -42,6 +43,9 @@ const USAGE_WRITE: &str = "
            The folder has bootloader.bin and inkswitch_menu.bin. A name for each firmware, or it asks.
   add      Writes a firmware's released image beside another one, after a typed yes: into the slot that is not
            chosen, or the one without a whole firmware.
+           Makes a full backup into the new file first.
+  update   Writes the loader and the menu app of another build of inkswitch, after a typed yes. The firmwares,
+           their settings and the names stay.
            Makes a full backup into the new file first.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
@@ -154,6 +158,13 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
         (Some("install"), Some(file), None, Some(build), names, (None, None, None)) => {
             match write::install::prepare(file, build, names, out)? {
                 Some(ready) => Task::Write(write::Task::Install(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
+        #[cfg(feature = "install")]
+        (Some("update"), Some(file), None, Some(build), [], (None, None, None)) => {
+            match write::update::prepare(file, build, out)? {
+                Some(ready) => Task::Write(write::Task::Update(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }

@@ -209,14 +209,22 @@ pub fn plan(
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     let compared = compared.ok_or(InstallRefusal::Profile)?;
     let steps = Steps::new(writes, compared, 0..0).ok_or(InstallRefusal::Profile)?;
-    let (shipped, ours) = (Settings::of(&originals), Settings::of(&built.loader));
+    same_settings(profile, &originals, &built.loader)?;
+    Ok(Plan { kept, broken, chosen, originals, steps })
+}
+
+/// Whether a build's loader has the flash settings of the one that is there. One without an image's first
+/// byte says none.
+pub(crate) fn same_settings(profile: &Profile, there: &[u8], loader: &[u8]) -> Result<(), InstallRefusal> {
+    let there = Settings::of(there).filter(|_| there.first() == Some(&image::MAGIC));
+    let ours = Settings::of(loader);
     if ours.is_none_or(|s| s.flash_bytes() < Some(profile.flash_bytes)) {
         return Err(InstallRefusal::Built(Part::Loader));
     }
-    if let Some((shipped, ours)) = shipped.zip(ours).filter(|(shipped, ours)| shipped != ours) {
-        return Err(InstallRefusal::Settings(shipped, ours));
+    match there.zip(ours).filter(|(there, ours)| there != ours) {
+        Some((there, ours)) => Err(InstallRefusal::Settings(there, ours)),
+        None => Ok(()),
     }
-    Ok(Plan { kept, broken, chosen, originals, steps })
 }
 
 /// The whole firmwares of the backup, and the slots with something that is not whole.

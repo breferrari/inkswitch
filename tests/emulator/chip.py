@@ -11,7 +11,8 @@ same again with the emulator killed in the middle of a write, and a second run w
 installer itself killed there: then the second run also removes the pieces of firmware that the first left. After that the backup
 is restored: over inkswitch, over the table of another build, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
-firmware is added too, with a kill inside its image.
+firmware is added too, with a kill inside its image. And another build of inkswitch comes over an earlier one, with a kill
+inside the loader in one case, and inside the menu app in the other.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
 of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
@@ -32,6 +33,7 @@ import time
 import add
 import flash
 import install
+import update
 from emulator import FAILED, keep_log
 
 CASES = ("one, second", "two, the second starts")
@@ -329,7 +331,48 @@ def add_cut(args, name, tools, folder, given):
     yield "and ends in the same flash", chip_file.read_bytes() == given.added, ""
 
 
-PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, removed, remove_cut, added, add_cut)
+def newer(folder, name, given):
+    """A chip with an earlier build of inkswitch, and the command that brings the one that is built."""
+    now = update.put(given.installed, 0, update.another("loader").ljust(0x8000, b"\xff"))
+    now = update.put(now, given.menu, update.another("menu"))
+    own, chip_file, _ = own_copy(folder, name, now)
+    return own, chip_file, now, ["update", *given.build[:2], "--backup", str(own / "new.bin")]
+
+
+def updated(args, name, tools, folder, given):
+    """An update that nobody cuts, and the same once more. All else on the flash is as it was, and it starts."""
+    program, _, esptool = tools
+    own, chip_file, now, line = newer(folder, "updated", given)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+        yield "the update ends well", code == 0, log
+        yield "it made a backup of the reader as it was", (own / "new.bin").read_bytes() == now, ""
+        yield "the flash has the new build, and all else is as it was", chip_file.read_bytes() == given.installed, ""
+        line[-1] = str(own / "another.bin")
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+        yield "the next one finds nothing to do", code == 0 and "already" in log and not (own / "another.bin").exists(), log
+    _, saw, planned, log = install.start(args.qemu, own, "start", chip_file.read_bytes(), install.CASES[name][2][2], True, args.limit)
+    yield f"it starts: {saw}, and not {planned}", saw == planned, log
+
+
+def update_cut(args, name, tools, folder, given):
+    """The emulator is killed inside the loader or inside the menu app, and the same command runs again."""
+    program, _, esptool = tools
+    _, chip_file, now, line = newer(folder, "update-cut", given)
+    step, at = ("the loader", 0) if name == CASES[0] else ("the menu app", given.menu)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), step, at)
+    left = chip_file.read_bytes()
+    yield "the cut update says so", code == 1 and "Stopped at" in log and "run this again" in log, log
+    yield "the cut was inside the update", left not in (now, given.installed), ""
+    yield "it touched the loader and the menu app alone", set(flash.changed(now, left)) <= {"loader", "menu"}, ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second update ends well", code == 0, log
+    yield "and in the same flash", chip_file.read_bytes() == given.installed, ""
+
+
+PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, removed, remove_cut, added, add_cut, updated, update_cut)
 
 
 def together(args, tools, folder):
