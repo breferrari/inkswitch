@@ -70,7 +70,7 @@ fn a_restore() {
         );
         has(asked, &["app0:       calls itself YACP 2.1.0", "Xteink", "This was tested on a reader"]);
         assert!(!asked.contains("holds inkswitch"), "{out}");
-        assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (1, 1), "{log:#?}");
+        assert_eq!((count(&log, "write-flash"), count(&log, "watchdog-reset")), (1, 1), "{log:#?}");
         let write = log.iter().position(|l| l.contains("write-flash")).unwrap();
         assert!(log[write].contains(" keep 0x0 ") && log[write + 1].contains("verify-flash"), "{log:#?}");
         let note = fs::read_to_string(format!("{}.install", it.file)).unwrap();
@@ -184,7 +184,7 @@ fn a_restore_that_was_cut_runs_again() {
     for how in ["before", "middle", "after", "wrong"] {
         let mut it = Try::new(&Reader::as_sold(), &Reader::installed()).say("cut", &format!("1 {how}"));
         let (end, out, log) = it.restore("yes\n");
-        assert_eq!((end, count(&log, "write-flash"), count(&log, "hard-reset")), (End::Failure, 1, 0), "{how}: {out}");
+        assert_eq!((end, count(&log, "write-flash"), count(&log, "watchdog-reset")), (End::Failure, 1, 0), "{how}: {out}");
         has(&out, &["should be in download mode", "inkswitch restore '", "write-flash --flash-mode keep", "safe"]);
         it = it.say("cut", "0 ");
         let (end, out, _) = it.restore("yes\n");

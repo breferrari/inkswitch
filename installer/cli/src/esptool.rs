@@ -50,7 +50,7 @@ pub fn arguments(port: &Port, reset: bool, run: Run) -> Vec<OsString> {
         Run::Version => return vec!["version".into()],
         Run::Ask(..) | Run::Compare(..) => "no-reset-stub",
         Run::Write(..) => "no-reset-stub",
-        Run::Restart => "hard-reset",
+        Run::Restart => "watchdog-reset",
     };
     let mut args: Vec<OsString> = ["--chip", "auto", "--port", &port.name].map(Into::into).to_vec();
     let before = if reset { "default-reset" } else { "no-reset" };
