@@ -5,7 +5,8 @@
 // Writes a firmware from a file into a slot, in an order that leaves no slot that looks whole and is not. The file is checked
 // before anything is erased. The first piece has the image's header, and is written last, after the rest was read back and
 // compared. So after a cut before that the slot is empty for the menu and for the loader. A cut inside the last write
-// leaves a header over a wrong hash or checksum, which the loader does not start.
+// leaves a header over a wrong hash or checksum, which the loader does not start. So does a second erase that fails, after a
+// first piece that was not written right.
 
 // What is erased at a time. A slot is a multiple of it.
 #define ISW_BLOCK 0x10000u
@@ -23,6 +24,10 @@ typedef struct {
 
     uint16_t chip;
     const isw_hash_t *hash;
+    const isw_sum_t *wanted; // NULL, or the only image to take
+    // NULL, or called when all but the first piece is written and right. If it fails, the slot stays empty.
+    bool (*before_first)(void *context);
+    void *context;
     uint8_t *first, *piece; // room for ISW_PIECE bytes each, aligned to 4
 } isw_back_t;
 

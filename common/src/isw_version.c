@@ -95,6 +95,11 @@ static bool search(isw_read_t read, void *context, uint32_t length, text_t mark,
     return false;
 }
 
+bool isw_version_is_library(const char *rules, const char name[32])
+{
+    return rule(rules, "library ", name, 32, NULL);
+}
+
 void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, const char *rules,
                       const char name[32], char out[33])
 {
@@ -103,7 +108,7 @@ void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, 
     if (rule(rules, "version ", name, 32, &mark)) {
         // Not the app description after all: for this firmware it is known to say something else.
         search(read, context, image->length, mark, out);
-    } else if (image->name[0] && !rule(rules, "library ", image->name, 32, NULL)) {
+    } else if (image->name[0] && !isw_version_is_library(rules, image->name)) {
         memcpy(out, image->version, 33);
     }
 }
@@ -124,7 +129,7 @@ bool isw_identity_update(isw_read_t read, void *context, const isw_image_t *imag
         is = *other;
     } else {
         if (recorded) memcpy(is.name, answer->record.slot[answer->record.chosen].name, 32);
-        else if (!rule(rules, "library ", image->name, 32, NULL)) memcpy(is.name, image->name, 32);
+        else if (!isw_version_is_library(rules, image->name)) memcpy(is.name, image->name, 32);
         memcpy(is.sha256, image->sha256, 32);
     }
     // The installer leaves the version to this.

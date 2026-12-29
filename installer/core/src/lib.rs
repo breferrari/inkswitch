@@ -10,6 +10,7 @@ mod answers;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
 mod bytes;
+pub mod card;
 mod check;
 mod chip;
 mod crc;
