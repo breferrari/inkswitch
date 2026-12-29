@@ -136,7 +136,8 @@ fn a_run_that_still_goes_on_is_left_alone() {
         it.refused(&backup, "another run works with this backup");
     }
     assert_eq!(it.names(), ["10000.piece", "fce000.read", "lock"]);
-    drop(lock);
+    // A program that another test starts right now has a copy of the open file, and would keep the lock after a drop.
+    lock.unlock().unwrap();
     assert_eq!(it.add().0, End::Success);
 }
 
