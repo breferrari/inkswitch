@@ -23,6 +23,7 @@ mod list;
 mod locks;
 mod names;
 mod otadata;
+pub mod package;
 mod profile;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
