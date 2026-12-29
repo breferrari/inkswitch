@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T14:43:33Z'
-updated_date: '2026-12-29T18:09:14Z'
+updated_date: '2026-12-29T18:10:41Z'
 field_updated_at:
   status: '2026-12-29T18:09:14.240Z'
   assignee: '2026-12-29T16:51:26.079Z'
-  content: '2026-12-29T18:09:14.240Z'
+  content: '2026-12-29T18:10:41.853Z'
 labels: []
 dependencies: []
 ordinal: 64000
@@ -50,4 +50,6 @@ Twice on 2026-12-29 the reader's clock stood at 4.6 and 6.2 s after 180 s of the
 Added before its first counted run: the menu app of back.py that writes a firmware from an emulated card, 6000 starts at most, 10 at once, half of them beside the load, with the same rule for what stood still. Why: QEMU's issue 4914 describes a wake-up that is lost when the emulated chip reads a card or a flash while the main loop is being woken, and both scripts that met the fault, back.py and put_back.py, use a card.
 
 It did not happen again: 12,000 starts and 40 emulators for 5 minutes each, half of all beside a load. docs/proofs/emulator-that-stood-still.md has the counts, what they rule out, and a suspect in QEMU's tracker, issue 4914. Criterion 2 is met by what was ruled out: the cause is not known. chip.py is not changed, because nothing showed that it can meet this. That it cannot is not shown.
+
+The description says twice: a third stop, in back.py with the clock at 0.37 s, was found in the notes later. If it stands still again, open a new task and link the page.
 <!-- SECTION:NOTES:END -->
