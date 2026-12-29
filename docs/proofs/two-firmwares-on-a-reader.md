@@ -46,11 +46,11 @@ Tasks ISW-49, ISW-53, ISW-54 and ISW-57, later on 2026-12-29, on the same unit a
 
 At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the screen and draws the cover. The loader does not run there.
 
-**The write.** After a new backup that was compared with the chip, and with the owner's yes, esptool wrote two parts by hand: the menu app at 0xF50000, then the loader at 0. Both are the build of commit 88f24fc. Table, slots, nvs, littlefs, otadata and record were not written. The loader's write took 0.2 s and the menu app's 1.1 s. Both were compared with the files afterwards.
+**The write.** After a new backup that was compared with the chip, and with the owner's yes, esptool wrote two parts by hand: the menu app at 0xF50000, then the loader at 0. Both are the build of commit b9fccc6. Table, slots, nvs, littlefs, otadata and record were not written. The loader's write took 0.2 s and the menu app's 1.1 s. Both were compared with the files afterwards.
 
 **After it,** by the owner's words:
 
-- The boot menu opens, and a tap on CrossInk starts it. Both firmwares run.
+- The boot menu opens, and a tap on CrossInk starts it. CrossPoint ran after that too. With which key or tap was not said, but only the menu changes which firmware starts.
 - Waking is quicker in both. It was not timed.
 - CrossInk showed its "What's New" again. It keeps the note that it was read in `/.crosspoint/state.json` on the card, and CrossPoint saves the same file without it ([CrossInk 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointState.cpp)). That this is the cause here is a conclusion from the source.
 
@@ -60,5 +60,8 @@ At a sleep the light goes off after about 1.3 s, and CrossPoint then flashes the
 
 - What each firmware does to the settings of the other, and to the reading progress after pages were turned. Both use `/.crosspoint` on the card.
 - How long a wake takes with the newer loader, and how long one takes without inkswitch.
-- Whether the touch of each firmware works as before after a tap in the menu.
+- Whether the touch and the clock of each firmware are as before after a tap in the menu.
+- The battery after a night asleep from the menu, which holds the power of the touch chip off.
+- What the menu does on a reader after three crashes, a sleep and a wake.
+- A touch chip at its second address.
 - Twenty switches, `remove`, and an update.
