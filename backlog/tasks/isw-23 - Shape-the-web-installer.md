@@ -4,9 +4,9 @@ title: Shape the web installer
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:54:33Z'
-updated_date: '2026-12-28T23:31:16Z'
+updated_date: '2026-12-29T11:37:33Z'
 field_updated_at:
-  content: '2026-12-28T23:31:16.981Z'
+  content: '2026-12-29T11:37:33.979Z'
 labels: []
 dependencies:
   - ISW-21
@@ -38,4 +38,6 @@ Why: owners of these readers install from a web page, and the first installer is
 
 <!-- SECTION:NOTES:BEGIN -->
 Asked for on 2026-12-29: the page makes it easy to put any firmware into either slot. ISW-48, on the branch of ISW-17, is the same task again. This one stays.
+
+The maintainer's direction, 2026-12-29: inkswitch's own page installs the firmwares, and an owner does not depend on the web installers of others. It is also where a table for the chosen firmwares could be made (ISW-66).
 <!-- SECTION:NOTES:END -->
