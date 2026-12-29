@@ -1,12 +1,15 @@
 ---
 id: ISW-85
 title: Put the page together from plain files
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:06Z'
-updated_date: '2026-12-29T22:18:40Z'
+updated_date: '2026-12-29T22:58:39Z'
 field_updated_at:
   content: '2026-12-29T22:18:40.697Z'
+  status: '2026-12-29T22:58:39.722Z'
+  assignee: '2026-12-29T22:58:39.722Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -19,6 +22,9 @@ ordinal: 71000
 workflow_history:
   - at: '2026-12-29T22:09:08Z'
     status: To Do
+  - at: '2026-12-29T22:58:39Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
