@@ -1,12 +1,15 @@
 ---
 id: ISW-54
 title: Measure how long a wake takes with inkswitch
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:29:59Z'
-updated_date: '2026-12-28T23:35:18Z'
+updated_date: '2026-12-29T00:32:03Z'
 field_updated_at:
   content: '2026-12-28T23:35:18.422Z'
+  status: '2026-12-29T00:32:03.520Z'
+  assignee: '2026-12-29T00:32:03.520Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -14,6 +17,9 @@ ordinal: 47000
 workflow_history:
   - at: '2026-12-28T23:30:04Z'
     status: To Do
+  - at: '2026-12-29T00:32:03Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
