@@ -54,7 +54,7 @@ No change to the loader or the menu. If a case shows a fault, it becomes a task.
 <!-- SECTION:NOTES:BEGIN -->
 To find out, from the review: with rollback on, a firmware that does not confirm itself is undone at its next start, a wake included. An app that names the factory partition makes ESP-IDF erase otadata, and the menu may then open at every start: the page has to warn of that.
 
-Six cases in keys.py, no change to the loader or the menu. Handing over with ESP-IDF's function and with an otadata of its own: the other firmware starts, comes back after its sleep, and the menu calls neither an update. As a firmware built with ESP-IDF's rollback does it: the other one is undone at its next start, a wake included, and the menu says so. That state was written by the test app by hand, as ESP-IDF v5.5.5 sets it (esp_ota_ops.c line 117). Naming the factory partition: otadata is erased, and the menu opens at each start until the owner chooses.
+Five cases in keys.py, no change to the loader or the menu. Handing over with ESP-IDF's function and with an otadata of its own: the other firmware starts, comes back after its sleep, and the menu calls neither an update. As a firmware built with ESP-IDF's rollback does it: the other one is undone at its next start, a wake included, and the menu says so. That state was written by the test app by hand, as ESP-IDF v5.5.5 sets it (esp_ota_ops.c line 117). Naming the factory partition: otadata is erased, and the menu opens at each start until the owner chooses.
 Open is criterion 4 alone. The page says that it is no promise yet.
 <!-- SECTION:NOTES:END -->
 
