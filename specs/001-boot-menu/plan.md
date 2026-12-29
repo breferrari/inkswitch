@@ -59,7 +59,7 @@ The facts are in [research.md](./research.md) (bootloader, layout, buttons) and 
 
 The two slots lose 256 KB each. A hosted image of up to 7,995,392 bytes fits. The largest image for the X4 Pro in [the research](research.md) has 6.79 MB, so about 1.2 MB are left over it. More room for the menu is taken from that. Whether a hosted firmware minds the smaller slots and the two new partitions is proof P2.
 
-Until 2026-12-28 the menu had 0x3E000 bytes at 0xF90000, and the slots 0x7C0000 each. A reader with that table is not moved to this one. `check` says that another build is on it, and `install`, `add` and `remove` write nothing to it. Its owner restores the backup from before that install, and installs again. The loader and the menu app take every offset from the table on the reader.
+Until 2026-12-28 the menu had 0x3E000 bytes at 0xF90000, and the slots 0x7C0000 each. A reader with that table is not moved to this one. `check` says that another build is on it, and `install`, `add`, `update` and `remove` write nothing to it. Its owner restores the backup from before that install, and installs again. The loader and the menu app take every offset from the table on the reader.
 
 The split into a bootloader and a menu app is [decision-1](../../backlog/decisions/Choose-in-a-replaced-bootloader-and-draw-in-a-menu-app-of-its-own.md).
 
@@ -180,6 +180,18 @@ A record that says which firmware an update had written over is cleared of that,
 
 [`add.py`](../../tests/emulator/add.py) starts the flash after each step and after cuts inside it.
 
+### How inkswitch itself is updated
+
+`update` makes a full backup first. Then it writes the menu app, and the loader last. The order is the point: while there is no whole menu app, the loader that is there starts the firmware that otadata names, and only while the loader is written does nothing start. A part that is the build's already is not written.
+
+Between the two writes the earlier loader is there with the new menu app. They share otadata, and the word in the register that counts crashes. The menu app asks that word only whether there were too many crashes. Whoever changes what they share has to keep such a pair starting, in both orders.
+
+Nothing else is written, so a run that goes on compares only the loader, the table and the menu app's partition with the backup. The owner may read in between. A damaged loader or menu app under our table is no reason to refuse: a cut leaves that, and the backup from before it may be lost.
+
+A build whose table is another one is not brought by this. The way is `restore` of the backup from before the install, and a new install.
+
+[`update.py`](../../tests/emulator/update.py) starts the flash after each write, after cuts inside the menu app, and with both mixed pairs. [`chip.py`](../../tests/emulator/chip.py) also cuts inside the loader.
+
 ### Why updates are handled this way
 
 No fixed table keeps two self-updating firmwares apart: each installs into the next OTA slot of the one table, and that is the other firmware. The other ways are in [research.md](./research.md), question 3, and in [decision-2](../../backlog/decisions/Let-a-hosted-firmware-update-itself-and-put-the-displaced-firmware-back-afterwards.md): a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. Here an update works as its project intends, and costs one rewrite of the other firmware afterwards.
@@ -209,7 +221,7 @@ A gesture that opens the boot menu at a wake is a convenience on top, and not se
 
 ### The installer
 
-`inkswitch backup`, `check`, `install`, `add`, `restore`, `remove`. [contracts/installer-cli.md](./contracts/installer-cli.md) has each. It reads in pieces and compares the file's hash with the chip's own MD5. It refuses a reader it cannot read the security state of, one that is not in a profile, and any write without a checked backup.
+`inkswitch backup`, `check`, `install`, `add`, `update`, `restore`, `remove`. [contracts/installer-cli.md](./contracts/installer-cli.md) has each. It reads in pieces and compares the file's hash with the chip's own MD5. It refuses a reader it cannot read the security state of, one that is not in a profile, and any write without a checked backup.
 
 ## Phases
 
@@ -218,7 +230,7 @@ A gesture that opens the boot menu at a wake is a convenience on top, and not se
 | 1. Proofs on a reader | P1 a full read and a restore with a current esptool. P2 a released firmware starts and updates under a self-built bootloader and the new table. P3 what each update path of the hosted firmware writes. P4 an image written back from the card starts. P5 which button can be read at a wake and at a cold start, and what it costs in time. P6 the loader and two apps start in an emulator. P7 a full read of the flash in a browser, for the web installer | Each has a written result. A failed proof changes this plan before anything is built on it |
 | 2. Bootloader | Record format, selection, failed-start count, the button from the profile | Stories 1 and 4 pass with two firmwares placed by hand |
 | 3. Menu app | List, choose, timeout, the layout-changed screen, write back from the card | Story 1 in full, story 3 |
-| 4. Installer | backup, check, install, add, restore, remove, the refusals | Stories 2 and 5 |
+| 4. Installer | backup, check, install, add, update, restore, remove, the refusals | Stories 2 and 5 |
 | 5. Documentation | README from zero, what each firmware's update does, what was seen on which reader | SC-001 |
 
 The web installer is the next feature, with its task on the board from the start. It is a second front end on `installer/core`, with an adapter on esptool-js, and builds on what P7 found.

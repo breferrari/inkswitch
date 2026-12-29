@@ -30,6 +30,7 @@ An installer on your computer does the rest, over the reader's own USB port:
 | `inkswitch backup` | Copies the whole flash to a file, and checks the copy |
 | `inkswitch install` | Puts the boot menu on, and keeps the firmwares you have |
 | `inkswitch add` | Puts another firmware into the slot you don't use |
+| `inkswitch update` | Brings another version of inkswitch, and leaves your firmwares and settings alone |
 | `inkswitch restore` | Brings the reader back to a backup, even when it no longer starts |
 | `inkswitch remove` | Takes inkswitch off, and keeps the firmware you name |
 
@@ -69,7 +70,7 @@ There is nothing to change in it: no other build, no call, no library. [What you
 | [`bootloader/`](bootloader) | The loader, on ESP-IDF's second-stage bootloader | [`bootloader_start.c`](bootloader/bootloader_components/main/bootloader_start.c) |
 | [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c), [`panel/`](menu/main/panel), and [Free-Ink's display](menu/freeink) |
 | [`common/`](common) | The C of both that decides and touches no hardware, tested on a computer: the order of a start, the count of crashes, the record, images | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
-| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs), [`add.rs`](installer/core/src/add.rs), [`remove.rs`](installer/core/src/remove.rs) |
+| [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader | [`check.rs`](installer/core/src/check.rs), [`list.rs`](installer/core/src/list.rs), [`add.rs`](installer/core/src/add.rs), [`update.rs`](installer/core/src/update.rs), [`remove.rs`](installer/core/src/remove.rs) |
 | [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And where known firmwares keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`docs/proofs/`](docs/proofs) | What was seen, on which reader or in which emulator | [The restore on a reader](docs/proofs/p1-read-restore.md) |
