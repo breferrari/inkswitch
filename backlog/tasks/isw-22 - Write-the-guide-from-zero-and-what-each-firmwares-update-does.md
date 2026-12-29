@@ -1,12 +1,15 @@
 ---
 id: ISW-22
 title: Write the guide from zero and what each firmware's update does
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-27T22:54:30Z'
-updated_date: '2026-12-28T23:31:18Z'
+updated_date: '2026-12-29T16:24:38Z'
 field_updated_at:
   content: '2026-12-28T23:31:18.508Z'
+  status: '2026-12-29T16:24:38.813Z'
+  assignee: '2026-12-29T16:24:38.813Z'
 labels:
   - phase-5
 milestone: 001-boot-menu
@@ -22,6 +25,9 @@ ordinal: 22000
 workflow_history:
   - at: '2026-12-27T22:54:32Z'
     status: To Do
+  - at: '2026-12-29T16:24:38Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
