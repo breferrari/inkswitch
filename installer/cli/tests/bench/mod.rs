@@ -11,7 +11,7 @@ use inkswitch::{profiles, run, End, Port};
 use crate::support::{Reader, FUSES};
 
 const STAND_IN: &str = r##"#!/usr/bin/env python3
-import os, sys
+import hashlib, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[1:]
 KEEP = ["--flash-mode", "keep", "--flash-freq", "keep", "--flash-size", "keep"]
@@ -48,6 +48,10 @@ def private(at, size, path):
     beside = folder.startswith(top)
     assert beside or (command == "read-flash" and (size <= 0x2000 or at + size <= 0x9000)), "a piece of firmware in " + path
     if not beside or folder.endswith(".pieces"): assert os.stat(folder).st_mode & 0o77 == 0, "others can look into " + folder
+# What a write or a comparison got, for the record of the calls: the line of the log, the bytes and the beginning of their hash.
+if command in ("write-flash", "verify-flash"):
+    data = file(rest[-1], "rb").read()
+    with file("given", "a") as given: given.write("%d %d %s\n" % (sum(1 for line in file("log")), len(data), hashlib.sha256(data).hexdigest()[:12]))
 # With "changes", a file changes when a command starts for the nth time.
 number, when, path = said.get("changes", "0 - -").split(" ", 2)
 if command == when and calls == int(number):
