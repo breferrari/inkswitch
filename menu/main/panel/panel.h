@@ -12,7 +12,7 @@
 bool panel_open(void);
 
 // Returns when the frame is on the glass. The first one drives every pixel, the later ones only what changed.
-// False if there is no panel, or it hangs. Then no later frame is shown either.
+// False if there is no panel, or it hangs. Then no later frame is shown either, and the frame may still be read.
 bool panel_show(const uint8_t frame[PANEL_HEIGHT * PANEL_ROW]);
 
 // Takes the high voltage off the panel. The picture stays. It needs a reset afterwards, which every firmware gives it.

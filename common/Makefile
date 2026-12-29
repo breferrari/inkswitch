@@ -16,7 +16,8 @@ clean:
 	rm -rf build
 
 # Principle V: no model and no firmware is named in the code. The names are those of the profiles and the test data, and one
-# firmware there that does not name itself. The copy of freeink-sdk is left out: it is not our code, and its sums are checked.
+# firmware there that does not name itself. The copy of freeink-sdk is left out: it is not our
+# code. What keeps ours out of that folder is CI alone, which checks the sum of each file there and their number.
 NAMES := $(shell { sed -n 's/^name //p' testdata/images.txt; sed -n 's/^model = "\(.*\)"/\1/p' ../profiles/*/reader.toml | tr ' ' '\n'; echo crosspoint; } | sort -u | paste -sd '|' -)
 names:
 	@! find src include ../bootloader ../menu \( -name build -o -path ../menu/freeink/sdk \) -prune -o -type f \

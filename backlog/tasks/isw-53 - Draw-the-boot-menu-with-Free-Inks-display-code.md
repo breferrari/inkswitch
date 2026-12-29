@@ -58,14 +58,14 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 <!-- SECTION:NOTES:BEGIN -->
 Licence and notices of the pinned commit go where the others are. The size counts C++ and its runtime.
 
-Size: 258,704 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory: 2.5 KB more at rest. From reading, not measured: 56 KB of the heap for one frame and the stack of the task.
+Size: 258,704 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory, measured in the emulator from before the panel to 'menu: ready': 110 KB of the heap on a UC8279, where the SDK keeps a second buffer for grey, and 62 KB on a UC8179. 209 KB stay free, 204 KB in the build with the card. This build has no PSRAM.
 Pictures: keys.py compares them byte for byte with those of the code before. No difference on any of the three panels.
 Time in the emulator, start to ready: 2.2 s on a UC8279, 2.3 to 2.4 on a UC8179, 2.6 on an SSD1677, up to 0.15 s more than the code before, in three runs of each. A key to its picture: 0.7 to 1.1 s, before 0.7 to 0.9.
 Planted faults, each caught: no limit for the panel, and a panel that answers twice differently, which gives no picture and starts the slot used last.
-New: when the panel hangs after a key, the menu takes no more keys and starts the slot used last. The code before went on taking keys that nobody could see.
+When the panel hangs after a picture was there, the keys go on without one, as before. When it hangs at the first picture, no key is taken. After three crashes the menu then sleeps, and Power opens it again: it does not start the broken firmware.
 Our port used the same voltage as the SDK without readings. If a panel would look better with its readings, that is not used, as before.
 What the emulator cannot show: ghosts, contrast, real times, a pin that stays held, and the voltage.
-To try, with the owner's yes. The menu app of commit 605c695 is the way back if nothing is drawn: write it again with the installer of that commit, after a restore.
+To try, with the owner's yes. The menu app of commit 605c695 is the way back if nothing is drawn: there is no command yet that writes the menu app alone (ISW-57), so it is a restore of the backup and a new install with the installer of that commit. That puts the settings in nvs back to the day of the backup.
 1. Install, press Reset, then Power. Read the line 'menu: panel' in the log: only that one of the three drivers is then seen on a reader.
 2. Time from Power to the first picture, before it was 2 to 3 s.
 3. Look for ghosts after several switches, and over the picture of each firmware.
@@ -74,5 +74,9 @@ To try, with the owner's yes. The menu app of commit 605c695 is the way back if 
 keys.py 42 of 42, run.py 22 of 22, released.py 3 of 3, back.py 862 starts with 404 cuts, none unexpected.
 
 The copy names readers, so the check for principle V leaves menu/freeink/sdk out. It reads our C++ now, which it did not. Whether the principle allows the copy is for the maintainer to say before the merge.
-Not checked: the menu's picture over one that a firmware left, and the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
+The menu's picture over CrossPoint's page and over its sleep picture is the same as over an empty panel, in the emulator: released.py checks it.
+The SDK's wait for a UC panel sleeps a tick in each round, so a panel that hangs does not take the processor.
+On the last code: keys.py 44 of 44, run.py 22 of 22, released.py 3 of 3. back.py had one case of 404 that did not end. The menu app of main has the same stop, in 1 of 141 repeats of that case: the emulator's clock stood still. It is looked at apart from this task.
+The first head of the pull request was red: 'make -C common test' was not run before the push, and would have shown it.
+Not checked: the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
 <!-- SECTION:NOTES:END -->

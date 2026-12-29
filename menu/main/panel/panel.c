@@ -35,7 +35,8 @@ static void works(void *unused)
     }
 }
 
-// After a work that did not end, no other is given to the task, and it is left where it waits.
+// After a work that did not end, no other is given to the task, and it is left where it waits. Until
+// the restart the bus is its own.
 static bool do_it(work_t work)
 {
     if (!own.task) return false;

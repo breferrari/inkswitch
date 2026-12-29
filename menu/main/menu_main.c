@@ -103,10 +103,8 @@ void app_main(void)
             sleep_until_power();
         }
         if (todo == ISW_DO_DRAW) {
-            if (visible && !panel_show(screen_draw(&menu, text, last, message))) {
-                visible = false;
-                isw_menu_begin(&menu, usable, last, by_hand); // as if no key had been pressed
-            }
+            // If the panel hangs here, the keys go on: the owner saw the rows, and may need the other firmware.
+            panel_show(screen_draw(&menu, text, last, message));
             printf("menu: at %d\n", menu.at);
         }
         if (key != ISW_KEY_NONE) keys_wait_for_release();
