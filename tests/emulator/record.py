@@ -84,11 +84,8 @@ def main():
             film = Film(reader, folder)
 
             def wait(text, count=1):
-                began = time.monotonic()
-                while reader.text().count(text) < count:
-                    if time.monotonic() - began > 60:
-                        sys.exit(f"never said: {text}\n" + "\n".join(reader.said()[-12:]))
-                    time.sleep(0.03)
+                if not reader.until(lambda: reader.text().count(text) >= count, 60):
+                    sys.exit(f"never said: {text}\n" + "\n".join(reader.said()[-12:]))
 
             wait("menu: ready")
             film.thread.start()

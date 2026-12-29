@@ -23,7 +23,7 @@ import time
 import flash
 import images
 import revisions
-from emulator import FAILED, Emulator, keep_log, said
+from emulator import FAILED, LIMIT, Emulator, ends, keep_log, said
 from flash import LATER, RECORD
 
 # What the chip answers, from ESP-IDF's soc/reset_reasons.h, and what an app is told, from esp_system.h and esp_sleep.h.
@@ -113,18 +113,12 @@ def start(qemu, folder, name, case, limit, chip=None):
     content = flash.image(slot, slots, damaged, *rest)
     stops_early = expected[-1] == MORE
     expected = expected[:-1] if stops_early else expected
-    began, ended, emulator = time.monotonic(), None, Emulator(
+    began, emulator = time.monotonic(), Emulator(
         qemu, folder, name, "x4pro", content, revisions.fuses(folder, name, chip) if chip else ())
     try:
         # Look on for a moment after the last expected line, so that one start too many is seen.
-        while time.monotonic() - began < limit and emulator.process.poll() is None:
-            if ended is None and len(starts(emulator.text())) >= len(expected):
-                ended = time.monotonic()
-            if ended and time.monotonic() - ended > 2:
-                break
-            time.sleep(0.1)
-        if ended is None:
-            emulator.no_end()
+        if emulator.until(lambda: len(starts(emulator.text())) >= len(expected), limit):
+            time.sleep(2)
         died, complaint = emulator.process.poll(), emulator.complaint()
     finally:
         emulator.end()
@@ -139,7 +133,7 @@ def start(qemu, folder, name, case, limit, chip=None):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=45, help="seconds for each case")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the images' logs in")
     args = args.parse_args()
     flash.need("loader", "table", "menu", "one", "two")
@@ -160,7 +154,7 @@ def main():
                 print("  expected:", *expected, sep="\n    ")
                 print("  got:", *(got or ["nothing"]), sep="\n    ")
                 print("  end of the log:", *text.splitlines()[-15:], sep="\n    ")
-    print(f"emulator: {len(cases) - bad} of {len(cases)} cases as expected")
+    print(f"emulator: {len(cases) - bad} of {len(cases)} cases as expected{ends()}")
     sys.exit(1 if bad else 0)
 
 

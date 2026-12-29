@@ -13,7 +13,7 @@ import sys
 
 import flash
 import install
-from emulator import FAILED
+from emulator import FAILED, LIMIT
 
 # name: the image in each slot, the slot that is chosen, and the one that the owner names, if any.
 CASES = {
@@ -76,7 +76,7 @@ def states(case, program, folder):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
