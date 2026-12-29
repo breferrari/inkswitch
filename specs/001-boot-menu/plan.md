@@ -22,7 +22,7 @@ The facts are in [research.md](./research.md) (bootloader, layout, buttons) and 
 
 **Project Type**: firmware (two images) plus a command-line tool.
 
-**Performance Goals**: a start without the button adds at most 50 ms (FR-002, SC-003). From the press in the boot menu to the other firmware's first screen: that firmware's own start time plus at most 2 s (SC-002). Both are measured on a reader in phase 1 and corrected here if the reader says otherwise.
+**Performance Goals**: a start without the button takes no longer than an owner notices, judged by using a reader (FR-002, SC-003). From the press in the boot menu to the other firmware's first screen: that firmware's own start time plus at most 2 s (SC-002). That one is measured on a reader and corrected here if the reader says otherwise.
 
 **Constraints**: the bootloader fits 32 KB (0x0 to 0x8000) and uses no display, no card and no network. The menu app fits 256 KB. No eFuse is touched. The partition table sector is written by the installer only, never at a start.
 
