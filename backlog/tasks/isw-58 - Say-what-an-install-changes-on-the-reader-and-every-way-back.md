@@ -1,9 +1,14 @@
 ---
 id: ISW-58
 title: Say what an install changes on the reader, and every way back
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:30:21Z'
+updated_date: '2026-12-29T01:54:26Z'
+field_updated_at:
+  status: '2026-12-29T01:54:26.907Z'
+  assignee: '2026-12-29T01:54:26.907Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -11,6 +16,9 @@ ordinal: 51000
 workflow_history:
   - at: '2026-12-28T23:30:26Z'
     status: To Do
+  - at: '2026-12-29T01:54:26Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
