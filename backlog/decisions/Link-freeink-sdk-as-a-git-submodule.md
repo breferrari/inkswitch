@@ -19,7 +19,7 @@ menu/freeink/sdk is a git submodule at one commit of Free-Ink/freeink-sdk. The m
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-A clone needs 'git submodule update --init' before the menu app is built. A build of an old commit needs that repository, or a fork of it. What principle V says about linked code that names readers is not decided here.
+A clone needs 'git submodule update --init' before the menu app is built. A build of an old commit needs that repository, or a fork of it.
 
 <!-- SECTION:CONSEQUENCES:END -->
 
