@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T10:00:08Z'
-updated_date: '2026-12-29T10:00:31Z'
+updated_date: '2026-12-29T10:01:29Z'
 field_updated_at:
   status: '2026-12-29T10:00:31.415Z'
   assignee: '2026-12-29T10:00:29.540Z'
-  content: '2026-12-29T10:00:31.415Z'
+  content: '2026-12-29T10:01:29.091Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -50,4 +50,6 @@ Add FR-021 to the spec with the words the maintainer agreed to on 2026-12-29. Na
 
 <!-- SECTION:NOTES:BEGIN -->
 FR-021 is in the spec, and the plan names it at the wake. No code changes: ISW-54 built what it asks for today.
+
+After the review: FR-021 names the sleep of a hosted firmware, because the menu sleeps too and a wake from there opens it again. It says what does not wait. The time of a wake is measured in ISW-54; the plan gets the number then.
 <!-- SECTION:NOTES:END -->

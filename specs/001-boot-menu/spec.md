@@ -103,7 +103,7 @@ The owner decides they do not want it. One command puts the reader back to a sin
 
 - **FR-001**: A wake from sleep MUST start the firmware chosen last, without showing the boot menu. So MUST a restart that the firmware makes itself, such as after its own update.
 - **FR-002**: The added time to start a firmware MUST be small enough that an owner does not notice it. The plan sets the number, and it is measured on a reader.
-- **FR-021**: A wake from sleep MUST go straight back to the book, and the loader MUST NOT do work there that can wait for a restart. A reader sleeps and wakes all day, and restarts rarely.
+- **FR-021**: A wake from the sleep of a hosted firmware MUST go straight back to that firmware, unless FR-003 or FR-006 opens the boot menu. The loader MUST NOT do work there that can wait for a restart. What decides which firmware starts, and whether it can start, does not wait. A reader sleeps and wakes all day, and restarts rarely.
 - **FR-003**: The boot menu MUST open after a full power cycle and after a reset from outside, and only then, unless FR-006 opens it or its gesture is held at a wake, if the reader's profile has one. There is no setting for this. If nobody chooses, the firmware chosen last starts after a set time. It MUST list each installed firmware by the name saved when it was installed and the version read from its image. The installer suggests the name, and the owner can change it. Where no version is found in the image, the boot menu MUST show the name alone, and never the version of an earlier image.
 - **FR-004**: The boot menu MUST work with the reader's buttons alone. Touch is not required.
 - **FR-005**: A choice MUST last until the next choice, across starts, sleeps and losses of power.
