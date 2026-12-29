@@ -33,6 +33,8 @@ An installer on your computer does the rest, over the reader's own USB port:
 | `inkswitch restore` | Brings the reader back to a backup, even when it no longer starts |
 | `inkswitch remove` | Takes inkswitch off, and keeps the firmware you name |
 
+[What an install changes, and every way back](docs/install-and-ways-back.md) is one page. Read it before you install.
+
 ## Try it
 
 You need an X4 Pro, Rust, and [esptool](https://github.com/espressif/esptool) 5.7 or later. Start with the two commands that only read:
