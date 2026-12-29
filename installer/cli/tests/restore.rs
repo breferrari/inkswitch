@@ -98,6 +98,23 @@ fn a_reader_with_another_builds_table() {
     assert!(it.flash() == it.backup);
 }
 
+/// The way back must not wait for what it does not ask. A reader that does not start, and whose revisions cannot be read,
+/// gets its own backup. Another reader's is refused, because its firmwares might not start here.
+#[test]
+fn a_reader_whose_revisions_cannot_be_read() {
+    for word in ["0x60007040", "0x60007050", "0x6000706c"] {
+        let mut it = Try::new(&Reader::as_sold(), &damaged()).say(word, "unknown");
+        let (end, out, _) = it.restore("yes\n");
+        assert_eq!(end, End::Success, "{word}: {out}");
+        assert!(it.flash() == it.backup);
+
+        let mut two = Two::new(&Reader::installed()).say(word, "unknown");
+        let (end, out, log) = two.restore("yes\n");
+        assert_eq!((end, count(&log, "write-flash"), count(&log, "0x1000000")), (End::Refusal, 0, 0), "{word}: {out}");
+        has(&out, &["the revision of the reader's chip or of its fuses is not known"]);
+    }
+}
+
 #[test]
 fn no_note_where_no_install_began() {
     let mut it = Try::new(&Reader::as_sold(), &Reader::installed());

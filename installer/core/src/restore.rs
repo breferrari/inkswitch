@@ -1,11 +1,11 @@
 //! Whether a backup may be written back. It repairs, so a damaged loader or table does not stop it.
 use std::fmt;
 
-use crate::add::number;
 use crate::backup::Description;
 use crate::chip::FlashRange;
 use crate::image::Content;
 use crate::report::{Refusal, Report, Slot};
+use crate::revisions::Revisions;
 
 /// Why a backup may not be written back to this reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,9 +22,9 @@ pub enum RestoreRefusal {
     Model,
     /// What is in the backup, or on the reader, does not tell the model.
     UnknownModel,
-    /// A firmware in the backup is for other revisions of the chip than the reader's.
+    /// A firmware in the backup is for other revisions of the chip or of its fuses than the reader's.
     Revision,
-    /// The revision of the reader's chip is not known, so no firmware can be compared with it.
+    /// The revisions of the reader's chip and of its fuses are not known, so no firmware can be compared with it.
     UnknownRevision,
 }
 
@@ -40,8 +40,10 @@ impl fmt::Display for RestoreRefusal {
             Self::OneReader => f.write_str("it is from this reader itself. Leave out --other-reader"),
             Self::Model => f.write_str("the backup is from another model of reader"),
             Self::UnknownModel => f.write_str("what is in the backup or on the reader does not tell the model"),
-            Self::Revision => f.write_str("a firmware in the backup is for another revision of the chip"),
-            Self::UnknownRevision => f.write_str("the revision of the reader's chip is not known"),
+            Self::Revision => {
+                f.write_str("a firmware in the backup is for another revision of the chip or of its fuses")
+            }
+            Self::UnknownRevision => f.write_str("the revision of the reader's chip or of its fuses is not known"),
         }
     }
 }
@@ -66,8 +68,8 @@ pub fn range(reader: &Report, flash: Option<FlashRange>, backup: &Description) -
 pub struct Target<'a> {
     /// Its address.
     pub mac: &'a str,
-    /// The revision of its chip, such as `v0.2`.
-    pub revision: &'a str,
+    /// The revisions of its chip, or `None` if they cannot be read.
+    pub revisions: Option<Revisions>,
     /// Its model, as what is or was on it tells.
     pub model: Option<&'a str>,
 }
@@ -86,14 +88,8 @@ pub fn between(backup: &Description, holds: &Report, to: Target) -> Result<(), R
         (Some(_), Some(_)) => return Err(RestoreRefusal::Model),
         _ => return Err(RestoreRefusal::UnknownModel),
     }
-    let Some(is) = number(to.revision) else { return Err(RestoreRefusal::UnknownRevision) };
-    let fits = |slot: &Slot| match &slot.content {
-        Content::Image(image) => {
-            let [lowest, highest] = image.revisions;
-            lowest.is_none_or(|l| l <= is) && highest.is_none_or(|h| is <= h)
-        }
-        _ => true,
-    };
+    let Some(is) = to.revisions else { return Err(RestoreRefusal::UnknownRevision) };
+    let fits = |slot: &Slot| !matches!(&slot.content, Content::Image(image) if !is.take(image));
     if holds.slots.iter().all(fits) {
         Ok(())
     } else {

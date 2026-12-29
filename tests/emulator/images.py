@@ -44,3 +44,15 @@ def made(app, case, slot):
         digest[0] ^= case["hash"] == "wrong"
         image += digest
     return bytes(image)
+
+
+def with_changes(image, *changes):
+    """Other bytes in an image, each as offset and bytes, with the right checksum and hash. Only the checksum of what is in a
+    segment changes."""
+    image = bytearray(image[:-32])
+    for at, new in changes:
+        for i, byte in enumerate(new):
+            if at >= 32:
+                image[-1] ^= image[at + i] ^ byte
+            image[at + i] = byte
+    return bytes(image) + hashlib.sha256(image).digest()

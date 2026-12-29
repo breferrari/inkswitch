@@ -22,6 +22,7 @@ import time
 
 import flash
 import images
+import revisions
 from emulator import FAILED, Emulator, keep_log, said
 from flash import LATER, RECORD
 
@@ -91,17 +92,29 @@ def whole_cases():
         yield f"image: {name}", (1, slots, (), expected, (), ("menu", "iswrec"))
 
 
+def revision_cases():
+    """An image in slot 1 that names its limits, on a chip with the revisions of the case. The other slot has one without."""
+    one, two = (flash.BUILT[app].read_bytes() for app in ("one", "two"))
+    for name, case in revisions.cases().items():
+        expected = three_starts("two", "app1", AT_ONCE)
+        if case["starts"] == "no":
+            expected = three_starts("one", "app0", AT_ONCE)[:2] + [MORE]
+        slots = (revisions.image(one), revisions.image(two, case))
+        yield f"revisions: {name}", (1, slots, (), expected, (), ("menu", "iswrec")), case
+
+
 def starts(log):
     """What starts, without what the menu app says beside it."""
     return [line for line in said(log) if not re.match(r"menu: (app\d is|panel|shown|ready|at) ?", line)]
 
 
-def start(qemu, folder, name, case, limit):
+def start(qemu, folder, name, case, limit, chip=None):
     slot, slots, damaged, expected, *rest = case
     content = flash.image(slot, slots, damaged, *rest)
     stops_early = expected[-1] == MORE
     expected = expected[:-1] if stops_early else expected
-    began, ended, emulator = time.monotonic(), None, Emulator(qemu, folder, name, "x4pro", content)
+    began, ended, emulator = time.monotonic(), None, Emulator(
+        qemu, folder, name, "x4pro", content, revisions.fuses(folder, name, chip) if chip else ())
     try:
         # Look on for a moment after the last expected line, so that one start too many is seen.
         while time.monotonic() - began < limit and emulator.process.poll() is None:
@@ -131,10 +144,11 @@ def main():
     args = args.parse_args()
     flash.need("loader", "table", "menu", "one", "two")
 
-    cases = {**CASES, **dict(whole_cases())}
+    chips = {name: chip for name, _, chip in revision_cases()}
+    cases = {**CASES, **dict(whole_cases()), **{name: case for name, case, _ in revision_cases()}}
     bad = 0
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(4) as pool:
-        runs = [pool.submit(start, args.qemu, pathlib.Path(folder), n, c, args.limit) for n, c in cases.items()]
+        runs = [pool.submit(start, args.qemu, pathlib.Path(folder), n, c, args.limit, chips.get(n)) for n, c in cases.items()]
         for run in runs:
             name, ok, expected, got, text, seconds, written = run.result()
             print(f"{'ok  ' if ok else 'FAIL'} {name} ({seconds:.0f} s). Written to the flash: {', '.join(written) or 'nothing'}")

@@ -15,6 +15,7 @@ use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::record::{self, Identity, Record, Sector};
 use crate::report::{Inkswitch, Refusal, Report, Slot};
+use crate::revisions::Revisions;
 use crate::steps::{Part, Steps, Write};
 
 /// Why there is no plan.
@@ -30,9 +31,9 @@ pub enum AddRefusal {
     Damaged,
     /// The image is for another chip.
     OtherChip,
-    /// The image is for other revisions of the chip than the reader's.
+    /// The image is for other revisions of the chip or of its fuses than the reader's.
     OtherRevision,
-    /// The revision of the reader's chip cannot be read.
+    /// The revisions of the reader's chip and of its fuses cannot be read.
     UnknownRevision,
     /// The image is no app, such as a loader. A file for a whole flash begins with one.
     NoApp,
@@ -75,8 +76,8 @@ impl fmt::Display for AddRefusal {
             Self::NotAnImage => f.write_str("the file is no firmware image"),
             Self::Damaged => f.write_str("the image is damaged or cut off. Download it again"),
             Self::OtherChip => f.write_str("the image is for another chip"),
-            Self::OtherRevision => f.write_str("the image is for another revision of the chip than this reader has"),
-            Self::UnknownRevision => f.write_str("the revision of this reader's chip cannot be read"),
+            Self::OtherRevision => f.write_str("the image is for another revision of the chip or of its fuses than this reader has"),
+            Self::UnknownRevision => f.write_str("the revision of this reader's chip or of its fuses cannot be read"),
             Self::NoApp => f.write_str(
                 "the image is not that of an app. A file for the whole flash is not either: take the project's file for \
                  an update",
@@ -123,11 +124,11 @@ pub struct Released {
 }
 
 impl Released {
-    /// `file` is what the project released, and `revision` the reader's as its chip gives it, such as `v0.2`.
+    /// `file` is what the project released, and `revisions` the reader's, or `None` if they cannot be read.
     ///
     /// # Errors
     /// Says why it may not be written.
-    pub fn new(profile: &Profile, revision: &str, file: &[u8]) -> Result<Self, AddRefusal> {
+    pub fn new(profile: &Profile, revisions: Option<Revisions>, file: &[u8]) -> Result<Self, AddRefusal> {
         let room = Places::of(profile).ok_or(AddRefusal::Profile)?.slots.iter().map(|s| s.size).min().unwrap_or(0);
         let size = u32::try_from(file.len()).map_err(|_| AddRefusal::TooLong { bytes: file.len(), room })?;
         // Nothing is read behind `size`: an image that does not end inside its file is broken.
@@ -159,9 +160,7 @@ impl Released {
         if image.length > room {
             return Err(AddRefusal::TooLong { bytes: image.length as usize, room });
         }
-        let is = number(revision).ok_or(AddRefusal::UnknownRevision)?;
-        let [lowest, highest] = image.revisions;
-        if lowest.is_some_and(|l| is < l) || highest.is_some_and(|h| is > h) {
+        if !revisions.ok_or(AddRefusal::UnknownRevision)?.take(&image) {
             return Err(AddRefusal::OtherRevision);
         }
         Ok(Self { bytes: bytes.to_vec(), sha256: image.sha256, own_name: details.name.clone() })
@@ -178,12 +177,6 @@ impl Released {
     pub fn suggested(&self, rules: &str) -> Option<String> {
         names::suggest(Some(&self.own_name), &self.bytes, rules).filter(|n| shown(n))
     }
-}
-
-/// `v1.2` as ESP-IDF counts it: 102.
-pub(crate) fn number(revision: &str) -> Option<u16> {
-    let (major, minor) = revision.strip_prefix('v')?.split_once('.')?;
-    major.parse::<u16>().ok()?.checked_mul(100)?.checked_add(minor.parse().ok()?)
 }
 
 /// Whether the menu can show this name.

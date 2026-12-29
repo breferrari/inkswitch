@@ -119,7 +119,8 @@ fn what_cannot_be_read_is_never_taken_for_nothing_set() {
     assert_eq!(report(|r| r.security = None).refusals, [Refusal::SecurityUnreadable]);
     assert_eq!(report(|r| r.flash_id = None).refusals, [Refusal::FlashIdUnreadable]);
     assert_eq!(report(|r| (r.security, r.flash_id) = (None, None)).refusals, [Refusal::NoAnswer]);
-    for (i, address) in FUSES.into_iter().enumerate() {
+    // The five with the locks. The other three are for whoever writes a new firmware: tests/revisions.rs.
+    for (i, address) in FUSES.into_iter().enumerate().take(5) {
         let refusals = report(|r| r.fuses[i] = None).refusals;
         assert!(matches!(refusals[..], [Refusal::FuseUnreadable(f)] if f.address() == address));
     }

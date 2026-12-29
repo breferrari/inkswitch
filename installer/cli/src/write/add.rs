@@ -6,6 +6,7 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::add::{check_name, fits, plan, Released};
+use inkswitch_core::Revisions;
 
 use crate::ask;
 use crate::write::own::{Change, Own, Went};
@@ -64,8 +65,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         return refused(&"no profile is for this model", out);
     };
     // All that can be known of the image and the name comes before the backup, which takes minutes.
-    let revision = asked.answers.revision().unwrap_or_default();
-    let released = match Released::new(profile, revision, &ready.image) {
+    let revisions = Revisions::of(&asked.answers);
+    let released = match Released::new(profile, revisions, &ready.image) {
         Ok(released) => released,
         Err(why) => return refused(&why, out),
     };

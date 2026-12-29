@@ -29,6 +29,7 @@ pub mod record;
 pub mod remove;
 mod report;
 pub mod restore;
+mod revisions;
 mod settings;
 pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
@@ -41,3 +42,4 @@ pub use chip::{FlashId, FlashRange, FuseRegister, Operation, SecurityInfo};
 pub use crc::crc32;
 pub use profile::{Profile, ProfileError, UsbId};
 pub use report::{Inkswitch, Layout, Loader, Lock, Missing, Note, Refusal, Report, Slot};
+pub use revisions::Revisions;

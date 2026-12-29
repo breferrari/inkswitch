@@ -10,7 +10,7 @@ use std::fs;
 
 use bench::{has, last_look, port, Bench};
 use inkswitch::End;
-use support::made::{firmware, images, installed};
+use support::made::{firmware, images, installed, seal};
 use support::Reader;
 
 const YES: &str = "yes\n";
@@ -224,11 +224,32 @@ fn a_damaged_update_on_trial() {
 
 #[test]
 fn a_revision_that_is_none() {
-    let mut it = Try::named().say("revision", "unknown");
-    let (end, out, log) = it.add(YES);
-    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
-    has(&out, &["the revision of this reader's chip cannot be read"]);
-    assert!(!out.contains("another revision"), "{out}");
+    // The chip's own, and the three fuse words behind it.
+    for what in ["revision", "0x60007040", "0x60007050", "0x6000706c"] {
+        let mut it = Try::named().say(what, "unknown");
+        let (end, out, log) = it.add(YES);
+        assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{what}: {out}");
+        has(&out, &["the revision of this reader's chip or of its fuses cannot be read"]);
+        assert!(!out.contains("another revision"), "{out}");
+    }
+}
+
+/// The fuse block is one that the new firmware does not take. That comes before the backup, which takes minutes.
+#[test]
+fn a_fuse_block_that_is_too_new() {
+    let mut image = fs::read(&Try::named().image).unwrap();
+    image[32 + 178..32 + 180].copy_from_slice(&199_u16.to_le_bytes());
+    seal(&mut image);
+    for (lifted, end) in [("0x0", End::Refusal), ("0x2", End::Success)] {
+        let mut it = Try::named().say("0x6000706c", "0x2").say("0x60007040", lifted);
+        fs::write(&it.image, &image).unwrap();
+        let (got, out, log) = it.add(YES);
+        assert_eq!(got, end, "{out}");
+        if end == End::Refusal {
+            has(&out, &["for another revision of the chip or of its fuses"]);
+            assert_eq!((count(&log, "write-flash"), count(&log, "0x1000000")), (0, 0));
+        }
+    }
 }
 
 #[test]

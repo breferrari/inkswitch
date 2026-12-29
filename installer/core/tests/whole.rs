@@ -7,7 +7,7 @@ use inkswitch_core::add::{self, AddRefusal, Released};
 use inkswitch_core::install::{self, InstallRefusal};
 use inkswitch_core::remove::{self, RemoveRefusal};
 use support::made::{backup, built, firmware, installed, seal, sold, NEW_SECOND};
-use support::{cases, profile, value};
+use support::{cases, profile, value, Reader};
 
 /// Both slots of the installed table are this long.
 const SLOT: usize = 0x7A_0000;
@@ -48,7 +48,7 @@ fn whole_is_what_the_loader_starts() {
     let cases = cases("whole.txt");
     assert!(cases.len() >= 10);
     let (before, base) = installed([true, true], 0);
-    let new = Released::new(&profile(), "v0.2", &firmware("three", 9000)).unwrap();
+    let new = Released::new(&profile(), Reader::as_sold().revisions(), &firmware("three", 9000)).unwrap();
     for (name, lines) in &cases {
         let starts = match value(lines, "starts") {
             Some("yes") => true,
