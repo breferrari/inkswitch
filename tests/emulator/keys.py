@@ -277,7 +277,7 @@ CASES = {
     f"{HANGS} after three crashes, from the start": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "[power]", app(0, 1), app(0, 2), app(0, 3), "menu: app0 keeps crashing", "[+up]",
         "menu: the panel hangs", "menu: ready", "[-up]", "menu: sleep", "1x menu: start", "[power]", f"loader {WAKE}",
-        "menu: ready"], (), 0, "crash crash crash"),
+        "menu: app0 keeps crashing", "menu: ready", "1x partition=app0 start=1 "], (), 0, "crash crash crash"),
     f"{HANGS} after a key": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
         "menu: ready", "<menu>", "[+up]", "menu: the panel hangs", "menu: at 1", "[-up]", "[power]", "menu: start app1"]
         + three_starts("two", "app1"), ("otadata", "iswrec"), 1),

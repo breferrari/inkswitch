@@ -25,9 +25,10 @@ static uint32_t count_of(uint32_t word)
     return word >> 21 & 3;
 }
 
-uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now)
+uint32_t isw_crash_count(uint32_t kept, bool crashed, bool woke, int slot, uint32_t now)
 {
     if (kept && kept >> 24 != MARK) return kept; // a firmware keeps something of its own there
+    if (woke && isw_crash_too_many(kept)) return kept;
 
     bool same = kept && (int)(kept >> 23 & 1) == slot;
     bool soon = ((now - kept) & TIME_MASK) < ISW_CRASH_SOON_S;
