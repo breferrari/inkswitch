@@ -32,10 +32,10 @@ pub(crate) fn no_port(reason: &NoPort, profiles: &[Profile], out: &mut dyn Write
     }
 }
 
-/// By what was seen on one reader: its reset button turns it off with the last picture on the screen, and Power starts it. Once
-/// it started only with the cable off.
-const BY_HAND: &str =
-    "press its reset button and then Power. If that does not help, take the cable off and press Power again.";
+/// By what was seen on one reader: with esptool's stub still on the chip, Power does nothing while the cable is in, and starts
+/// the reader once it is off. The reset button is what ends download mode that was entered with the buttons.
+pub(crate) const BY_HAND: &str =
+    "take the cable off and press Power. If that does not help, press its reset button and then Power.";
 
 pub(crate) fn restarted(result: &Result<(), Problem>, out: &mut dyn Write) -> io::Result<()> {
     match result {

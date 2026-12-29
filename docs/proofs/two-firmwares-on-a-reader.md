@@ -32,6 +32,23 @@ By the owner's words, and in a video of 68 s that is not in the repository:
 - The Home button works in CrossPoint and does nothing in CrossInk. The likely cause is in the settings, not in inkswitch: without a file of its own, CrossInk 2.1.0 takes over CrossPoint's `settings.json` and saves it as `crossink-settings.json` ([source](https://github.com/uxjulia/CrossInk/blob/v2.1.0/src/CrossPointSettings.cpp)). The tap on Home is 0 there, which CrossInk reads as "Ignore"; its own number for going home is 23. Setting it again in CrossInk was not tried yet.
 - **Reset alone does not open it.** It turns the reader off, and the last picture stays on the screen. Power then starts it, and the menu opens. CrossInk's manual says the same of a reader without inkswitch: "press and release the Reset button, then quickly press and hold Power" ([user guide, 2.1.0](https://github.com/uxjulia/CrossInk/blob/v2.1.0/docs/user-guide.md)). That the reset lets go of the pin that holds the power is a conclusion from [the research](../../specs/001-boot-menu/research.md), and was not measured.
 
+## The restart at the end of a command
+
+Task ISW-79, on 2026-12-29, on the same unit, with esptool 5.7.0 on a Mac. Nothing was written to the flash.
+
+| Done | Seen |
+|---|---|
+| `check`, which ended with `--after hard-reset` | The old picture stayed, with the light off. Power did nothing with the cable in. With the cable off, Power opened the boot menu |
+| `check` again, and 4 s later a question to the chip without a reset | "Stub flasher is already running": the chip had not restarted |
+| Then `--after watchdog-reset` | The boot menu came by itself, with the cable in and no button pressed. After its 30 seconds it started CrossPoint |
+| The stub started anew, then esptool's watchdog reset once more, with the port read after it | The chip said `rst:0x15 (USB_UART_CHIP_RESET)`, and the loader "reset reason 21, by hand" |
+
+So the watchdog ends what `hard-reset` left standing. The reason the loader sees is a reset over USB, not the watchdog. What causes that one is not known, and neither is whether another computer does the same. A loader that sees the watchdog as the reason starts the chosen firmware instead of the menu, by its code.
+
+esptool's documentation names a case close to this one: over the chip's own USB, `hard-reset` is a reset of the core alone, a chip whose download mode was entered with the buttons stays in it, and "the `--after watchdog-reset` option must be used" ([troubleshooting](https://github.com/espressif/esptool/blob/v5.7.0/docs/en/troubleshooting.rst)). Here download mode was entered over USB, and the stub was still running, so that is not shown to be the same cause. The same page calls the watchdog reset "a hack", which can differ between revisions of a chip, and is not there in secure download mode. The option is in esptool since 4.9.0, and inkswitch takes none before 5.7.
+
+Seen on one reader and one Mac: `hard-reset` left it standing three times that day, and the watchdog brought it back both times it was tried. Not tried: the watchdog at the end of a command that wrote, a reader whose download mode was entered with the buttons, and another computer. The emulator cannot show any of this, because its chip has no such USB: there only the option and the texts are held.
+
 ## Sleep and wake, and a newer loader and menu
 
 Tasks ISW-49, ISW-53, ISW-54 and ISW-57, later on 2026-12-29, on the same unit and with the same two firmwares.

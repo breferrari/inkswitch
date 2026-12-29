@@ -198,7 +198,7 @@ No fixed table keeps two self-updating firmwares apart: each installs into the n
 
 ### When the boot menu opens
 
-After a full power cycle and after a reset from outside, such as the Reset button or the installer. On the X4 Pro the Reset button turns the reader off, and Power then opens the menu ([seen on one reader](../../docs/proofs/two-firmwares-on-a-reader.md)). Never after a wake: who reads a book gets back to the book. A restart that the firmware makes itself does not open it either. There is no setting. The maintainer decided this on 2026-12-28.
+After a full power cycle and after a reset from outside, such as the Reset button or the installer. On the X4 Pro the Reset button turns the reader off, and Power then opens the menu ([seen on one reader](../../docs/proofs/two-firmwares-on-a-reader.md)). The installer ends with the reset by the chip's watchdog, which reached the loader there as a reset over USB. Where it arrives as the watchdog's own, the loader starts the chosen firmware instead of the menu, and counts no crash, because that reset clears the count. That is what the code does, not what was decided here, and it was not seen on a reader: ISW-79 has it as an open point. Never after a wake: who reads a book gets back to the book. A restart that the firmware makes itself does not open it either. There is no setting. The maintainer decided this on 2026-12-28.
 
 The bootloader tells these apart by the reset reason, so this way in needs no button timing. Proof P5 confirms what each of them reports on a reader. ESP-IDF gives a brownout the same number as a power-on in one of its two forms, so a nearly empty battery can open the boot menu.
 

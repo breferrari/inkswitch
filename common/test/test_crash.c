@@ -29,6 +29,10 @@ int main(void)
     CHECK("three are", isw_crash_too_many(w));
     CHECK_EQUAL("and then it begins anew", COUNT(isw_crash_count(w, true, false, 0, 108)), 0);
 
+    uint32_t cleared = 0; // reason 16 resets the register too: a firmware that hung early, or the end of a command of the installer
+    for (uint32_t i = 0; i < 3; i++) cleared = isw_crash_count(0, isw_crash_was_one(16, 0), false, 0, 100 + i);
+    CHECK_EQUAL("a watchdog that clears the register never counts up", COUNT(cleared), 0);
+
     CHECK_EQUAL("the menu slept: it stays so, however long after", isw_crash_count(w, false, true, 0, 1000000), w);
     CHECK_EQUAL("a choice in the menu begins anew", COUNT(isw_crash_count(w, false, false, 0, 108)), 0);
     CHECK_EQUAL("a firmware slept: it begins anew", COUNT(isw_crash_count(two, false, true, 0, 106)), 0);

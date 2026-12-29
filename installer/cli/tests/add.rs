@@ -91,7 +91,7 @@ fn an_addition() {
     assert!(fs::read(&it.file).unwrap() == before, "the new backup is not the reader as it was");
     let first = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
     assert!(first("read-flash 0x0 0x1000000") < first("write-flash"), "it wrote before there was a backup");
-    assert_eq!((count(&log, "write-flash"), count(&log, "hard-reset")), (2, 1));
+    assert_eq!((count(&log, "write-flash"), count(&log, "watchdog-reset")), (2, 1));
     let flash = it.flash();
     assert!(flash[0x7B_0000..].starts_with(&firmware("three", 0x2_0000)) && flash[..0x7B_0000] == before[..0x7B_0000]);
     let note = fs::read_to_string(format!("{}.add", it.file)).unwrap();
@@ -282,7 +282,7 @@ fn a_cut_at_each_write() {
                     let mut it = Try::new(&more).say("cut", &format!("{number} {how}"));
                     let (end, out, log) = it.add(YES);
                     assert_eq!((end, count(&log, "write-flash")), (End::Failure, number), "{number} {how}: {out}");
-                    assert_eq!(count(&log, "hard-reset"), 0);
+                    assert_eq!(count(&log, "watchdog-reset"), 0);
                     has(
                         &out,
                         &["should be in download mode", r"it'\''s three.bin' --backup", "--name 'Three' --slot 1"],
