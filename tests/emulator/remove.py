@@ -68,10 +68,13 @@ def updates(qemu, folder, case, program, limit):
     try:
         while "test app: done" not in emulator.said() and time.monotonic() - began < limit and emulator.process.poll() is None:
             time.sleep(0.1)
-        log = emulator.text() + emulator.complaint()
-        starts = [" ".join(s.split()[2:4]) for s in emulator.said() if s.startswith("test app: name=")]
+        if "test app: done" not in emulator.said():
+            emulator.no_end()
+        complaint = emulator.complaint()
     finally:
         emulator.end()
+    log = emulator.text() + complaint
+    starts = [" ".join(s.split()[2:4]) for s in emulator.said() if s.startswith("test app: name=")]
     want = [f"name=isw_test_{slots[keep]} partition={slot}" for slot in ("app0", "app1")]
     return case, starts, want, log
 
