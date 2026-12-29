@@ -13,12 +13,12 @@ The row is behind `ISW_PUT_BACK`, which is off in the menu app for a reader. CI 
 | What | Runs | As expected |
 |---|---|---|
 | Put back by the keys into each slot, from FAT16, FAT32 and exFAT, and then a start of each firmware | 6 | 6 |
-| Nothing written to a slot: no card, no file, a damaged or short file, one for another chip or for a later revision of the chip or its fuses, no firmware, another firmware, an update on trial, "no" as the answer, a panel that hangs at the question | 13 | 13 |
-| The power cut at a write, and then the menu again, until the firmware is back | 220 | 220 |
+| Nothing written to a slot: no card, no file, a damaged or short file, one for another chip or for a later revision of the chip or its fuses, no firmware, another firmware, an update on trial, "no" as the answer, a panel that hangs at the question, a tap on the third row, taps at the question | 15 | 15 |
+| The power cut at a write, and then the menu again, until the firmware is back | 228 | 228 |
 
-The cuts ran on the build before the review, 256 starts in 573 seconds. The review changed what is checked before the question, and words on the screens, and nothing in the order of the writes. After it the first two rows were run again, and 30 of the cuts: all as expected.
+These are 267 starts in 606 seconds, on 2026-12-29, with touch in the menu. A tap does nothing on the third row and under the question: writing over a slot is for the buttons alone.
 
-The menu app has 276,128 of its 516,096 bytes with the row, and 259,072 without.
+The menu app has 294,064 of its 516,096 bytes with the row, and 277,696 without.
 
 ## What went wrong on the way
 
