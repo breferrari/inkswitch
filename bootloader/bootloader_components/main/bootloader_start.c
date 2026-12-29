@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <sys/reent.h>
 #include "sdkconfig.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
 #include "bootloader_init.h"
 #include "bootloader_utility.h"
@@ -26,8 +27,15 @@ static const char* TAG = "boot";
 
 static int select_partition_number(bootloader_state_t *bs, isw_start_t start);
 static isw_start_t why_it_started(void);
-static int slot_named(const bootloader_state_t *bs);
+static int slot_named(const bootloader_state_t *bs, bool *on_trial);
 static bool keeps_crashing(int slot);
+
+// The slot that otadata names, if this start goes on with it and it is no update on trial: where it is, and whether its
+// image need not be read whole.
+static struct {
+    uint32_t offset;
+    bool quick;
+} going_on;
 
 /*
  * We arrive here after the ROM bootloader finished loading this second stage bootloader from flash.
@@ -78,10 +86,20 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
     bool plain = !bs->factory.offset || !bs->factory.size || bs->app_count != 2;
     if (plain) return bootloader_utility_get_selected_boot_partition(bs);
 
+    // Whoever resets a reader by hand may have written to it, so what was checked before counts no more.
+    uint32_t kept = REG_READ(RTC_CNTL_STORE0_REG);
+    if (start == ISW_BY_HAND && isw_checked_no(kept) != kept) REG_WRITE(RTC_CNTL_STORE0_REG, isw_checked_no(kept));
+
     // ESP-IDF's function notes in otadata that a new image was started, or that it had its try and was not confirmed. When
     // the menu app starts first, neither is true.
-    int named = start == ISW_BY_HAND ? slot_named(bs) : bootloader_utility_get_selected_boot_partition(bs);
+    bool on_trial = false;
+    int named = start == ISW_BY_HAND ? slot_named(bs, &on_trial) : bootloader_utility_get_selected_boot_partition(bs);
     if (start == ISW_GO_ON && (named == 0 || named == 1) && keeps_crashing(named)) start = ISW_GIVE_UP;
+    if (start == ISW_GO_ON && (named == 0 || named == 1)) {
+        slot_named(bs, &on_trial);
+        going_on.offset = on_trial ? 0 : bs->ota[named].offset;
+        going_on.quick = esp_rom_get_reset_reason(0) == RESET_REASON_CORE_DEEP_SLEEP && isw_checked(kept, named);
+    }
 
     // ESP-IDF tries the slots downwards from the one it is given, and starts the next one without a word. So the three
     // places are put into its list in our order, last one first. The app finds its own partition by its address.
@@ -94,12 +112,13 @@ static int select_partition_number(bootloader_state_t *bs, isw_start_t start)
     return ISW_TRIES - 1;
 }
 
-// The slot that otadata names, read without a write.
-static int slot_named(const bootloader_state_t *bs)
+// The slot that otadata names, read without a write, and whether that is an update that did not say yet that it works.
+static int slot_named(const bootloader_state_t *bs, bool *on_trial)
 {
     esp_ota_select_entry_t entries[2];
     if (!bs->ota_info.offset || bootloader_common_read_otadata(&bs->ota_info, entries) != ESP_OK) return INVALID_INDEX;
     int active = bootloader_common_get_active_otadata(entries);
+    *on_trial = active >= 0 && entries[active].ota_state == ESP_OTA_IMG_PENDING_VERIFY;
     return active < 0 ? INVALID_INDEX : (int)((entries[active].ota_seq - 1) % bs->app_count);
 }
 
@@ -113,6 +132,19 @@ static bool keeps_crashing(int slot)
     // A firmware's own word is not even written back: its program on the ULP may be running, and change it meanwhile.
     if (word != kept) REG_WRITE(RTC_CNTL_STORE0_REG, word);
     return isw_crash_too_many(word);
+}
+
+// ESP-IDF reads and hashes the whole image before it starts it, which takes long for one of some MB. After a sleep that is not
+// done again for an image that this loader checked at an earlier start and that ran since. Its header and its segments are
+// looked at all the same. ESP-IDF's own way for this keeps its note in memory that a firmware may use.
+esp_err_t __real_bootloader_load_image(const esp_partition_pos_t *part, esp_image_metadata_t *data);
+esp_err_t __wrap_bootloader_load_image(const esp_partition_pos_t *part, esp_image_metadata_t *data)
+{
+    bool ours = going_on.offset && part->offset == going_on.offset;
+    esp_err_t result = ours && going_on.quick ? bootloader_load_image_no_verify(part, data) : ESP_FAIL;
+    if (result != ESP_OK) result = __real_bootloader_load_image(part, data);
+    if (result == ESP_OK && ours) REG_WRITE(RTC_CNTL_STORE0_REG, isw_checked_yes(REG_READ(RTC_CNTL_STORE0_REG)));
+    return result;
 }
 
 #if CONFIG_LIBC_NEWLIB

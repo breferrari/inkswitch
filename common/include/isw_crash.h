@@ -18,5 +18,13 @@ bool isw_crash_was_one(int reason, uint32_t note);
 // and nothing is counted.
 uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now);
 
+// The same word notes that the image in its slot was checked from end to end and started, so that a wake need not read all of
+// it again. A new word does not say so. isw_checked_yes and isw_checked_no leave a word that is not ours as it is.
+uint32_t isw_checked_yes(uint32_t word);
+uint32_t isw_checked_no(uint32_t word);
+
+// Whether the word says it of this slot.
+bool isw_checked(uint32_t word, int slot);
+
 // Whether the word says that the slot crashed too often. Then the menu app starts in its place.
 bool isw_crash_too_many(uint32_t word);

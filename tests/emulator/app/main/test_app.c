@@ -1,7 +1,8 @@
 // Says who it is and why it started, and then does what the test ordered for this start: "restart", "sleep", "crash",
 // "keep" for a value in the register that the loader counts in, and a restart, "late" for a crash after a minute,
 // "confirm" for a restart after it said that it works, "back" for the firmware from before, by its own call, "update" for
-// an update with a copy of itself, and a restart, "try" for one that is on trial, or "done". The orders are words in the
+// an update with a copy of itself, and a restart, "try" for one that is on trial, "damage" for a sleep after a change in the hash of its own
+// image, "forget" for the same with an empty register, or "done". The orders are words in the
 // partition coredump, one for each start.
 #include <stddef.h>
 #include <stdint.h>
@@ -12,6 +13,7 @@
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_flash_partitions.h"
+#include "esp_image_format.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_sleep.h"
@@ -69,6 +71,17 @@ static void update(bool on_trial)
     esp_restart();
 }
 
+// The hash is at the end, and nothing that runs reads it.
+static void damage(void)
+{
+    const esp_partition_t *own = esp_ota_get_running_partition();
+    const esp_partition_pos_t place = {.offset = own->address, .size = own->size};
+    esp_image_metadata_t image;
+    ESP_ERROR_CHECK(esp_image_get_metadata(&place, &image));
+    const uint8_t none[32] = {0};
+    ESP_ERROR_CHECK(esp_partition_write(own, image.image_len - sizeof none, none, sizeof none));
+}
+
 void app_main(void)
 {
     esp_reset_reason_t reason = esp_reset_reason();
@@ -93,6 +106,8 @@ void app_main(void)
         esp_restart();
     }
     if (!strcmp(order, "restart") || !strcmp(order, "confirm")) esp_restart();
-    if (!strcmp(order, "sleep")) esp_deep_sleep(200 * 1000);
+    if (!strcmp(order, "damage") || !strcmp(order, "forget")) damage();
+    if (!strcmp(order, "forget")) REG_WRITE(RTC_CNTL_STORE0_REG, 0);
+    if (!strcmp(order, "sleep") || !strcmp(order, "damage") || !strcmp(order, "forget")) esp_deep_sleep(200 * 1000);
     printf("test app: done\n");
 }
