@@ -19,12 +19,12 @@ const WATCHDOG = { config: RTC + 0x98, timeout: RTC + 0x9c, lock: RTC + 0xb0, ke
 const SUPER = { config: RTC + 0xb4, lock: RTC + 0xb8, key: 0x8f1d312a, feedsItself: 0x80000000 };
 const REGISTERS = new Set([WATCHDOG.config, WATCHDOG.timeout, WATCHDOG.lock, SUPER.config, SUPER.lock]);
 
-/** Lets only those commands of the library through that read, start the stub, or set a watchdog. */
-export function guard(loader) {
+/** Lets only those commands of the library through that read, start the stub, or set a watchdog. A `gate` may let some more pass, and the page that reads has none. */
+export function guard(loader, gate = null) {
   const allowed = new Set(Object.values(COMMAND));
   const send = loader.command.bind(loader);
   loader.command = (code = null, data = new Uint8Array(0), ...rest) => {
-    if (code !== null && !allowed.has(code)) throw new Error(`refused: command 0x${code.toString(16)}`);
+    if (code !== null && !allowed.has(code) && !gate?.check(code, data)) throw new Error(`refused: command 0x${code.toString(16)}`);
     if (code === COMMAND.writeRegister) {
       // One command may hold several writes, of 16 bytes each.
       const words = new DataView(data.buffer, data.byteOffset, data.byteLength);
