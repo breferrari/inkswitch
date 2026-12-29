@@ -1,12 +1,15 @@
 ---
 id: ISW-95
 title: Take the firmware out of a full package
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:52Z'
-updated_date: '2026-12-29T22:11:07Z'
+updated_date: '2026-12-29T22:45:02Z'
 field_updated_at:
   content: '2026-12-29T22:11:07.107Z'
+  status: '2026-12-29T22:45:02.552Z'
+  assignee: '2026-12-29T22:45:02.552Z'
 labels:
   - phase-5
   - US3
@@ -20,6 +23,9 @@ ordinal: 81000
 workflow_history:
   - at: '2026-12-29T22:09:54Z'
     status: To Do
+  - at: '2026-12-29T22:45:02Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
