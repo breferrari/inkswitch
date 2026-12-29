@@ -245,8 +245,8 @@ fn explain_another(own: &Backup, saved: bool, out: &mut dyn Write) -> io::Result
     writeln!(
         out,
         "and margins that were set for the other screen come along. A firmware that starts on the other reader may"
-    writeln!(out, "also not start here.")?;
     )?;
+    writeln!(out, "also not start here.")?;
     writeln!(out, "\nEverything on the reader that is connected is replaced. The card stays as it is.")?;
     writeln!(
         out,
