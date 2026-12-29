@@ -4,9 +4,9 @@ title: Shape support for a second reader model
 status: To Do
 assignee: []
 created_date: '2026-12-28T23:30:55Z'
-updated_date: '2026-12-28T23:31:15Z'
+updated_date: '2026-12-29T00:17:42Z'
 field_updated_at:
-  content: '2026-12-28T23:31:15.414Z'
+  content: '2026-12-29T00:17:42.950Z'
 labels:
   - waits
 dependencies: []
@@ -28,3 +28,9 @@ Waits for a second reader, or somebody who has one. The Xteink X3 has 16 MB of f
 - [ ] #2 The maintainer approved the plan
 - [ ] #3 The plan is split into tasks
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-53: menu/freeink/CMakeLists.txt takes the Free-Ink profile of the one reader by its path, with no way to name another. The SDK's UC8279 driver takes a second buffer of 48 KB for grey: the panel's code uses 110 KB of the heap with it.
+<!-- SECTION:NOTES:END -->

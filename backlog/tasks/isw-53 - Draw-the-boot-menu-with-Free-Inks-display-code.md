@@ -5,16 +5,18 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:54Z'
-updated_date: '2026-12-28T23:59:39Z'
+updated_date: '2026-12-29T00:17:41Z'
 field_updated_at:
   status: '2026-12-28T23:57:43.070Z'
   assignee: '2026-12-28T23:43:27.334Z'
-  content: '2026-12-28T23:59:39.709Z'
+  content: '2026-12-29T00:17:41.474Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
 references:
   - docs/research/2026-12-28-freeink-and-dessen.md
+decisions:
+  - decision-12
 ordinal: 46000
 workflow_history:
   - at: '2026-12-28T23:29:58Z'
@@ -46,7 +48,7 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. The files of freeink-sdk that the menu needs go into menu/freeink/sdk as a copy, each unchanged, with a list of sums that CI checks. Not a submodule: a build of today has to be possible when the other repository is gone.
+1. freeink-sdk is linked in menu/freeink/sdk as a git submodule at one commit. The maintainer chose that over a copy of the files.
 2. UcVcom.cpp, which writes to nvs, stays out. CI checks that the menu app has no nvs function.
 3. panel.h keeps its shape. Our question to the panel stays, because the SDK does not ask on this reader.
 4. The SDK waits for a UC panel without a limit. So it runs in a task of its own, and after 15 seconds the menu goes on as if it had no picture.
@@ -58,7 +60,7 @@ The menu's panel code is a port of parts of freeink-sdk, made by hand. Use the S
 <!-- SECTION:NOTES:BEGIN -->
 Licence and notices of the pinned commit go where the others are. The size counts C++ and its runtime.
 
-Size: 258,704 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory, measured in the emulator from before the panel to 'menu: ready': 110 KB of the heap on a UC8279, where the SDK keeps a second buffer for grey, and 62 KB on a UC8179. 209 KB stay free, 204 KB in the build with the card. This build has no PSRAM.
+Size: 258,672 bytes of 516,096, C++ and its runtime included. Before: 218,368. Memory, measured in the emulator from before the panel to 'menu: ready': 110 KB of the heap on a UC8279, where the SDK keeps a second buffer for grey, and 62 KB on a UC8179. 209 KB stay free, 204 KB in the build with the card. This build has no PSRAM.
 Pictures: keys.py compares them byte for byte with those of the code before. No difference on any of the three panels.
 Time in the emulator, start to ready: 2.2 s on a UC8279, 2.3 to 2.4 on a UC8179, 2.6 on an SSD1677, up to 0.15 s more than the code before, in three runs of each. A key to its picture: 0.7 to 1.1 s, before 0.7 to 0.9.
 Planted faults, each caught: no limit for the panel, and a panel that answers twice differently, which gives no picture and starts the slot used last.
@@ -73,10 +75,12 @@ To try, with the owner's yes. The menu app of commit 605c695 is the way back if 
 
 keys.py 42 of 42, run.py 22 of 22, released.py 3 of 3, back.py 862 starts with 404 cuts, none unexpected.
 
-The copy names readers, so the check for principle V leaves menu/freeink/sdk out. It reads our C++ now, which it did not. Whether the principle allows the copy is for the maintainer to say before the merge.
+The check for principle V reads our C++ now, which it did not. It looks at our own files, and a linked repository is none of them, so it needs no exception.
+The tests ran with a copy of 24 files. They are the same, byte for byte, as those of the linked commit, and keys.py ran again on a build from the link.
+tools/clean-up can remove a worktree with a linked repository: git refuses that without --force, so the tool looks into it first, for changes, commits and stashes that are nowhere else.
 The menu's picture over CrossPoint's page and over its sleep picture is the same as over an empty panel, in the emulator: released.py checks it.
 The SDK's wait for a UC panel sleeps a tick in each round, so a panel that hangs does not take the processor.
-On the last code: keys.py 44 of 44, run.py 22 of 22, released.py 3 of 3. back.py had one case of 404 that did not end. The menu app of main has the same stop, in 1 of 141 repeats of that case: the emulator's clock stood still. It is looked at apart from this task.
+On the last code: keys.py 44 of 44, run.py 22 of 22, released.py 3 of 3. back.py had one case of 404 that did not end. The menu app of main has the same stop, in 1 of 141 repeats of that case: the run stopped, the emulator's clock stood, and asking for the clock let it go on. It is looked at apart from this task.
 The first head of the pull request was red: 'make -C common test' was not run before the push, and would have shown it.
 Not checked: the pins and SPI that a firmware finds, beyond that CrossPoint starts, sleeps and wakes.
 <!-- SECTION:NOTES:END -->

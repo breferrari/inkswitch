@@ -73,6 +73,7 @@ The skills are in `.claude/skills`, and `.agents/skills` is a link to it.
 tools/backlog task list --ready --plain      # tasks with no open dependency; /next-task says what can be taken
 tools/backlog task view isw-N --plain   # one task in full
 tools/backlog board                          # the board; `tools/backlog browser` opens it as a page
+git submodule update --init                  # once in each clone and worktree, before the menu app is built
 tools/clean-up --dry-run                     # which merged worktrees and branches would go
 node tools/clean-up.test.mjs                 # after a change to tools/clean-up
 ```

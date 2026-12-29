@@ -63,10 +63,20 @@ mkdirSync(join(merged('other-build'), 'elsewhere', 'build'), { recursive: true }
 merged('spec-notes'); for (const f of ['feature.json', 'notes']) writeFileSync(join(at('spec-notes'), '.specify', f), 'x'); refused['spec-notes'] = /still has \.specify\/notes \(ignored\)$/
 git(merged('hidden'), 'update-index', '--skip-worktree', 'a.txt'); writeFileSync(join(at('hidden'), 'a.txt'), 'edited'); refused.hidden = /a\.txt/
 rmSync(merged('gone'), { recursive: true }); refused.gone = /folder is missing/
+// A linked repository goes with its worktree, unless something is in it alone.
+const other = join(dir, 'other'); mkdirSync(other); git(other, 'init', '-q', '-b', 'main'); writeFileSync(join(other, 'a.txt'), 'one'); git(other, 'add', '-A'); git(other, 'commit', '-qm', 'one')
+const withLink = branch => {
+  const d = task(branch); git(d, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', other, 'link'); git(d, 'commit', '-qam', 'link'); pull(branch); return join(d, 'link')
+}
+writeFileSync(join(withLink('link-changed'), 'a.txt'), 'edited'); refused['link-changed'] = /link/
+writeFileSync(join(withLink('link-untracked'), 'note.txt'), 'x'); refused['link-untracked'] = /link: note\.txt/
+{ const l = withLink('link-commit'); git(l, 'switch', '-qc', 'mine'); commit(l, 'only here'); git(l, 'checkout', '-q', 'origin/main'); refused['link-commit'] = /link: \w+ only here/ }
+{ const l = withLink('link-stash'); git(l, 'switch', '-qc', 'mine'); writeFileSync(join(l, 'a.txt'), 'edited'); git(l, 'stash', '-q'); refused['link-stash'] = /link: stash/ }
 git(repo, 'worktree', 'add', '-q', '--detach', at('detached'), 'main')
 git(repo, 'config', 'status.showUntrackedFiles', 'no') // a person's own setting must not hide a file
 // Finished: Spec Kit's note of the feature is no reason to stay, and a branch may have lost its worktree already.
 // Add a file in each build folder that clean-up spares, so the test shows that it is no reason either.
+withLink('link-done')
 merged('done'); writeFileSync(join(at('done'), '.specify', 'feature.json'), '{}'); built('done')
 // The last commit came from another clone, and this one never fetched it: only GitHub has it.
 const far = join(dir, 'far'); task('copy'); git(dir, 'clone', '-q', '-b', 'copy', repo, far); commit(far, 'from another clone')
@@ -99,6 +109,7 @@ check('a merged task loses its worktree', !existsSync(at('done')), real.said)
 check('what another run removed is no failure', !has('raced') && !existsSync(at('raced')) && !/git failed/.test(real.said), real.said)
 check('a local copy that is only behind goes', !has('copy') && !existsSync(at('copy')), real.said)
 check('and its branch', !has('done'), real.said)
+check('so does one with a linked repository', !existsSync(at('link-done')) && !has('link-done'), real.said)
 check('a merged branch without a worktree goes too', !has('done-no-tree'), real.said)
 for (const [branch, why] of Object.entries(refused)) {
   check(`${branch} stays`, has(branch), 'it was removed')
