@@ -157,6 +157,9 @@ impl Bench {
         let log = fs::read_to_string(self.folder.join("log")).unwrap_or_default();
         let out = String::from_utf8(out).unwrap();
         assert!(!out.to_lowercase().contains("1a:2b"), "the MAC address is shown:\n{out}");
+        // After a write that stopped, a reset could leave a reader that does not start.
+        let stopped = out.contains("Leave it on the cable, and run this");
+        assert!(!(stopped && out.contains("reset button")), "it says to reset, and not to:\n{out}");
         (end, out, log.lines().map(str::to_owned).collect())
     }
 }

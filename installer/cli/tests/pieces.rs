@@ -1,5 +1,5 @@
 //! Where the pieces of firmware lie that esptool gets, and what is left of them. No test here can reach a reader.
-#![cfg(all(unix, feature = "install"))]
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;

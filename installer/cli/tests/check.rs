@@ -100,7 +100,7 @@ fn a_question_that_fails() {
     has(&out, &["security information cannot be read"]);
     let (end, out, _) = Bench::new(&Reader::as_sold()).say("fail", "restart").check(&ports, &[]);
     assert_eq!(end, End::Failure);
-    has(&out, &["could not be restarted", "Press its reset button"]);
+    has(&out, &["could not be restarted", "press its reset button and then Power"]);
 }
 
 #[test]
@@ -256,14 +256,12 @@ fn the_profiles_in_the_program_are_read() {
 }
 
 /// The normal build has the writes that worked on a reader, and does not know the others.
-#[cfg(not(feature = "install"))]
+#[cfg(not(feature = "untried"))]
 #[test]
 fn only_what_was_tried_on_a_reader_is_offered() {
     let bench = Bench::new(&Reader::installed());
     let ports = [port("/dev/reader")];
     for (command, args) in [
-        ("install", vec!["--backup", "b", "--build", "f"]),
-        ("add", vec!["image", "--backup", "b"]),
         ("remove", vec!["--keep", "1", "--backup", "b", "--originals", "o"]),
         ("restore", vec!["b", "--other-reader", "--backup", "c"]),
     ] {
@@ -273,8 +271,11 @@ fn only_what_was_tried_on_a_reader_is_offered() {
         assert_eq!(out.contains("--other-reader"), command == "restore", "{out}");
     }
     let (_, usage, _) = bench.run("help", &ports, &[]);
-    has(&usage, &["usage: ", "inkswitch update --build", "inkswitch restore <file>"]);
-    for other in ["inkswitch install", "inkswitch add", "inkswitch remove", "--other-reader"] {
+    has(
+        &usage,
+        &["usage: ", "inkswitch install", "inkswitch add", "inkswitch update --build", "inkswitch restore <file>"],
+    );
+    for other in ["inkswitch remove", "--other-reader"] {
         assert!(!usage.contains(other), "{other}: {usage}");
     }
 }

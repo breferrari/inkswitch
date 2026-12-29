@@ -13,4 +13,4 @@ Task ISW-58, put together on 2026-12-29 from the runs that are linked here. Noth
 | A command that was cut off, run again | No | Yes, for all five: [with the real esptool](install-through-esptool.md) |
 | The other firmware from the menu after three crashes | No | Yes: [the menu](menu-in-the-emulator.md) |
 
-So these were never seen on a reader: a flash that really does not start, a write that was really cut off, `remove`, and `update` as a command.
+So these were never seen on a reader: a flash that really does not start, a write that was really cut off, `remove`, and `update` with an older build.

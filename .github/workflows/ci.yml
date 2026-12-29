@@ -92,7 +92,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace
-      - name: With the install command, which the default build leaves out
+      - name: With the commands that the default build leaves out
         run: cargo test -p inkswitch --all-features
       - name: The rules build for a browser
         run: cargo build -p inkswitch-core --target wasm32-unknown-unknown

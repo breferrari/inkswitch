@@ -450,7 +450,7 @@ def main():
     args = args.parse_args()
     flash.need("loader", "menu", "one", "two")
     installer = flash.ROOT / "installer"
-    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch", "--features", "install", "--example", "emulated_chip"],
+    subprocess.run(["cargo", "build", "-q", "-p", "inkswitch", "--features", "untried", "--example", "emulated_chip"],
                    cwd=installer, check=True)
     program, writer = installer / "target/debug/examples/emulated_chip", install.build_list()
     with tempfile.TemporaryDirectory() as folder:

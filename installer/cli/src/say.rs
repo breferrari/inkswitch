@@ -32,12 +32,17 @@ pub(crate) fn no_port(reason: &NoPort, profiles: &[Profile], out: &mut dyn Write
     }
 }
 
+/// By what was seen on one reader: its reset button turns it off with the last picture on the screen, and Power starts it. Once
+/// it started only with the cable off.
+const BY_HAND: &str =
+    "press its reset button and then Power. If that does not help, take the cable off and press Power again.";
+
 pub(crate) fn restarted(result: &Result<(), Problem>, out: &mut dyn Write) -> io::Result<()> {
     match result {
         Ok(()) => {
-            writeln!(out, "The reader was told to restart. If its screen stays as it is, press its reset button.")
+            writeln!(out, "The reader was told to restart. If its screen stays as it is, {BY_HAND}")
         }
-        Err(problem) => writeln!(out, "The reader could not be restarted ({problem}). Press its reset button."),
+        Err(problem) => writeln!(out, "The reader could not be restarted ({problem}). To start it, {BY_HAND}"),
     }
 }
 
