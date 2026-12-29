@@ -1,12 +1,15 @@
 ---
 id: ISW-84
 title: Hold the readers and the known firmwares as data
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:03Z'
-updated_date: '2026-12-29T22:18:14Z'
+updated_date: '2026-12-29T22:30:49Z'
 field_updated_at:
   content: '2026-12-29T22:18:14.691Z'
+  status: '2026-12-29T22:30:49.312Z'
+  assignee: '2026-12-29T22:30:49.312Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -19,6 +22,9 @@ ordinal: 70000
 workflow_history:
   - at: '2026-12-29T22:09:06Z'
     status: To Do
+  - at: '2026-12-29T22:30:49Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
