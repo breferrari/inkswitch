@@ -1,15 +1,15 @@
 ---
 id: ISW-54
 title: Measure how long a wake takes with inkswitch
-status: To verify
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:29:59Z'
-updated_date: '2026-12-29T10:19:11Z'
+updated_date: '2026-12-29T11:41:01Z'
 field_updated_at:
-  status: '2026-12-29T09:50:21.894Z'
+  status: '2026-12-29T11:41:01.345Z'
   assignee: '2026-12-29T00:32:03.520Z'
-  content: '2026-12-29T10:19:11.828Z'
+  content: '2026-12-29T11:41:01.345Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -28,6 +28,9 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [2]}
+  - at: '2026-12-29T11:41:01Z'
+    from: To verify
+    status: Done
 ---
 
 ## Description
@@ -38,9 +41,8 @@ Our loader checks the whole image at each start, a wake included. Nobody has tim
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The times are written down, with the model, the firmware and how they were taken
-- [x] #2 The maintainer decided whether a wake skips the check
-- [x] #3 A wake starts a slot that was checked before without reading its whole image, and every other start reads it
+- [x] #1 The maintainer decided whether a wake skips the check
+- [x] #2 A wake starts a slot that was checked before without reading its whole image, and every other start reads it
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -60,4 +62,6 @@ After the review: the loader does not write a firmware's own word back. The dama
 The maintainer decided on 2026-12-29 that a wake needs no check: decision-14. Open is the time on a reader: the notes above say what to try.
 
 The times before are in docs/proofs/two-firmwares-on-a-reader.md: 2.7 to 3.1 s from the press to the first change on the screen. The new loader is on the reader since 2026-12-29, and the maintainer finds the wake quicker in both firmwares. Open: the same film with the new loader.
+
+The maintainer dropped the measurement on 2026-12-29: no numbers are needed, the improvement on the reader is stark. So criterion 1, to write down the times, is taken out. No time with the new loader was measured.
 <!-- SECTION:NOTES:END -->

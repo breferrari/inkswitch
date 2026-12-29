@@ -125,12 +125,9 @@ fn between_two_readers() {
 #[test]
 fn a_firmware_for_other_revisions() {
     let from = Description { mac: "one".to_owned(), revision: "v9.9".to_owned(), ..description() };
-    for (revisions, is, fits) in [
-        ([Some(2), Some(99)], "v0.2", true),
-        ([Some(3), None], "v0.2", false),
-        ([None, Some(1)], "v0.2", false),
-        ([Some(1), None], "", false),
-    ] {
+    for (revisions, is, fits) in
+        [([Some(2), Some(99)], "v0.2", true), ([Some(3), None], "v0.2", false), ([None, Some(1)], "v0.2", false)]
+    {
         let mut holds = Reader::as_sold().check().0;
         let image = holds.slots.iter_mut().find_map(|s| match &mut s.content {
             Content::Image(image) => Some(image),
@@ -141,5 +138,7 @@ fn a_firmware_for_other_revisions() {
         let to = Target { mac: "other", revision: is, model: model.as_deref() };
         let want = if fits { Ok(()) } else { Err(RestoreRefusal::Revision) };
         assert_eq!(between(&from, &holds, to), want, "{revisions:?} {is}");
+        let unknown = Target { revision: "", ..to };
+        assert_eq!(between(&from, &holds, unknown), Err(RestoreRefusal::UnknownRevision));
     }
 }

@@ -371,6 +371,28 @@ fn a_restore_to_another_reader_that_was_cut_runs_again() {
     }
 }
 
+/// A run that ended after its write and before its note was no cut. The next run finds that out, so the backup cannot
+/// later be taken for that of a cut, when the reader was used.
+#[test]
+fn a_note_that_was_not_written_is_made_up() {
+    let mut two = Two::new(&Reader::installed());
+    assert_eq!(two.restore("yes\n").0, End::Success);
+    let name = format!("{}.other-reader", two.it.file);
+    let begun = two.note().trim_end().rsplit_once('\n').unwrap().0.to_owned();
+    fs::write(&name, begun + "\n").unwrap();
+    assert!(two.note().trim_end().ends_with("begins"));
+    let (end, out, log) = two.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Success, 0), "{out}");
+    assert!(two.note().trim_end().ends_with("written"));
+
+    let mut used = two.it.flash();
+    used[0x9000..0x9010].fill(0x33);
+    fs::write(two.it.bench.folder.join("flash"), &used).unwrap();
+    let (end, out, log) = two.restore("yes\n");
+    assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
+    has(&out, &["no restore was cut off"]);
+}
+
 /// The backup of a cut run is that of one reader. Another one on the cable is not protected by it.
 #[test]
 fn a_third_reader_after_a_cut() {

@@ -24,6 +24,8 @@ pub enum RestoreRefusal {
     UnknownModel,
     /// A firmware in the backup is for other revisions of the chip than the reader's.
     Revision,
+    /// The revision of the reader's chip is not known, so no firmware can be compared with it.
+    UnknownRevision,
 }
 
 impl fmt::Display for RestoreRefusal {
@@ -39,6 +41,7 @@ impl fmt::Display for RestoreRefusal {
             Self::Model => f.write_str("the backup is from another model of reader"),
             Self::UnknownModel => f.write_str("what is in the backup or on the reader does not tell the model"),
             Self::Revision => f.write_str("a firmware in the backup is for another revision of the chip"),
+            Self::UnknownRevision => f.write_str("the revision of the reader's chip is not known"),
         }
     }
 }
@@ -83,11 +86,11 @@ pub fn between(backup: &Description, holds: &Report, to: Target) -> Result<(), R
         (Some(_), Some(_)) => return Err(RestoreRefusal::Model),
         _ => return Err(RestoreRefusal::UnknownModel),
     }
-    let is = number(to.revision);
+    let Some(is) = number(to.revision) else { return Err(RestoreRefusal::UnknownRevision) };
     let fits = |slot: &Slot| match &slot.content {
         Content::Image(image) => {
             let [lowest, highest] = image.revisions;
-            is.is_some_and(|is| lowest.is_none_or(|l| l <= is) && highest.is_none_or(|h| is <= h))
+            lowest.is_none_or(|l| l <= is) && highest.is_none_or(|h| is <= h)
         }
         _ => true,
     };

@@ -98,6 +98,10 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     match same {
         Ok(false) => {}
         Ok(true) => {
+            // An earlier run may have ended between its write and its note. Its backup is no longer that of a cut.
+            if let Some(own) = ready.own.as_ref().filter(|own| own.under_way()) {
+                let _ = note(&own.place, OTHER.note, OTHER.done);
+            }
             writeln!(out, "{}. There is nothing to write.", OTHER.already)?;
             return Ok(Outcome::Done);
         }
