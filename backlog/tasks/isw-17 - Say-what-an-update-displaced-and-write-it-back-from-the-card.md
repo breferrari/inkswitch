@@ -1,13 +1,13 @@
 ---
 id: ISW-17
 title: Say what an update displaced and write it back from the card
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-29T01:16:41Z'
+updated_date: '2026-12-29T01:17:04Z'
 field_updated_at:
-  status: '2026-12-28T20:53:24.525Z'
+  status: '2026-12-29T01:17:04.085Z'
   assignee: '2026-12-28T20:53:24.525Z'
   content: '2026-12-29T01:16:41.303Z'
 labels:
@@ -32,6 +32,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-29T01:16:36Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-29T01:17:04Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description
