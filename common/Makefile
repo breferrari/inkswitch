@@ -16,9 +16,9 @@ clean:
 	rm -rf build
 
 # Principle V: no model and no firmware is named in the code. The names are those of the profiles and the test data, and one
-# firmware there that does not name itself.
+# firmware there that does not name itself. Git looks at our own files only, and not into a linked repository.
 NAMES := $(shell { sed -n 's/^name //p' testdata/images.txt; sed -n 's/^model = "\(.*\)"/\1/p' ../profiles/*/reader.toml | tr ' ' '\n'; echo crosspoint; } | sort -u | paste -sd '|' -)
 names:
-	@! grep -rniwE --include='*.c' --include='*.h' --exclude-dir=build '$(NAMES)' src include ../bootloader ../menu
+	@git grep --untracked -niwE '$(NAMES)' -- $(foreach d,src include ../bootloader ../menu,'$(d)/*.c' '$(d)/*.h' '$(d)/*.cpp'); test $$? = 1
 
 .PHONY: test names clean

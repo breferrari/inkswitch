@@ -73,6 +73,7 @@ The skills are in `.claude/skills`, and `.agents/skills` is a link to it.
 tools/backlog task list --ready --plain      # tasks with no open dependency; /next-task says what can be taken
 tools/backlog task view isw-N --plain   # one task in full
 tools/backlog board                          # the board; `tools/backlog browser` opens it as a page
+git submodule update --init                  # once in each clone and worktree, before the menu app is built
 tools/clean-up --dry-run                     # which merged worktrees and branches would go
 node tools/clean-up.test.mjs                 # after a change to tools/clean-up
 ```
@@ -84,7 +85,7 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but the emulator.
 
 ```sh
-make -C common test                                    # common/: the shared C code, on a computer
+make -C common test                                    # common/: the shared C code, on a computer; and after a change to bootloader/ or menu/: no reader or firmware is named there (principle V). It needs a git clone
 (cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
 (cd installer && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test -p inkswitch --all-features)   # with install, which the default build leaves out
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
