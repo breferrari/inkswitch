@@ -1,4 +1,9 @@
-# inkswitch
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo-light.svg" width="400" alt="inkswitch">
+  </picture>
+</h1>
 
 **Dual boot for e-ink readers.** Two firmwares on one reader, and a boot menu to pick from.
 
