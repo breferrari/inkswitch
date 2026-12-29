@@ -172,6 +172,21 @@ class Emulator:
             with self.log.open("a") as log:
                 log.write("\n" + "".join(f"script: {line}\n" for line in self.short))
 
+    def no_end(self):
+        """For a run whose time is over. Once in some thousand runs the emulator stands still, and goes on when it is asked
+        something. So this notes where the reader's clock was, and what came after the asking. The run has failed all the same."""
+        if self.process.poll() is not None:
+            return
+        before = len(self.said())
+        try:
+            first = self.ticks() / TICKS
+            time.sleep(1)
+            second = self.ticks() / TICKS
+            clock = f"the reader's clock was at {first:.2f} s, a second later at {second:.2f} s"
+        except OSError as error:  # also when no answer comes in the time that the socket has
+            clock = f"the emulator did not tell the reader's clock: {error}"
+        self.short.append(f"no end in time: {clock}, and {len(self.said()) - before} more lines came")
+
     def why(self, wrong):
         """What went wrong, with each press that was shorter than asked."""
         return "; ".join([wrong, *self.short]) if wrong else wrong
