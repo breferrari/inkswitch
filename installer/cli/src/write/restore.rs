@@ -8,15 +8,15 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::{CheckedBackup, Description};
+use inkswitch_core::lead::{Found, Job, Lead, Stopped, Why, Work};
 use inkswitch_core::restore::{between, range, Target};
-use inkswitch_core::steps::is_yes;
 use inkswitch_core::{inside, FlashRange, Inkswitch, Profile, Report, Revisions};
 
 use super::own::{Change, Own};
+use super::steps::{Ended, Hands};
 use super::words::{quoted, still_in_download_mode, way_back};
 use super::{add, install, note, remove, typed, update, waiting, Outcome, Reader};
 use crate::backup::{load, Place};
-use crate::esptool::Problem;
 use crate::files::{there, with_ending};
 use crate::{ask, say, Asked};
 
@@ -116,43 +116,28 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         None => None,
     };
     explain(reader, ready, own.as_ref(), out)?;
-    if !is_yes(&typed(input, out)?) {
+    // Whatever is on the reader is written over, so there is no write to go on with.
+    let found = Found { begin: 0, flash: Vec::new() };
+    let Some(lead) = Lead::new(&found, &typed(input, out)?) else {
         ready.own.as_ref().map_or(Ok(()), |own| own.stays(out))?;
         return Ok(Outcome::Refused);
-    }
-    // The question may have stood there for hours. Another reader may be on the cable by now, or this one may have run.
-    match reader.esptool.mac() {
-        Ok(now) if now == mac => {}
-        Ok(_) => return refused(&"another reader is connected now", out),
-        Err(problem) => return refused(&problem, out),
-    }
-    if !ready.backup.unchanged() || own.as_ref().is_some_and(|own| !own.unchanged()) {
-        writeln!(out, "The backup's file changed while the question was open. Run it again.")?;
-        return Ok(Outcome::Refused);
-    }
-    if let Some(own) = &own {
-        if own.saved {
-            let same = reader.esptool.holds_file(range.offset(), &own.place.file, &mut waiting(out));
-            match same {
-                Ok(true) => {}
-                Ok(false) => {
-                    writeln!(out, "The reader changed while the question was open. Run it again.")?;
-                    return Ok(Outcome::Refused);
-                }
-                Err(problem) => return refused(&problem, out),
-            }
+    };
+    let job = Job { address: &mac, work: Work::Whole(&ready.backup.flash) };
+    let hands = Hands { esptool: reader.esptool, file: Some(&ready.backup.place.file) };
+    let mut last = |out: &mut dyn Write| still_right(reader, range, ready, own.as_ref(), out);
+    let stopped = match hands.go(&job, lead, &mut last, &|_| {}, out) {
+        Ended::Done if ready.backup.unchanged() => None,
+        Ended::Done => Some("the backup's file changed while it was written".to_owned()),
+        Ended::Nothing(None) => return Ok(Outcome::Refused),
+        Ended::Nothing(Some(Why::OtherReader)) => return refused(&"another reader is connected now", out),
+        Ended::Nothing(Some(why)) => return refused(&why, out),
+        Ended::Stopped(Stopped { why: Why::NotWritten(_), .. }) => {
+            Some("the flash does not hold what was written".to_owned())
         }
-    }
-    // The next run knows by this note that it may go on from the backup, so without it nothing begins.
-    if let Some(own) = &ready.own {
-        if !own.note_begin(&OTHER, out)? {
-            return Ok(Outcome::Refused);
-        }
-    }
-    // From here on a failure to print must not end the program: that would leave the reader half written.
-    let _ = writeln!(out, "Writing the whole flash.").and_then(|()| out.flush());
-    if let Err(problem) = write(reader, range, ready, out) {
-        let _ = writeln!(out, "\nThe restore stopped: {problem}");
+        Ended::Stopped(stopped) => Some(stopped.why.to_string()),
+    };
+    if let Some(why) = stopped {
+        let _ = writeln!(out, "\nThe restore stopped: {why}");
         let _ = go_on(reader, ready, out);
         return Ok(Outcome::Stopped);
     }
@@ -248,18 +233,35 @@ fn protect<'a>(
     Ok(Some(Protection { place: &own.place, date: &description.date, backup, saved }))
 }
 
-/// The one write, and the chip's comparison after it.
-fn write(reader: Reader, range: FlashRange, ready: &Ready, out: &mut dyn Write) -> Result<(), Problem> {
-    let file = &ready.backup.place.file;
-    reader.esptool.write_file(range.offset(), file, &mut waiting(out))?;
-    let _ = writeln!(out, "Comparing it with the backup.").and_then(|()| out.flush());
-    if !reader.esptool.holds_file(range.offset(), file, &mut waiting(out))? {
-        return Err(Problem::Failed("the flash does not hold what was written".to_owned()));
+/// Whether the files and the reader are as they were before the question, which may have stood there for hours. Says so if
+/// not. Then it notes that the write begins.
+fn still_right(
+    reader: Reader,
+    range: FlashRange,
+    ready: &Ready,
+    own: Option<&Protection>,
+    out: &mut dyn Write,
+) -> io::Result<bool> {
+    if !ready.backup.unchanged() || own.is_some_and(|own| !own.unchanged()) {
+        writeln!(out, "The backup's file changed while the question was open. Run it again.")?;
+        return Ok(false);
     }
-    if !ready.backup.unchanged() {
-        return Err(Problem::Failed("the backup's file changed while it was written".to_owned()));
+    if let Some(own) = own.filter(|own| own.saved) {
+        let same = reader.esptool.holds_file(range.offset(), &own.place.file, &mut waiting(out));
+        match same {
+            Ok(true) => {}
+            Ok(false) => {
+                writeln!(out, "The reader changed while the question was open. Run it again.")?;
+                return Ok(false);
+            }
+            Err(problem) => {
+                refused(&problem, out)?;
+                return Ok(false);
+            }
+        }
     }
-    Ok(())
+    // The next run knows by this note that it may go on from the backup, so without it nothing begins.
+    ready.own.as_ref().map_or(Ok(true), |own| own.note_begin(&OTHER, out))
 }
 
 /// What the owner reads before the yes.

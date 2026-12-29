@@ -1,131 +1,126 @@
-//! Goes through a list of writes of the core: where to begin, each write, and the comparisons around it.
+//! Answers with esptool what the core's lead asks, and shows the owner where it is.
 
 use std::io::{self, Write};
+use std::path::Path;
 
-use inkswitch_core::backup::CheckedBackup;
-use inkswitch_core::steps::{self, Part, Steps};
-use inkswitch_core::FlashRange;
+use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, Look, Looked, Place, State, Stopped, Why};
 
 use super::{waiting, words};
 use crate::esptool::{Esptool, Problem};
 
-/// A list, the backup it was made from, and the reader that both are for.
+/// Who answers.
 #[derive(Clone, Copy)]
-pub(super) struct Job<'a> {
+pub(super) struct Hands<'a> {
     pub(super) esptool: &'a Esptool<'a>,
-    pub(super) mac: &'a str,
-    pub(super) backup: &'a CheckedBackup,
-    pub(super) steps: &'a Steps,
-    pub(super) flash_bytes: u32,
+    /// The file of a whole backup. esptool gets it and no copy, because it holds saved networks and passwords.
+    pub(super) file: Option<&'a Path>,
 }
 
-/// What is on the reader before the first write of a run.
-pub(super) struct Found {
-    /// The write to begin with.
-    pub(super) begin: usize,
-    /// As long as the flash. Only what the list compares is in it.
-    pub(super) flash: Vec<u8>,
+/// How a run of the lead ended.
+pub(super) enum Ended {
+    Done,
+    /// Nothing was written. `None` if whoever made the last things ready told why.
+    Nothing(Option<Why>),
+    Stopped(Stopped),
 }
 
-/// The write at which a list stopped.
-pub(super) struct Stopped {
-    pub(super) part: Part,
-    /// Whether it was the last one of the list. In an addition that is the record, with the names.
-    pub(super) last: bool,
-    step: String,
-    problem: Problem,
-}
-
-impl Stopped {
-    pub(super) fn say(&self, out: &mut dyn Write) -> io::Result<()> {
-        writeln!(out, "\nStopped at {}: {}", self.step, self.problem)
-    }
-}
-
-impl Job<'_> {
-    /// What is there, and with which write to begin. `None` if the reader is neither as the backup has it nor as a cut leaves it.
-    pub(super) fn begin(&self, out: &mut dyn Write) -> Result<Option<Found>, Problem> {
-        if self.esptool.mac()? != self.mac {
-            return Err(Problem::Failed("this backup is from another reader".to_owned()));
+impl Hands<'_> {
+    /// What is there, and with which write to begin.
+    pub(super) fn look(&self, job: &Job, out: &mut dyn Write) -> Result<Found, Why> {
+        let (mut look, mut answer, mut said) = (Look::default(), Answer::Begin, false);
+        loop {
+            let ask = match look.next(job, answer) {
+                Looked::Ask(ask) => ask,
+                Looked::Found(found) => return Ok(found),
+                Looked::No(why) => return Err(why),
+            };
+            answer = or_failed(self.compare_first(ask, &mut said, out));
         }
-        writeln!(out, "Comparing the reader with the backup.")?;
-        let mut flash = vec![0xFF; self.flash_bytes as usize];
-        let mut waiting = waiting(out);
-        for range in self.steps.compared() {
-            if self.esptool.holds(range.offset(), self.backup.bytes(*range), &mut waiting)? {
-                put(&mut flash, *range, self.backup.bytes(*range));
-                continue;
-            }
-            // To read all of it would take minutes, and most of it is the same.
-            for piece in pieces(*range, self.flash_bytes) {
-                let bytes = self.backup.bytes(piece);
-                if self.esptool.holds(piece.offset(), bytes, &mut waiting)? {
-                    put(&mut flash, piece, bytes);
-                } else {
-                    put(&mut flash, piece, &self.esptool.flash(piece)?);
-                }
-            }
-        }
-        Ok(self.steps.done(self.backup, &flash).map(|begin| Found { begin, flash }))
     }
 
-    /// Does the writes from `begin` on. `note` gets each step before it is done.
+    /// Goes through the writes. `ready` does what has to be there before the first one, and gives `false` if it told why
+    /// that cannot be. `note` gets each step before it is done.
     ///
-    /// A failure to print or to note does not end it: that would leave the list half done.
+    /// From the first write on, a failure to print or to note does not end it: that would leave the list half done.
     pub(super) fn go(
         &self,
-        writes: &[steps::Write],
-        begin: usize,
-        note: impl Fn(&str),
+        job: &Job,
+        mut lead: Lead,
+        ready: &mut dyn FnMut(&mut dyn Write) -> io::Result<bool>,
+        note: &dyn Fn(&str),
         out: &mut dyn Write,
-    ) -> Result<(), Stopped> {
-        for (i, write) in writes.iter().enumerate().skip(begin) {
-            let step = format!("{} of {}, {}", i + 1, writes.len(), words::what(write.part));
-            let _ = writeln!(out, "{step}").and_then(|()| out.flush());
-            note(&step);
-            self.one(write, out).map_err(|problem| Stopped {
-                part: write.part,
-                last: i + 1 == writes.len(),
-                step,
-                problem,
-            })?;
+    ) -> Ended {
+        let (mut answer, mut said, mut told, mut last) = (Answer::Begin, false, false, None);
+        loop {
+            let ask = match lead.next(job, answer) {
+                Led::Ask(ask) => ask,
+                Led::Done => return Ended::Done,
+                Led::Stopped(Stopped { state: State::Untouched, why, .. }) => {
+                    return Ended::Nothing((!told).then_some(why))
+                }
+                Led::Stopped(stopped) => return Ended::Stopped(stopped),
+            };
+            answer = match (ask, lead.place(job)) {
+                (Ask::Ready, _) => match ready(out) {
+                    Ok(true) => Answer::Done,
+                    Ok(false) => {
+                        told = true;
+                        Answer::Failed(String::new())
+                    }
+                    Err(e) => Answer::Failed(e.to_string()),
+                },
+                (_, None) => or_failed(self.compare_first(ask, &mut said, out)),
+                (_, Some(place)) => {
+                    let step = words::step(&place, matches!(ask, Ask::Write { .. }));
+                    if last.as_ref() != Some(&step) {
+                        let _ = writeln!(out, "{step}").and_then(|()| out.flush());
+                        note(&step);
+                        last = Some(step);
+                    }
+                    or_failed(self.answer(ask, out))
+                }
+            };
         }
-        Ok(())
     }
 
-    fn one(&self, write: &steps::Write, out: &mut dyn Write) -> Result<(), Problem> {
-        let mut waiting = waiting(out);
-        if let Some(needs) = &write.needs {
-            if !self.esptool.holds(needs.offset, &needs.bytes, &mut waiting)? {
-                return Err(Problem::Failed(
-                    "a firmware that has to be whole now is not the one of the backup".to_owned(),
-                ));
+    /// Says once that it compares, which takes a while. Nothing is written yet, so a failure to print ends it.
+    fn compare_first(&self, ask: Ask, said: &mut bool, out: &mut dyn Write) -> Result<Answer, Problem> {
+        if !*said && ask != Ask::Address {
+            writeln!(out, "Comparing the reader with the backup.")?;
+            *said = true;
+        }
+        self.answer(ask, out)
+    }
+
+    fn answer(&self, ask: Ask, out: &mut dyn Write) -> Result<Answer, Problem> {
+        let (esptool, mut waiting) = (self.esptool, waiting(out));
+        Ok(match (ask, self.file) {
+            (Ask::Address, _) => Answer::Address(esptool.mac()?),
+            (Ask::Compare { offset, bytes }, None) => Answer::Holds(esptool.holds(offset, bytes, &mut waiting)?),
+            (Ask::Compare { offset, .. }, Some(file)) => {
+                Answer::Holds(esptool.holds_file(offset, file, &mut waiting)?)
             }
-        }
-        self.esptool.write(write.offset, &write.bytes, &mut waiting)?;
-        if self.esptool.holds(write.offset, &write.bytes, &mut waiting)? {
-            return Ok(());
-        }
-        let range = write.range();
-        Err(Problem::Failed(format!(
-            "the flash does not hold what was written from {:#x} to {:#x}. If this happens again, the flash may be worn",
-            range.start, range.end
-        )))
+            (Ask::Read(range), _) => Answer::Bytes(esptool.flash(range)?),
+            (Ask::Write { offset, bytes }, None) => {
+                esptool.write(offset, bytes, &mut waiting)?;
+                Answer::Done
+            }
+            (Ask::Write { offset, .. }, Some(file)) => {
+                esptool.write_file(offset, file, &mut waiting)?;
+                Answer::Done
+            }
+            // Whoever goes through the writes answers this one.
+            (Ask::Ready, _) => Answer::Failed("nothing was made ready".to_owned()),
+        })
     }
 }
 
-/// A range in parts of up to 1 MB.
-fn pieces(range: FlashRange, flash_size: u32) -> impl Iterator<Item = FlashRange> {
-    const PIECE: u32 = 1 << 20;
-    let end = range.offset() + range.length();
-    let begins = (range.offset()..end).step_by(PIECE as usize);
-    begins.filter_map(move |at| FlashRange::new(at, PIECE.min(end - at), flash_size))
+fn or_failed(answer: Result<Answer, Problem>) -> Answer {
+    answer.unwrap_or_else(|problem| Answer::Failed(problem.to_string()))
 }
 
-/// Leaves the flash as it is if the bytes are not as many as the range has: then the core finds that it differs.
-fn put(flash: &mut [u8], range: FlashRange, bytes: &[u8]) {
-    let begin = range.offset() as usize;
-    if let Some(place) = flash.get_mut(begin..begin + range.length() as usize).filter(|p| p.len() == bytes.len()) {
-        place.copy_from_slice(bytes);
-    }
+/// Says where a list stopped, and why.
+pub(super) fn say(stopped: &Stopped, out: &mut dyn Write) -> io::Result<()> {
+    let step = stopped.at.as_ref().map(|at: &Place| words::step(at, true)).unwrap_or_default();
+    writeln!(out, "\nStopped at {step}: {}", stopped.why)
 }

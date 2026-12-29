@@ -6,11 +6,12 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::add::{check_name, fits, plan, Released};
+use inkswitch_core::lead::{Found, Job, Work};
 use inkswitch_core::Revisions;
 
 use crate::ask;
 use crate::write::own::{Change, Own, Went};
-use crate::write::steps::{Found, Job};
+use crate::write::steps::Hands;
 use crate::write::words::ask_name;
 use crate::write::{Outcome, Reader, FIRMWARES};
 
@@ -87,20 +88,28 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         }
     };
 
-    let (mac, flash_bytes) = (description.mac.as_str(), profile.flash_bytes);
-    let job = Job { esptool, mac, backup, steps: &addition.steps, flash_bytes };
+    let hands = Hands { esptool, file: None };
+    let job = Job { address: &description.mac, work: Work::List(backup, &addition.steps) };
     let new = words::New { file: &ready.file, name: &name, has_hash: released.has_hash() };
     let explain = |found: &Found, out: &mut dyn Write| {
         let unsaved = addition.unsaved(backup, &released, &found.flash, FIRMWARES);
         let now = words::Now { begin: found.begin, unsaved };
         words::explain(&new, &addition, &now, port, profile, &own.place, out)
     };
-    match own.carry_out(&job, &CHANGE, true, &explain, input, out)? {
+    match own.carry_out((hands, &job, &addition.steps), &CHANGE, true, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
         Went::Done => drop(words::done(&new, &addition, &own.place, out)),
         Went::Stopped(stopped) => {
-            let _ = words::go_on(&new, &addition, stopped.last, port, profile, &own.place, out);
+            let _ = words::go_on(
+                &new,
+                &addition,
+                stopped.at.is_some_and(|at| at.is_last()),
+                port,
+                profile,
+                &own.place,
+                out,
+            );
             return Ok(Outcome::Stopped);
         }
     }

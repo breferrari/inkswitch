@@ -80,6 +80,7 @@ pub struct Steps {
     compared: Vec<FlashRange>,
     /// What the menu app may change in the middle. It counts only once everything else is done.
     loose: Range<usize>,
+    loader_is_damaged: bool,
 }
 
 impl Steps {
@@ -93,7 +94,21 @@ impl Steps {
             };
             compared.iter().map(shared).sum::<usize>() == range.len()
         };
-        writes.iter().all(inside).then_some(Self { writes, compared, loose })
+        writes.iter().all(inside).then_some(Self { writes, compared, loose, loader_is_damaged: false })
+    }
+
+    /// For a list that begins with a loader that is not whole: nothing starts before the list is done.
+    pub(crate) fn with_damaged_loader(self, loader_is_damaged: bool) -> Self {
+        Self { loader_is_damaged, ..self }
+    }
+
+    pub(crate) fn loader_is_damaged(&self) -> bool {
+        self.loader_is_damaged
+    }
+
+    /// Without the yes. Only for what asks for it itself, or writes nothing.
+    pub(crate) fn all(&self) -> &[Write] {
+        &self.writes
     }
 
     /// The writes, in their order, for what the owner typed after they saw the plan. `None` if it is no yes.

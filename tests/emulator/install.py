@@ -8,7 +8,8 @@ Build first what run.py says, and the loader that stands for the shipped one, wh
 Then: tests/emulator/install.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
 The writes come from installer/core, so this needs cargo. It uses no reader and no network, and writes to files only.
-A cut inside the loader or the table is not started: then a reader needs its backup, and the plan says so.
+A cut is started where the core's lead says that the reader starts after a stop there. That is each but the one inside the
+loader or the table: then a reader needs its backup, and the plan says so.
 """
 import argparse
 import concurrent.futures
@@ -62,8 +63,19 @@ def list_writes(program, what, folder, content, *more):
     ran = subprocess.run([program, what, PROFILE, folder, folder / "flash.bin", *more], capture_output=True, text=True)
     if ran.returncode:
         sys.exit(f"The core made no list: {ran.stderr}")
-    lines = [line.split(maxsplit=2) for line in (folder / "list.txt").read_text().splitlines()]
-    return [(part, int(offset, 0), (folder / f"{i}.bin").read_bytes()) for i, offset, part in lines]
+    lines = [line.split(maxsplit=3) for line in (folder / "list.txt").read_text().splitlines()]
+    return [(part, int(offset, 0), (folder / f"{i}.bin").read_bytes()) for i, offset, _, part in lines]
+
+
+def starts_after_a_stop(folder):
+    """For each write of the list in this folder: whether the lead says that the reader starts after a stop there. A script
+    then starts what a cut leaves there."""
+    lines = [line.split(maxsplit=3) for line in (folder / "list.txt").read_text().splitlines()]
+    for i, _, state, part in lines:
+        # A yes that is wrong shows as a start that fails. A no would only leave starts out.
+        if (state == "Starts") == (part in ("Loader", "Table")):
+            sys.exit(f"The lead says {state} for a stop at write {i}, {part}")
+    return [state == "Starts" for _, _, state, _ in lines]
 
 
 def writes(program, folder, content, names):
@@ -88,6 +100,7 @@ def states(case, program, folder):
     slots, sequences, (before, during, end) = CASES[case]
     content = as_sold(slots, sequences)
     steps = writes(program, folder, content, [f"Firmware {app}" for app in slots if app])
+    starts = starts_after_a_stop(folder)
     now, menu = before, False
     yield f"{case}: before", content, now, menu
     for i, (part, offset, data) in enumerate(steps):
@@ -96,7 +109,7 @@ def states(case, program, folder):
             # not open then. It says only what ESP-IDF's own loader does, and not the one that a reader is sold with.
             other = applied(content, 0, STOCK.read_bytes().ljust(0x8000, b"\xff"))
             yield f"{case}: the table before the loader", applied(other, offset, data), now, False
-        if part not in ("Loader", "Table"):
+        if starts[i]:
             # An entry of otadata has 32 bytes. Elsewhere the middle is as good as any place.
             middle = 16 if part.startswith("Choice") else len(data) // 2
             yield f"{case}: {i} {part}, erased", applied(content, offset, data, 0), now, menu

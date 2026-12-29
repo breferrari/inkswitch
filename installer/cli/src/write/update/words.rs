@@ -2,6 +2,7 @@
 
 use std::io::{self, Write};
 
+use inkswitch_core::lead::State;
 use inkswitch_core::steps::Part;
 use inkswitch_core::update::Update;
 use inkswitch_core::{Note, Profile, Report};
@@ -64,7 +65,7 @@ fn not_a_way_back(place: &Place, out: &mut dyn Write) -> io::Result<()> {
 
 pub(super) fn go_on(
     update: &Update,
-    part: Part,
+    state: State,
     port: &Port,
     profile: &Profile,
     ready: &Ready,
@@ -77,7 +78,7 @@ pub(super) fn go_on(
     writeln!(out, "  inkswitch update --build {} --backup {file}", quoted(&ready.build))?;
     writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
     writeln!(out, "An empty battery does no more harm than a reset.")?;
-    if part == Part::Loader || update.damaged.contains(&Part::Loader) {
+    if state == State::MayNotStart {
         writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
     } else {
         writeln!(out, "You may reset it: that starts a firmware, the one you used last if there is one. You can run this again later.")?;

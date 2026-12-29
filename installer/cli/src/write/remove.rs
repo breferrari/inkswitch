@@ -4,13 +4,14 @@ mod words;
 
 use std::io::{self, BufRead, Write};
 
+use inkswitch_core::lead::{Found, Job, Work};
 use inkswitch_core::remove::{fits, originals, plan};
 use inkswitch_core::{Inkswitch, Loader, Profile};
 
 use crate::ask;
 use crate::backup::Place;
 use crate::write::own::{checked, Backup, Change, Own, Went};
-use crate::write::steps::{Found, Job};
+use crate::write::steps::Hands;
 use crate::write::{Outcome, Reader, FIRMWARES};
 
 pub(super) const CHANGE: Change = Change {
@@ -66,17 +67,17 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         }
     };
 
-    let (mac, flash_bytes) = (description.mac.as_str(), profile.flash_bytes);
-    let job = Job { esptool, mac, backup, steps: &removal.steps, flash_bytes };
+    let hands = Hands { esptool, file: None };
+    let job = Job { address: &description.mac, work: Work::List(backup, &removal.steps) };
     let whole = asked.report.loader == Some(Loader::Ours) && asked.report.inkswitch == Some(Inkswitch::Whole);
     let explain =
         |found: &Found, out: &mut dyn Write| words::explain(&removal, found.begin, port, profile, &own.place, out);
-    match own.carry_out(&job, &CHANGE, whole, &explain, input, out)? {
+    match own.carry_out((hands, &job, &removal.steps), &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
         Went::Done => drop(words::done(&removal, &own.place, out)),
         Went::Stopped(stopped) => {
-            let _ = words::go_on(stopped.part, port, profile, ready, out);
+            let _ = words::go_on(stopped.state, port, profile, ready, out);
             return Ok(Outcome::Stopped);
         }
     }

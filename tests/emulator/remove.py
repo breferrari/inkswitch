@@ -42,11 +42,12 @@ def states(case, program, folder):
     """Each flash that a cut can leave: a name, the content, the firmware that has to start, and whether the menu opens."""
     slots, chosen, keep = CASES[case]
     _, content, steps = lists(case, program, folder)
+    starts = install.starts_after_a_stop(folder / "remove")
     # What otadata names. Before the copy that is the kept slot, and after it the first one with the same firmware.
     now, menu = slots[chosen], True
     yield f"{case}: before", content, now, menu
     for i, (part, offset, data) in enumerate(steps):
-        if part not in ("Loader", "Table"):
+        if starts[i]:
             cuts = [0, 16] if part.startswith("Choice") else [len(data) * quarter // 4 for quarter in range(4)]
             for upto in cuts:
                 yield f"{case}: {i} {part}, cut at {upto}", install.applied(content, offset, data, upto), now, menu
