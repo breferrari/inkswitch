@@ -1,16 +1,11 @@
 use crate::bytes::{array, text, u16_at, u32_at};
 use crate::crc32;
 
-/// The latest one.
-const VERSION: u16 = 2;
-
-const fn length_of(version: u16) -> u16 {
-    if version == 1 {
-        252
-    } else {
-        284
-    }
-}
+const VERSION: u16 = 1;
+const BYTES: usize = 252;
+/// Behind the record, and only while it is known: the hash of the overwritten firmware, and a CRC over the record's own and it.
+/// A CRC over the whole record would not tell two records apart: over something and its own CRC it is always the same.
+const WITH_HASH: usize = BYTES + 32 + 4;
 
 /// What a slot held when it was last seen.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -23,7 +18,7 @@ pub struct Identity {
     pub sha256: [u8; 32],
 }
 
-/// A record of version 1 or 2.
+/// A record of version 1.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
     /// The later of two records has the higher number.
@@ -38,7 +33,7 @@ pub struct Record {
     pub slots: [Identity; 2],
     /// The name of the firmware that was overwritten.
     pub displaced: String,
-    /// The hash that its image carried. All zero if that is not known. Only then is the record of version 1.
+    /// The hash that its image carried. All zero if that is not known.
     pub displaced_sha256: [u8; 32],
 }
 
@@ -63,7 +58,7 @@ fn whole(sector: &[u8]) -> Option<Sector> {
     let version = u16_at(sector, 4)?;
     let length = usize::from(u16_at(sector, 6)?);
     let body = sector.get(..length.checked_sub(4)?)?;
-    if !sector.starts_with(b"ISWR") || version < 1 || body.len() < 8 {
+    if !sector.starts_with(b"ISWR") || version < VERSION || body.len() < 8 {
         return None;
     }
     // The CRC comes before the version is believed: a changed bit in it must not look like a later version.
@@ -73,20 +68,18 @@ fn whole(sector: &[u8]) -> Option<Sector> {
     if version > VERSION {
         return Some(Sector::Later);
     }
-    if length != usize::from(length_of(version)) {
+    if length != BYTES {
         return None;
     }
-    fields(sector, version).map(|record| Sector::Valid(Box::new(record)))
+    fields(sector).map(|record| Sector::Valid(Box::new(record)))
 }
 
 /// The bytes of a record. `None` if it holds what no record can: another slot than 0 or 1, or a text over 32 bytes.
 #[must_use]
 pub fn encode(record: &Record) -> Option<Vec<u8>> {
-    // An older menu app on the reader reads version 1 alone.
-    let version = if record.displaced_sha256 == [0; 32] { 1 } else { VERSION };
     let mut out = b"ISWR".to_vec();
-    out.extend(version.to_le_bytes());
-    out.extend(length_of(version).to_le_bytes());
+    out.extend(VERSION.to_le_bytes());
+    out.extend(u16::try_from(BYTES).ok()?.to_le_bytes());
     out.extend(record.sequence.to_le_bytes());
     out.extend([(record.chosen <= 1).then_some(record.chosen)?, 0, 0, u8::from(record.layout_changed)]);
     for seen in record.otadata_seen {
@@ -103,14 +96,21 @@ pub fn encode(record: &Record) -> Option<Vec<u8>> {
         out.extend(slot.sha256);
     }
     out.extend(field(&record.displaced)?);
-    if version > 1 {
-        out.extend(record.displaced_sha256);
-    }
     out.extend(crc32(&out).to_le_bytes());
+    if record.displaced_sha256 != [0; 32] {
+        out.extend(record.displaced_sha256);
+        out.extend(crc32(out.get(BYTES - 4..)?).to_le_bytes());
+    }
     Some(out)
 }
 
-fn fields(sector: &[u8], version: u16) -> Option<Record> {
+/// `None` also if a cut left the record whole, and this not.
+fn hash_behind(sector: &[u8]) -> Option<[u8; 32]> {
+    let covered = sector.get(BYTES - 4..WITH_HASH - 4)?;
+    (u32_at(sector, WITH_HASH - 4)? == crc32(covered)).then(|| array(sector, BYTES))?
+}
+
+fn fields(sector: &[u8]) -> Option<Record> {
     let [chosen, unused, _, layout] = array(sector, 12)?;
     if chosen > 1 || unused > 1 || layout > 1 {
         return None;
@@ -129,6 +129,6 @@ fn fields(sector: &[u8], version: u16) -> Option<Record> {
         otadata_seen: [u32_at(sector, 16)?, u32_at(sector, 20)?],
         slots: [slot(24)?, slot(120)?],
         displaced: text(sector.get(216..248)?),
-        displaced_sha256: if version > 1 { array(sector, 248)? } else { [0; 32] },
+        displaced_sha256: hash_behind(sector).unwrap_or_default(),
     })
 }

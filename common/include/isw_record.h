@@ -14,11 +14,13 @@
 //   4  version, 16 bits   12  chosen slot      15  layout changed  120  slot 1: the same
 //   6  length, 16 bits    13  unused, 0 or 1   16  otadata, twice  216  displaced, 248  CRC
 //
-// Version 2 has the SHA-256 of the displaced firmware at 248, and the CRC at 280. It is written only while that is known. So
-// a menu app from before it reads all other records, also those of a newer installer.
-#define ISW_RECORD_VERSION 2 // the latest one
-#define ISW_RECORD_BYTES 252 // of version 1
-#define ISW_RECORD_ROOM 284  // for either
+// Behind the record, and only while it is known: 252 the SHA-256 of the displaced firmware, 284 a CRC-32 over the record's CRC
+// and it. So it is never taken for that of another record. One over the whole record would not do: a CRC over something and
+// its own CRC is the same for everything. Whoever reads the record alone loses nothing else, as each menu app and installer
+// from before does.
+#define ISW_RECORD_VERSION 1
+#define ISW_RECORD_BYTES 252
+#define ISW_RECORD_ROOM 288 // with what is behind it
 #define ISW_SECTOR_BYTES 4096
 #define ISW_RECORD_SUBTYPE 0x40 // of its partition, whose type is data
 
@@ -59,7 +61,7 @@ typedef struct {
     isw_record_t record; // all zero if current is -1
 } isw_answer_t;
 
-// How many bytes the record has. 0, and nothing written, if a field holds what a reader of the record would refuse.
+// How many bytes to write. 0, and nothing in `out`, if a field holds what a reader of the record would refuse.
 size_t isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_ROOM]);
 
 // `sector` holds the first `size` bytes of a sector. `record` is written only for ISW_SECTOR_VALID.

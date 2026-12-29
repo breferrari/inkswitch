@@ -172,7 +172,7 @@ def states(job, slot, opened, after, said):
     def record_steps(sector, name):
         at = RECORD + sector * SECTOR
         new = after[at:at + SECTOR]
-        length = struct.unpack("<H", new[6:8])[0]
+        length = len(new.rstrip(b"\xff"))  # with the hash behind the record, if it is there
         yield from step(f"{name}, erase", lambda c, half: done(c, at, new, ("erase", 0, SECTOR), half))
         yield f"{name}, erased", content, back
         yield from step(f"{name}, write", lambda c, half: done(c, at, new, ("write", 0, length), half))

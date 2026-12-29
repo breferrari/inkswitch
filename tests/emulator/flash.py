@@ -26,7 +26,7 @@ BUILT = {
 
 # One record for every reader of the format, and the same one as a later version would write it: longer, with a right CRC.
 RECORD = (ROOT / "common/testdata/record-v1.bin").read_bytes()
-LATER = RECORD[:4] + struct.pack("<HH", 3, 300) + RECORD[8:248] + bytes(48)
+LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:248] + bytes(48)
 LATER += struct.pack("<I", zlib.crc32(LATER))
 
 
@@ -115,9 +115,9 @@ def record(chosen, first, second, told=(0xFFFFFFFF, 0xFFFFFFFF), missing=""):
 
 
 def records(content):
-    """The whole ones in the two sectors, of either version."""
+    """The whole ones in the two sectors, without what is behind them."""
     for at in (offsets()["iswrec"][0] + i * 0x1000 for i in (0, 1)):
-        it = content[at:at + struct.unpack("<H", content[at + 6:at + 8])[0]]
+        it = content[at:at + 252]
         if it[:4] == b"ISWR" and struct.unpack("<I", it[-4:])[0] == zlib.crc32(it[:-4]):
             yield it
 

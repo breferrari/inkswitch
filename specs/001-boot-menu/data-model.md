@@ -4,12 +4,12 @@
 
 Two copies, one per sector. The newer valid one counts, and a write goes to the other, so a cut write loses nothing.
 
-Version 1 has 252 bytes, from the start of its sector, and version 2 has 284. Numbers are little-endian. [`common/include/isw_record.h`](../../common/include/isw_record.h) is the definition in C, and [`common/testdata/`](../../common/testdata/README.md) has a record that every reader of the format is tested with.
+Version 1 has 252 bytes, from the start of its sector. Numbers are little-endian. [`common/include/isw_record.h`](../../common/include/isw_record.h) is the definition in C, and [`common/testdata/`](../../common/testdata/README.md) has a record that every reader of the format is tested with.
 
 | Field | At | Bytes | Meaning |
 |---|---|---|---|
 | magic | 0 | 4 | `ISWR`. Tells a record from erased flash |
-| version | 4 | 2 | 1, or 2 if the hash of the displaced firmware is known. Tells a later format |
+| version | 4 | 2 | 1. Tells a later format |
 | length | 6 | 2 | Of the whole record with its CRC, so that the CRC of a later format can be checked |
 | sequence | 8 | 4 | Higher is newer, and 0 follows the highest number |
 | chosen | 12 | 1 | The slot the owner chose last, 0 or 1 |
@@ -19,18 +19,24 @@ Version 1 has 252 bytes, from the start of its sector, and version 2 has 284. Nu
 | otadata seen | 16 | 2 x 4 | For each entry of otadata: its sequence, if it is of an update that was undone and the owner was told, or that was undone before the installer wrote the record. All ones for every other entry. The menu app tells of an undone update once by it, and forgets it when another image comes into that slot, or when the entry is not an undone one any more |
 | identity of slot 0, slot 1 | 24, 120 | 2 x 96 | For each slot: the name (32) given when the firmware was installed, the version (32) found in the image last seen, empty if none was, and the SHA-256 (32) that image carries |
 | displaced | 216 | 32 | The name of the firmware that was overwritten, the first one if there were more |
-| displaced hash | 248 | 32 | Of version 2 alone: the SHA-256 that the image of the overwritten firmware carried |
-| crc | 248, or 280 in version 2 | 4 | CRC-32 over all bytes before it |
+| crc | 248 | 4 | CRC-32 over all bytes before it |
 
-A change of the record's size needs a new version: readers have records.
+A change of the record itself, or of its size, needs a new version: readers have records.
 
-**Version 2 is written only while the hash is known,** from the opening of the menu that finds a firmware overwritten until that one is back or `add` fills the slot. Every other record is of version 1, byte for byte. So a menu app from before version 2 reads what a newer installer writes. The hash is the one that the record had for the slot: from the installer, which checked the image, or from the end of the image that the menu app found there. The menu app writes it together with the name, and asks for neither.
+**Behind the record,** in the same sector, and only while it is known:
+
+| Field | At | Bytes | Meaning |
+|---|---|---|---|
+| displaced hash | 252 | 32 | The SHA-256 that the image of the overwritten firmware carried |
+| its crc | 284 | 4 | CRC-32 over the 36 bytes before it: the record's crc and the hash |
+
+It is written together with the record, and is there from the opening of the menu that finds a firmware overwritten until that one is back or `add` fills the slot. The hash is the one that the record had for the slot: from the installer, which checked the image, or from the end of the image that the menu app found there. If this part is damaged, cut off or not there, the hash is not known, and the record counts all the same. A menu app or an installer from before it reads the record as ever, and leaves the hash out when it writes the next one. That is why it needs no new version: the record keeps its size and its meaning, and whoever does not know this part loses nothing that the record says. Its crc covers the record's, so it is never taken for that of another one.
 
 **Which sector counts.** The valid one with the newer sequence. With equal numbers it is the first. A record with a right CRC but a slot or a mode that does not exist is not valid.
 
 **Where a write goes.** Always to a sector that does not hold the newest valid record. So a write that is cut never costs the record that counts.
 
-**A record of a later version** has the right magic, a higher version, and a right CRC over its length. Anything else with a high version number is damaged. Its fields are not read, and the answer says that it is there: alone, or beside a record of ours, whose choice may then be old. The next write overwrites it, and the first sector if both hold one ([decision-5](../../backlog/decisions/Overwrite-the-record-of-a-later-version-when-a-choice-has-to-be-written.md)). This needs parts of two versions on one reader. The loader does not read the record. After a step back to a menu app from before version 2, while a firmware is missing, that menu app goes by the older record beside it, and finds again by the hashes in it what is in the slots. An installer from before version 2 refuses to add a firmware then.
+**A record of a later version** has the right magic, a higher version, and a right CRC over its length. Anything else with a high version number is damaged. Its fields are not read, and the answer says that it is there: alone, or beside a record of ours, whose choice may then be old. The next write overwrites it, and the first sector if both hold one ([decision-5](../../backlog/decisions/Overwrite-the-record-of-a-later-version-when-a-choice-has-to-be-written.md)). This needs parts of two versions on one reader. The loader and the menu app read one format, so they are installed together or not at all, and a new version of the format is a change to both.
 
 ## Reader profile (`profiles/<model>/`)
 

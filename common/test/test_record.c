@@ -36,7 +36,7 @@ static void seal(sector_t s)
 static void put_later(sector_t s, uint32_t sequence)
 {
     put(s, sample(sequence, 1));
-    s[4] = 3;
+    s[4] = 2;
     isw_put16(s + 6, 300);
     seal(s);
 }
@@ -71,7 +71,21 @@ static void test_shared_data(const char *file, size_t bytes, bool known)
     }
     CHECK("the shared record is read", isw_record_decode(want, bytes, &r) == ISW_SECTOR_VALID && same(&r, &w));
     CHECK("the shared record is written, byte for byte", isw_record_encode(&w, got) == bytes && memcmp(got, want, bytes) == 0);
-    CHECK("cut by one byte it is no record", isw_record_decode(want, bytes - 1, &r) == ISW_SECTOR_UNUSABLE);
+    if (!known) return;
+    memset(w.displaced_sha256, 0, 32);
+    int wrong = 0;
+    for (size_t bit = ISW_RECORD_BYTES * 8; bit < bytes * 8; bit++) {
+        want[bit / 8] ^= (uint8_t)(1u << bit % 8);
+        if (isw_record_decode(want, bytes, &r) != ISW_SECTOR_VALID || !same(&r, &w)) wrong++;
+        want[bit / 8] ^= (uint8_t)(1u << bit % 8);
+    }
+    for (size_t size = ISW_RECORD_BYTES; size < bytes; size++) {
+        if (isw_record_decode(want, size, &r) != ISW_SECTOR_VALID || !same(&r, &w)) wrong++;
+    }
+    CHECK_EQUAL("with a damage or a cut behind the record, only the hash is not known", wrong, 0);
+    w.sequence++;
+    if (isw_record_encode(&w, want) != ISW_RECORD_BYTES) abort();
+    CHECK("the hash behind an earlier record is not taken for this one's", isw_record_decode(want, bytes, &r) == ISW_SECTOR_VALID && same(&r, &w));
 }
 
 // NOR flash: an erase sets bits and a write clears them. A cut leaves everything before it done, and the byte it hits
@@ -88,6 +102,7 @@ static void cut_write(const char *name, const sector_t kept, const sector_t targ
     isw_answer_t a = isw_record_choose(kept_at == 0 ? kept : target, kept_at == 0 ? target : kept, ISW_SECTOR_BYTES);
     CHECK(name, a.current == kept_at && a.next == 1 - kept_at && same(&a.record, &old));
     fresh = sample(isw_record_next_sequence(&a), 1 - old.chosen);
+    isw_record_t without = fresh; // what a cut behind the record leaves
     if (with_hash) memset(fresh.displaced_sha256, 0xCD, 32);
     uint8_t bytes[ISW_RECORD_ROOM];
     int length = (int)isw_record_encode(&fresh, bytes);
@@ -110,8 +125,9 @@ static void cut_write(const char *name, const sector_t kept, const sector_t targ
             if (at < length) s[at] = bytes[at] | (uint8_t)bits;
             a = isw_record_choose(*in[0], *in[1], ISW_SECTOR_BYTES);
             got = a.record;
-            bool whole = memcmp(s, bytes, (size_t)length) == 0;
-            if (a.current != (whole ? 1 - kept_at : kept_at) || !same(&got, whole ? &fresh : &old)) wrong++;
+            bool whole = memcmp(s, bytes, ISW_RECORD_BYTES) == 0;
+            const isw_record_t *left = memcmp(s, bytes, (size_t)length) == 0 ? &fresh : &without;
+            if (a.current != (whole ? 1 - kept_at : kept_at) || !same(&got, whole ? left : &old)) wrong++;
         }
     }
     CHECK(name, wrong == 0);
@@ -235,7 +251,7 @@ int main(void)
 {
     srand(1);
     test_shared_data("testdata/record-v1.bin", ISW_RECORD_BYTES, false);
-    test_shared_data("testdata/record-v2.bin", ISW_RECORD_ROOM, true);
+    test_shared_data("testdata/record-v1-with-hash.bin", ISW_RECORD_ROOM, true);
     test_cuts();
     test_damage();
     test_choice();
