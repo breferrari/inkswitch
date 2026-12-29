@@ -89,7 +89,7 @@ fn an_update() {
     let asked = &out[..out.find("Type yes").unwrap()];
     has(
         asked,
-        &["The menu app is replaced", "The loader is replaced", "stay as they are", "and not on a real one yet"],
+        &["The menu app is replaced", "The loader is replaced", "stay as they are", "worked on one real reader"],
     );
     assert!(!out.contains("damaged"), "{out}");
     has(asked, &["does not start", "inkswitch restore '", "write-flash --flash-mode keep"]);
