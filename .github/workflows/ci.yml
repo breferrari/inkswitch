@@ -109,3 +109,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: node tools/clean-up.test.mjs
       - run: python3 tests/emulator/built_test.py
+      - run: python3 tests/emulator/emulator_test.py

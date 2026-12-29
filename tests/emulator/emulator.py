@@ -54,6 +54,53 @@ TICKS = 136000
 FAILED = pathlib.Path(__file__).parent / "build" / "failed"
 
 
+# What a script gives the reader for each thing it waits for, in seconds on its clock. The menu may wait for 5 minutes, which
+# is ISW_MENU_LEFT_MS, before it goes on by itself.
+LIMIT = 420
+# A reader whose clock stood still for so long on the computer's does nothing any more, or sleeps for good.
+STILL = 60
+# And an end for a script that waits for ever on a clock that creeps. Both in seconds on the computer's clock.
+FOR_EVER = 1200
+# What ended each wait in vain, for the last line of a script.
+ENDS = []
+
+
+def ends():
+    """The waits for something that did not come, those by the reader's clock apart from those by the computer's. Empty if
+    there was none. A case may expect one, as after a cut inside the loader."""
+    if not ENDS:
+        return ""
+    late = sum(ENDS)
+    return f". Waits in vain: {late} by the reader's clock, {len(ENDS) - late} by the computer's"
+
+
+class Stopwatch:
+    """How long the reader had for something, on its own clock, so that a busy computer costs it nothing. What passed before
+    a restart that sets that clock back still counts."""
+
+    def __init__(self, ticks, limit, now=time.monotonic):
+        self.ticks, self.limit, self.now = ticks, limit, now
+        self.last, self.passed = ticks(), 0
+        self.began = self.moved = now()
+
+    def over(self):
+        """Why it is over, or None, and whether the reader was too late."""
+        ticks, now = self.ticks(), self.now()
+        if ticks != self.last:
+            self.passed += ticks - self.last if ticks > self.last else ticks
+            self.last, self.moved = ticks, now
+        if self.passed > self.limit * TICKS:
+            return "the reader's time was over", True
+        if now - self.moved > STILL:
+            return "the reader's clock stood still", False
+        if now - self.began > FOR_EVER:
+            return "the computer's time was over", False
+        return None, False
+
+    def __str__(self):
+        return f"{self.passed / TICKS:.1f} s passed on the reader's clock, and {self.now() - self.began:.1f} s on the computer's"
+
+
 class Emulator:
     """Its clock runs several times as fast as a reader's, and on a busy computer it may stand still for a while. So what
     a hand does is counted on that clock, which is read through the chip's memory, and never on the computer's."""
@@ -67,7 +114,7 @@ class Emulator:
         ours, theirs = socket.socketpair()
         self.short = []  # what ended before its time, in words
         self.monitor = ours
-        self.monitor.settimeout(20)
+        self.monitor.settimeout(STILL)
         self.output = self.base.with_suffix(".out").open("w+")
         door, ours_too = socket.socketpair()
         self.process = subprocess.Popen(
@@ -78,7 +125,7 @@ class Emulator:
             stdin=subprocess.DEVNULL, stdout=self.output, stderr=subprocess.STDOUT, pass_fds=[theirs.fileno(), door.fileno()])
         theirs.close()
         door.close()
-        ours_too.settimeout(20)
+        ours_too.settimeout(STILL)
         self.chip = ours_too.makefile("rw")
         ours_too.close()  # the file keeps it open
         try:
@@ -132,6 +179,26 @@ class Emulator:
                 moved = time.monotonic()
         return (now - began) / TICKS
 
+    def until(self, true, limit, rest=lambda: time.sleep(0.05)):
+        """Waits for something that the reader does, for `limit` seconds on its clock. Gives whether it came."""
+        watch = None
+        while not true():
+            if self.process.poll() is not None:
+                return False
+            try:
+                watch = watch or Stopwatch(self.ticks, limit)
+                why, late = watch.over()
+            except OSError as error:
+                # The emulator is gone, or gave no answer for as long as STILL, which is the patience of the socket. No second try.
+                why, late = f"the emulator did not tell the reader's clock: {error}", False
+            # The computer may have been away for long between the two looks.
+            if why and not true():
+                ENDS.append(late)
+                self.short.append(f"no end in time: {why}. {watch or ''}")
+                return False
+            rest()
+        return True
+
     def hold(self, name, seconds):
         """Presses a key for so long on the reader's clock."""
         self.key(name, True)
@@ -176,21 +243,6 @@ class Emulator:
         if self.short:
             with self.log.open("a") as log:
                 log.write("\n" + "".join(f"script: {line}\n" for line in self.short))
-
-    def no_end(self):
-        """For a run whose time is over. Once in some thousand runs the emulator stands still, and goes on when it is asked
-        something. So this notes where the reader's clock was, and what came after the asking. The run has failed all the same."""
-        if self.process.poll() is not None:
-            return
-        before = len(self.said())
-        try:
-            first = self.ticks() / TICKS
-            time.sleep(1)
-            second = self.ticks() / TICKS
-            clock = f"the reader's clock was at {first:.2f} s, a second later at {second:.2f} s"
-        except OSError as error:  # also when no answer comes in the time that the socket has
-            clock = f"the emulator did not tell the reader's clock: {error}"
-        self.short.append(f"no end in time: {clock}, and {len(self.said()) - before} more lines came")
 
     def why(self, wrong):
         """What went wrong, with each press that was shorter than asked."""

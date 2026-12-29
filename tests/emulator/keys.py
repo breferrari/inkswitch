@@ -21,7 +21,7 @@ import time
 import zlib
 
 import flash
-from emulator import FAILED, TICKS, Emulator, WithClock, keep_log, png, said
+from emulator import FAILED, FOR_EVER, LIMIT, TICKS, Emulator, WithClock, ends, keep_log, png, said
 from flash import described, record
 from run import NOT_CHOSEN, SOFTWARE, WAKE, three_starts
 
@@ -327,7 +327,7 @@ CASES = {
 
 def follow(emulator, steps, limit, save):
     """The first thing that is not as the steps say, or None."""
-    seen, began = 0, time.monotonic()
+    seen = 0
     for step in steps:
         if step == "[reset]":
             emulator.ask("system_reset")
@@ -361,19 +361,16 @@ def follow(emulator, steps, limit, save):
                 emulator.base.with_suffix(f".{name}.png").write_bytes(png(picture))
                 return f"the screen is not {name}.png"
         else:
-            while True:
+            def found():
                 lines = emulator.said()
-                found = [i for i in range(seen, len(lines)) if re.match(re.escape(step).replace(r"\*", ".*"), lines[i])]
-                if found:
-                    passed = [line for line in lines[seen:found[0]] if line.startswith(STARTED)]
-                    if passed:
-                        return f"started before \"{step}\", and no step says so: {passed[0]}"
-                    seen = found[0] + 1
-                    break
-                if emulator.process.poll() is not None or time.monotonic() - began > limit:
-                    emulator.no_end()
-                    return f"never said: {step}"
-                time.sleep(0.05)
+                return [i for i in range(seen, len(lines)) if re.match(re.escape(step).replace(r"\*", ".*"), lines[i])]
+
+            if not emulator.until(found, limit):
+                return f"never said: {step}"
+            here = found()[0]
+            if passed := [line for line in emulator.said()[seen:here] if line.startswith(STARTED)]:
+                return f"started before \"{step}\", and no step says so: {passed[0]}"
+            seen = here + 1
     return None
 
 
@@ -428,8 +425,8 @@ def shortest_press(qemu, folder, limit):
         wrong = follow(emulator, ["menu: ready"], limit, False)
         short = long = 0
         while not wrong and (short < 5 or long < 5):
-            if time.monotonic() - began > 3 * limit:
-                wrong = f"too busy a computer: {short} short and {long} long taps in {3 * limit:.0f} s"
+            if time.monotonic() - began > FOR_EVER:
+                wrong = f"too busy a computer: {short} short and {long} long taps in {FOR_EVER} s"
                 break
             emulator.wait(0.2)
             before = moves()
@@ -480,7 +477,7 @@ def wrong_choice(content, chosen, recorded, state=None):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds for each case")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--save", action="store_true", help="keep the pictures as the right ones")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
@@ -499,7 +496,7 @@ def main():
                 bad += 1
                 print(f"    its log: {kept}")
                 print(*["    " + line for line in said(log)[-14:]], sep="\n")
-    print(f"keys: {len(names) - bad} of {len(names)} cases as expected")
+    print(f"keys: {len(names) - bad} of {len(names)} cases as expected{ends()}")
     sys.exit(1 if bad else 0)
 
 

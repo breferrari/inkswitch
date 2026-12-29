@@ -22,7 +22,7 @@ import time
 import card
 import flash
 import images
-from emulator import FAILED, Emulator, file_name, keep_log
+from emulator import FAILED, LIMIT, Emulator, ends, file_name, keep_log
 
 NAME = "inkswitch/a firmware with a long name-2.1.0.bin".replace(" ", "_")
 NEW, OTHER = "two", "one"  # what is on the card, and what is in the other slot
@@ -47,16 +47,15 @@ class Run:
     app sleeps."""
 
     def __init__(self, job, name, content, over, drive=(), wake=False):
-        began = time.monotonic()
         emulator = Emulator(job.qemu, job.folder, name, "x4pro", content, extra=drive)
         try:
-            while not over(emulator.said()) and time.monotonic() - began < job.limit and emulator.process.poll() is None:
-                if wake and emulator.said()[-1:] == ["menu: sleep"]:
+            came = True
+            if wake:
+                came = emulator.until(lambda: over(emulator.said()) or emulator.said()[-1:] == ["menu: sleep"], job.limit)
+                if came and not over(emulator.said()):
                     emulator.press("power")
-                    wake = False
-                time.sleep(0.05)
-            if not over(emulator.said()):
-                emulator.no_end()
+            if came:
+                emulator.until(lambda: over(emulator.said()), job.limit)
             complaint = emulator.complaint()
         finally:
             emulator.end()
@@ -308,7 +307,7 @@ def report(what, args, results):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=90, help="seconds for each start")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--some", type=int, default=1, help="cut only at every so many steps, and at the last one")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
@@ -341,7 +340,7 @@ def main():
         if not shared.same():
             bad += 1
             print("FAIL the card is not the same after the cuts")
-    print(f"back: {job.starts} starts in {time.monotonic() - began:.0f} s, {bad or 'none'} with something else than expected")
+    print(f"back: {job.starts} starts in {time.monotonic() - began:.0f} s, {bad or 'none'} with something else than expected{ends()}")
     sys.exit(1 if bad else 0)
 
 

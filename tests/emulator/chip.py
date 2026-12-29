@@ -37,7 +37,7 @@ import flash
 import install
 import revisions
 import update
-from emulator import FAILED, keep_log
+from emulator import FAILED, LIMIT, ends, keep_log
 
 CASES = ("one, second", "two, the second starts")
 OWN = ((0x9000, 0xE000), (0xFD0000, 0x1000000))  # nvs, littlefs and coredump
@@ -155,7 +155,7 @@ def killed(chip, chip_file, line, step, at, program=False):
         for text in run.stdout:
             log += text
             if text.rstrip().endswith(step):
-                until = time.monotonic() + 30
+                until = time.monotonic() + 300  # esptool's work, on the computer's clock
                 while time.monotonic() < until and os.pread(now.fileno(), 4096, at) == before:
                     time.sleep(0.01)
                 (run if program else chip.process).kill()
@@ -444,7 +444,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
     args.add_argument("--esptool", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="parts with this text in their name, such as restore")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
     args = args.parse_args()
@@ -466,6 +466,7 @@ def main():
             print(f"    not so: {fault}")
         if args.logs or faults:
             print(f"    its log: {keep_log(args.logs or FAILED, f'chip {name}', chr(10).join(log for *_, log in seen))}")
+    print(f"chip: {sum(true for _, seen in results for _, true, _ in seen)} of {sum(len(seen) for _, seen in results)}{ends()}")
     sys.exit(1 if any(not true for _, seen in results for _, true, _ in seen) else 0)
 
 

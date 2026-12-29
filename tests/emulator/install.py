@@ -16,11 +16,10 @@ import pathlib
 import subprocess
 import sys
 import tempfile
-import time
 import tomllib
 
 import flash
-from emulator import FAILED, Emulator, keep_log
+from emulator import FAILED, LIMIT, Emulator, ends, keep_log
 
 PROFILE = flash.TABLE.parent
 STOCK = flash.ROOT / "tests/emulator/app/build/one/bootloader/bootloader.bin"
@@ -109,13 +108,14 @@ def states(case, program, folder):
 
 def start(qemu, folder, name, content, app, menu, limit):
     """Presses nothing. A menu that opens starts the chosen firmware by itself after its wait."""
-    began, emulator = time.monotonic(), Emulator(qemu, folder, name, "x4pro", content)
+    emulator = Emulator(qemu, folder, name, "x4pro", content)
+
+    def started():
+        return [s for s in emulator.said() if s.startswith("test app: name=")]
+
     try:
-        while not (said := [s for s in emulator.said() if s.startswith("test app: name=")]):
-            if time.monotonic() - began > limit or emulator.process.poll() is not None:
-                emulator.no_end()
-                break
-            time.sleep(0.1)
+        emulator.until(started, limit)
+        said = started()
         complaint = emulator.complaint()
     finally:
         emulator.end()
@@ -143,14 +143,14 @@ def report(what, args, cases, states):
                 print(f"    {name}: (firmware, menu opened) is {got}, and not {want}")
                 print(f"      its log: {keep_log(args.logs, f'{what} {name}', log)}")
             count, bad = count + len(jobs), bad + len(wrong)
-    print(f"{what}: {count - bad} of {count} starts as expected")
+    print(f"{what}: {count - bad} of {count} starts as expected{ends()}")
     return 1 if bad else 0
 
 
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()

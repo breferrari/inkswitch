@@ -21,7 +21,7 @@ import time
 import book
 import card
 import flash
-from emulator import FAILED, TICKS, WithClock, file_name, keep_log, png
+from emulator import FAILED, TICKS, WithClock, ends, file_name, keep_log, png
 
 NAME, VERSION = "CrossPoint", "2.1.0"
 SHA256 = "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771"
@@ -65,12 +65,9 @@ class Reader(WithClock):
         self.pictures = []
 
     def until(self, what, true, limit=40, pause=0.1):
-        """`limit` and `pause` count on the reader's clock. It may stand still or be slow, so there is an end on ours, too."""
-        began, passed = time.monotonic(), 0
-        while not true():
-            if passed > limit or time.monotonic() - began > 5 * limit:
-                raise Fault(f"never came: {what}")
-            passed += self.wait(pause)
+        """`limit` and `pause` count on the reader's clock."""
+        if not super().until(true, limit, lambda: self.wait(pause)):
+            raise Fault(f"never came: {what}")
 
     def screen(self, kind, not_this=None, limit=40):
         """Waits for this kind of screen, until it stays the same for half a second. Gives its picture."""
@@ -233,6 +230,7 @@ def main():
             if fault:
                 bad += 1
                 print(f"    {fault}\n    its log: {kept}\n    " + "\n    ".join(said[-8:]))
+    print(f"released: {len(jobs) - bad} of {len(jobs)} courses{ends()}")
     sys.exit(1 if bad else 0)
 
 

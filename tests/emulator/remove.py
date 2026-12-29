@@ -12,11 +12,10 @@ import concurrent.futures
 import pathlib
 import sys
 import tempfile
-import time
 
 import flash
 import install
-from emulator import FAILED, Emulator, file_name, keep_log
+from emulator import FAILED, LIMIT, Emulator, ends, file_name, keep_log
 
 # name: the image in each slot as shipped, the slot that is chosen, and the one that stays.
 CASES = {
@@ -64,12 +63,9 @@ def updates(qemu, folder, case, program, limit):
     for _, offset, data in steps:
         content = install.applied(content, offset, data)
     content = install.applied(content, ORDERS, b"update done\0")
-    began, emulator = time.monotonic(), Emulator(qemu, own, "update", "x4pro", content)
+    emulator = Emulator(qemu, own, "update", "x4pro", content)
     try:
-        while "test app: done" not in emulator.said() and time.monotonic() - began < limit and emulator.process.poll() is None:
-            time.sleep(0.1)
-        if "test app: done" not in emulator.said():
-            emulator.no_end()
+        emulator.until(lambda: "test app: done" in emulator.said(), limit)
         complaint = emulator.complaint()
     finally:
         emulator.end()
@@ -82,7 +78,7 @@ def updates(qemu, folder, case, program, limit):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=60, help="seconds for each start")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
     args = args.parse_args()
@@ -100,6 +96,7 @@ def main():
                 bad = 1
                 print(f"    {got}, and not {want}")
                 print(f"      its log: {keep_log(args.logs, f'remove {case} update', log)}")
+    print(f"remove: {len(cases)} cases with an update{ends()}")
     sys.exit(bad)
 
 

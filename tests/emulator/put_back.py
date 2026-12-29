@@ -25,7 +25,7 @@ import card
 import flash
 import revisions
 from back import Card, done
-from emulator import FAILED, WithClock, keep_log, png
+from emulator import FAILED, LIMIT, WithClock, ends, keep_log, png
 from images import with_changes
 
 MENU, HANGS = "menu that puts back", "menu that puts back, and hangs"
@@ -80,16 +80,14 @@ class Job:
                     if any(line.startswith(step[1:]) for line in emulator.said()):
                         wrong = f"it said: {step[1:]}"
                 else:
-                    until = time.monotonic() + self.args.limit
-                    while time.monotonic() < until and emulator.process.poll() is None:
+                    def found():
                         said = emulator.said()
-                        if found := [i for i in range(at, len(said)) if said[i].startswith(step)]:
-                            at = found[0] + 1
-                            break
-                        time.sleep(0.03)
+                        return [i + 1 for i in range(at, len(said)) if said[i].startswith(step)]
+
+                    if emulator.until(found, self.args.limit):
+                        at = found()[0]
                     else:
                         wrong = f"it did not say: {step}"
-                        emulator.no_end()
                 if wrong:
                     break
             wrong = emulator.why(wrong)
@@ -284,7 +282,7 @@ def report(what, args, results):
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--qemu", required=True)
-    args.add_argument("--limit", type=float, default=180, help="seconds to wait for a line, on a clock that may be slower than a reader's")
+    args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--some", type=int, default=1, help="cut the slot only at every so many steps. Those of the record and the header are all cut")
     args.add_argument("--pictures", type=pathlib.Path, help="a folder to keep the screens in")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
@@ -307,7 +305,7 @@ def main():
         if not shared.same():
             bad += 1
             print("FAIL the card is not the same after the cuts")
-    print(f"put back: {job.starts} starts in {time.monotonic() - began:.0f} s, {bad or 'none'} with something else than expected")
+    print(f"put back: {job.starts} starts in {time.monotonic() - began:.0f} s, {bad or 'none'} with something else than expected{ends()}")
     sys.exit(1 if bad else 0)
 
 
