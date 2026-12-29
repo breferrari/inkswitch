@@ -312,6 +312,7 @@ pub fn plan(
     let (sector, mut record) = known.unwrap_or((1, blank(&stays, content(other))?));
     record.layout_changed = false;
     record.displaced.clear();
+    record.displaced_sha256 = [0; 32];
     let mut list = List { places: &places, otadata, record: Some((sector, record)), writes: Vec::new() };
     let chosen = list.otadata.slot();
     if chosen != Some(other) {
@@ -350,5 +351,6 @@ fn blank(stays: &Held, content: Option<&Slot>) -> Result<Record, AddRefusal> {
         otadata_seen: [u32::MAX; 2],
         slots,
         displaced: String::new(),
+        displaced_sha256: [0; 32],
     })
 }

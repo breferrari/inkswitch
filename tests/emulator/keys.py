@@ -450,11 +450,8 @@ def wrong_choice(content, chosen, recorded, state=None):
     """Reads the record and otadata by itself, with none of the code that wrote them."""
     at = flash.offsets()
     best = None
-    for i in range(2):
-        r = content[at["iswrec"][0] + i * 0x1000:][:252]
-        if r[:4] == b"ISWR" and struct.unpack("<I", r[248:])[0] == zlib.crc32(r[:248]):
-            sequence = struct.unpack("<I", r[8:12])[0]
-            best = max(best or (0, 0), (sequence, r[12]))
+    for r in flash.records(content):
+        best = max(best or (0, 0), (struct.unpack("<I", r[8:12])[0], r[12]))
     entries = []
     for i in range(2):
         e = content[at["otadata"][0] + i * 0x1000:][:32]

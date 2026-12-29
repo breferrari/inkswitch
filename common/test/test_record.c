@@ -36,24 +36,26 @@ static void seal(sector_t s)
 static void put_later(sector_t s, uint32_t sequence)
 {
     put(s, sample(sequence, 1));
-    s[4] = 2;
+    s[4] = 3;
     isw_put16(s + 6, 300);
     seal(s);
 }
 
 static bool same(const isw_record_t *a, const isw_record_t *b)
 {
-    uint8_t x[ISW_RECORD_BYTES], y[ISW_RECORD_BYTES];
-    return isw_record_encode(a, x) && isw_record_encode(b, y) && memcmp(x, y, sizeof x) == 0;
+    uint8_t x[ISW_RECORD_ROOM], y[ISW_RECORD_ROOM];
+    size_t n = isw_record_encode(a, x);
+    return n && isw_record_encode(b, y) == n && memcmp(x, y, n) == 0;
 }
 
-static void test_shared_data(void)
+static void test_shared_data(const char *file, size_t bytes, bool known)
 {
-    uint8_t want[ISW_RECORD_BYTES + 1], got[ISW_RECORD_BYTES];
-    FILE *f = fopen("testdata/record-v1.bin", "rb");
+    uint8_t want[ISW_RECORD_ROOM + 1], got[ISW_RECORD_ROOM];
+    FILE *f = fopen(file, "rb");
     size_t n = f ? fread(want, 1, sizeof want, f) : 0;
     if (f) fclose(f);
-    CHECK("the shared record has the length of the format", n == ISW_RECORD_BYTES);
+    printf("%s\n", file);
+    CHECK("the shared record has the length of the format", n == bytes);
 
     isw_record_t r = {0}, w = {.sequence = 0x01020304, .chosen = 1,
                                .layout_changed = true, .otadata_seen = {7, 8}};
@@ -65,14 +67,16 @@ static void test_shared_data(void)
     for (int i = 0; i < 32; i++) {
         w.slot[0].sha256[i] = (uint8_t)i;
         w.slot[1].sha256[i] = (uint8_t)(0x80 + i);
+        if (known) w.displaced_sha256[i] = (uint8_t)(0x40 + i);
     }
-    CHECK("the shared record is read", isw_record_decode(want, ISW_RECORD_BYTES, &r) == ISW_SECTOR_VALID && same(&r, &w));
-    CHECK("the shared record is written, byte for byte", isw_record_encode(&w, got) && memcmp(got, want, sizeof got) == 0);
+    CHECK("the shared record is read", isw_record_decode(want, bytes, &r) == ISW_SECTOR_VALID && same(&r, &w));
+    CHECK("the shared record is written, byte for byte", isw_record_encode(&w, got) == bytes && memcmp(got, want, bytes) == 0);
+    CHECK("cut by one byte it is no record", isw_record_decode(want, bytes - 1, &r) == ISW_SECTOR_UNUSABLE);
 }
 
 // NOR flash: an erase sets bits and a write clears them. A cut leaves everything before it done, and the byte it hits
 // with any mix of old and new bits. A cut erase may leave that mix in the whole sector.
-static void cut_write(const char *name, const sector_t kept, const sector_t target, int kept_at)
+static void cut_write(const char *name, const sector_t kept, const sector_t target, int kept_at, bool with_hash)
 {
     isw_record_t old, fresh, got;
     if (isw_record_decode(kept, ISW_SECTOR_BYTES, &old) != ISW_SECTOR_VALID) abort();
@@ -84,8 +88,10 @@ static void cut_write(const char *name, const sector_t kept, const sector_t targ
     isw_answer_t a = isw_record_choose(kept_at == 0 ? kept : target, kept_at == 0 ? target : kept, ISW_SECTOR_BYTES);
     CHECK(name, a.current == kept_at && a.next == 1 - kept_at && same(&a.record, &old));
     fresh = sample(isw_record_next_sequence(&a), 1 - old.chosen);
-    uint8_t bytes[ISW_RECORD_BYTES];
-    if (!isw_record_encode(&fresh, bytes)) abort();
+    if (with_hash) memset(fresh.displaced_sha256, 0xCD, 32);
+    uint8_t bytes[ISW_RECORD_ROOM];
+    int length = (int)isw_record_encode(&fresh, bytes);
+    if (length != (with_hash ? ISW_RECORD_ROOM : ISW_RECORD_BYTES)) abort();
 
     int wrong = 0;
     for (int at = 0; at <= ISW_SECTOR_BYTES; at++) {
@@ -97,14 +103,14 @@ static void cut_write(const char *name, const sector_t kept, const sector_t targ
             if (a.current != kept_at || !same(&a.record, &old)) wrong++;
         }
     }
-    for (int at = 0; at <= ISW_RECORD_BYTES; at++) {
+    for (int at = 0; at <= length; at++) {
         for (int bits = 0; bits < 256; bits++) { // the write, cut in the byte `at`
             erase(s);
             memcpy(s, bytes, (size_t)at);
-            if (at < ISW_RECORD_BYTES) s[at] = bytes[at] | (uint8_t)bits;
+            if (at < length) s[at] = bytes[at] | (uint8_t)bits;
             a = isw_record_choose(*in[0], *in[1], ISW_SECTOR_BYTES);
             got = a.record;
-            bool whole = memcmp(s, bytes, sizeof bytes) == 0;
+            bool whole = memcmp(s, bytes, (size_t)length) == 0;
             if (a.current != (whole ? 1 - kept_at : kept_at) || !same(&got, whole ? &fresh : &old)) wrong++;
         }
     }
@@ -113,15 +119,20 @@ static void cut_write(const char *name, const sector_t kept, const sector_t targ
 
 static void test_cuts(void)
 {
-    static sector_t ours, older, empty, later;
+    static sector_t ours, older, empty, later, hashed;
+    isw_record_t missing = sample(5, 0);
+    memset(missing.displaced_sha256, 0xEF, 32);
+    put(hashed, missing);
     put(ours, sample(5, 0));
     put(older, sample(4, 1));
     erase(empty);
     put_later(later, 9);
     for (int at = 0; at < 2; at++) {
-        cut_write("a cut over the older record leaves the newer one", ours, older, at);
-        cut_write("a cut over an empty sector leaves the record", ours, empty, at);
-        cut_write("a cut over a later version leaves our record", ours, later, at);
+        cut_write("a cut over the older record leaves the newer one", ours, older, at, false);
+        cut_write("the same for a record with the hash", ours, older, at, true);
+        cut_write("and for one after it", hashed, older, at, false);
+        cut_write("a cut over an empty sector leaves the record", ours, empty, at, false);
+        cut_write("a cut over a later version leaves our record", ours, later, at, false);
     }
 }
 
@@ -157,7 +168,7 @@ static void test_damage(void)
         seal(s);
         CHECK(wrong[i].name, isw_record_decode(s, sizeof s, &r) == ISW_SECTOR_UNUSABLE);
     }
-    uint8_t out[ISW_RECORD_BYTES];
+    uint8_t out[ISW_RECORD_ROOM];
     isw_record_t bad = sample(5, 2);
     CHECK("slot 2 is not written", !isw_record_encode(&bad, out));
     put(s, sample(5, 0));
@@ -223,7 +234,8 @@ static void test_what_a_start_writes(void)
 int main(void)
 {
     srand(1);
-    test_shared_data();
+    test_shared_data("testdata/record-v1.bin", ISW_RECORD_BYTES, false);
+    test_shared_data("testdata/record-v2.bin", ISW_RECORD_ROOM, true);
     test_cuts();
     test_damage();
     test_choice();

@@ -228,12 +228,22 @@ fn a_record_that_is_damaged_or_later() {
     assert_eq!(new.slots[0].name, got.stays.name.unwrap());
     assert_eq!(new.slots[0].sha256[..], images()[0][images()[0].len() - 32..]);
 
+    // A firmware is missing, and its hash is known. Nothing is missing any more, so an older menu app reads what is written.
+    let (at, mut missing) = record(&now).unwrap();
+    (missing.layout_changed, missing.displaced, missing.displaced_sha256) = (true, "Gone".to_owned(), [7; 32]);
+    let bytes = encode(&missing).unwrap();
+    let mut with_hash = now.clone();
+    with_hash[at..at + bytes.len()].copy_from_slice(&bytes);
+    let flash = after(&with_hash, writes(&addition(&with_hash, None).unwrap()));
+    let (at, new) = record(&flash).unwrap();
+    assert_eq!((new.layout_changed, new.displaced.as_str(), flash[at + 4]), (false, "", 1));
+
     let mut later = now;
     // Beside ours, which still counts for the loader.
     let at = if record(&later).unwrap().0 == RECORD { RECORD + 4096 } else { RECORD };
     let ours = if at == RECORD { RECORD + 4096 } else { RECORD };
     later.copy_within(ours..ours + 252, at);
-    later[at + 4] = 2;
+    later[at + 4] = 3;
     let crc = inkswitch_core::crc32(&later[at..at + 248]).to_le_bytes();
     later[at + 248..at + 252].copy_from_slice(&crc);
     assert_eq!(addition(&later, None), Err(AddRefusal::RecordLater));

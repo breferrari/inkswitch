@@ -106,10 +106,20 @@ def identity(name, version, app):
         BUILT[app].read_bytes()[-32:] if app else bytes(32))
 
 
-def record(chosen, first, second, told=(0xFFFFFFFF, 0xFFFFFFFF)):
-    """`told` is what it keeps of the two entries of otadata: the sequence of an undone update that is no news."""
-    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 252, 1, chosen, 0, 0, 0, *told) + identity(*first) + identity(*second) + bytes(32)
+def record(chosen, first, second, told=(0xFFFFFFFF, 0xFFFFFFFF), missing=""):
+    """`told` is what it keeps of the two entries of otadata: the sequence of an undone update that is no news. `missing` is the
+    firmware that was overwritten, as version 1 has it: without its hash."""
+    body = b"ISWR" + struct.pack("<HHIBBBBII", 1, 252, 1, chosen, 0, 0, bool(missing), *told) + identity(*first) + identity(*second)
+    body += missing.encode().ljust(32, b"\0")
     return body + struct.pack("<I", zlib.crc32(body))
+
+
+def records(content):
+    """The whole ones in the two sectors, of either version."""
+    for at in (offsets()["iswrec"][0] + i * 0x1000 for i in (0, 1)):
+        it = content[at:at + struct.unpack("<H", content[at + 6:at + 8])[0]]
+        if it[:4] == b"ISWR" and struct.unpack("<I", it[-4:])[0] == zlib.crc32(it[:-4]):
+            yield it
 
 
 def described(app):
