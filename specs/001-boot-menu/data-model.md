@@ -4,7 +4,7 @@
 
 Two copies, one per sector. The newer valid one counts, and a write goes to the other, so a cut write loses nothing.
 
-Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian. [`common/include/isw_record.h`](../../common/include/isw_record.h) is the definition in C, and [`common/testdata/`](../../common/testdata/README.md) has a record that every reader of the format is tested with.
+Version 1 has 252 bytes, from the start of its sector. Numbers are little-endian. [`common/include/isw_record.h`](../../common/include/isw_record.h) is the definition in C, and [`common/testdata/`](../../common/testdata/README.md) has a record that every reader of the format is tested with.
 
 | Field | At | Bytes | Meaning |
 |---|---|---|---|
@@ -21,7 +21,16 @@ Version 1 has 220 bytes, from the start of its sector. Numbers are little-endian
 | displaced | 216 | 32 | The name of the firmware that was overwritten, the first one if there were more |
 | crc | 248 | 4 | CRC-32 over all bytes before it |
 
-The record grew from 220 to 252 bytes on 2026-12-28, while no reader had one. After the first install, a change of its size needs a new version.
+A change of the record itself, or of its size, needs a new version: readers have records.
+
+**Behind the record,** in the same sector, and only while it is known:
+
+| Field | At | Bytes | Meaning |
+|---|---|---|---|
+| displaced hash | 252 | 32 | The SHA-256 that the image of the overwritten firmware carried |
+| its crc | 284 | 4 | CRC-32 over the 36 bytes before it: the record's crc and the hash |
+
+It is written together with the record, and is there from the opening of the menu that finds a firmware overwritten until that one is back or `add` fills the slot. The hash is the one that the record had for the slot: from the installer, which checked the image, or from the end of the image that the menu app found there. If this part is damaged, cut off or not there, the hash is not known, and the record counts all the same. A menu app or an installer from before it reads the record as ever, and leaves the hash out when it writes the next one. That is why it needs no new version: the record keeps its size and its meaning, and whoever does not know this part loses nothing that the record says. Its crc covers the record's, so it is never taken for that of another one.
 
 **Which sector counts.** The valid one with the newer sequence. With equal numbers it is the first. A record with a right CRC but a slot or a mode that does not exist is not valid.
 

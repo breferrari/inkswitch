@@ -1,5 +1,6 @@
 #pragma once
 
+#include "isw_image.h"
 #include "isw_record.h"
 
 // When the menu may put a firmware back that an update overwrote, and what the record says while it does.
@@ -25,6 +26,15 @@ int isw_put_back_begun(const isw_record_t *record);
 
 // Before the header is written: what the slot will hold.
 void isw_put_back_name(isw_record_t *record, int slot, const isw_identity_t *is);
+
+typedef enum {
+    ISW_COPY_SAME,
+    ISW_COPY_ANOTHER,
+    ISW_COPY_UNKNOWN, // the file or the firmware that was there has no SHA-256, or the record is from before it was kept
+} isw_copy_t;
+
+// Whether the image is the one that was overwritten, by the SHA-256 that both carry. The caller has checked the image's own.
+isw_copy_t isw_put_back_compare(const isw_record_t *record, const isw_image_t *image);
 
 // The slot is whole.
 void isw_put_back_done(isw_record_t *record);

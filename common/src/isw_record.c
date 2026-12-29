@@ -18,14 +18,18 @@ enum {
     SLOT_BYTES = 96,
     AT_DISPLACED = AT_SLOTS + 2 * SLOT_BYTES,
     AT_CRC = AT_DISPLACED + 32,
+    AT_HASH = AT_CRC + 4, // of the displaced firmware, behind the record
+    AT_HASH_CRC = AT_HASH + 32,
 };
 _Static_assert(AT_CRC + 4 == ISW_RECORD_BYTES, "the fields fill the record");
+_Static_assert(AT_HASH_CRC + 4 == ISW_RECORD_ROOM, "and the hash is right behind it");
 
 static const uint8_t magic[4] = {'I', 'S', 'W', 'R'};
 
-bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES])
+size_t isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_ROOM])
 {
-    if (record->chosen > 1) return false;
+    static const uint8_t unknown[32];
+    if (record->chosen > 1) return 0;
 
     memcpy(out, magic, sizeof magic);
     isw_put16(out + AT_VERSION, ISW_RECORD_VERSION);
@@ -44,7 +48,10 @@ bool isw_record_encode(const isw_record_t *record, uint8_t out[ISW_RECORD_BYTES]
     }
     memcpy(out + AT_DISPLACED, record->displaced, 32);
     isw_put32(out + AT_CRC, isw_crc32(out, AT_CRC));
-    return true;
+    if (memcmp(record->displaced_sha256, unknown, 32) == 0) return ISW_RECORD_BYTES;
+    memcpy(out + AT_HASH, record->displaced_sha256, 32);
+    isw_put32(out + AT_HASH_CRC, isw_crc32(out + AT_CRC, AT_HASH_CRC - AT_CRC));
+    return ISW_RECORD_ROOM;
 }
 
 isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_record_t *record)
@@ -72,6 +79,10 @@ isw_sector_state_t isw_record_decode(const uint8_t *sector, size_t size, isw_rec
         memcpy(record->slot[i].sha256, slot + 64, 32);
     }
     memcpy(record->displaced, sector + AT_DISPLACED, 32);
+    // A cut may have left the record whole and this not.
+    bool known = size >= ISW_RECORD_ROOM && isw_get32(sector + AT_HASH_CRC) == isw_crc32(sector + AT_CRC, AT_HASH_CRC - AT_CRC);
+    memset(record->displaced_sha256, 0, 32);
+    if (known) memcpy(record->displaced_sha256, sector + AT_HASH, 32);
     return ISW_SECTOR_VALID;
 }
 

@@ -203,6 +203,8 @@ fn notes_that_are_no_refusal() {
     let record = fs::read(repository().join("common/testdata/record-v1.bin")).unwrap();
     assert_eq!(noted(installed(|r| r.put(0xFC_F000, &record))), (vec![], vec![]));
     assert_eq!(noted(installed(|r| r.put(0xFC_E000, &record[..99]))), (vec![], vec![Note::RecordDamaged]));
+    let with_hash = fs::read(repository().join("common/testdata/record-v1-with-hash.bin")).unwrap();
+    assert_eq!(noted(installed(|r| r.put(0xFC_E000, &with_hash))), (vec![], vec![]));
     let mut later = record;
     later[4] = 2;
     let crc = inkswitch_core::crc32(&later[..248]).to_le_bytes();

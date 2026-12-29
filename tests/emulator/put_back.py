@@ -113,9 +113,7 @@ def put_back(slot):
 
 def record(content):
     """The record that counts: names, versions and hashes of the slots, and what is missing."""
-    sectors = [content[RECORD + i * SECTOR:][:252] for i in (0, 1)]
-    whole = [s for s in sectors if s[:4] == b"ISWR" and struct.unpack("<I", s[248:])[0] == flash.zlib.crc32(s[:248])]
-    best = max(whole, key=lambda s: struct.unpack("<I", s[8:12])[0])
+    best = max(flash.records(content), key=lambda s: struct.unpack("<I", s[8:12])[0])
     text = lambda at: best[at:at + 32].rstrip(b"\0").decode()
     return [(text(at), text(at + 32), best[at + 64:at + 96]) for at in (24, 120)], best[15], text(216)
 
@@ -174,9 +172,10 @@ def states(job, slot, opened, after, said):
     def record_steps(sector, name):
         at = RECORD + sector * SECTOR
         new = after[at:at + SECTOR]
+        length = len(new.rstrip(b"\xff"))  # with the hash behind the record, if it is there
         yield from step(f"{name}, erase", lambda c, half: done(c, at, new, ("erase", 0, SECTOR), half))
         yield f"{name}, erased", content, back
-        yield from step(f"{name}, write", lambda c, half: done(c, at, new, ("write", 0, 252), half))
+        yield from step(f"{name}, write", lambda c, half: done(c, at, new, ("write", 0, length), half))
         yield f"{name}, written", content, back
 
     for line in said:
@@ -240,7 +239,19 @@ def others(job):
     yield "for a later revision of the chip's fuses", {FILE: fuses}, before, refused + ["menu: checked: 0", "menu: at 1", "!menu: asked"]
     yield "for another chip", {FILE: with_changes(job.file, (12, b"\x05\0"))}, before, unfit
     yield "no firmware", {FILE: b"text" * 5000}, before, unfit
-    yield "another firmware in its file", {FILE: job.old}, before, at_question + ["<4-another>", "[up]", "menu: at 1", "!menu: erase"]
+    # What the question says of the file. The hash of what was overwritten is known since the opening.
+    leave = ["[up]", "menu: at 1", "!menu: erase"]
+    asked = lambda copy: [*at_question[:-1], f"menu: the copy is {copy}", "menu: asked"]
+    yield "the file that was overwritten", {FILE: job.other}, before, asked("the same") + ["<9-same>", *leave]
+    yield "another version of it", good, before, asked("another one") + leave
+    unnamed = bytearray(job.other[:-32])
+    unnamed[23] = 0  # the header says that no hash follows
+    yield "a file without a hash", {FILE: bytes(unnamed)}, before, asked("not to compare") + ["<10-unknown>", *leave]
+    # As a menu app from before the hash was kept left it.
+    old = flash.image(1, [job.old, job.new], (), (flash.record(0, (MINE, "1.0", "one"), (MINE, "9.0", None), missing=OTHER),),
+                      menu=MENU, orders="sleep done done")
+    yield "a record without the hash", {FILE: job.other}, old, asked("not to compare") + leave
+    yield "another firmware in its file", {FILE: job.old}, before, asked("another one") + ["<4-another>", "[up]", "menu: at 1", "!menu: erase"]
     # The loader would go back to the slot that the update left. An update is NEW until its first start.
     ready = ["menu: ready", '!menu: "Second one" can', "!menu: its file"]
     yield "the update was never started", good, job.updated(1, flash.NEW), ready

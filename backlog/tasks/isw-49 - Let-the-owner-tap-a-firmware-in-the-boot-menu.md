@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T21:55:26Z'
-updated_date: '2026-12-29T10:19:09Z'
+updated_date: '2026-12-29T15:16:44Z'
 field_updated_at:
   status: '2026-12-29T03:04:19.341Z'
   assignee: '2026-12-29T02:49:50.623Z'
-  content: '2026-12-29T10:19:09.972Z'
+  content: '2026-12-29T15:16:44.408Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -61,4 +61,6 @@ In docs/proofs/menu-in-the-emulator.md, under 'A finger'. Criterion 3: 277,088 b
 When ISW-17's question stands on the screen, a tap has to do nothing: the rows are not what the picture shows then. The one that is merged second brings a case for it in keys.py. The README keeps touch under 'What comes next' until criterion 4 is met. Sizes at the last build: 277,424 and 290,992 bytes. Before the yes to the try: this menu gives power to the touch chip, and resets it if it does not answer.
 
 On the maintainer's reader, 2026-12-29: a tap on CrossInk starts it. Open: a tap on the other row, and the firmware's own touch after a tap.
+
+On the maintainer's reader, 2026-12-29, with the build of 4bf3e47: the tap on the other row worked too, by their words. Open: the firmware's own touch after a tap.
 <!-- SECTION:NOTES:END -->

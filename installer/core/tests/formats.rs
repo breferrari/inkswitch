@@ -118,3 +118,31 @@ fn the_record() {
     assert_eq!(with(4, 2), Sector::Later);
     assert_eq!([with(4, 0), with(12, 2), with(13, 2), with(15, 2)], [const { Sector::Unusable }; 4]);
 }
+
+#[test]
+fn the_record_with_the_hash_of_what_is_missing() {
+    let first = fs::read(repository().join("common/testdata/record-v1.bin")).unwrap();
+    let second = fs::read(repository().join("common/testdata/record-v1-with-hash.bin")).unwrap();
+    // As an installer from before the hash reads it: the record is the same.
+    assert_eq!(second[..first.len()], first);
+    let read = |bytes: &[u8]| {
+        let Sector::Valid(record) = record::decode(bytes) else { panic!("not read") };
+        *record
+    };
+    let (without, with) = (read(&first), read(&second));
+    assert_eq!(with.displaced_sha256.to_vec(), (0x40..0x60).collect::<Vec<u8>>());
+    assert_eq!((record::encode(&without).unwrap(), record::encode(&with).unwrap()), (first.clone(), second.clone()));
+    assert_eq!(record::Record { displaced_sha256: [0; 32], ..with }, without);
+    // With a damage or a cut behind the record, only the hash is not known.
+    for i in first.len()..second.len() {
+        let mut changed = second.clone();
+        changed[i] ^= 1;
+        assert_eq!(read(&changed), without, "byte {i} changed");
+        assert_eq!(read(&second[..i]), without, "cut to {i}");
+    }
+    // The hash behind an earlier record is not taken for this one's.
+    let next = record::Record { sequence: without.sequence + 1, ..without };
+    let mut stale = second;
+    stale[..first.len()].copy_from_slice(&record::encode(&next).unwrap());
+    assert_eq!(read(&stale), next);
+}

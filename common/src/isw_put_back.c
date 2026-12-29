@@ -31,10 +31,18 @@ void isw_put_back_name(isw_record_t *record, int slot, const isw_identity_t *is)
     isw_undone_forget(record, slot);
 }
 
+isw_copy_t isw_put_back_compare(const isw_record_t *record, const isw_image_t *image)
+{
+    static const uint8_t unknown[32];
+    if (!image->has_sha256 || memcmp(record->displaced_sha256, unknown, 32) == 0) return ISW_COPY_UNKNOWN;
+    return memcmp(record->displaced_sha256, image->sha256, 32) == 0 ? ISW_COPY_SAME : ISW_COPY_ANOTHER;
+}
+
 void isw_put_back_done(isw_record_t *record)
 {
     record->layout_changed = false;
     memset(record->displaced, 0, sizeof record->displaced);
+    memset(record->displaced_sha256, 0, sizeof record->displaced_sha256);
 }
 
 void isw_put_back_file(const char name[32], char out[ISW_FILE_NAME_ROOM])

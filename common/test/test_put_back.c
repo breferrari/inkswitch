@@ -78,8 +78,15 @@ int main(void)
     isw_image_t image = {.has_sha256 = true, .sha256 = {7}};
     CHECK("the image has its own name", !isw_identity_update(NULL, NULL, &image, "", &answer, 0) &&
                                             strcmp(answer.record.slot[0].name, "Other") == 0);
+    CHECK_EQUAL("a record from before the hash was kept", isw_put_back_compare(&r, &image), ISW_COPY_UNKNOWN);
+    r.displaced_sha256[0] = 7;
+    CHECK_EQUAL("the file is the one that was there", isw_put_back_compare(&r, &image), ISW_COPY_SAME);
+    r.displaced_sha256[31] = 1;
+    CHECK_EQUAL("another one, by its last byte", isw_put_back_compare(&r, &image), ISW_COPY_ANOTHER);
+    image.has_sha256 = false;
+    CHECK_EQUAL("a file without a hash", isw_put_back_compare(&r, &image), ISW_COPY_UNKNOWN);
     isw_put_back_done(&r);
-    CHECK("then nothing is missing", !r.layout_changed && !r.displaced[0] && isw_put_back_begun(&r) == -1);
+    CHECK("then nothing is missing", !r.layout_changed && !r.displaced[0] && !r.displaced_sha256[0] && !r.displaced_sha256[31] && isw_put_back_begun(&r) == -1);
     CHECK_EQUAL("and it is not offered", isw_put_back_slot(&r, &good), -1);
     CHECK("the names stay", strcmp(r.slot[0].name, "Other") == 0 && strcmp(r.slot[1].name, "Mine") == 0);
     names();
