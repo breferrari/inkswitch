@@ -45,6 +45,10 @@ Task ISW-79, on 2026-12-29, on the same unit, with esptool 5.7.0 on a Mac. Nothi
 
 So the watchdog ends what `hard-reset` left standing. The reason the loader sees is a reset over USB, not the watchdog. What causes that one is not known, and neither is whether another computer does the same. A loader that sees the watchdog as the reason starts the chosen firmware instead of the menu, by its code.
 
+esptool's documentation names a case close to this one: over the chip's own USB, `hard-reset` is a reset of the core alone, a chip whose download mode was entered with the buttons stays in it, and "the `--after watchdog-reset` option must be used" ([troubleshooting](https://github.com/espressif/esptool/blob/v5.7.0/docs/en/troubleshooting.rst)). Here download mode was entered over USB, and the stub was still running, so that is not shown to be the same cause. The same page calls the watchdog reset "a hack", which can differ between revisions of a chip, and is not there in secure download mode. The option is in esptool since 4.9.0, and inkswitch takes none before 5.7.
+
+Seen on one reader and one Mac: `hard-reset` left it standing three times that day, and the watchdog brought it back both times it was tried. Not tried: the watchdog at the end of a command that wrote, a reader whose download mode was entered with the buttons, and another computer. The emulator cannot show any of this, because its chip has no such USB: there only the option and the texts are held.
+
 ## Sleep and wake, and a newer loader and menu
 
 Tasks ISW-49, ISW-53, ISW-54 and ISW-57, later on 2026-12-29, on the same unit and with the same two firmwares.

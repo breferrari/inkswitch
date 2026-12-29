@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T15:27:56Z'
-updated_date: '2026-12-29T16:02:57Z'
+updated_date: '2026-12-29T16:05:27Z'
 field_updated_at:
-  content: '2026-12-29T16:02:57.875Z'
   status: '2026-12-29T16:02:57.875Z'
   assignee: '2026-12-29T16:02:57.875Z'
+  content: '2026-12-29T16:05:27.293Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -41,4 +41,6 @@ On the maintainer's reader, 2026-12-29: after check, and update four seconds lat
 Since ISW-78 each command says at its end: press the reset button and then Power, and if that does not help, take the cable off and press Power again. The first is known from docs/proofs/two-firmwares-on-a-reader.md, the second is what brought the reader back here. To try first: whether Power alone does it, with the cable on. If so, the reader was off with its last picture, and no command is at fault.
 
 Plan: end each command with esptool's watchdog-reset instead of hard-reset, and name first what worked by hand. Found on the reader, in docs/proofs/two-firmwares-on-a-reader.md: it was neither off nor asleep, the stub was still running. Next on the reader: the first command of this build.
+
+Open: why the loader saw a reset over USB (21) after the watchdog. It decides whether the menu or the chosen firmware comes after a command. If it arrives as the watchdog's own (16), the chosen firmware starts, which is accepted. To look at on the reader: whether RTC_CNTL_STORE0 is empty after it, and the watchdog for download mode that was entered with the buttons; only then does ways-back.md say that the reader starts by itself. On the first try from Linux or Windows: read the port's line after the reset. Whoever adds a reader with another chip tries the watchdog there first: esptool switches it off for the ESP32-C6.
 <!-- SECTION:NOTES:END -->
