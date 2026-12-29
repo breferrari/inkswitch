@@ -45,7 +45,7 @@ function list(menu, tap) {
     menu.state === "starting" ? element("p", { className: "say" }, `Starting ${menu.rows[menu.marked].name} ...`) : null,
     element("div", { className: "keys-say" },
       menu.counts ? element("p", {}, "Starts the last used in 30 seconds") : null,
-      element("p", {}, "Left/Right: move  Power: select")),
+      element("p", {}, "Left/Right: move \u00a0Power: select")),
   ].filter(Boolean);
 }
 

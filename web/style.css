@@ -46,7 +46,7 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 
 /* The drawn reader. Its screen stays light in the dark, as the real one does. */
 .reader { position: sticky; top: 20px }
-.reader::before { content: ""; position: absolute; inset: 14px -11px auto 11px; aspect-ratio: 264 / 468; border-radius: 21px; background: var(--quarter) }
+.reader::before { content: ""; position: absolute; inset: 14px -11px auto 11px; aspect-ratio: 264 / 447; border-radius: 21px; background: var(--quarter) }
 .case { background: var(--page); border: 1.5px solid; border-radius: 21px; padding: 17px 14px 10px; position: relative }
 .case::before, .case::after { content: ""; position: absolute; right: -5px; width: 5px; border: 1.5px solid; border-left: 0; background: var(--page) }
 .case::before { top: 62px; height: 40px }
@@ -56,14 +56,14 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 .screen .title { font: var(--big); padding: 0 5px 7px; border-bottom: 1px solid }
 .screen .row { border: 1px solid #111; font: var(--big); min-height: 52px; padding: 6px 8px; margin-top: 9px; cursor: pointer }
 .screen .row.marked { background: #111; color: #f7f7f3 }
-.screen .row span { display: flex; justify-content: space-between; font: var(--small); gap: 8px; margin-top: 2px }
+.screen .row > span { display: flex; justify-content: space-between; font: var(--small); gap: 8px; margin-top: 2px }
 .screen .say { margin: 12px 5px 0 }
 .screen .keys-say { margin-top: auto; letter-spacing: -.35px }
 .screen .keys-say p { margin: 0; padding: 6px 2px; max-width: none; white-space: nowrap }
 .screen .keys-say p + p { border-top: 1px solid }
 .screen .started { margin: auto; text-align: center; font: var(--big) }
 .screen .started span { display: block; font: var(--small) }
-.keys { display: flex; justify-content: center; gap: 6px; margin-top: 38px; position: relative }
+.keys { display: flex; justify-content: center; gap: 6px; margin-top: 30px; position: relative }
 .keys button { font: 400 12px/1 Spleen, monospace; min-height: 28px; padding: 6px 10px }
 .keys button:hover { box-shadow: inset 0 0 0 1px var(--ink) }
 .keys button:active { background: var(--ink); color: var(--bg) }
@@ -84,7 +84,7 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 @media (pointer: coarse) { button, .keys button { min-height: 44px } }
 @media (max-width: 860px) {
   main { gap: 34px; grid-template-columns: 230px minmax(0, 1fr) }
-  .reader::before { aspect-ratio: 230 / 411 }
+  .reader::before { aspect-ratio: 230 / 391 }
   .screen .keys-say { font-size: 10px }
 }
 @media (max-width: 680px) {

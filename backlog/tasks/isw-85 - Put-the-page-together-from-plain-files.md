@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:06Z'
-updated_date: '2026-12-29T22:58:39Z'
+updated_date: '2026-12-29T23:16:49Z'
 field_updated_at:
-  content: '2026-12-29T22:18:40.697Z'
   status: '2026-12-29T22:58:39.722Z'
   assignee: '2026-12-29T22:58:39.722Z'
+  content: '2026-12-29T23:16:49.496Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -25,6 +25,8 @@ workflow_history:
   - at: '2026-12-29T22:58:39Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T23:16:49Z'
+    checked: {ac: [1, 2, 3, 4, 5]}
 ---
 
 ## Description
@@ -35,16 +37,24 @@ web/index.html, web/style.css, web/page/, web/build.mjs, and the crate installer
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `node web/build.mjs` makes one folder that works from any static server
-- [ ] #2 The page shows its version, commit and the hashes of the loader and the menu app, and they equal those of the command line (FR-024)
-- [ ] #3 The policy allows its own files and api.github.com and nothing else, each script is fixed by its hash, and a test shows that a changed one does not run (FR-022)
-- [ ] #4 A browser without a serial port gets told at once, with the command line named (FR-025)
-- [ ] #5 No model and no firmware is named in the logic, held by a test (FR-003, principle V)
+- [x] #1 `node web/build.mjs` makes one folder that works from any static server
+- [x] #2 The page shows its version, commit and the hashes of the loader and the menu app, and they equal those of the command line (FR-024)
+- [x] #3 The policy allows its own files and api.github.com and nothing else, each script is fixed by its hash, and a test shows that a changed one does not run (FR-022)
+- [x] #4 A browser without a serial port gets told at once, with the command line named (FR-025)
+- [x] #5 No model and no firmware is named in the logic, held by a test (FR-003, principle V)
 - [ ] #6 CI builds the page and runs its tests
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Try in both browsers whether a changed module is refused. 2. The crate installer/web with the data. 3. build.mjs with hashes and the policy. 4. The frame of the page with the drawn reader. 5. Tests in Chromium and Firefox, and a CI job.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 The clickable draft of the page lives outside the repository. This task brings its look in.
+
+#1: the tests serve web/build from a plain static server. #2: a test compares the sums on the page with the files. The page offers the same two files, bootloader.bin and inkswitch_menu.bin, that the command line takes with --build. #3: a test changes each script, the WebAssembly and the style in turn, in Chromium and Firefox. Neither runs a changed one, nor a module that comes without its hash. #4: a test takes the serial port away. #5: web/test/names.test.mjs reads the names from profiles/. The two logos that the draft had wait for ISW-101, because models.toml gives none yet.
 <!-- SECTION:NOTES:END -->
