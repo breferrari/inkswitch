@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T00:20:14Z'
-updated_date: '2026-12-29T00:41:44Z'
+updated_date: '2026-12-29T00:48:36Z'
 field_updated_at:
   status: '2026-12-29T00:41:44.139Z'
   assignee: '2026-12-29T00:20:44.371Z'
-  content: '2026-12-29T00:41:44.139Z'
+  content: '2026-12-29T00:48:36.501Z'
 labels: []
 dependencies: []
 ordinal: 58000
@@ -52,4 +52,7 @@ Once in some thousand runs the emulator stands still in the middle of a write, a
 Tried with an emulator that was stopped by hand: the clock stays the same in both looks, and no line comes. With one that runs, and a limit made too short: the clock goes on. Both runs count as failed.
 run.py 22 of 22, keys.py 40 of 40, install.py 106 of 106, add.py 78 of 78, remove.py 132 of 132, back.py 862 starts with 404 cuts, none unexpected. That was before main with ISW-53 was merged into this branch. After it keys.py again, 44 of 44.
 Another cause of rare failures was found on the way: on the fast clock of the emulator the 30 seconds of the menu are about one second on the computer. A script that comes that late presses a key too late. keys.py runs on that clock, put_back.py of ISW-17 no longer does.
+
+Two ways to stop an emulator by hand were tried. One that is stopped by its monitor still answers: its clock stays. One that is stopped by a signal to the process answers nothing: the note says so after 20 seconds, that case counts as failed, and the script goes on with the others.
+keys.py stays on the fast clock. In its cases that press a key while the 30 seconds run, a script that comes a second late fails the case, and the log then shows "start app0" where the key was awaited. No failure of this kind was seen in it.
 <!-- SECTION:NOTES:END -->

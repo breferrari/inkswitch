@@ -1,6 +1,6 @@
 ---
 id: decision-13
-title: Allow linked code of other projects to name readers and firmwares
+title: Allow linked code of other projects to name readers
 date: '2026-12-29T00:41:42Z'
 status: accepted
 ---

@@ -178,11 +178,14 @@ class Emulator:
         if self.process.poll() is not None:
             return
         before = len(self.said())
-        first = self.ticks() / TICKS
-        time.sleep(1)
-        second = self.ticks() / TICKS
-        self.short.append(f"no end in time: the reader's clock was at {first:.2f} s, a second later at {second:.2f} s, and "
-                          f"{len(self.said()) - before} more lines came")
+        try:
+            first = self.ticks() / TICKS
+            time.sleep(1)
+            second = self.ticks() / TICKS
+            clock = f"the reader's clock was at {first:.2f} s, a second later at {second:.2f} s"
+        except OSError as error:  # also when no answer comes in the time that the socket has
+            clock = f"the emulator did not tell the reader's clock: {error}"
+        self.short.append(f"no end in time: {clock}, and {len(self.said()) - before} more lines came")
 
     def why(self, wrong):
         """What went wrong, with each press that was shorter than asked."""
