@@ -1,16 +1,16 @@
 ---
 id: ISW-73
 title: Give the emulator's scripts limits by the emulated clock
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T12:40:57Z'
-updated_date: '2026-12-29T14:04:32Z'
+updated_date: '2026-12-29T14:42:23Z'
 field_updated_at:
-  labels: '2026-12-29T12:41:10.377Z'
-  status: '2026-12-29T14:04:32.807Z'
+  status: '2026-12-29T14:42:23.271Z'
   assignee: '2026-12-29T14:04:32.807Z'
-  content: '2026-12-29T14:04:32.807Z'
+  labels: '2026-12-29T12:41:10.377Z'
+  content: '2026-12-29T14:42:23.271Z'
 labels: []
 dependencies: []
 ordinal: 63000
@@ -20,6 +20,10 @@ workflow_history:
   - at: '2026-12-29T14:04:32Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-29T14:42:23Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -30,8 +34,8 @@ A limit by the computer's clock measures the computer. On 2026-12-29 put_back.py
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No case of put_back.py, back.py or chip.py fails because the computer is busy: its limit goes by the reader's clock, and one by the computer's is there only against a program that hangs
-- [ ] #2 A case that is wrong still fails, shown by one that is made wrong
+- [x] #1 No case of put_back.py, back.py or chip.py fails because the computer is busy: its limit goes by the reader's clock, and one by the computer's is there only against a program that hangs
+- [x] #2 A case that is wrong still fails, shown by one that is made wrong
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -44,3 +48,9 @@ A limit by the computer's clock measures the computer. On 2026-12-29 put_back.py
 5. Criterion 2 with the emulator: one case that waits for a line that never comes has to fail. Criterion 1: put_back.py and keys.py run while the computer is loaded on purpose, with a load that leaves it usable.
 6. How long a whole run takes stays as it is when nothing fails. No loader, menu or installer code changes.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+On 2026-12-29, at 6b7fa52495. The limit is 420 s on the reader's clock for each wait: the menu waits 5 minutes by itself after a key, and 180 s were too few. The computer's clock ends a wait when the reader's stood still for 60 s, or after 20 minutes, so a case that hangs costs about a minute. A clock that a restart sets back is added up. What the computer does, esptool's write in chip.py, has the computer's clock and 5 minutes. esptool's own time limits are not ours, and were not tried under load. The last line of a script counts the waits in vain, those by the reader's clock apart from those where it stood still. update.py has four that it expects: nothing starts after a cut inside the loader. The load: two busy programs for each processor, begun and ended by a script outside the repository, about 3 minutes for each run.
+<!-- SECTION:NOTES:END -->
