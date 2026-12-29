@@ -115,6 +115,8 @@ In the owner's video of 35 seconds:
 - Reset opens the menu, with Licorice as the last used. CrossPoint starts from it, and its home screen has its book.
 - Reset opens the menu again, now with CrossPoint as the last used. Licorice starts, and opens a book.
 
+Afterwards the owner held Power in Licorice. It turns the reader off, and the next press of Power opens the boot menu, as a start from off does.
+
 The menu shows the version of Licorice as `87a73a0e-dirty`, which its app description says. The rule for its real one came after this run. The record on the reader keeps the first until the firmware is written again.
 
 Not seen in it: a sleep and a wake of Licorice, its own update, a start from the first slot, and what it changed in the settings that both share. Its owner was told not to take an update inside it until that was tried in the emulator (ISW-106).
