@@ -110,6 +110,8 @@ def start(qemu, folder, name, case, limit):
             if ended and time.monotonic() - ended > 2:
                 break
             time.sleep(0.1)
+        if ended is None:
+            emulator.no_end()
         died, complaint = emulator.process.poll(), emulator.complaint()
     finally:
         emulator.end()
