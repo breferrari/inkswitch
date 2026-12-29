@@ -1,0 +1,199 @@
+//! The readers and firmwares of `profiles/`, and what the rules refuse in them.
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod support;
+
+use std::fs;
+
+use inkswitch_core::models::{models, Model, Support};
+use inkswitch_core::releases::{releases, Firmware, Place, Source};
+use inkswitch_core::Profile;
+use support::repository;
+
+fn file(name: &str) -> String {
+    fs::read_to_string(repository().join("profiles").join(name)).unwrap()
+}
+
+fn folders() -> Vec<String> {
+    let entries = fs::read_dir(repository().join("profiles")).unwrap().map(Result::unwrap);
+    entries.filter(|e| e.path().is_dir()).map(|e| e.file_name().into_string().unwrap()).collect()
+}
+
+fn read_models(text: &str) -> Result<Vec<Model>, String> {
+    let folders = folders();
+    models(text, &folders.iter().map(String::as_str).collect::<Vec<_>>()).map_err(|e| e.to_string())
+}
+
+fn names() -> Vec<String> {
+    read_models(&file("models.toml")).unwrap().iter().map(Model::full_name).collect()
+}
+
+fn read_releases(text: &str) -> Result<Vec<Firmware>, String> {
+    releases(text, &names()).map_err(|e| e.to_string())
+}
+
+/// `text` with one change is refused, and the refusal says why.
+fn refused<T: std::fmt::Debug>(read: impl Fn(&str) -> Result<T, String>, text: &str, from: &str, to: &str, why: &str) {
+    assert!(text.contains(from), "{from:?} is not in the case");
+    read(text).expect("the case itself is right");
+    let error = read(&text.replacen(from, to, 1)).expect_err(why);
+    assert!(error.contains(why), "{from:?} to {to:?} gave {error:?}, and not {why:?}");
+}
+
+#[test]
+fn what_works_comes_first_and_then_a_to_z() {
+    let all = read_models(&file("models.toml")).unwrap();
+    let mut brands: Vec<&str> = all.iter().map(|m| m.brand.as_str()).collect();
+    brands.dedup();
+    let works = |brand: &str| all.iter().any(|m| m.brand == brand && m.works());
+    let mut wanted = brands.clone();
+    wanted.sort_by_key(|b| (!works(b), b.to_lowercase()));
+    wanted.dedup();
+    assert_eq!(brands, wanted);
+    for brand in brands {
+        let of_it: Vec<&Model> = all.iter().filter(|m| m.brand == brand).collect();
+        let mut wanted = of_it.clone();
+        wanted.sort_by_key(|m| (!m.works(), m.name.to_lowercase()));
+        assert_eq!(of_it, wanted);
+    }
+}
+
+#[test]
+fn the_order_of_the_file_does_not_matter() {
+    let text = "[[model]]\nbrand = \"b\"\nname = \"2\"\nwhy_not = \"x\"\n[[model]]\nbrand = \"A\"\nname = \"1\"\nwhy_not = \"x\"\n\
+                [[model]]\nbrand = \"c\"\nname = \"4\"\nprofile = \"p\"\n[[model]]\nbrand = \"c\"\nname = \"3\"\nwhy_not = \"x\"\n";
+    let found = models(text, &["p"]).unwrap();
+    assert_eq!(found.iter().map(Model::full_name).collect::<Vec<_>>(), ["c 4", "c 3", "A 1", "b 2"]);
+}
+
+#[test]
+fn one_that_must_not_be_written_is_not_shown_and_gets_no_profile() {
+    let text = file("models.toml");
+    assert!(text.contains("never = "));
+    assert!(read_models(&text).unwrap().iter().all(|m| !matches!(m.support, Support::Never(_))));
+    let folder = format!("profile = {:?}\nnever = ", folders()[0]);
+    refused(read_models, &text, "never = ", &folder, "gets no profile");
+}
+
+#[test]
+fn each_profile_is_named_by_one_model_and_has_its_name() {
+    let all = read_models(&file("models.toml")).unwrap();
+    for folder in folders() {
+        let text = |name: &str| fs::read_to_string(repository().join("profiles").join(&folder).join(name)).unwrap();
+        let profile = Profile::parse(&text("reader.toml"), &text("partitions.csv")).unwrap();
+        let of_it = |m: &&Model| matches!(&m.support, Support::Profile { folder: f, .. } if *f == folder);
+        let named: Vec<String> = all.iter().filter(of_it).map(Model::full_name).collect();
+        assert_eq!(named, [profile.model]);
+    }
+}
+
+#[test]
+fn a_model_that_does_not_fit_is_refused() {
+    let text = "[[model]]\nbrand = \"B\"\nname = \"one\"\nprofile = \"P\"\n\
+                [[model.mixed_up_with]]\nmodel = \"two\"\nquestion = \"Which?\"\n\
+                [model.logo]\nfile = \"b.svg\"\nfrom = \"https://b.example\"\nallowed_by = \"its rules\"\n\
+                [[model]]\nbrand = \"B\"\nname = \"two\"\nwhy_not = \"Later.\"\n";
+    let folder = folders()[0].clone();
+    let text = text.replace("\"P\"", &format!("{folder:?}"));
+    for (from, to, why) in [
+        ("brand = \"B\"", "brand = \"\"", "brand"),
+        ("brand = \"B\"\n", "", "brand"),
+        ("name = \"one\"", "name = \" one\"", "name"),
+        ("name = \"one\"", "name = \"o\\nne\"", "name"),
+        ("name = \"two\"", "name = \"one\"", "twice"),
+        (folder.as_str(), "nowhere", "nowhere"),
+        ("why_not = \"Later.\"", "", "needs one of"),
+        ("why_not = \"Later.\"", "why_not = \"\"", "why_not"),
+        ("why_not = \"Later.\"", "why_not = \"Later.\"\nprofile = \"x\"", "needs one of"),
+        ("why_not = \"Later.\"", "why_not = \"Later.\"\nmixed_up_with = []", "mixed up"),
+        ("model = \"two\"", "model = \"three\"", "three"),
+        ("model = \"two\"", "model = \"one\"", "mixed up with one"),
+        ("question = \"Which?\"\n", "", "question"),
+        ("allowed_by = \"its rules\"", "", "allowed_by"),
+    ] {
+        refused(read_models, &text, from, to, why);
+    }
+}
+
+#[test]
+fn the_known_firmwares_say_where_they_were_seen() {
+    let all = read_releases(&file("releases.toml")).unwrap();
+    let models = read_models(&file("models.toml")).unwrap();
+    assert!(all
+        .iter()
+        .all(|f| f.files.iter().any(|(m, _)| models.iter().any(|one| one.works() && one.full_name() == *m))));
+    let places: Vec<Place> = all.iter().flat_map(|f| f.seen.iter().map(|s| s.on)).collect();
+    assert!(places.contains(&Place::Reader) && places.contains(&Place::Emulator));
+    for firmware in &all {
+        for seen in &firmware.seen {
+            assert!(firmware.seen_on(&seen.model, &seen.version) >= Some(seen.on));
+        }
+        assert_eq!(firmware.seen_on("no model", "0"), None);
+        // A whole flash is never written as it is, and its own update is not known until it was seen.
+        assert!(!firmware.package || firmware.update.is_none());
+    }
+}
+
+#[test]
+fn a_reader_counts_more_than_the_emulator() {
+    let one = |on: &str| {
+        format!("[[firmware.seen]]\nmodel = {:?}\nversion = \"1\"\nsha256 = \"\"\non = \"{on}\"\ndate = \"2026-01-01\"\nslept_and_woke = true\n", names()[0])
+    };
+    let head = "[[firmware]]\nname = \"F\"\nproject = \"https://f.example\"\nchannel = \"release\"\nfiles = {}\nupdate = \"not known\"\n";
+    let at = |text: String| read_releases(&text).unwrap()[0].seen_on(&names()[0], "1");
+    assert_eq!(at(head.to_owned()), None);
+    assert_eq!(at(format!("{head}{}", one("emulator"))), Some(Place::Emulator));
+    assert_eq!(at(format!("{head}{}{}", one("reader"), one("emulator"))), Some(Place::Reader));
+}
+
+#[test]
+fn a_firmware_that_does_not_fit_is_refused() {
+    let text = format!(
+        "[[firmware]]\nname = \"F\"\nproject = \"https://f.example/f\"\nlist = \"a/b\"\nchannel = \"release\"\n\
+         files = {{ {model:?} = \"f-*.bin\" }}\npackage = true\nupdate = \"not known\"\n\
+         [[firmware.seen]]\nmodel = {model:?}\nversion = \"1\"\nsha256 = \"{sum}\"\non = \"reader\"\ndate = \"2026-01-31\"\nslept_and_woke = true\n\
+         [[firmware.not_seen_to_work]]\nmodel = {model:?}\nversion = \"0\"\nway = \"Take 1.\"\n",
+        model = names()[0],
+        sum = "ab".repeat(32),
+    );
+    let first = read_releases(&text).unwrap().remove(0);
+    assert_eq!((first.files[0].1.clone(), first.update), (Source::Pattern("f-*.bin".to_owned()), None));
+    let second = format!("{text}{text}").replacen("name = \"F\"", "name = \"G\"", 1);
+    let model = format!("{:?}", names()[0]);
+    for (from, to, why) in [
+        ("name = \"F\"", "name = \"123456789012345678901234567890123\"", "menu cannot show"),
+        ("name = \"F\"", "name = \"Fé\"", "menu cannot show"),
+        ("https://f.example/f", "http://f.example/f", "https"),
+        ("https://f.example/f", "https://f", "https"),
+        ("list = \"a/b\"", "list = \"a\"", "repository"),
+        ("list = \"a/b\"\n", "", "needs a list"),
+        ("\"release\"", "\"weekly\"", "channel"),
+        (&format!("{{ {model}"), "{ \"no reader\"", "no reader is no model"),
+        ("f-*.bin", "http://f.example/x.bin", "https"),
+        ("package = true", "package = \"yes\"", "package"),
+        ("update = \"not known\"\n", "", "update"),
+        ("abab", "ab", "sha256"),
+        ("abab", "abzz", "sha256"),
+        ("on = \"reader\"", "on = \"desk\"", "reader or emulator"),
+        ("2026-01-31", "31.1.2026", "date"),
+        ("slept_and_woke = true", "", "slept_and_woke"),
+        ("version = \"0\"", "version = \"1\"", "seen to work and not"),
+        ("way = \"Take 1.\"", "", "way"),
+    ] {
+        refused(read_releases, &text, from, to, why);
+    }
+    refused(read_releases, &second, "name = \"G\"", "name = \"F\"", "twice");
+}
+
+#[test]
+fn no_source_file_names_a_brand_or_a_firmware() {
+    let mut names: Vec<String> = read_models(&file("models.toml")).unwrap().into_iter().map(|m| m.brand).collect();
+    names.extend(read_releases(&file("releases.toml")).unwrap().into_iter().map(|f| f.name));
+    let folder = repository().join("installer/core/src");
+    for path in fs::read_dir(folder).unwrap().map(|e| e.unwrap().path()) {
+        let text = fs::read_to_string(&path).unwrap();
+        for name in &names {
+            assert!(!text.contains(name.as_str()), "{} names {name}", path.display());
+        }
+    }
+}

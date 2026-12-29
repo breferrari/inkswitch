@@ -1,0 +1,65 @@
+# The known firmwares of the web installer. installer/core/src/releases.rs says what the fields mean and refuses what does not fit.
+# "seen" is under inkswitch, and says whether on a reader or in the emulator (principle VI). An empty sha256 is one that was not written down.
+
+[[firmware]]
+name = "CrossPoint"
+project = "https://github.com/crosspoint-reader/crosspoint-reader"
+list = "crosspoint-reader/crosspoint-reader"
+channel = "release"
+files = { "Xteink X4 Pro" = "crosspoint-*-x4pro.bin" }
+update = "It replaces the other firmware. Read in the source of 2.1.0, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0"
+sha256 = "e815cb538285c64ec8c532bcb5b91fd327cfb2f83ae3174f2802fe005199b771"
+on = "emulator"
+date = "2026-12-28"
+slept_and_woke = true
+
+[[firmware]]
+name = "CrossPoint nightly"
+project = "https://crosspointreader.com"
+channel = "nightly"
+files = { "Xteink X4 Pro" = "https://crosspointreader.com" }
+update = "It replaces the other firmware. Read in the source of 2.1.0, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0-dev+2ef913b"
+sha256 = ""
+on = "reader"
+date = "2026-12-28"
+slept_and_woke = true
+
+[[firmware]]
+name = "CrossInk"
+project = "https://github.com/uxjulia/CrossInk"
+list = "uxjulia/CrossInk"
+channel = "release"
+files = { "Xteink X4 Pro" = "firmware-x4-pro-v*.bin" }
+update = "It replaces the other firmware. Read in the source of 2.1.0, and not tried."
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "2.1.0"
+sha256 = "77e76a2d8613cb3e19f2076cc6f14cfb3a7e9e978c3cdbc3f11995d42705767f"
+on = "reader"
+date = "2026-12-29"
+slept_and_woke = true
+
+[[firmware]]
+name = "Licorice"
+project = "https://www.xteink.com/pages/firmware"
+channel = "release"
+files = { "Xteink X4 Pro" = "https://www.xteink.com/pages/firmware" }
+package = true
+update = "not known"
+[[firmware.seen]]
+model = "Xteink X4 Pro"
+version = "26102901"
+sha256 = "25510670dc60c5ea87835ffe74efeb52af5e369c04dc9fa9f183cab61ebf66d0"
+on = "emulator"
+date = "2026-12-29"
+slept_and_woke = true
+[[firmware.not_seen_to_work]]
+model = "Xteink X4 Pro"
+version = "7.6.8"
+way = "It runs after the boot menu, and no picture of it was seen in the emulator. Take the newest one."
