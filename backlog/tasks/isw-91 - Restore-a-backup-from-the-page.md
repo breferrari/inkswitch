@@ -4,9 +4,9 @@ title: Restore a backup from the page
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-29T22:32:38Z'
+updated_date: '2026-12-29T23:26:35Z'
 field_updated_at:
-  content: '2026-12-29T22:32:38.154Z'
+  content: '2026-12-29T23:26:35.862Z'
 labels:
   - phase-4
   - US2
@@ -43,3 +43,9 @@ The objects Plan and Work in installer/web for restore, web/reader/ for the writ
 - [ ] #9 After a cut the page joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again
 - [ ] #10 What the page tells an owner whose reader it refused, or left in download mode, says how to get it going again
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Before it is built, ask the maintainer about contracts/rules-for-the-page.md: a row for the address of the reader and one for ready before the first write, so that the page cannot leave out either check. A row should also say what the page may do before it answers done: how often it tries a piece again, and that the chip's own sum of the whole range was right. And whether an ask carries bytes or names a source and a range in it. The same bytes in #6 are those of the flash afterwards: the command line writes all 16 MB in one call, and the page in pieces.
+<!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: Let the shared rules lead install, add, update and restore
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:12Z'
-updated_date: '2026-12-29T22:18:41Z'
+updated_date: '2026-12-29T23:26:34Z'
 field_updated_at:
-  content: '2026-12-29T22:18:41.896Z'
+  content: '2026-12-29T23:26:34.656Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -35,10 +35,15 @@ installer/core/src/lead.rs asks for one compare, read or write at a time. instal
 - [ ] #3 The scripts install.py, add.py, update.py and chip.py pass
 - [ ] #4 The lead builds for wasm32-unknown-unknown and touches no port
 - [ ] #5 The proofs say that the next write on a reader is the first one after the move (principle VI)
+- [ ] #6 installer/cli/tests/calls/ has no change in this pull request, and the other tests of the commands have none
+- [ ] #7 After each cut that the emulator's scripts make, the state that the lead names is what the emulated reader then does
+- [ ] #8 A stop shows no address of a reader
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 chip.py holds restore too, with cuts.
+
+remove and restore --other-reader go through the same loop and move with it. Both are in the record. The lead asks two things that contracts/rules-for-the-page.md does not name: the address of the reader, and whether what comes before the first write is ready. The contract is that of the page, so its rows are changed with ISW-91, after the maintainer's yes.
 <!-- SECTION:NOTES:END -->

@@ -4,9 +4,9 @@ title: Go on after a cut from the page
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:10:01Z'
-updated_date: '2026-12-29T22:11:08Z'
+updated_date: '2026-12-29T23:26:37Z'
 field_updated_at:
-  content: '2026-12-29T22:11:08.064Z'
+  content: '2026-12-29T23:26:37.182Z'
 labels:
   - phase-5
   - US3
@@ -36,3 +36,9 @@ The object Work in installer/web and web/page/. What was begun is read from the 
 - [ ] #3 The names come from the record on the reader if it is there
 - [ ] #4 A failed write stops the work and says what to do next (FR-010)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The command line's install refuses to go on after a cut in the partition table, tells the owner to put the backup back, and the record of its calls holds that. The page has to finish or undo the work there too, which is #1.
+<!-- SECTION:NOTES:END -->
