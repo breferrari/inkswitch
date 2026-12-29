@@ -24,6 +24,7 @@ You need none: the owner has the boot menu. This is what happens if you offer on
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.
 - **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
 - **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 256 KB smaller, so the second one begins at 0x7B0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **A partition of your own** is not in it. What your app keeps in one is gone at each restart, unless it falls back to `nvs` or the card. HA Paper 0.3.1 looks for `userdata` and `www`, and [its settings do not last](proofs/released-firmware-in-the-emulator.md#a-firmware-with-partitions-of-its-own).
 - **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart. A fork may use the same folder on the card as its origin: CrossInk 2.1.0 has its settings and the reading progress in `/.crosspoint`, as CrossPoint has.
 
 ## At an update
