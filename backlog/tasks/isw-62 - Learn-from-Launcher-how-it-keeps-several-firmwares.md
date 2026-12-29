@@ -1,15 +1,23 @@
 ---
 id: ISW-62
 title: Learn from Launcher how it keeps several firmwares
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:30:43Z'
+updated_date: '2026-12-29T01:02:19Z'
+field_updated_at:
+  status: '2026-12-29T01:02:19.254Z'
+  assignee: '2026-12-29T01:02:19.254Z'
 labels: []
 dependencies: []
 ordinal: 55000
 workflow_history:
   - at: '2026-12-28T23:30:48Z'
     status: To Do
+  - at: '2026-12-29T01:02:19Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
