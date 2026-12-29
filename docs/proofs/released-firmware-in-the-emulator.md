@@ -1,8 +1,8 @@
 # Read a book in a released firmware under inkswitch, in the emulator
 
-2026-12-28, eink-qemu 0.12.2, machine `x4pro`. Task ISW-26. No reader was connected to anything here.
+2026-12-28, and from the second slot on 2026-12-29, eink-qemu 0.12.2, machine `x4pro`. Tasks ISW-26 and ISW-52. No reader was connected to anything here.
 
-**CrossPoint 2.1.0 for the X4 Pro,** as its project releases it (SHA-256 `e815cb53`...), in the first slot, under inkswitch's loader and table. A test app is in the second. The state is a made one and no reader's: nvs is empty, there was no update before, and the card holds one book that the script writes. [`released.py`](../../tests/emulator/released.py) does all of it and says where the release is. Nothing of CrossPoint is in this repository.
+**CrossPoint 2.1.0 for the X4 Pro,** as its project releases it (SHA-256 `e815cb53`...), under inkswitch's loader and table, once in the first slot and once in the second. A test app is in the other one. The state is a made one and no reader's: nvs is empty, there was no update before, and the card holds one book that the script writes. [`released.py`](../../tests/emulator/released.py) does all of it and says where the release is. Nothing of CrossPoint is in this repository.
 
 | Done | Seen |
 |---|---|
@@ -11,11 +11,13 @@
 | Reset while a page is open | The boot menu opens |
 | Reset while it sleeps | The boot menu opens |
 
-In the flash only nvs changed, which is CrossPoint's own. The loader, the table, otadata, the record, the menu app and both slots stayed as they were.
+All of it is the same from both slots. In the flash only nvs changed, which is CrossPoint's own. The loader, the table, otadata, the record, the menu app and both slots stayed as they were.
 
 With a loader that opens the menu at a wake, on purpose, the script fails.
 
 Power was held for a second each time, on the clock of the emulated chip.
+
+From the second slot the script did not reach a page at first. The fault was the script's: it took the menu's last picture, with the second row marked, for CrossPoint's home, and tapped before CrossPoint was there. Now it waits for the start of the firmware and for another picture than the menu's.
 
 ## What it cannot show
 

@@ -15,8 +15,9 @@ bool isw_crash_was_one(int reason, uint32_t note);
 
 // The new word for a start of `slot`, 0 or 1, at `now` in seconds of a clock that a reset does not stop. `kept` is the word
 // of the start before. 0 is an unused register. Any other word without our mark is a firmware's: it comes back as it is,
-// and nothing is counted.
-uint32_t isw_crash_count(uint32_t kept, bool crashed, int slot, uint32_t now);
+// and nothing is counted. `woke` is a wake from deep sleep. With too many crashes in `kept` it was the menu that slept, because a
+// firmware's start would have begun a new count. So the word stays, and the menu comes again.
+uint32_t isw_crash_count(uint32_t kept, bool crashed, bool woke, int slot, uint32_t now);
 
 // The same word notes that the image in its slot was checked from end to end and started, so that a wake need not read all of
 // it again. A new word does not say so. isw_checked_yes and isw_checked_no leave a word that is not ours as it is.

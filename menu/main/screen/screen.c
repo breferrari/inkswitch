@@ -4,14 +4,12 @@
 #include <string.h>
 
 #include "font.h"
+#include "isw_rows.h"
 #include "panel/panel.h"
 
 // Held upright: the panel's rows run from the bottom to the top of what the owner sees.
 #define WIDTH PANEL_HEIGHT
-#define EDGE 24
-#define SLOT_TOP 140
-#define SLOT_STEP 130
-#define SLOT_HEIGHT 110
+#define EDGE ISW_ROWS_LEFT
 
 static uint8_t frame[PANEL_HEIGHT * PANEL_ROW];
 
@@ -51,10 +49,10 @@ const uint8_t *screen_draw(const isw_menu_t *menu, const slot_text_t slot[2], in
     box(32, 104, WIDTH - 64, 2, true);
 
     for (int i = 0; i < 2; i++) {
-        int top = SLOT_TOP + i * SLOT_STEP, right = WIDTH - 44;
+        int top = ISW_ROWS_TOP + i * ISW_ROWS_STEP, right = WIDTH - 44;
         bool marked = i == menu->at && menu->usable[i];
-        box(EDGE, top, WIDTH - 2 * EDGE, SLOT_HEIGHT, true);
-        if (!marked) box(EDGE + 2, top + 2, WIDTH - 2 * EDGE - 4, SLOT_HEIGHT - 4, false);
+        box(EDGE, top, ISW_ROWS_WIDTH, ISW_ROWS_HEIGHT, true);
+        if (!marked) box(EDGE + 2, top + 2, ISW_ROWS_WIDTH - 4, ISW_ROWS_HEIGHT - 4, false);
         text(44, top + 18, right, LARGE, !marked, slot[i].name);
         if (i == last) {
             right -= 9 * SMALL;

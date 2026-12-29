@@ -5,9 +5,19 @@ inkswitch asks for no change in your firmware: no other build, no call, no libra
 ## At a start
 
 - **After a power cycle or a reset from outside,** esptool's included, the boot menu comes first. Your app starts when it is chosen, or after 30 seconds. It then sees a software reset and not a power-on.
-- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first.
+- **After a sleep, a restart of your own, a crash or a watchdog,** your app starts again without the boot menu, and sees the reason it would see otherwise. After three crashes in a row, each within 60 seconds of a start, the menu comes first, and again at each wake until the owner chooses.
 - **The register `RTC_CNTL_STORE0`** is where the loader counts crashes and notes that it checked your image, as long as nobody else uses it. If your app keeps a value there, the loader leaves it alone, counts nothing, and checks the whole image at each wake. ESP-IDF calls the register reserved. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the two rare exceptions.
 - **The loader is a build of its own,** from ESP-IDF v5.5.5. ESP-IDF's app rollback is on in it. It checks the whole image at each start but a wake: there it looks at the header and the segments alone, if it checked the image at an earlier start. [The plan](../specs/001-boot-menu/plan.md#what-happens-at-a-start) has the rules.
+
+## If you want a button for the other firmware
+
+You need none: the owner has the boot menu. This is what happens if you offer one all the same, as tried in the emulator with a test app, or read in source where it says so. It is no promise yet.
+
+- **To start the other firmware,** `esp_ota_set_boot_partition()` for the other OTA slot and a restart are enough. ESP-IDF reads and checks the whole image there first, so the call takes a moment, and it fails if the slot is empty or damaged (read in ESP-IDF, not tried). The other firmware sees a software reset. What yours holds in RTC memory or at its pins is still there then (read in ESP-IDF, not tried).
+- **It may be on trial then,** as after [an update](#at-an-update). If your app is built with ESP-IDF's rollback, as apps on Arduino usually are ([its library builder](https://github.com/espressif/esp32-arduino-lib-builder/blob/master/configs/defconfig.common) turns it on), the function marks the other firmware as new. If that one does not confirm itself, your app starts again at the next start, a wake included, and the menu says that an update was undone. Arduino confirms an app by itself when it starts, unless the app puts that off. An entry with the state `ESP_OTA_IMG_UNDEFINED` is not on trial.
+- **To the boot menu it is no update.** It marks the firmware that took over as used last, and calls nothing overwritten.
+- **For a name on the button,** the other slot's app description is what there is. Many apps carry the name of a library in it. Do not read inkswitch's record: its format is its own and may change.
+- **To open the boot menu,** there is no good way. An app that names the `factory` partition makes ESP-IDF erase `otadata`. The menu then opens at each start, wakes included, until the owner chooses, and no firmware starts by itself.
 
 ## In the flash
 

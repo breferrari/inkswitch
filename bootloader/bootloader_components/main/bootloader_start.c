@@ -129,8 +129,9 @@ static int slot_named(const bootloader_state_t *bs, bool *on_trial)
 static bool keeps_crashing(int slot)
 {
     uint32_t now = (uint32_t)(rtc_time_get() / SOC_CLK_RC_SLOW_FREQ_APPROX);
-    bool crashed = isw_crash_was_one((int)esp_rom_get_reset_reason(0), REG_READ(RTC_RESET_CAUSE_REG));
-    uint32_t kept = REG_READ(RTC_CNTL_STORE0_REG), word = isw_crash_count(kept, crashed, slot, now);
+    soc_reset_reason_t reason = esp_rom_get_reset_reason(0);
+    bool crashed = isw_crash_was_one((int)reason, REG_READ(RTC_RESET_CAUSE_REG)), woke = reason == RESET_REASON_CORE_DEEP_SLEEP;
+    uint32_t kept = REG_READ(RTC_CNTL_STORE0_REG), word = isw_crash_count(kept, crashed, woke, slot, now);
     // A firmware's own word is not even written back: its program on the ULP may be running, and change it meanwhile.
     if (word != kept) REG_WRITE(RTC_CNTL_STORE0_REG, word);
     return isw_crash_too_many(word);

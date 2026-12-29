@@ -30,3 +30,6 @@ void isw_menu_begin(isw_menu_t *menu, const bool usable[2], int last, bool may_c
 
 // `passed_ms` is the time since the call before.
 isw_do_t isw_menu_step(isw_menu_t *menu, isw_key_t key, uint32_t passed_ms);
+
+// A tap on the row of this slot starts it. With -1, or on an empty slot, it does nothing.
+isw_do_t isw_menu_tap(isw_menu_t *menu, int slot);
