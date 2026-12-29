@@ -49,7 +49,7 @@ README and docs/: from one firmware to two by the README alone, what was seen on
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-A page from one firmware to two, with the way back first and what was tried where. A page on what an update of CrossPoint, CrossInk and HA Paper writes, read in their source. One link in the README. The commands of the page are run as written on an emulated reader. No objection from mind and inkslate, 2026-12-29.
+A page from one firmware to two, with the way back first and what was tried where. A page on what an update of CrossPoint, CrossInk and HA Paper writes, read in their source. One link in the README. The commands of the page are run as written on an emulated reader.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
