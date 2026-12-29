@@ -1,5 +1,5 @@
 ---
-updated_date: '2026-12-29T11:51:11Z'
+updated_date: '2026-12-29T11:54:13Z'
 id: decision-19
 title: Promise that a firmware can hand over to the other one
 date: '2026-12-29T11:50:59Z'
@@ -16,7 +16,7 @@ A firmware may want a button of its own that starts the other one. From ISW-60
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-When a firmware names the other slot in otadata with the state UNDEFINED and restarts, the loader starts the other one, and the menu never calls that an update. The page for firmware makers says so as a promise. Opening the boot menu from a firmware is not promised.
+When a firmware writes a valid otadata entry that names the other slot with the state UNDEFINED, and restarts by software, the loader starts the other one if a whole firmware is there, and opens the menu if not. The menu does not call that an update, unless the slot was written too. The page for firmware makers says so as a promise. Opening the boot menu from a firmware is not promised.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

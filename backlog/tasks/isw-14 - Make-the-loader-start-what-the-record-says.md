@@ -1,14 +1,14 @@
 ---
 id: ISW-14
 title: Make the loader start what the record says
-status: To verify
+status: Done
 assignee: []
 created_date: '2026-12-27T22:54:11Z'
-updated_date: '2026-12-28T23:32:40Z'
+updated_date: '2026-12-29T11:54:40Z'
 field_updated_at:
-  status: '2026-12-28T09:14:19.495Z'
+  status: '2026-12-29T11:54:40.402Z'
   assignee: '2026-12-28T09:14:33.754Z'
-  content: '2026-12-28T23:32:40.287Z'
+  content: '2026-12-29T11:54:15.744Z'
 labels:
   - phase-2
   - US1
@@ -34,6 +34,9 @@ workflow_history:
     from: In Progress
     status: To verify
     checked: {ac: [1, 2, 4, 5]}
+  - at: '2026-12-29T11:54:40Z'
+    from: To verify
+    status: Done
 ---
 
 ## Description
@@ -46,9 +49,8 @@ bootloader/: the override of the main component. Reads reset reason, record and 
 <!-- AC:BEGIN -->
 - [x] #1 In the emulator, a wake starts the chosen slot and a reset starts the menu app
 - [x] #2 The image is under 32 KB, checked in CI
-- [ ] #3 On a reader, twenty starts add no more than the plan's number, written down
-- [x] #4 In the emulator, with no record and no menu partition, the loader starts the slot that otadata names
-- [x] #5 In the emulator, with no record, no menu partition and an empty or invalid otadata, the loader starts the first slot
+- [x] #3 In the emulator, with no record and no menu partition, the loader starts the slot that otadata names
+- [x] #4 In the emulator, with no record, no menu partition and an empty or invalid otadata, the loader starts the first slot
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -98,4 +100,6 @@ From ISW-29: the loader no longer reads the record, the flash chip's id or a tab
 Seen on a reader on 2026-12-28, see docs/proofs/install-on-a-reader.md: a wake by Power goes back to the firmware, and the menu opened after Reset and Power were pressed. Whether Reset alone does it was not seen. Criterion 3, twenty measured starts, is still open.
 
 On 2026-12-29 Reset alone did not open the menu on the reader: it turns it off, and Power then opens it. Still open is criterion 3 only. The way to time it is in ISW-54, and the reset reasons are in ISW-9.
+
+The maintainer decided on 2026-12-29 that a start needs no measurement: they judge it by using a reader (FR-002). So criterion 3, twenty starts on a reader, is taken out. No start was measured.
 <!-- SECTION:NOTES:END -->
