@@ -9,7 +9,8 @@ The chip is in download mode, behind a socket on this computer, so no USB port i
 Each case makes a backup, installs with a typed yes, compares the flash with the core's list, and starts it. Then the
 same again with the emulator killed in the middle of a write, and a second run with the same backup, and with the
 installer itself killed there: then the second run also removes the pieces of firmware that the first left. After that the backup
-is restored: over inkswitch, over the table of another build, over a start that is damaged, and with the emulator killed in the middle too. And inkswitch is
+is restored: over inkswitch, over the table of another build, over a start that is damaged, and with the emulator killed in the middle too. The backup
+of another reader is written, with a kill, and the reader's own brings it back. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image. And another build of inkswitch comes over an earlier one, with a kill
 inside the loader in one case, and inside the menu app in the other.
@@ -22,6 +23,7 @@ import concurrent.futures
 import dataclasses
 import os
 import pathlib
+import re
 import shutil
 import socket
 import stat
@@ -257,6 +259,31 @@ def restore_cut(args, name, tools, folder, given):
     yield "and the flash is the backup", chip_file.read_bytes() == sold, ""
 
 
+def other_reader(args, name, tools, folder, given):
+    """The backup of another reader is written, with a cut. Then the reader's own backup brings it back."""
+    program, _, esptool = tools
+    own, chip_file, other = own_copy(folder, "other-reader", given.installed)
+    # There is one emulated chip, so the address in the first backup is changed to that of another one.
+    text = (own / "backup.bin.toml").read_text()
+    address = re.search(r'^mac = "(.*)"$', text, re.M).group(1)
+    (own / "backup.bin.toml").write_text(text.replace(address, "02:00:00:00:00:01"))
+    mine = own / "own.bin"
+    line = ["restore", other, "--other-reader", "--backup", str(mine)]
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, "restore", other), "yes\n")
+        yield "without the option it is refused", code == 2 and "from another reader" in log, log
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the whole flash.", 0)
+    yield "it made a backup of the reader as it was", mine.read_bytes() == given.installed, ""
+    yield "the cut one says how to go on", code == 1 and "--other-reader --backup" in log, log
+    yield "the cut was inside it", chip_file.read_bytes() not in (given.sold, given.installed), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+        yield "the second run ends well, with the first run's backup", code == 0 and "First, a full" not in log, log
+        yield "the flash is the other reader's backup", chip_file.read_bytes() == given.sold, ""
+        code, log = ran(command(program, chip, esptool, "restore", str(mine)), "yes\n")
+    yield "its own backup brings it back", code == 0 and chip_file.read_bytes() == given.installed, log
+
+
 def removal(folder, name, given):
     """A chip with inkswitch, and the command that takes it off. It has the originals of the backup, and makes a new one."""
     own, chip_file, backup = own_copy(folder, name, given.installed)
@@ -372,7 +399,8 @@ def update_cut(args, name, tools, folder, given):
     yield "and in the same flash", chip_file.read_bytes() == given.installed, ""
 
 
-PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, removed, remove_cut, added, add_cut, updated, update_cut)
+PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, other_reader, removed, remove_cut, added,
+         add_cut, updated, update_cut)
 
 
 def together(args, tools, folder):

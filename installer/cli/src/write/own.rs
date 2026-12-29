@@ -48,6 +48,8 @@ pub(super) struct Own {
     made: OnceCell<Backup>,
     /// All of the change was there when the last run ended.
     finished: bool,
+    /// The note's last line says that a change begins: it was cut off, or it is not known how it ended.
+    under_way: bool,
 }
 
 /// Reads a backup and checks it. `None` if it was told what is wrong with it.
@@ -79,15 +81,22 @@ impl Own {
                 earlier: None,
                 made: OnceCell::new(),
                 finished: false,
+                under_way: false,
             }));
         }
         let Some(earlier) = checked(&place, out)? else { return Ok(None) };
-        let finished = fs::read_to_string(&note)?.trim_end().ends_with(&format!(" {}", change.done));
-        Ok(Some(Self { place, earlier: Some(earlier), made: OnceCell::new(), finished }))
+        let text = fs::read_to_string(&note)?;
+        let finished = text.trim_end().ends_with(&format!(" {}", change.done));
+        let under_way = text.trim_end().ends_with(&begins(change));
+        Ok(Some(Self { place, earlier: Some(earlier), made: OnceCell::new(), finished, under_way }))
     }
 
     pub(super) fn earlier(&self) -> Option<&Backup> {
         self.earlier.as_ref()
+    }
+
+    pub(super) fn under_way(&self) -> bool {
+        self.under_way
     }
 
     /// Makes the backup, unless an earlier run did. `None` if it was told why there is none.
@@ -109,6 +118,15 @@ impl Own {
             writeln!(out, "The backup stays. The next run needs a new name for its own.")?;
         }
         Ok(())
+    }
+
+    /// Writes the note that a change begins. `false` if it was told why it cannot be.
+    pub(super) fn note_begin(&self, change: &Change, out: &mut dyn Write) -> io::Result<bool> {
+        let noted = note(&self.place, change.note, &begins(change));
+        if let Err(e) = &noted {
+            writeln!(out, "The note beside the backup cannot be written: {e}.")?;
+        }
+        Ok(noted.is_ok())
     }
 
     /// Asks, and does the writes. `explain` says what they are, and gets what is on the reader now. `whole` is whether
@@ -144,8 +162,7 @@ impl Own {
             return Ok(Went::Refused);
         }
         // The next run knows by this note that it may go on from the backup, so without it nothing begins.
-        if let Err(e) = note(&self.place, change.note, &format!("{} begins", change.a)) {
-            writeln!(out, "The note beside the backup cannot be written: {e}.")?;
+        if !self.note_begin(change, out)? {
             return Ok(Went::Refused);
         }
         let noted = |step: &str| drop(note(&self.place, change.note, step));
@@ -156,6 +173,10 @@ impl Own {
         noted(change.done);
         Ok(Went::Done)
     }
+}
+
+fn begins(change: &Change) -> String {
+    format!("{} begins", change.a)
 }
 
 /// What is there, and with which write to begin. `None` if it was told why there is none.

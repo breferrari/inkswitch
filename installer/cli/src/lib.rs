@@ -36,7 +36,7 @@ const USAGE_WRITE: &str = "
        inkswitch install --backup <file> --build <folder> [--name <name>]... [--port <port>] [--esptool <file>]
        inkswitch add <image> --backup <new file> [--name <name>] [--slot <1 or 2>] [--port <port>] [--esptool <file>]
        inkswitch update --build <folder> --backup <new file> [--port <port>] [--esptool <file>]
-       inkswitch restore <file> [--port <port>] [--esptool <file>]
+       inkswitch restore <file> [--other-reader --backup <new file>] [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
 
   install  Writes inkswitch to the reader, after a typed yes.
@@ -48,6 +48,8 @@ const USAGE_WRITE: &str = "
            their settings and the names stay.
            Makes a full backup into the new file first.
   restore  Writes a whole backup back to the reader that it is from, after a typed yes.
+           With --other-reader: to another reader of the same model. Makes a full backup of that one into the new
+           file first.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
            install that ends in .originals.
@@ -84,6 +86,7 @@ struct Options<'a> {
     keep: Option<&'a str>,
     originals: Option<&'a str>,
     slot: Option<&'a str>,
+    other_reader: bool,
 }
 
 /// `None` for anything that is not understood, and for an option that is there twice.
@@ -98,6 +101,10 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
             "--keep" => &mut options.keep,
             "--originals" => &mut options.originals,
             "--slot" => &mut options.slot,
+            "--other-reader" if !options.other_reader => {
+                options.other_reader = true;
+                continue;
+            }
             "--name" => {
                 options.names.push(args.next()?);
                 continue;
@@ -138,10 +145,24 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
     };
     #[cfg(not(feature = "install"))]
     let _ = input;
-    let Some(Options { port: wanted, esptool: program, backup, file, build, names, keep, originals, slot }) = options
+    let Some(Options {
+        port: wanted,
+        esptool: program,
+        backup,
+        file,
+        build,
+        names,
+        keep,
+        originals,
+        slot,
+        other_reader,
+    }) = options
     else {
         return usage(out);
     };
+    if other_reader && command != Some("restore") {
+        return usage(out);
+    }
     let task = match (command, backup, file, build, names.as_slice(), (keep, originals, slot)) {
         (Some("check"), Some(file), None, None, [], (None, None, None)) if wanted.or(program).is_none() => {
             return backup::check(&Place::of(file)?, &profiles, out);
@@ -169,8 +190,8 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
             }
         }
         #[cfg(feature = "install")]
-        (Some("restore"), None, Some(file), None, [], (None, None, None)) => {
-            match write::restore::prepare(file, out)? {
+        (Some("restore"), own, Some(file), None, [], (None, None, None)) if own.is_some() == other_reader => {
+            match write::restore::prepare(file, own, out)? {
                 Some(ready) => Task::Write(write::Task::Restore(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }

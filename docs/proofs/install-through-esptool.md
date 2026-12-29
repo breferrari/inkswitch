@@ -21,11 +21,14 @@
 | The emulator is killed while `add` writes the image, and the same command goes on to the same flash | yes | yes |
 | `update` makes a backup equal to the flash, leaves the new build with every other byte as it was, and the reader starts. The same command again finds nothing to do | yes | yes |
 | The emulator is killed while `update` writes, and the same command goes on to the same flash | yes, inside the loader | yes, inside the menu app |
+| `restore --other-reader`: refused without the option. With it, it makes a backup of the connected reader first, equal to the flash. The emulator is killed while it writes, the same command goes on and makes no second backup, and the flash is the other reader's backup. Then the connected reader's own backup brings it back, byte for byte | yes | yes |
 
 A single `write-flash` of 12 KB, over a flash filled with one value, changed its three sectors and no other byte. `verify-flash` found the same bytes there, and a difference one sector further.
 
 ## Not shown
 
+- **A second reader.** There is one emulated chip, so the address in one backup's description was changed to stand for another one.
+- **What another reader's screen values do.** That the flash may say which screen a reader has is read, not seen: [freeink-sdk at 96fae03](https://github.com/Free-Ink/freeink-sdk/blob/96fae03/libs/hardware/XteinkDetect/src/XteinkDetect.cpp#L388) says in a comment that the maker keeps it in nvs, as `screenType` in `hw_calib`, and that a whole flash from another unit overwrites it. The SDK and inkswitch's menu ask the panel itself. CrossInk 2.1.0 keeps the margins of the screen in nvs, as `screen-cal`. Which firmware goes by the maker's value was not looked at.
 - **A reset over USB.** A socket has none. Only the first start of esptool resets the chip. Its stub then keeps running, and each later start goes on with it (`--after no-reset-stub`, `--before no-reset`). Here every command that inkswitch uses worked with a stub that was running already. Whether that holds over a reader's USB is open, and `check`, which only reads, shows it first: it fails at its second question if not.
 - **The reader's flash chip.** The emulated one is of another maker. The script puts the id of the reader's into esptool's answer, and changes nothing else in it.
 - **The shipped loader,** and released firmwares: the test apps and ESP-IDF's loader stand for them.

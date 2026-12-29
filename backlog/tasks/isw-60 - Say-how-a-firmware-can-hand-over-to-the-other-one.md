@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-28T23:30:33Z'
-updated_date: '2026-12-29T01:16:30Z'
+updated_date: '2026-12-29T11:23:24Z'
 field_updated_at:
   status: '2026-12-29T01:11:14.510Z'
   assignee: '2026-12-29T01:04:57.571Z'
-  content: '2026-12-29T01:16:30.518Z'
+  content: '2026-12-29T11:23:24.586Z'
 labels: []
 milestone: 001-boot-menu
 dependencies: []
@@ -71,4 +71,8 @@ One way it ends badly with these two: a hand-over to CrossInk, or an update of i
 Asked 2026-12-29T01:11:15Z
 
 > What do the loader and the menu promise to a firmware that hands over to the other one? (a) Nothing: the page says what happens now, and that it may change. (b) An entry with the state UNDEFINED starts the other firmware and is never called an update, kept by the cases in keys.py. Recommended is (b): it costs nothing, and a button in one's own firmware would need no Reset.
+
+Answered 2026-12-29T11:23:24Z
+
+> B
 <!-- SECTION:QUESTIONS:END -->
