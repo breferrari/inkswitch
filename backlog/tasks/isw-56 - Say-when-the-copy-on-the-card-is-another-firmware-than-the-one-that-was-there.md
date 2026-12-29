@@ -1,12 +1,15 @@
 ---
 id: ISW-56
 title: Say when the copy on the card is another firmware than the one that was there
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-28T23:30:10Z'
-updated_date: '2026-12-28T23:35:22Z'
+updated_date: '2026-12-29T14:58:20Z'
 field_updated_at:
   content: '2026-12-28T23:35:22.541Z'
+  status: '2026-12-29T14:58:20.679Z'
+  assignee: '2026-12-29T14:58:20.679Z'
 labels: []
 milestone: 001-boot-menu
 dependencies:
@@ -15,6 +18,9 @@ ordinal: 49000
 workflow_history:
   - at: '2026-12-28T23:30:15Z'
     status: To Do
+  - at: '2026-12-29T14:58:20Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
