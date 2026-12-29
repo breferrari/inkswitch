@@ -280,7 +280,7 @@ fn usage(out: &mut dyn Write) -> io::Result<End> {
 
 fn look(esptool: &Esptool, port: &Port, profiles: &[Profile], out: &mut dyn Write) -> io::Result<End> {
     writeln!(out, "Looking at the reader on {}. Nothing is written to it.", port.name)?;
-    writeln!(out, "Its screen stays as it is for about a minute. It restarts at the end.")?;
+    writeln!(out, "Its screen stays as it is. It restarts at the end.")?;
     let asked = ask(esptool, profiles, out);
     // Whatever happened before: a reader that stays in download mode looks broken to its owner.
     let restarted = esptool.restart();

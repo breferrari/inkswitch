@@ -18,7 +18,25 @@ The row is behind `ISW_PUT_BACK`, which is off in the menu app for a reader. CI 
 
 These are 267 starts in 606 seconds, on 2026-12-29, with touch in the menu. A tap does nothing on the third row and under the question: writing over a slot is for the buttons alone.
 
-The menu app has 294,064 of its 516,096 bytes with the row, and 277,696 without.
+The menu app has 294,640 of its 516,096 bytes with the row, and 277,872 without.
+
+## Whether it is the same firmware
+
+Task ISW-56, on 2026-12-29. The question also says whether the file is the firmware that was overwritten. The menu app compares the hash that it has just checked over the whole file with the one in the record.
+
+![The question for the same file, for another version, and for a file without a hash](put-back-same.png)
+
+| The file | The menu says |
+|---|---|
+| The one that was overwritten | It is the one that was there |
+| Another version of it, or another firmware | It is not the one that was there. It may be another version |
+| One without a hash, or any file with a record from before the hash was kept | Whether it is the one that was there cannot be told |
+
+`put_back.py` has these five cases. In each the question came, the answer was no, and no slot was written. With every fifth cut of the slot, and all of the record, 118 starts were as expected, 62 of them after a cut.
+
+An earlier menu app, of 9ec12a5, was started once by hand on a flash whose record has the hash. It named both firmwares right and said what was overwritten. It did not offer to put it back, and it wrote nothing.
+
+"The one that was there" is about the bytes. It does not say who made them.
 
 ## What went wrong on the way
 

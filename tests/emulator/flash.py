@@ -26,7 +26,7 @@ BUILT = {
 
 # One record for every reader of the format, and the same one as a later version would write it: longer, with a right CRC.
 RECORD = (ROOT / "common/testdata/record-v1.bin").read_bytes()
-LATER = RECORD[:4] + struct.pack("<HH", 2, 300) + RECORD[8:248] + bytes(48)
+LATER = RECORD[:4] + struct.pack("<HH", 3, 300) + RECORD[8:248] + bytes(48)
 LATER += struct.pack("<I", zlib.crc32(LATER))
 
 
