@@ -1,12 +1,15 @@
 ---
 id: ISW-88
 title: Pick the reader, connect, and stop at a wrong one
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:30Z'
-updated_date: '2026-12-29T22:50:41Z'
+updated_date: '2026-12-29T23:48:47Z'
 field_updated_at:
   content: '2026-12-29T22:50:41.975Z'
+  status: '2026-12-29T23:48:47.395Z'
+  assignee: '2026-12-29T23:48:47.395Z'
 labels:
   - phase-3
   - US1
@@ -23,6 +26,9 @@ ordinal: 74000
 workflow_history:
   - at: '2026-12-29T22:09:33Z'
     status: To Do
+  - at: '2026-12-29T23:48:47Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
