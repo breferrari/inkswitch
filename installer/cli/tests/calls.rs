@@ -1,5 +1,8 @@
 //! Every call to esptool, as a record: what it is told, in which order, and which bytes it gets. The files in `calls/` are the
-//! record. `RECORD=1 cargo test -p inkswitch --test calls` writes them anew, and the difference in git then shows what changed.
+//! record. What the stand-in answered is not in them.
+//!
+//! `RECORD=1 cargo test -p inkswitch --all-features --test calls` writes them anew. That is only for a change of the calls that is
+//! meant, or of the made firmwares, whose hashes are in them. Git then shows which lines changed, and the pull request says why.
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -67,6 +70,11 @@ fn installs() {
                 prepare: |b| [install(b), vec!["--name", "One", "--name", "Two"]].concat(),
             },
             Case {
+                title: "one firmware, in the first slot",
+                reader: || sold([Some(&firmware("one", 5000)), None], [Some((1, u32::MAX)), None]),
+                prepare: |b| [install(b), vec!["--name", "One"]].concat(),
+            },
+            Case {
                 title: "one firmware, in the second slot",
                 reader: || sold([None, Some(&firmware("two", 9000))], [None, Some((2, u32::MAX))]),
                 prepare: |b| [install(b), vec!["--name", "Two"]].concat(),
@@ -131,26 +139,82 @@ fn restores() {
     );
 }
 
+#[cfg(feature = "untried")]
+#[test]
+fn removals() {
+    record(
+        "remove",
+        &[
+            Case { title: "the first slot stays", reader: before_inkswitch, prepare: |b| remove(b, "1") },
+            Case { title: "the second slot stays", reader: before_inkswitch, prepare: |b| remove(b, "2") },
+        ],
+    );
+}
+
+#[cfg(feature = "untried")]
+fn before_inkswitch() -> Reader {
+    let mut reader = Reader::as_sold();
+    reader.flash = installed([true, true], 0).0;
+    reader
+}
+
+/// The whole backup from before the install stands for the originals.
+#[cfg(feature = "untried")]
+fn remove(bench: &Bench, keep: &'static str) -> Vec<&'static str> {
+    backup(bench);
+    fs::write(bench.folder.join("flash"), installed([true, true], 0).1).unwrap();
+    vec!["--keep", keep, "--backup", "@/new.bin", "--originals", "@/reader.bin"]
+}
+
+#[cfg(feature = "untried")]
+#[test]
+fn restores_to_another_reader() {
+    record(
+        "restore-other-reader",
+        &[Case {
+            title: "over inkswitch",
+            reader: Reader::as_sold,
+            prepare: |b| {
+                backup(b);
+                fs::write(b.folder.join("flash"), Reader::installed().flash).unwrap();
+                // Both are read from the one stand-in, so the address in one of the descriptions is changed.
+                let about = b.folder.join("reader.bin.toml");
+                let text = fs::read_to_string(&about).unwrap().replace("1a:2b:3c:4d:5e:6f", "1a:2b:3c:4d:5e:70");
+                fs::write(about, text).unwrap();
+                vec!["@/reader.bin", "--other-reader", "--backup", "@/new.bin"]
+            },
+        }],
+    );
+}
+
 /// Runs each case whole, and then cut in the middle of each of its writes and started again. A cut run does what the whole one
-/// does up to its cut, so the record has only the run after it, and how that one ended.
-fn record(command: &str, cases: &[Case]) {
+/// does up to its cut, so the record has only the run after it, and how that one ended. The same for a first write after which
+/// the flash holds something else.
+fn record(name: &str, cases: &[Case]) {
+    let command = name.split('-').next().unwrap();
     let mut found = String::new();
     for case in cases {
         let whole = run(command, case, None);
         assert!(whole.ends_with("-> Success\n"), "{whole}");
         let (whole_calls, writes) = (&whole, whole.matches(" write-flash ").count());
         write!(found, "== {}\n{whole}", case.title).unwrap();
-        let cut: Vec<String> = thread::scope(|scope| {
-            let runs: Vec<_> =
-                (1..=writes).map(|n| scope.spawn(move || run(command, case, Some((n, whole_calls))))).collect();
+        let again: Vec<String> = thread::scope(|scope| {
+            let faults = (1..=writes).map(|n| (n, "middle")).chain([(1, "wrong")]);
+            let runs: Vec<_> = faults
+                .map(|(number, how)| {
+                    scope.spawn(move || {
+                        let after = if how == "wrong" { "a failed comparison of" } else { "a cut in" };
+                        let calls = run(command, case, Some((number, how, whole_calls)));
+                        format!("\n== {}, again after {after} write {number}\n{calls}", case.title)
+                    })
+                })
+                .collect();
             runs.into_iter().map(|r| r.join().unwrap()).collect()
         });
-        for (n, calls) in (1..).zip(cut) {
-            write!(found, "\n== {}, again after a cut in write {n}\n{calls}", case.title).unwrap();
-        }
+        found.extend(again);
         found.push('\n');
     }
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/calls/{command}.txt"));
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/calls/{name}.txt"));
     if env::var_os("RECORD").is_some() {
         fs::write(&file, &found).unwrap();
     }
@@ -163,22 +227,22 @@ fn record(command: &str, cases: &[Case]) {
     let at = |text: &str| text.lines().nth(other).unwrap_or("nothing more").to_owned();
     assert!(
         known == found,
-        "{command}.txt, line {}:\n  the record has {}\n  esptool got    {}",
+        "{name}.txt, line {}:\n  the record has {}\n  esptool got    {}",
         other + 1,
         at(&known),
         at(&found)
     );
 }
 
-/// The calls of one run, or of the one after a cut in this write, where the calls of the whole run are given too.
-fn run(command: &str, case: &Case, cut: Option<(usize, &str)>) -> String {
+/// The calls of one run. Or with a fault, those of the run after it: which write, how it failed, and the calls of the whole run.
+fn run(command: &str, case: &Case, fault: Option<(usize, &str, &str)>) -> String {
     let mut bench = Bench::new(&(case.reader)());
     let args: Vec<String> =
         (case.prepare)(&bench).iter().map(|a| a.replace('@', bench.folder.to_str().unwrap())).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     "yes\n".clone_into(&mut bench.typed);
-    if let Some((number, whole)) = cut {
-        bench = bench.say("cut", &format!("{number} middle"));
+    if let Some((number, how, whole)) = fault {
+        bench = bench.say("cut", &format!("{number} {how}"));
         let calls = start(&bench, command, &args);
         let done = calls.strip_suffix("-> Failure\n").unwrap_or_else(|| panic!("no cut in {calls}"));
         assert!(whole.starts_with(done) && done.matches(" write-flash ").count() == number, "{done}");

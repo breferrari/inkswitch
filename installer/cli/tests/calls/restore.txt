@@ -57,3 +57,36 @@ version
 --chip auto --port /dev/reader --before no-reset --after watchdog-reset flash-id
 -> Success
 
+== over inkswitch, again after a failed comparison of write 1
+version
+--chip auto --port /dev/reader --before default-reset --after no-reset-stub get-security-info
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x60007030
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x60007034
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x60007038
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x6000703c
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x6000702c
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x60007040
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x60007050
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-mem 0x6000706c
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x0 0x9000 @temp/0.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x10000 0x1000 @temp/10000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x298000 0x1000 @temp/298000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x29f000 0x1000 @temp/29f000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x2a0000 0x1000 @temp/2a0000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x593000 0x1000 @temp/593000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x5ad000 0x1000 @temp/5ad000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x7f0000 0x1000 @temp/7f0000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xa2f000 0x1000 @temp/a2f000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xa30000 0x1000 @temp/a30000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xceb000 0x1000 @temp/ceb000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xcf2000 0x1000 @temp/cf2000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xd0c000 0x1000 @temp/d0c000.read
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/reader.bin  # 16777216 8fdde073f126
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub write-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/reader.bin  # 16777216 8fdde073f126
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/reader.bin  # 16777216 8fdde073f126
+--chip auto --port /dev/reader --before no-reset --after watchdog-reset flash-id
+-> Success
+
