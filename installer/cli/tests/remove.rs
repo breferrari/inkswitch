@@ -96,8 +96,8 @@ fn a_removal() {
             log.iter().position(|l| l.contains("read-flash 0x0 0x1000000"))
                 < log.iter().position(|l| l.contains("write-flash"))
         );
-        assert_eq!(count(&log, "hard-reset"), 1);
-        assert!(log.last().unwrap().contains("hard-reset"));
+        assert_eq!(count(&log, "watchdog-reset"), 1);
+        assert!(log.last().unwrap().contains("watchdog-reset"));
         let note = fs::read_to_string(format!("{}.remove", it.file)).unwrap();
         assert!(note.trim_end().ends_with("removed") && !note.contains("1a:2b") && !note.contains("One"), "{note}");
 
@@ -139,7 +139,7 @@ fn cut_everywhere(keep: &'static str, chosen: u32) {
                     let mut it = Try::new(keep, chosen).say("cut", &format!("{number} {how}"));
                     let (end, out, log) = it.remove(YES);
                     assert_eq!((end, count(&log, "write-flash")), (End::Failure, number), "{number} {how}: {out}");
-                    assert_eq!(count(&log, "hard-reset"), 0);
+                    assert_eq!(count(&log, "watchdog-reset"), 0);
                     has(&out, &["should be in download mode", "inkswitch remove --keep", "inkswitch restore '"]);
                     let made = fs::read(&it.file).unwrap();
                     it = it.say("cut", "0 ");

@@ -96,7 +96,7 @@ fn an_update() {
     assert!(fs::read(&it.file).unwrap() == it.before, "the new backup is not the reader as it was");
     let at = |what: &str| log.iter().position(|l| l.contains(what)).unwrap();
     assert!(at("read-flash 0x0 0x1000000") < at("write-flash"));
-    assert!(log.last().unwrap().contains("hard-reset") && count(&log, "hard-reset") == 1);
+    assert!(log.last().unwrap().contains("watchdog-reset") && count(&log, "watchdog-reset") == 1);
     let note = fs::read_to_string(format!("{}.update", it.file)).unwrap();
     assert!(note.trim_end().ends_with("updated") && !note.contains("1a:2b"), "{note}");
 
@@ -147,7 +147,7 @@ fn a_cut_everywhere() {
                     let mut it = Try::new().say("cut", &format!("{number} {how}"));
                     let (end, out, log) = it.update(YES);
                     assert_eq!((end, count(&log, "write-flash")), (End::Failure, number), "{number} {how}: {out}");
-                    assert_eq!(count(&log, "hard-reset"), 0);
+                    assert_eq!(count(&log, "watchdog-reset"), 0);
                     has(&out, &["were not touched", "inkswitch update --build", "inkswitch restore '"]);
                     let reset =
                         if number == 1 { "starts a firmware, the one you used last" } else { "Reset does not help" };

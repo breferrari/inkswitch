@@ -31,7 +31,7 @@ known = os.path.exists(mark)
 assert args[5] == ("no-reset" if known else "default-reset"), args
 calls = sum(1 for line in file("log") if command in line)
 fail = said.get("fail", "").split()
-if command in fail or (command + ":once" in fail and calls == 1) or ("restart" in fail and after == "hard-reset"):
+if command in fail or (command + ":once" in fail and calls == 1) or ("restart" in fail and after == "watchdog-reset"):
     if known: os.remove(mark)
     print("MAC:                " + mac)
     print("A fatal error occurred: Failed to connect, MAC " + mac, file=sys.stderr)
