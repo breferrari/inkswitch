@@ -1,15 +1,15 @@
 ---
 id: ISW-67
 title: Compare the fuse block's revision in the installer too
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T02:40:39Z'
-updated_date: '2026-12-29T12:32:09Z'
+updated_date: '2026-12-29T12:34:48Z'
 field_updated_at:
-  status: '2026-12-29T11:51:52.110Z'
+  status: '2026-12-29T12:34:48.503Z'
   assignee: '2026-12-29T11:51:52.110Z'
-  content: '2026-12-29T12:32:09.660Z'
+  content: '2026-12-29T12:34:48.503Z'
 labels:
   - finding
   - phase-4
@@ -27,6 +27,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-29T12:32:09Z'
     checked: {ac: [1, 2]}
+  - at: '2026-12-29T12:34:48Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [3]}
 ---
 
 ## Description
@@ -39,7 +43,7 @@ The loader refuses an image that asks for another revision of the chip's fuse bl
 <!-- AC:BEGIN -->
 - [x] #1 A test case has an image for another revision of the fuse block, and add refuses it before anything is written
 - [x] #2 restore --other-reader refuses a backup with such a firmware
-- [ ] #3 Installer and menu give the same answer for the same test data
+- [x] #3 Installer and menu give the same answer for the same test data
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -54,3 +58,9 @@ The loader refuses an image that asks for another revision of the chip's fuse bl
 Left out: install and update do not compare the loader and the menu app of our build. They are built by ESP-IDF with its own limits, the same as the firmwares above.
 No change to the loader or the menu. Nothing new is written to a reader.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The installer, the loader and the menu app gave the same answer to the 13 cases of common/testdata/revisions.txt, on 2026-12-29. In a first run of put_back.py one of them and one older case ran into the time limit, with the right lines right after it. A second run, with nothing else on the computer, passed whole.
+<!-- SECTION:NOTES:END -->
