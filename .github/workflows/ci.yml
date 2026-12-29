@@ -110,5 +110,5 @@ jobs:
       - run: node tools/clean-up.test.mjs
       - run: python3 tests/emulator/built_test.py
       - run: python3 tests/emulator/emulator_test.py
-      - run: npm ci --ignore-scripts && node --test guard_test.mjs
+      - run: npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs
         working-directory: tests/browser

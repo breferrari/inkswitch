@@ -103,9 +103,10 @@ tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to 
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
-(cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs)   # after a change to tests/browser: what its page may send to a reader
+(cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to tests/browser: what its pages may send
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to its reader.js; takes some minutes
-# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md says how it was used
+node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js, gate.js or reader.js; takes some minutes. ONLY=<words> runs the cases with these words
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md and p8-browser-write.md say how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
