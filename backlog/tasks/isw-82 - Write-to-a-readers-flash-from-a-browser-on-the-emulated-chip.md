@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T19:35:41Z'
-updated_date: '2026-12-29T19:36:00Z'
+updated_date: '2026-12-29T19:36:35Z'
 field_updated_at:
   status: '2026-12-29T19:36:00.433Z'
   assignee: '2026-12-29T19:36:00.433Z'
+  content: '2026-12-29T19:36:35.858Z'
 labels: []
 dependencies:
   - ISW-11
@@ -36,10 +37,13 @@ Why: the web installer (ISW-23) has to write, and ISW-11 proved only the read. A
 - [ ] #3 After a cut in the middle of a write, the page connects again and brings the flash to the wanted state
 - [ ] #4 It passes in Chromium and in Firefox against the emulated chip
 - [ ] #5 A proof in docs/proofs says what was seen, and what only a reader can show
+- [ ] #6 The page refuses every write unless the flash carries the test's mark at a fixed place, which no reader has. Without the mark nothing is sent
+- [ ] #7 A file written to 0x0 is there to the last byte, with its header unchanged
+- [ ] #8 The regions of the loader and of the table are written too, and cut
 <!-- AC:END -->
 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. A failing test in tests/browser for each criterion. 2. The guard's list gets a second mode for writes, with ranges given before. The read page keeps its list. 3. writer.js beside reader.js: write one piece, ask the chip for its MD5, stop at the first difference. 4. Runs under Node with the emulated chip, then in both browsers in the Linux VM, with a cut. 5. The proof, AGENTS.md and CI for the tests that need no emulator.
+1. A failing test in tests/browser for each criterion. 2. The test's flash image carries a mark. The writer reads it first, and the guard's write mode opens only after that, for ranges that are fixed before the first write. Never an erase of the whole chip. Off without a switch. 3. writer.js beside reader.js, with a page and a start of its own: the reading page stays unable to write. One piece, then the chip's MD5, and a stop at the first difference. 4. Cuts: during an erase, in a piece and between two, also in the loader and the table. The MD5 is asked again after the page came back. 5. Under Node with the emulated chip, then in both browsers in the Linux VM. 6. The proof says which way was proven, plain or compressed, and what it does not show: a reader, a cable, the time of a real erase. 7. The tests without an emulator join the tools check.
 <!-- SECTION:PLAN:END -->
