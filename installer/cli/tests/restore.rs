@@ -363,6 +363,9 @@ fn a_restore_to_another_reader_that_was_cut_runs_again() {
         let (end, out, log) = two.restore("yes\n");
         assert_eq!((end, count(&log, "0x1000000")), (End::Success, 0), "{out}");
         has(&out, &["was cut off here", "with a new name for its backup"]);
+        // An owner who used the reader in between has to see this before all the rest.
+        let at = |what: &str| out.find(what).unwrap();
+        assert!(at("with a new name for its backup") < at("This would write the whole backup"), "{out}");
         assert!(two.it.flash() == two.theirs);
         assert!(fs::read(&two.it.file).unwrap() == two.it.backup, "the good backup was replaced");
     }

@@ -263,6 +263,14 @@ fn explain(reader: Reader, ready: &Ready, own: Option<&Protection>, out: &mut dy
     let Backup { place, description: Description { model, date, .. }, .. } = &ready.backup;
     let holds = &ready.backup.holds(reader.profiles);
     let model = if model.is_empty() { "a reader of a model that was not known" } else { model };
+    if own.is_some_and(|own| !own.saved) {
+        writeln!(out, "\nA restore from another reader was cut off here. This writes all of it once more.")?;
+        writeln!(
+            out,
+            "If the reader was brought back in another way since, such as with esptool, and used, what came to"
+        )?;
+        writeln!(out, "it is in no backup and is lost: answer no, and run this with a new name for its backup.")?;
+    }
     writeln!(out, "\nThis would write the whole backup to the reader:")?;
     writeln!(out, "  {}", place.file.display())?;
     writeln!(out, "  read on {date} from {model}. In it is:\n")?;
@@ -327,14 +335,6 @@ fn explain_another(own: &Protection, out: &mut dyn Write) -> io::Result<()> {
         out,
         "Before an install on this reader, make a new backup of it: an install takes none from another reader."
     )?;
-    if !own.saved {
-        writeln!(out, "\nA restore from another reader was cut off here. This writes all of it once more.")?;
-        writeln!(
-            out,
-            "If the reader started and was used since then, what came to it is lost: answer no, and run this"
-        )?;
-        writeln!(out, "with a new name for its backup.")?;
-    }
     writeln!(out, "\nThis was tested on an emulated reader.")
 }
 
