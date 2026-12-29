@@ -53,7 +53,7 @@ jobs:
           functions menu/build/inkswitch_menu.elf > without
           grep -qx app_main without && grep -qx card_trial with
           if grep -E '^(sdmmc_write_.*|f_write)$' with; then echo "it could write a card"; exit 1; fi
-          if grep -E '^(sdmmc_|card_|isw_back|isw_whole|put_back)' without; then echo "a reader would get the code for the card"; exit 1; fi
+          if grep -E '^(sdmmc_|card_|isw_back|isw_whole|isw_put_back|put_back|slots_settle|slots_to_put_back)' without; then echo "a reader would get the code for the card"; exit 1; fi
       - name: Build the menu app that puts a firmware back
         shell: bash
         run: |

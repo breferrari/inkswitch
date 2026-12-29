@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-27T22:54:18Z'
-updated_date: '2026-12-29T01:17:04Z'
+updated_date: '2026-12-29T01:22:39Z'
 field_updated_at:
   status: '2026-12-29T01:17:04.085Z'
   assignee: '2026-12-28T20:53:24.525Z'
-  content: '2026-12-29T01:16:41.303Z'
+  content: '2026-12-29T01:22:39.901Z'
 labels:
   - phase-3
   - US3
@@ -95,6 +95,8 @@ Size: 275,840 bytes of 516,096 with the row, 258,928 without.
 The asserts need not be silent any more: it fits in 516 KB with their texts.
 
 docs/proofs/put-back-in-the-emulator.md has the runs and the screens. Criterion 3 needs a reader, a menu app built with ISW_PUT_BACK, and the maintainer's yes for each write: update one firmware from its own menu, look at what the boot menu says, and put the other one back from the card.
+
+From the review of PR 52: the revision of the chip's fuses is compared too, a library's name is not shown in the question, and the words name the computer and the folder. For the maintainer to look at first: the last screen in the proof. The file calls itself something else, the menu says so in a line, and a yes gives the slot the name of the missing firmware. Sizes now: 276,128 bytes with the row, 259,072 without.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

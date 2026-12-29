@@ -9,6 +9,9 @@
 void isw_version_find(isw_read_t read, void *context, const isw_image_t *image, const char *rules, const char name[32],
                       char out[33]);
 
+// Whether this name, of up to 32 bytes, is a library's, which says nothing about the firmware.
+bool isw_version_is_library(const char *rules, const char name[32]);
+
 // Brings what `answer` says of a slot in line with the image in it. True if that changed the record in `answer`.
 // An image that the record knows keeps its name, and gets its version if the record has none yet.
 // An image that the record does not know was written by the firmware that ran before, as its own update, so it gets that

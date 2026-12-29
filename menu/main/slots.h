@@ -49,6 +49,9 @@ int slots_to_put_back(const bool usable[2], const slots_named_t *named, bool fai
 // What the record will say of an image that is the missing firmware.
 void slots_identity(isw_read_t read, void *context, const isw_image_t *image, isw_identity_t *is);
 
+// Whether a name inside an image is a library's and says nothing about the firmware.
+bool slots_is_library(const char name[32]);
+
 // Writes into the record what `slot` will hold.
 bool slots_name(int slot, const isw_identity_t *is);
 

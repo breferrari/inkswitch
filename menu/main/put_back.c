@@ -6,6 +6,7 @@
 #include "bootloader_common.h"
 #include "card.h"
 #include "card_back.h"
+#include "esp_app_desc.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "isw_menu.h"
@@ -53,12 +54,15 @@ put_back_state_t put_back_look(int slot)
     return state;
 }
 
-// The loader refuses an image for another revision of the chip, and the old one would be gone by then.
+// The loader refuses an image for another revision of the chip or of its fuses, and the old one would be gone by then.
 static bool for_this_chip(void)
 {
     esp_image_header_t header;
+    esp_app_desc_t app;
     return card_read(NULL, 0, &header, sizeof header) &&
-           bootloader_common_check_chip_validity(&header, ESP_IMAGE_APPLICATION) == ESP_OK;
+           card_read(NULL, sizeof header + sizeof(esp_image_segment_header_t), &app, sizeof app) &&
+           bootloader_common_check_chip_validity(&header, ESP_IMAGE_APPLICATION) == ESP_OK &&
+           bootloader_common_check_efuse_blk_validity(app.min_efuse_blk_rev_full, app.max_efuse_blk_rev_full) == ESP_OK;
 }
 
 static bool before_header(void *context) // the slot
@@ -89,14 +93,14 @@ static bool ask(int slot, int last, const slot_text_t text[2])
     char padded[32];
     memcpy(padded, checked.image.name, sizeof padded);
     isw_put_back_file(padded, own);
-    // Another firmware may be in a file of this name. Many carry the name of a library, so this is only told.
-    if (own[0] && strcmp(own, put_back_file()) != 0) {
+    // Another firmware may be in a file of this name. The name inside need not be the owner's, so this is only told.
+    if (own[0] && strcmp(own, put_back_file()) != 0 && !slots_is_library(padded)) {
         snprintf(other, sizeof other, "It calls itself:\n  %.32s\n", checked.image.name);
     }
     bool replaces = text[slot].version[0] || strcmp(text[slot].name, "Empty") != 0;
     snprintf(lines, sizeof lines, "The file on the card is\n  %s%.32s\n%s\n%s\n  %.18s %.14s\n\nThis one stays as it is:\n  %.18s %.14s",
              checked.is.version[0] ? "version " : "without a version", checked.is.version, other,
-             replaces ? "It takes the place of" : "It goes into the slot that is", replaces ? text[slot].name : "empty",
+             replaces ? "It takes the place of the old copy" : "It goes into the slot that is", replaces ? text[slot].name : "empty",
              text[slot].version, text[last].name, text[last].version);
     char title[40];
     snprintf(title, sizeof title, "Put %.15s back?", checked.is.name);
@@ -131,9 +135,10 @@ static const char *check_ask_write(int slot, int last, const slot_text_t text[2]
     slots_identity(card_read, NULL, &checked.image, &checked.is);
     if (!ask(slot, last, text)) return "Nothing was changed.";
 
-    static char lines[200], done[80];
+    static char lines[200], done[100];
     snprintf(lines, sizeof lines, "%.18s %.14s\n\nDo not switch off the reader.\nThe screen stands still until it is\ndone.", checked.is.name,
              checked.is.version);
+    // Without this picture it goes on all the same: the yes was to a question that was shown.
     panel_show(screen_page("Putting it back ...", lines, ""));
     job.wanted = &checked.sum;
     job.before_first = before_header;
@@ -141,7 +146,7 @@ static const char *check_ask_write(int slot, int last, const slot_text_t text[2]
     isw_back_result_t result = isw_back(&job, &why);
     printf("menu: put back: %d\n", (int)result);
     if (result == ISW_BACK_REFUSED) return refusal(why);
-    snprintf(done, sizeof done, result == ISW_BACK_DONE ? "%.18s is back." : "%.18s was not put back.\nTry again, or run inkswitch add.",
+    snprintf(done, sizeof done, result == ISW_BACK_DONE ? "%.18s is back." : "%.18s was not put back.\nTry again, or run inkswitch add on a\ncomputer.",
              checked.is.name);
     return done;
 }

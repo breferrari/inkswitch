@@ -237,6 +237,9 @@ def others(job):
     # The header's lowest revision of the chip, times 100.
     later = with_changes(job.file, (15, struct.pack("<H", 9900)))
     yield "for a later revision of the chip", {FILE: later}, before, refused + ["menu: checked: 0", "menu: at 1", "!menu: asked"]
+    # In the app description, which is behind two headers: the lowest revision of the fuses, times 100.
+    fuses = with_changes(job.file, (32 + 176, struct.pack("<H", 9900)))
+    yield "for a later revision of the chip's fuses", {FILE: fuses}, before, refused + ["menu: checked: 0", "menu: at 1", "!menu: asked"]
     yield "for another chip", {FILE: with_changes(job.file, (12, b"\x05\0"))}, before, unfit
     yield "no firmware", {FILE: b"text" * 5000}, before, unfit
     yield "another firmware in its file", {FILE: job.old}, before, at_question + ["<4-another>", "[up]", "menu: at 1", "!menu: erase"]

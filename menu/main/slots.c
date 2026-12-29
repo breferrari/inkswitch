@@ -222,6 +222,11 @@ void slots_identity(isw_read_t read, void *context, const isw_image_t *image, is
     memcpy(is->sha256, image->sha256, 32);
 }
 
+bool slots_is_library(const char name[32])
+{
+    return isw_version_is_library(rules, name);
+}
+
 bool slots_name(int slot, const isw_identity_t *is)
 {
     isw_put_back_name(&kept.record, slot, is);

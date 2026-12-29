@@ -60,5 +60,5 @@ void words_for_missing(const char *file, bool unfit, char message[WORDS_ROOM])
     }
     snprintf(message + length, (size_t)(WORDS_ROOM - length),
              unfit ? "On the card, in inkswitch, this is\nno firmware for this reader:\n%s"
-                   : "To put it back: inkswitch add, or\ncopy it to inkswitch on the card:\n%s", file);
+                   : "To put it back: inkswitch add on a\ncomputer, or copy it to the folder\ninkswitch on the card, as\n%s", file);
 }
