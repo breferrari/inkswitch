@@ -1,0 +1,120 @@
+// Puts the page together: `node web/build.mjs`, after the loader and the menu app of this commit are built. The result is the folder web/build, for any static server.
+//   --trial        takes a loader and a menu app of another commit. The page then says so
+//   --to <folder>  another folder. What it holds of an earlier page goes
+// A page for the public comes from CI alone, and is refused there if it says that it has changes or is a trial.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, posix, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const WEB = join(ROOT, "web");
+const IMAGES = [
+  { title: "Loader", from: "bootloader/build/bootloader/bootloader.bin" },
+  { title: "Menu app", from: "menu/build/inkswitch_menu.bin" },
+];
+// Nothing but what the page is made of, and the lists of releases that the maintainer approved. Each script is named by its hash and not by its place.
+const policy = (scripts) =>
+  [
+    "default-src 'none'",
+    `script-src ${scripts.map((sum) => `'${sum}'`).join(" ")} 'wasm-unsafe-eval'`,
+    ...["style-src", "font-src"].map((kind) => `${kind} 'self'`),
+    "img-src data:",
+    "connect-src 'self' https://api.github.com",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+
+const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
+const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
+const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
+const stop = (why) => {
+  console.error(why);
+  process.exit(1);
+};
+
+const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
+const commit = run("git", ["rev-parse", "HEAD"]).trim();
+const changed = run("git", ["status", "--porcelain"]).trim() !== "";
+const parts = new Map(); // the path in the folder, and the bytes
+
+for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+parts.set("style.css", readFileSync(join(WEB, "style.css")));
+const images = IMAGES.map(image);
+const metadata = rules();
+
+const paths = [ROOT, homedir()].map((path) => path.replace(/\/$/, ""));
+for (const [name, bytes] of parts) for (const path of paths) if (bytes.includes(path)) stop(`${name} has a path of this computer in it (${path}).`);
+
+// Named by what is in it, so that a browser never puts an old part beside a new one.
+const files = `files-${sum([...parts].map(([name, bytes]) => `${sum(bytes, "hex")} ${name}\n`).sort().join(""), "hex").slice(0, 12)}`;
+const scripts = [...parts.keys()].filter((name) => name.endsWith(".js"));
+const modules = JSON.stringify({ integrity: Object.fromEntries(scripts.map((name) => [`./${posix.join(files, name)}`, integrity(parts.get(name))])) });
+const fill = {
+  files,
+  modules,
+  policy: policy([integrity(modules), ...scripts.map((name) => integrity(parts.get(name)))]),
+  style: integrity(parts.get("style.css")),
+  main: integrity(parts.get("page/main.js")),
+  build: JSON.stringify({ version: metadata.version, commit, changed, trial: images.some((i) => i.other), rules: integrity(parts.get("rules/rules_bg.wasm")), images: images.map(({ other, ...told }) => told) }),
+};
+const page = readFileSync(join(WEB, "index.html"), "utf8").replace(/\{\{(\w+)\}\}/g, (_, name) => fill[name] ?? stop(`index.html asks for ${name}, which is not known.`));
+
+const to = resolve(asked.to);
+if (existsSync(to)) {
+  const other = readdirSync(to).filter((name) => name !== "index.html" && !/^files-[0-9a-f]{12}$/.test(name));
+  if (other.length) stop(`${to} has more in it than a page: ${other.join(", ")}.`);
+  rmSync(to, { recursive: true });
+}
+for (const [name, bytes] of parts) {
+  mkdirSync(join(to, files, name, ".."), { recursive: true });
+  writeFileSync(join(to, files, name), bytes);
+}
+writeFileSync(join(to, "index.html"), page);
+console.log(`${relative(process.cwd(), to) || "."}: inkswitch ${metadata.version}, commit ${commit.slice(0, 10)}${changed ? ", with changes" : ""}`);
+for (const { file, sha256 } of images) console.log(`${sha256}  ${file}`);
+
+/** The loader or the menu app. The menu app says of which commit it is, and the two are built together. */
+function image({ title, from }) {
+  if (!existsSync(join(ROOT, from))) stop(`${from} is not there. Build the loader and the menu app first.`);
+  const bytes = readFileSync(join(ROOT, from));
+  const file = posix.basename(from);
+  parts.set(file, bytes);
+  // esp_app_desc_t lies behind the headers of the image and of its first part: 0xABCD5432, and the version 16 bytes on.
+  const app = bytes.readUInt32LE(32) === 0xabcd5432;
+  const version = app ? bytes.subarray(48, 80).toString("latin1").split("\0")[0] : null;
+  const other = app && !(version.length >= 7 && commit.startsWith(version));
+  if (other && !asked.trial) stop(`${from} is of ${version}, and this is ${commit.slice(0, 7)}. Build it again, or give --trial.`);
+  return { title, file, sha256: sum(bytes, "hex"), other };
+}
+
+/** The shared rules as WebAssembly, with the JavaScript that calls them. Gives what cargo knows of the crate. */
+function rules() {
+  const manifest = join(ROOT, "installer/Cargo.toml");
+  const known = JSON.parse(run("cargo", ["metadata", "--locked", "--format-version", "1", "--manifest-path", manifest], { maxBuffer: 1 << 28 }));
+  const of = (name) => known.packages.find((p) => p.name === name).version;
+  const tool = process.env.WASM_BINDGEN ?? "wasm-bindgen";
+  let has;
+  try {
+    has = run(tool, ["--version"]).trim();
+  } catch {
+    stop(`wasm-bindgen ${of("wasm-bindgen")} is needed. Put it in the PATH, or name it in WASM_BINDGEN.`);
+  }
+  if (has !== `wasm-bindgen ${of("wasm-bindgen")}`) stop(`This is ${has}, and the crate wants ${of("wasm-bindgen")}.`);
+  // Rust writes the paths of its sources into what it builds.
+  const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
+  const flags = [`--remap-path-prefix=${homedir()}=/home`, `--remap-path-prefix=${cargoHome}=/cargo`, `--remap-path-prefix=${resolve(ROOT)}=/inkswitch`];
+  run("cargo", ["build", "--locked", "--profile", "page", "-p", "inkswitch-web", "--target", "wasm32-unknown-unknown"], {
+    cwd: join(ROOT, "installer"), // where the version of Rust is fixed
+    env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") },
+    stdio: ["ignore", "inherit", "inherit"],
+  });
+  const made = join(known.target_directory, "page-rules");
+  rmSync(made, { recursive: true, force: true });
+  run(tool, ["--target", "web", "--no-typescript", "--out-name", "rules", "--out-dir", made, join(known.target_directory, "wasm32-unknown-unknown/page/inkswitch_web.wasm")]);
+  for (const name of ["rules.js", "rules_bg.wasm"]) parts.set(`rules/${name}`, readFileSync(join(made, name)));
+  return { version: of("inkswitch-web") };
+}

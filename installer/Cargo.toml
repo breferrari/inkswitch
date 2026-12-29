@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "cli"]
+members = ["core", "cli", "web"]
 
 [workspace.package]
 version = "0.0.0"
@@ -23,3 +23,11 @@ opt-level = 3
 
 [profile.dev.package.md-5]
 opt-level = 3
+
+# What the page serves: small, and without a path of the computer that built it.
+[profile.page]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
