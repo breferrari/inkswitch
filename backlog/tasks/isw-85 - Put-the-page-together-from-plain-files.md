@@ -1,15 +1,15 @@
 ---
 id: ISW-85
 title: Put the page together from plain files
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:06Z'
-updated_date: '2026-12-29T23:16:49Z'
+updated_date: '2026-12-29T23:31:28Z'
 field_updated_at:
-  status: '2026-12-29T22:58:39.722Z'
+  status: '2026-12-29T23:31:28.120Z'
   assignee: '2026-12-29T22:58:39.722Z'
-  content: '2026-12-29T23:16:49.496Z'
+  content: '2026-12-29T23:31:28.120Z'
 labels:
   - phase-1
 milestone: 002-web-installer
@@ -27,6 +27,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-29T23:16:49Z'
     checked: {ac: [1, 2, 3, 4, 5]}
+  - at: '2026-12-29T23:31:28Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -42,7 +46,7 @@ web/index.html, web/style.css, web/page/, web/build.mjs, and the crate installer
 - [x] #3 The policy allows its own files and api.github.com and nothing else, each script is fixed by its hash, and a test shows that a changed one does not run (FR-022)
 - [x] #4 A browser without a serial port gets told at once, with the command line named (FR-025)
 - [x] #5 No model and no firmware is named in the logic, held by a test (FR-003, principle V)
-- [ ] #6 CI builds the page and runs its tests
+- [x] #6 CI builds the page and runs its tests
 <!-- AC:END -->
 
 ## Implementation Plan

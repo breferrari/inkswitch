@@ -1,6 +1,7 @@
 // Drives a browser for the tests of the page: the one that BROWSER names, a Chromium or a Firefox, or one that the computer has. Each speaks a protocol of its own.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -37,9 +38,12 @@ export async function openBrowser() {
     },
     async close() {
       const ended = new Promise((end) => child.once("exit", end));
-      child.kill();
+      // Asked to end, it first ends the processes that it started. Killed, it leaves them writing to the profile for a moment.
+      send(firefox ? "browser.close" : "Browser.close").catch(() => {});
+      const late = setTimeout(() => child.kill("SIGKILL"), 5000);
       await ended;
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      clearTimeout(late);
+      await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }
