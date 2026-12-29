@@ -149,6 +149,6 @@ jobs:
           echo "WASM_BINDGEN=$RUNNER_TEMP/$name/wasm-bindgen" >> "$GITHUB_ENV"
       - run: node web/build.mjs --public
       - name: Test the page in Chrome
-        run: BROWSER=$(command -v google-chrome) node --test web/test/
+        run: BROWSER=$(command -v google-chrome) node --test web/test/*.test.mjs
       - name: Test the page in Firefox
-        run: BROWSER=$(command -v firefox) node --test web/test/
+        run: BROWSER=$(command -v firefox) node --test web/test/*.test.mjs

@@ -101,7 +101,7 @@ tests/emulator/put_back.py --qemu <file>               # after a change to what 
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
-node web/build.mjs && node --test web/test/            # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
+node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 (cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to tests/browser: what its pages may send

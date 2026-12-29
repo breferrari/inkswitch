@@ -1,4 +1,4 @@
-// The built page in a browser: `node web/build.mjs`, then `node --test web/test/`. PAGE names another folder than web/build, BROWSER the browser.
+// The built page in a browser: `node web/build.mjs`, then `node --test web/test/*.test.mjs`. PAGE names another folder than web/build, BROWSER the browser.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
