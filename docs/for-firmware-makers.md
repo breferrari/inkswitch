@@ -40,6 +40,7 @@ The entry has to be a valid one, as ESP-IDF's format has it: a sequence number a
 
 ## At an update
 
+- **What three firmwares do** at theirs, read in their source, is in [a page of its own](updates.md).
 - **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu names it the next time it opens. Next, it will offer to put it back from a copy on the card.
 - **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. The boot menu tells the owner once.
 - **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware.

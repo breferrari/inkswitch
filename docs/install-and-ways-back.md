@@ -43,7 +43,7 @@ esptool --port <port> write-flash --flash-mode keep --flash-freq keep --flash-si
 
 If one of the firmwares crashes and the menu still opens, choose the other one there. Nothing has to be written for that.
 
-Otherwise the way in is a part of the chip that no write to the flash can change. Some readers are sold with it closed, and `install` refuses those.
+Otherwise the way in is a part of the chip that no write to the flash can change. By their owners' reports some readers are sold with it closed, and `install` refuses those.
 
 1. Connect the USB cable, and run `inkswitch check`. It only reads. If it finds the reader, go on with step 3.
 2. If it does not, use the buttons: hold Left, press and release Reset, and hold Left for a few seconds more. The screen shows nothing new. Run `inkswitch check` again. If the reader started as usual or is not found, try once more and hold Left for longer: when this was tried, on a reader that still started, it took two tries.
