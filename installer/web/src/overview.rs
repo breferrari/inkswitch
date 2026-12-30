@@ -1,10 +1,14 @@
 //! What is in the slots and below them, as the page shows it.
 
-use inkswitch_core::overview::{self, Holds, Purpose, Update};
+use inkswitch_core::marks::Mark;
+use inkswitch_core::overview::{self, overview, Holds, Next, Purpose, Update};
 use inkswitch_core::picked::for_another;
 use inkswitch_core::releases::Firmware;
 use inkswitch_core::setup;
+use inkswitch_core::{Answers, FlashRange, Profile};
 use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::check::FIRMWARES;
 
 /// What is on a reader.
 #[wasm_bindgen(getter_with_clone)]
@@ -57,6 +61,21 @@ pub struct Place {
 }
 
 impl Overview {
+    /// What is in these bytes of a whole flash. `None` if the table in it is not one of the profile's.
+    pub(crate) fn inside(
+        profile: &Profile,
+        (known, marks): (&[Firmware], &[Mark]),
+        whole: FlashRange,
+        flash: Vec<u8>,
+    ) -> Option<Self> {
+        let mut answers = Answers::default();
+        answers.flash(whole, Some(flash));
+        match overview(profile, &answers, FIRMWARES, marks) {
+            Next::Done(all) => Some(Self::of(&all, &profile.model, known)),
+            Next::Ask { .. } => None,
+        }
+    }
+
     /// `model` is brand and name.
     pub(crate) fn of(from: &overview::Overview, model: &str, known: &[Firmware]) -> Self {
         let slots = (0..).zip(&from.slots).map(|(number, slot)| Holding::of(number, slot, model, known));

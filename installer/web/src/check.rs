@@ -1,5 +1,6 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
+use inkswitch_core::install::Built;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
@@ -11,11 +12,13 @@ use inkswitch_core::{
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::backup::Backup;
+use crate::choices::Choices;
 use crate::data;
 use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
 use crate::plan::Plan;
+use crate::sets::Given;
 
 pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
 
@@ -210,13 +213,37 @@ impl Check {
         let (Some(report), Some(chip), true) = (&self.report, self.chip, self.can_restore()) else {
             return Err("this reader cannot take a backup from the page".to_owned());
         };
-        Plan::of(
+        Plan::restore(
             &self.profile[0],
             (&self.known, &self.marks),
             (report, self.answers.whole_flash(), chip),
             flash,
             description,
         )
+    }
+
+    /// What a set-up would leave on this reader. `flash` and `description` are the backup that was just made of it, `loader` and
+    /// `menu` are inkswitch's own two images. The names in `choices` are those that the owner saw.
+    ///
+    /// # Errors
+    /// Says why it cannot be set up so.
+    pub fn set_up(
+        &self,
+        flash: Vec<u8>,
+        description: &str,
+        loader: Vec<u8>,
+        menu: Vec<u8>,
+        choices: &Choices,
+    ) -> Result<Plan, String> {
+        let is_sound = self.is_compared && self.found().is_some_and(|found| found.stop.is_none());
+        let reader = (self.report.as_ref().filter(|_| is_sound), self.answers.whole_flash(), self.chip);
+        let ((Some(report), Some(whole), Some(chip)), Some(now)) = (reader, &self.overview) else {
+            return Err("this reader cannot be set up from the page".to_owned());
+        };
+        let shared = data::shared(&self.known)?;
+        let built = Built { loader, menu };
+        let given = Given { built, known: &self.known, marks: &self.marks, shared: &shared, now };
+        Plan::set_up(&self.profile[0], &given, (report, whole, chip), (flash, description), choices)
     }
 
     /// Looks at a file that the owner gives for this reader.

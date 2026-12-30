@@ -92,11 +92,13 @@ fn a_restore_brings_the_reader_back() {
     let mut no_table = made(Reader::installed(), |r| r.flash[0x8000..0x9000].fill(0xFF));
     for reader in [&mut ours.clone(), &mut no_loader, &mut no_table] {
         let plan = plan(reader, &backup, |_| {}).unwrap();
+        let told = plan.restored().unwrap();
         assert_eq!(
-            (plan.date().as_str(), plan.other_model(), plan.inkswitch().as_deref()),
+            (told.date.as_str(), told.other_model, told.inkswitch.as_deref()),
             ("2027-01-31", None, Some("absent"))
         );
-        assert!(plan.can_begin() && plan.doubts().is_empty() && plan.overview().unwrap().slots.len() == 2);
+        assert!(plan.can_begin() && told.doubts.is_empty() && told.overview.unwrap().slots.len() == 2);
+        assert!(plan.sets().is_none());
         let mut work = plan.begin("yes").unwrap();
         assert_eq!(work.ranges(), [0, 0x100_0000]);
         let (end, writes) = go(&mut work, reader, &backup, None);
@@ -106,7 +108,7 @@ fn a_restore_brings_the_reader_back() {
     // And one with inkswitch in it, onto the reader as it was sold.
     let mut reader = sold();
     let plan = plan(&reader, &ours.flash, |_| {}).unwrap();
-    assert_eq!(plan.inkswitch().as_deref(), Some("whole"));
+    assert_eq!(plan.restored().unwrap().inkswitch.as_deref(), Some("whole"));
     assert_eq!(go(&mut plan.begin("yes").unwrap(), &mut reader, &ours.flash, None).0.kind, "done");
     assert!(reader.flash == ours.flash);
 }
@@ -157,7 +159,7 @@ fn what_may_not_go_to_this_reader_is_refused_before_the_yes() {
 fn only_the_address_says_whose_backup_it_is() {
     let (backup, mut reader) = (sold().flash, made(Reader::installed(), |_| {}));
     let named = plan(&reader, &backup, |d| d.model = "Another One".to_owned()).unwrap();
-    assert_eq!(named.other_model().as_deref(), Some("Another One"));
+    assert_eq!(named.restored().unwrap().other_model.as_deref(), Some("Another One"));
 
     let before = reader.flash.clone();
     for (other, words) in [("02:00:00:00:00:ac", true), (OURS, false)] {
