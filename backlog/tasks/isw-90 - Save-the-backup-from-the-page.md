@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:36Z'
-updated_date: '2026-12-30T02:39:35Z'
+updated_date: '2026-12-30T02:50:08Z'
 field_updated_at:
-  content: '2026-12-30T02:34:34.359Z'
   status: '2026-12-30T02:39:35.853Z'
   assignee: '2026-12-30T02:39:35.853Z'
+  content: '2026-12-30T02:50:08.952Z'
 labels:
   - phase-3
   - US1
@@ -50,4 +50,24 @@ web/page/ and the object Backup in installer/web. The flash and its description 
 
 <!-- SECTION:NOTES:BEGIN -->
 What the page read of the firmwares before (ISW-89) is no part of a backup: the reader may have run since. A backup is one read of the whole flash, held against the chip's own sum, or else each kept piece is compared with that sum first, and all of them are dropped when the connection ends.
+
+Until question 1 is answered, everything is built but the object that reads the address. Nothing that reads it is merged before.
+
+A backup opens the way to a write only if it equals the reader at that moment. An older one of the same reader can be restored and opens nothing else.
+
+Say at the save: choose a folder that no service copies, because the file holds the passwords of the owner's networks. No address and no serial number in a file's name. While the page waits, the reader is awake on its battery. Not now restarts it, also with an update on trial. The checksum of the chip takes a while after the bar is full. A file that came out wrong is no backup, may hold everything, and is the owner's to delete.
+
+The bytes leave the page's memory when the step ends, and go into no storage of the browser. A test holds that no request leaves the page from the first byte on.
+
+Keep a description made by the page in the test data of the command line, with an address that is plainly made up. The folder windows of macOS and Windows are for ISW-92.
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-30T02:50:07Z
+
+> May the contract specs/002-web-installer/contracts/rules-for-the-page.md get these rows? (1) Backup: for a new one it asks the chip for the two words of the reader's address, and puts them into the description. Nothing else reads them, and the page never shows them. (2) Work: it compares that address before the first write, and says ready. (3) Work: how often the page tries a piece again, and that the chip's own sum of the whole range was right before it answers done. (4) Work: a write names a source and a range in it, and carries no bytes. (5) Lists: the releases that the page got, and which file a slot holds if it was made for another model. (6) That finding is one of the page, or a refusal in Found. Recommended: yes to 1 to 5, and a refusal in Found for 6.
+<!-- SECTION:QUESTIONS:END -->
