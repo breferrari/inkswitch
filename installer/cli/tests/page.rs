@@ -216,6 +216,7 @@ fn a_firmware_that_was_released_for_another_model_stops_the_rules_too() {
     let lists = |digest: &str| {
         let mut lists = Lists::new(&model.brand, &model.name).unwrap();
         let repository = lists.wanted().remove(0);
+        lists.came(&repository);
         // A file counts as another model's only beside one for this model. The pattern is from the data.
         let data = fs::read_to_string(support::repository().join("profiles/releases.toml")).unwrap();
         let line = data.lines().skip_while(|l| !l.contains(&repository)).find(|l| l.starts_with("files")).unwrap();

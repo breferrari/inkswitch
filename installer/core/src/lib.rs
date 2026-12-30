@@ -28,6 +28,7 @@ pub mod names;
 mod otadata;
 pub mod overview;
 pub mod package;
+pub mod picked;
 mod profile;
 pub mod raw;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.

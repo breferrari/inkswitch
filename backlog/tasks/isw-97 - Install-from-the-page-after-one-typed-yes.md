@@ -4,9 +4,9 @@ title: Install from the page after one typed yes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-29T22:18:23Z'
+updated_date: '2026-12-30T16:02:45Z'
 field_updated_at:
-  content: '2026-12-29T22:18:23.437Z'
+  content: '2026-12-30T16:02:45.768Z'
 labels:
   - phase-5
   - US3
@@ -41,10 +41,18 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 - [ ] #6 It passes in Chromium and in Firefox, for each starting point of the draft
 - [ ] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
 - [ ] #8 What the rules say of the anchor stands in the list before the yes
+- [ ] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
+- [ ] #10 A previous version that nobody saw under inkswitch is said to be that before the yes (FR-020), and also that an older version may not read what a newer one saved, unless a try showed that it does
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 The starting points: a reader with the stock firmware alone, one with another firmware alone, and one with inkswitch and two firmwares. Each also with the second slot running.
+
+From ISW-96: what the list says before the yes of a firmware's own update, and of where it was seen (FR-020), goes by the file: by its checksum, or by what it calls itself. It does not go by the name of the choice that the file was given for. Where the file cannot tell, the list says that it is not known.
+
+Two versions of one firmware that the owner puts into both slots are there to stay: both slots get the mark of ISW-112, and each refuses its own update then.
+
+CrossPoint's nightly has only a link: no list that the page may read has its checksum. The page cannot say whose file it is, so it comes in as one the owner vouches for. What FR-020 says before the yes matters most there.
 <!-- SECTION:NOTES:END -->

@@ -1,15 +1,20 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::overview::{overview, Next};
-use inkswitch_core::{raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Step};
+use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
+use inkswitch_core::releases::Firmware;
+use inkswitch_core::{
+    raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Revisions, Step,
+};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::backup::Backup;
 use crate::data;
+use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
 
-const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
+pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
 
 /// What to ask the chip. None of it can write its flash.
 #[wasm_bindgen(getter_with_clone)]
@@ -39,6 +44,7 @@ enum Asked {
 #[wasm_bindgen]
 pub struct Check {
     profile: [Profile; 1],
+    known: Vec<Firmware>,
     answers: Answers,
     asked: Option<Asked>,
     chip: Option<u32>,
@@ -67,6 +73,7 @@ impl Check {
         let (answers, words) = (Answers::default(), Vec::new());
         Ok(Self {
             profile,
+            known: data::firmwares()?,
             answers,
             asked: None,
             chip: None,
@@ -99,7 +106,9 @@ impl Check {
         if self.asked.is_none() && self.closer && self.overview.is_none() {
             match overview(&self.profile[0], &self.answers, FIRMWARES) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
-                Next::Done(overview) => self.overview = Some(Overview::of(&overview)),
+                Next::Done(overview) => {
+                    self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
+                }
             }
         }
         self.asked.and_then(|asked| self.question(asked))
@@ -164,6 +173,21 @@ impl Check {
         let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
         let revision = self.answers.revision()?.to_owned();
         Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
+    }
+
+    /// Looks at a file that the owner gives for this reader.
+    #[must_use]
+    pub fn file(&self, bytes: &[u8]) -> File {
+        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, bytes))
+    }
+
+    /// The same for one that is too long to be read at all. `None` if it is not.
+    #[must_use]
+    pub fn too_long(&self, bytes: f64) -> Option<File> {
+        // A length is a whole number and far below what a float holds.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let is_short = may_be_one(&self.profile[0], bytes as u64);
+        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong)))
     }
 
     /// What is in the slots. `None` while there is a question.

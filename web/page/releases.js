@@ -11,5 +11,7 @@ export async function fill(lists) {
 async function one(repository, lists) {
   const answer = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=100`, { credentials: "omit", cache: "no-cache", signal: AbortSignal.timeout(PATIENCE) });
   if (!answer.ok) throw new Error(`GitHub answered ${answer.status}`);
-  for (const release of await answer.json()) for (const { name, size, digest } of release.assets) lists.add(repository, release.tag_name, name, size, digest ?? "");
+  const all = await answer.json();
+  lists.came(repository);
+  for (const release of all) for (const { name, size, digest } of release.assets) lists.add(repository, release.tag_name, name, size, digest ?? "");
 }

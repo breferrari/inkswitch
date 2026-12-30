@@ -56,6 +56,8 @@ pub struct Slot {
     pub starts: bool,
     /// The SHA-256 of a whole firmware, as that of a file.
     pub sha256: Option<[u8; 32]>,
+    /// What the firmware says of itself: the project's name, and the version. Not made for being shown.
+    pub own: Option<(String, String)>,
 }
 
 /// What is in a slot.
@@ -178,7 +180,8 @@ fn slot(
     record: Option<&Record>,
     rules: &str,
 ) -> Result<Slot, Stop> {
-    let mut slot = Slot { holds: Holds::Unread, name: None, version: None, update: None, starts: false, sha256: None };
+    let mut slot =
+        Slot { holds: Holds::Unread, name: None, version: None, update: None, starts: false, sha256: None, own: None };
     let read = |at, length| answers.bytes(place.offset + at, length, profile.flash_bytes);
     let content = match image::read(place.size, |at, length| read(at, length).map(<[u8]>::to_vec)) {
         Err(Stop::Unreadable) => return Ok(slot),
@@ -198,6 +201,7 @@ fn slot(
     }
     slot.holds = Holds::Whole;
     slot.sha256 = Some(Sha256::digest(bytes).into());
+    slot.own = image.details.as_ref().map(|d| (d.name.clone(), d.version.clone()));
     (slot.name, slot.version) = called(&image, bytes, number, record, rules);
     Ok(slot)
 }

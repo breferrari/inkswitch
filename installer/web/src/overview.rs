@@ -1,6 +1,8 @@
 //! What is in the slots and below them, as the page shows it.
 
 use inkswitch_core::overview::{self, Holds, Purpose, Update};
+use inkswitch_core::releases::Firmware;
+use inkswitch_core::setup;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// What is on a reader.
@@ -11,6 +13,8 @@ pub struct Overview {
     pub slots: Vec<Holding>,
     /// All parts of the flash, in the same order, the slots too.
     pub places: Vec<Place>,
+    /// Why no other firmware can be put on this reader now, if there is a reason in its slots.
+    pub against: Option<String>,
 }
 
 /// What is in one slot.
@@ -31,6 +35,8 @@ pub struct Holding {
     pub starts: bool,
     /// The SHA-256 of a whole firmware. It stays in the page.
     pub sha256: Option<Vec<u8>>,
+    /// Why it cannot be kept, if it cannot.
+    pub cannot_stay: Option<String>,
 }
 
 /// A part of the flash.
@@ -48,14 +54,16 @@ pub struct Place {
 }
 
 impl Overview {
-    pub(crate) fn of(from: &overview::Overview) -> Self {
-        let slots = (0..).zip(&from.slots).map(|(number, slot)| Holding::of(number, slot));
-        Self { slots: slots.collect(), places: from.places.iter().map(Place::of).collect() }
+    /// `model` is brand and name.
+    pub(crate) fn of(from: &overview::Overview, model: &str, known: &[Firmware]) -> Self {
+        let slots = (0..).zip(&from.slots).map(|(number, slot)| Holding::of(number, slot, model, known));
+        let against = setup::against(from).map(|why| why.to_string());
+        Self { slots: slots.collect(), places: from.places.iter().map(Place::of).collect(), against }
     }
 }
 
 impl Holding {
-    fn of(number: u8, from: &overview::Slot) -> Self {
+    fn of(number: u8, from: &overview::Slot, model: &str, known: &[Firmware]) -> Self {
         let holds = match from.holds {
             Holds::Nothing => "nothing",
             Holds::Whole => "whole",
@@ -70,6 +78,7 @@ impl Holding {
             on_trial: from.update == Some(Update::OnTrial),
             starts: from.starts,
             sha256: from.sha256.map(Vec::from),
+            cannot_stay: setup::against_keeping(from, number, model, known).map(|why| why.to_string()),
         }
     }
 }

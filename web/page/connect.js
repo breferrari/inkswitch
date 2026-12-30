@@ -63,7 +63,7 @@ export function drawFound(name, found, overview, checked, { save, leave }) {
     ...drawOverview(overview, found.inkswitch),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
-    element("p", { className: "note" }, "This page can save a backup, and can't change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
+    element("p", { className: "note" }, "This page can save a backup and help you choose, and can't change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
     element("p", { className: "soft" }, "Your reader stays awake while it waits, and that uses its battery. Not now restarts it."),
     element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
   ];
@@ -71,6 +71,12 @@ export function drawFound(name, found, overview, checked, { save, leave }) {
 
 /** What follows any end: how to use the reader again, and the way back to the start. */
 export const rest = (told, start) => [byHand(told), again(start)];
+
+/** After the backup: the way on. */
+export const drawOnward = (next) => element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: next }, "Choose the firmwares"));
+
+/** With a part of inkswitch there is something to end first. */
+export const drawPart = () => element("p", { className: "note" }, "A part of inkswitch is on your reader. Run the command that was cut off again, or restore the backup from before it. Then come back.");
 
 /** The owner ended it. */
 export const drawStopped = (told, start) => [element("h1", {}, "You stopped it"), element("p", {}, element("b", {}, "Nothing was written to your reader.")), byHand(told), again(start)];

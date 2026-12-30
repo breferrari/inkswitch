@@ -5,7 +5,7 @@ use inkswitch_core::install::{plan, Built};
 use inkswitch_core::steps::Write;
 use sha2::{Digest, Sha256};
 
-use super::{image, profile, Reader};
+use super::{image, profile, table, Reader};
 
 pub const FIRST: usize = 0x1_0000;
 pub const SECOND: usize = 0x7F_0000;
@@ -138,4 +138,23 @@ pub fn installed(slots: [bool; 2], chosen: u32) -> (Vec<u8>, Vec<u8>) {
     let plan = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names).unwrap();
     let flash = after(&reader.flash, plan.steps.writes("yes").unwrap());
     (reader.flash, flash)
+}
+
+/// The partitions of a package: its settings, and two places for a firmware.
+const PACKED: [(u8, u8, u32, u32, &str); 4] = [
+    (1, 2, 0x9000, 0x5000, "nvs"),
+    (1, 0, 0xE000, 0x2000, "otadata"),
+    (0, 0x10, 0x1_0000, 0x7E_0000, "app0"),
+    (0, 0x11, 0x7F_0000, 0x7E_0000, "app1"),
+];
+
+/// A package with these bytes where the first firmware belongs. It ends with them, as a maker's does.
+pub fn package(app: &[u8]) -> Vec<u8> {
+    let mut file = firmware("a loader", 9000);
+    file[32..36].fill(0); // a loader has no app description
+    file.resize(FIRST, 0xFF);
+    let table = table(&PACKED);
+    file[0x8000..0x8000 + table.len()].copy_from_slice(&table);
+    file.extend(app);
+    file
 }

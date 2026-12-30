@@ -60,6 +60,29 @@ function steps(page) {
   return { press, pick, connect, end, leave };
 }
 
+/** The browser's private file system stands in for the folder that an owner picks. */
+export const FOLDER = `window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("backups", { create: true });`;
+
+/** Goes on from the look at a reader, through its backup, to the choice of the firmwares. The page was opened with `more: FOLDER`. */
+export async function toChoice(page) {
+  for (const [words, title] of [["Save a backup", "Save a backup"], ["Choose a folder", "Your backup is saved"], ["Choose the firmwares", ""]]) {
+    await page.press(`(b) => b.textContent === '${words}'`);
+    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 40000), await page.run(text));
+  }
+}
+
+/** Gives files to the page, by name and bytes, as an owner picks or drops them. */
+export const give = (page, files, how = "pick") =>
+  page.run(`(() => {
+    const all = new DataTransfer(), zone = document.querySelector("#step .drop");
+    for (const [name, bytes] of ${JSON.stringify(files.map(([name, bytes]) => [name, bytes.toString("base64")]))}) all.items.add(new File([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], name));
+    if (${how === "drop"}) return zone.dispatchEvent(new DragEvent("drop", { dataTransfer: all, bubbles: true, cancelable: true })), 0;
+    const input = zone.querySelector("input");
+    input.files = all.files;
+    input.dispatchEvent(new Event("change"));
+    return 0;
+  })()`);
+
 /** Nothing that writes the flash went out, no register but those named, and no question for what is the owner's, or for the reader's address. A backup asks for both. */
 export function harmless(chip, { backup = false } = {}) {
   const word = (data, at) => data.readUInt32LE(at);

@@ -5,11 +5,12 @@ import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawStop, drawStopped, rest } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawOnward, drawPart, drawStop, drawStopped, rest } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
 import { fill } from "./releases.js";
+import { choose } from "./choose.js";
 import { save } from "./save.js";
 import { nothing } from "./steps.js";
 
@@ -26,6 +27,8 @@ async function start() {
     place("step").replaceChildren(note("This page does nothing inside another page. ", element("a", { href: location.href, target: "_top" }, "Open it alone")));
     return;
   }
+  // A file that misses its place would be opened by the browser, and the page with all that it knows would be gone.
+  for (const kind of ["dragover", "drop"]) window.addEventListener(kind, (event) => event.preventDefault());
   build = JSON.parse(place("build").textContent);
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
   const known = releases();
@@ -44,10 +47,10 @@ const plain = ({ brand, name, works, why_not: why, questions }) => ({ brand, nam
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 function show(drawn, isNew = true) {
   const step = place("step");
-  const pressed = step.contains(document.activeElement) ? document.activeElement.textContent : null;
+  const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};
   step.replaceChildren(...drawn.filter((one) => one != null));
   if (!isNew) {
-    [...step.querySelectorAll("button")].find((button) => button.textContent === pressed)?.focus();
+    ((id && document.getElementById(id)) || [...step.querySelectorAll("button")].find((button) => button.textContent === pressed))?.focus(); // two may have the same words
     return;
   }
   const title = step.querySelector("h1");
@@ -95,6 +98,9 @@ async function connect(model, again) {
       };
       const overview = await lookCloser(reader, check, progress), stop = await compare(model, check, overview, tell);
       if (!stop.stop) {
+        const { lists } = stop, isPart = found.inkswitch === "partial";
+        const go = (told) => choose({ check, overview, lists, model: model.name, told, show, again, rest: () => rest(told, again) });
+        session.onward = (told) => [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)];
         const next = { save: () => save(session), leave: async () => show(drawStopped(await leave(), again)) };
         return show(drawFound(model.name, found, overview, stop.checked, next));
       }
@@ -115,7 +121,7 @@ async function compare(model, check, overview, tell) {
   const checked = await fill(lists);
   check.compare(lists);
   const found = check.found();
-  return found.stop ? found : { checked };
+  return found.stop ? found : { checked, lists };
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));

@@ -21,6 +21,9 @@ fn a_firmware_of_another_model_is_told_by_its_sum_alone() {
     let line = data.lines().skip_while(|l| !l.contains(&repository)).find(|l| l.starts_with("files")).unwrap();
     let ours = line.split('"').nth(3).unwrap().replace('*', "9");
     let digest = |byte: &str| format!("sha256:{}", byte.repeat(32));
+    lists.add(&repository, "9", &ours, 1000.0, &digest("bb"));
+    lists.came(&repository);
+    assert_eq!(lists.for_another(&[0xbb; 32]), None, "what comes before its list is left out");
     lists.add(&repository, "9", &ours, 1000.0, &digest("aa"));
     lists.add(&repository, "9", "other-9.bin", 2000.0, &digest("bb"));
     assert_eq!(lists.for_another(&[0xbb; 32]).as_deref(), Some("other-9.bin"));

@@ -31,6 +31,15 @@ pub struct Firmware {
     pub not_seen_to_work: Vec<NotSeen>,
 }
 
+impl Firmware {
+    /// Whether a file of this firmware may call itself so. A build of the night has the name of its release.
+    #[must_use]
+    pub fn may_call_itself(&self, name: &str) -> bool {
+        let of_release = || self.name.strip_prefix(name).is_some_and(|rest| rest.starts_with(' '));
+        self.name == name || (self.channel == Channel::Nightly && of_release())
+    }
+}
+
 /// How often a firmware comes out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channel {
@@ -142,10 +151,7 @@ impl Firmware {
     /// own release has a file for this model, and no file for this model has the same sum. Else it is not known.
     #[must_use]
     pub fn for_another<'a>(&self, model: &str, list: &'a [Offered], sha256: &[u8; 32]) -> Option<&'a Offered> {
-        let pattern = self.files.iter().find_map(|(of, source)| match source {
-            Source::Pattern(pattern) if of == model => Some(pattern),
-            _ => None,
-        })?;
+        let pattern = self.pattern(model)?;
         let ours = |file: &&Offered| fits(pattern, &file.name);
         if list.iter().filter(ours).any(|file| file.sha256 == *sha256) {
             return None;
@@ -153,6 +159,45 @@ impl Firmware {
         let known = |release: &str| list.iter().filter(ours).any(|file| file.release == release);
         list.iter().find(|file| file.sha256 == *sha256 && known(&file.release))
     }
+
+    /// The file with this SHA-256, if the project released it for this model.
+    #[must_use]
+    pub fn released<'a>(&self, model: &str, list: &'a [Offered], sha256: &[u8; 32]) -> Option<&'a Offered> {
+        let pattern = self.pattern(model)?;
+        list.iter().find(|file| file.sha256 == *sha256 && fits(pattern, &file.name))
+    }
+
+    /// The files for this model, one for each version, with the highest version first. One from before a release, such as
+    /// `2.1.0rc`, is never among them.
+    #[must_use]
+    pub fn by_version<'a>(&self, model: &str, list: &'a [Offered]) -> Vec<&'a Offered> {
+        let ours = |file: &&Offered| self.pattern(model).is_some_and(|pattern| fits(pattern, &file.name));
+        let mut all: Vec<_> =
+            list.iter().filter(ours).filter_map(|file| Some((numbers(file.version())?, file))).collect();
+        // The sort keeps the order of the list, so of two with the same version the first one counts.
+        all.sort_by(|a, b| b.0.cmp(&a.0));
+        all.dedup_by(|a, b| a.0 == b.0);
+        all.into_iter().map(|(_, file)| file).collect()
+    }
+
+    /// The release that this is a build of the night of, by the name.
+    #[must_use]
+    pub fn release_in<'a>(&self, all: impl IntoIterator<Item = &'a Self>) -> Option<&'a Self> {
+        all.into_iter().find(|of| of.name != self.name && self.may_call_itself(&of.name))
+    }
+
+    fn pattern(&self, model: &str) -> Option<&str> {
+        self.files.iter().find_map(|(of, source)| match source {
+            Source::Pattern(pattern) if of == model => Some(pattern.as_str()),
+            _ => None,
+        })
+    }
+}
+
+/// `2.1.0` as numbers. `None` if there is anything else in it.
+fn numbers(version: &str) -> Option<Vec<u32>> {
+    let part = |text: &str| text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok())?;
+    version.split('.').map(part).collect()
 }
 
 /// A file in the project's list, with the SHA-256 that the list gives.
@@ -166,6 +211,30 @@ pub struct Offered {
     pub size: u64,
     /// Its checksum.
     pub sha256: [u8; 32],
+}
+
+impl Offered {
+    /// The version, as the release is called.
+    #[must_use]
+    pub fn version(&self) -> &str {
+        self.release.strip_prefix('v').unwrap_or(&self.release)
+    }
+
+    /// Where the file is. The release and the name came over the network, so there is no address if anything else than letters,
+    /// digits and `. _ + -` is in them.
+    #[must_use]
+    pub fn address(&self, repository: &str) -> Option<String> {
+        let plain = |text: &str| {
+            !text.is_empty()
+                && !text.starts_with('.')
+                && text.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+        };
+        let (release, name) = (&self.release, &self.name);
+        (plain(release) && plain(name)).then(|| {
+            let part = |text: &str| text.replace('+', "%2B");
+            format!("https://github.com/{repository}/releases/download/{}/{}", part(release), part(name))
+        })
+    }
 }
 
 /// Whether a name fits a pattern, where `*` stands for anything.
