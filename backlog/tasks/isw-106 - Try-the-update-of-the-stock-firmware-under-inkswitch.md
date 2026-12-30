@@ -1,9 +1,14 @@
 ---
 id: ISW-106
 title: Try the update of the stock firmware under inkswitch
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:18:28Z'
+updated_date: '2026-12-30T03:49:00Z'
+field_updated_at:
+  status: '2026-12-30T03:49:00.105Z'
+  assignee: '2026-12-30T03:49:00.105Z'
 labels:
   - phase-5
   - US3
@@ -18,6 +23,9 @@ ordinal: 92000
 workflow_history:
   - at: '2026-12-29T22:18:31Z'
     status: To Do
+  - at: '2026-12-30T03:49:00Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
