@@ -612,6 +612,27 @@ fn without_a_word_what_starts_now_starts_afterwards() {
     }
 }
 
+/// With one new firmware nobody has to say which one starts: either one that was there does, or there is no list at all.
+#[test]
+fn one_new_firmware_never_leaves_the_start_open() {
+    let images = Images::new();
+    let three = released(&images.0[2]);
+    let (new, keep) = (Choice::New(&three, "Three"), Choice::Keep(Some("Kept")));
+    for case in [false, true].iter().flat_map(|is_there| cases(&images, *is_there)) {
+        for choices in [[new, keep], [keep, new]] {
+            match plan_without_start(&case, choices) {
+                Ok(got) => {
+                    let standing = got.after.each_ref().map(|slot| slot.as_ref().map(|s| s.standing));
+                    assert_ne!(standing[usize::from(got.start)], Some(Standing::New), "{}", case.text);
+                    let at_once = [Standing::Runs, Standing::Copied].map(|s| standing.contains(&Some(s)));
+                    assert_ne!(at_once, [true, true], "{}", case.text);
+                }
+                Err(why) => assert_ne!(why, SetupRefusal::NoStart, "{}", case.text),
+            }
+        }
+    }
+}
+
 /// A run that was cut had other files. What it left whole is in no backup.
 #[test]
 fn what_no_backup_has_is_told() {

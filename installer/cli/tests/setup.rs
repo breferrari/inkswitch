@@ -195,7 +195,7 @@ fn what_moves_is_told_and_starts() {
     has(
         asked(&out),
         &[
-            "\"a_library\" in the first slot. It is copied there from the second slot",
+            "\"a_library\" in the first slot. It moves there from the second slot",
             "Nothing in the second slot.",
             "\"a_library\", in the first slot, is the one that starts",
             "it is the one that starts now",
@@ -337,6 +337,49 @@ fn a_firmware_without_a_name() {
     let (end, out, _) = it.setup("Mine\nyes\n");
     assert_eq!(end, End::Success, "{out}");
     has(&out, &["A name for the firmware in the second slot", "\"Mine\" in the second slot"]);
+}
+
+/// The same where that firmware moves: its name is typed for the second slot, and goes with it, also in a run after a cut.
+#[test]
+fn a_firmware_without_a_name_that_moves() {
+    let mut nameless = firmware("two", 9000);
+    nameless[80..112].fill(0);
+    support::made::seal(&mut nameless);
+    let reader = sold([None, Some(&nameless)], [None, Some((2, u32::MAX))]);
+    let mut it = Try::new(&reader, &["--first", "keep", "--second", "keep"]).say("cut", "3 middle");
+    let (end, out, _) = it.setup("Mine\nyes\n");
+    assert_eq!(end, End::Failure, "{out}");
+    has(
+        &out,
+        &["\"Mine\" in the first slot. It moves there", " --first keep --second keep --second-name 'Mine' --start 1\n"],
+    );
+    it = it.say("cut", "0 ");
+    it.ask(&["--first", "keep", "--second", "keep", "--second-name", "Mine", "--start", "1"]);
+    let (end, out, _) = it.setup(YES);
+    assert_eq!(end, End::Success, "{out}");
+    has(asked(&out), &["\"Mine\" in the first slot. It moves there", "goes on where it stopped"]);
+    assert!(it.flash()[FIRST..].starts_with(&nameless));
+    assert!(it.flash()[0xFC_E000..0xFD_0000].windows(4).any(|w| w == b"Mine"), "the menu has the name");
+}
+
+/// A new firmware for the only slot with one: nothing else could start meanwhile. It is not said that both are new.
+#[test]
+fn the_only_firmware_is_not_written_over() {
+    let app = firmware("one", 0x3_0000);
+    let mut there = Reader::as_sold();
+    there.flash = installed([true, false], 0).1;
+    for (reader, what) in [
+        (sold([Some(&app), None], [Some((1, 2)), None]), ["--first", "@/three.bin", "--second", "keep"]),
+        (there, ["--first", "@/three.bin", "--second", "keep"]),
+    ] {
+        let mut it = Try::new(&reader, &what);
+        let (end, out, log) = it.setup("Three\nyes\n");
+        assert_eq!((end, writes(&log)), (End::Refusal, 0), "{out}");
+        has(
+            &out,
+            &["nothing else would start while the first slot is written. Put the new firmware into the second slot"],
+        );
+    }
 }
 
 /// Something came to the reader since the backup, so a run may not go on from it.

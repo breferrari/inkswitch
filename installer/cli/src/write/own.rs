@@ -39,8 +39,8 @@ pub(super) struct Writes<'a> {
     pub(super) hands: Hands<'a>,
     pub(super) job: &'a Job<'a>,
     pub(super) steps: &'a Steps,
-    /// The original loader and table, to be saved before the first write, if inkswitch comes to the reader.
-    pub(super) originals: Option<&'a [u8]>,
+    /// The original loader and table, to be saved before the first write, if inkswitch comes to the reader. With what the backup says of itself.
+    pub(super) originals: Option<(&'a Description, &'a [u8])>,
 }
 
 /// How it went. What was written is told by whoever began it.
@@ -174,8 +174,7 @@ impl Own {
         };
         // The next run knows by this note that it may go on from the backup, so without it nothing begins.
         let mut ready = |out: &mut dyn Write| {
-            let of = self.earlier.as_ref().or(self.made.get()).map(|(description, _)| description);
-            if let Some((originals, of)) = originals.zip(of) {
+            if let Some((of, originals)) = originals {
                 if !originals::save(&self.place, of, originals, out)? {
                     return Ok(false);
                 }

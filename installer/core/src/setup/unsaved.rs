@@ -7,6 +7,9 @@ use crate::profile::Profile;
 
 /// What is whole on the reader now, and is neither in the backup nor in the files. `new` are the files, and `reader` is what
 /// the reader holds now. `rules` is the text of `profiles/firmwares.txt`.
+///
+/// The firmwares of the backup count as written ones, and not only as saved ones: a set-up moves them, so a cut may have left a piece
+/// of one in another slot.
 #[must_use]
 pub fn unsaved(
     profile: &Profile,

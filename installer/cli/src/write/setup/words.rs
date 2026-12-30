@@ -90,7 +90,7 @@ fn holds(number: u8, after: Option<&Slot>, comes: bool, out: &mut dyn Write) -> 
         Standing::Copied => {
             writeln!(
                 out,
-                "  \"{name}\" in the {at} slot. It is copied there from the {} slot, because the",
+                "  \"{name}\" in the {at} slot. It moves there from the {} slot, because the",
                 slot(1 - number)
             )?;
             writeln!(out, "  {at} one held nothing that starts, and something has to start while the rest is written.")
@@ -176,7 +176,7 @@ fn doubtful(setup: &Setup, out: &mut dyn Write) -> io::Result<()> {
     )?;
     writeln!(
         out,
-        "If its screen stays as it is then, run the same command again, or go one of the ways back, over USB."
+        "If nothing changes on its screen then, run the same command again, or go one of the ways back, over USB."
     )
 }
 

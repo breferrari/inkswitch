@@ -174,7 +174,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         let unsaved = unsaved(profile, backup, new, &found.flash, FIRMWARES);
         words::explain(&told, found.begin, &unsaved, out)
     };
-    let writes = Writes { hands, job: &job, steps: &setup.steps, originals: setup.originals.as_deref() };
+    let originals = setup.originals.as_deref().map(|originals| (description, originals));
+    let writes = Writes { hands, job: &job, steps: &setup.steps, originals };
     match own.carry_out(&writes, &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}

@@ -258,7 +258,8 @@ pub fn plan(
     Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, steps })
 }
 
-/// The slot of the firmware that starts now, or else of another one that was there. `None` if both are new.
+/// The slot of the firmware that starts now, or else of another one that was there. `None` if both are new. A list never ends with the
+/// one that starts now both in its place and copied: it is copied only from the second slot, and that is empty or gets a new one then.
 fn still_there(order: &Order) -> Option<u8> {
     let find = |is: fn(Standing) -> bool| {
         (0u8..).zip(&order.slots).find(|(_, w)| w.as_ref().is_some_and(|w| is(w.standing))).map(|(slot, _)| slot)
