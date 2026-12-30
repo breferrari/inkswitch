@@ -227,3 +227,30 @@ fn another_reader_after_the_yes() {
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
     has(&out, &["from another reader", "Nothing was written"]);
 }
+
+/// Two firmwares from before the mark get it, also from the build that is there already. A cut in the table is mended by the
+/// same command.
+#[test]
+fn two_firmwares_are_marked() {
+    let old = || {
+        let it = Try::new();
+        it.change(|flash| flash[0x8000..0x8C00].copy_from_slice(&support::installed_table()));
+        it
+    };
+    let mut it = old();
+    it.has_build(&built());
+    let (end, out, log) = it.update(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Success, 1), "{out}");
+    has(&out, &["Both slots are marked as read-only", "as the last step"]);
+    assert!(it.flash() == it.before, "more than the table differs from a reader that was marked at once");
+
+    for (number, how) in [(1, "middle"), (2, "middle"), (3, "before"), (3, "middle"), (3, "wrong")] {
+        let mut it = old().say("cut", &format!("{number} {how}"));
+        let (end, out, _) = it.update(YES);
+        assert_eq!((end, out.contains("Reset does not help")), (End::Failure, number > 1), "{number} {how}: {out}");
+        it = it.say("cut", "0 ");
+        let (end, out, log) = it.update(YES);
+        assert_eq!((end, count(&log, "read-flash 0x0 0x1000000")), (End::Success, 0), "{number} {how}: {out}");
+        assert!(it.is_updated(), "{number} {how}");
+    }
+}

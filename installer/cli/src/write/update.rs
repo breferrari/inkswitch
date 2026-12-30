@@ -6,14 +6,14 @@ use std::io::{self, BufRead, Write};
 
 use inkswitch_core::install::Built;
 use inkswitch_core::lead::{Found, Job, Work};
-use inkswitch_core::update::{fits, parts, plan};
+use inkswitch_core::update::{fits, may_mark, parts, plan};
 use inkswitch_core::{Inkswitch, Profile};
 
 use crate::ask;
 use crate::esptool::{Esptool, Problem};
 use crate::write::own::{Change, Own, Went, Writes};
 use crate::write::steps::Hands;
-use crate::write::{build, waiting, Outcome, Reader};
+use crate::write::{build, waiting, Outcome, Reader, FIRMWARES};
 
 pub(super) const CHANGE: Change = Change {
     note: ".update",
@@ -44,14 +44,16 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     let own = &ready.own;
     let asked = ask(esptool, profiles, out)?;
     let report = &asked.report;
-    if let Err(why) = fits(report) {
+    if let Err(why) = fits(report, own.earlier().is_some()) {
         return refused(&why, out);
     }
-    let Some(profile) = profiles.iter().find(|p| Some(&p.model) == report.model.as_ref()) else {
+    // After a cut in the table the reader's own may say nothing. The backup knows the model then.
+    let model = own.earlier().map(|(d, _)| &d.model).or(report.model.as_ref());
+    let Some(profile) = profiles.iter().find(|p| Some(&p.model) == model) else {
         return refused(&"no profile is for this model", out);
     };
     // All that can be known of the build comes before the backup, which takes minutes.
-    if own.earlier().is_none() {
+    if own.earlier().is_none() && !may_mark(report) {
         match is_there(esptool, profile, &ready.built, out) {
             Ok(Ok(false)) => {}
             Ok(Ok(true)) => {
@@ -64,7 +66,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     }
     let Some(backup) = own.backup(reader, &asked, out)? else { return Ok(Outcome::Refused) };
     let (description, backup) = backup;
-    let update = match plan(profile, backup, &ready.built) {
+    let update = match plan(profile, backup, &ready.built, FIRMWARES) {
         Ok(update) => update,
         Err(why) => {
             own.stays(out)?;

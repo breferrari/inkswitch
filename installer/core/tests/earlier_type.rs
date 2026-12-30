@@ -1,4 +1,5 @@
-//! A reader that has the small partition with the type from before. Each command works on it, and none changes its table.
+//! A reader that has the small partition with the type from before. Each command works on it, and none changes that type. With
+//! two firmwares the table gets the mark on both slots, as the last write, and nothing else in it changes.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod support;
@@ -45,20 +46,34 @@ fn goes_on(what: &str, now: &[u8], cut: &[u8], steps: &Steps) {
     assert!(got[..RECORD.start] == end[..RECORD.start] && got[RECORD.end..] == end[RECORD.end..], "{what}");
 }
 
-/// Goes through the list, and through a run that goes on after a cut in each write. The table stays.
+/// The table with the mark on both slots, and all else as before.
+fn marked() -> Vec<u8> {
+    let mut parts = profile().installed;
+    for p in &mut parts {
+        match p.label.as_str() {
+            "littlefs" => p.subtype = 0x82,
+            "app0" | "app1" => p.flags = table::READONLY,
+            _ => {}
+        }
+    }
+    table::build(&parts).unwrap()
+}
+
+/// Goes through the list, and through a run that goes on after a cut in each write.
 fn holds(what: &str, now: &[u8], steps: &Steps) {
     let writes: &[Write] = steps.writes("yes").unwrap();
     assert!(!writes.is_empty(), "{what}: nothing to do");
     let mut flash = now.to_vec();
     for (n, write) in writes.iter().enumerate() {
         let range = write.range();
-        assert!(range.end <= TABLE.start || range.start >= TABLE.end, "{what}: write {n} is in the table's sector");
+        let last = n + 1 == writes.len();
+        assert_eq!(range.start < TABLE.end && range.end > TABLE.start, last, "{what}: write {n}");
         let cut = cut_in(&flash, write);
         goes_on(&format!("{what}: write {n}"), now, &cut, steps);
         write.apply(&mut flash);
     }
     assert_eq!(steps.done(&backup(now), &flash), Some(writes.len()), "{what}");
-    assert!(flash[TABLE] == now[TABLE], "{what}: the table changed");
+    assert!(flash[0x8000..0x8C00] == marked()[..], "{what}: the table is another one");
     assert_eq!(look(&flash).inkswitch, Some(Inkswitch::Whole), "{what}");
 }
 
@@ -67,7 +82,7 @@ fn released() -> Released {
 }
 
 #[test]
-fn add_leaves_the_table() {
+fn add_marks_the_slots() {
     for (slots, to) in [([true, true], 0), ([true, true], 1), ([true, false], 1)] {
         let (_, now) = earlier(slots);
         let got = add::plan(&profile(), &backup(&now), &released(), "Three", Some(to), "").unwrap();
@@ -76,13 +91,13 @@ fn add_leaves_the_table() {
 }
 
 #[test]
-fn update_leaves_the_table() {
+fn update_marks_the_slots() {
     let (_, now) = earlier([true, true]);
-    holds("update", &now, &update::plan(&profile(), &backup(&now), &newer()).unwrap().steps);
+    holds("update", &now, &update::plan(&profile(), &backup(&now), &newer(), "").unwrap().steps);
 }
 
 #[test]
-fn setup_leaves_the_table() {
+fn setup_marks_the_slots() {
     let new = released();
     for slots in [[true, true], [true, false]] {
         let (_, now) = earlier(slots);

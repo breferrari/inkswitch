@@ -165,6 +165,15 @@ impl<'a> Order<'a> {
         self.note_alone()
     }
 
+    /// Marks both slots as read-only, unless they are. The last write: one that is cut there needs the backup.
+    pub(crate) fn keep_apart(&mut self, profile: &Profile, flash: &[u8]) -> Result<(), Stuck> {
+        if let Some(write) = apart::write(profile, flash).ok_or(Stuck::Profile)? {
+            self.list.writes.push(write);
+            self.mark();
+        }
+        Ok(())
+    }
+
     fn hold(&mut self, slot: u8, offset: u32, bytes: &[u8], standing: Standing) -> Result<(), Stuck> {
         let whole = Whole { piece: Piece { offset, bytes: bytes.to_vec() }, standing };
         *self.slots.get_mut(usize::from(slot)).ok_or(Stuck::Profile)? = Some(whole);

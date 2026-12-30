@@ -65,7 +65,7 @@ impl Made {
 
     fn of(before: Vec<u8>) -> Self {
         let backup = backup(&before);
-        let steps = update::plan(&profile(), &backup, &newer()).unwrap().steps;
+        let steps = update::plan(&profile(), &backup, &newer(), "").unwrap().steps;
         Self { backup, before, steps }
     }
 

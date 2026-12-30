@@ -125,7 +125,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         ("update", [loader, menu]) => {
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            update::plan(&profile, &now, &built)?.steps
+            update::plan(&profile, &now, &built, "")?.steps
         }
         _ => return Err("see the head of this file".into()),
     };

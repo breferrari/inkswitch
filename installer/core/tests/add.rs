@@ -3,7 +3,8 @@
 
 mod support;
 
-use inkswitch_core::add::{check_name, plan, AddRefusal, Addition, Held, Released};
+use inkswitch_core::add::{check_name, fits, plan, AddRefusal, Addition, Held, Released};
+use inkswitch_core::apart::Keeps;
 use inkswitch_core::record::{decode, encode, Record, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch};
@@ -425,18 +426,21 @@ fn it_marks_both_slots_at_the_end() {
     for now in [old, one] {
         let got = addition(&now, Some(1)).unwrap();
         let (last, before) = writes(&got).split_last().unwrap();
-        assert!(got.marks && last.part == Part::Table && before.iter().all(|w| w.part != Part::Table));
+        assert!(last.part == Part::Table && before.iter().all(|w| w.part != Part::Table));
         let flash = after(&now, writes(&got));
         assert!(flash[0x8000..0x8C00] == marked_table()[..]);
         assert_eq!(inside(&[profile()], "ESP32-S3", flash.clone()).inkswitch, Some(Inkswitch::Whole));
         // A second one goes over the first without a write of the table.
-        let again = addition(&flash, Some(0)).unwrap();
-        assert!(!again.marks && writes(&again).iter().all(|w| w.part != Part::Table));
+        let again = plan(&profile(), &backup(&flash), &released(&new()).unwrap(), "Four", Some(0), "").unwrap();
+        assert!(writes(&again).iter().all(|w| w.part != Part::Table));
         // A run after a cut inside the table goes on there.
         let mut cut = after(&now, before);
         for part in [0, 40, 256] {
             cut[0x8000..0x9000].fill(0xFF);
             cut[0x8000..0x8000 + part].copy_from_slice(&last.bytes[..part]);
+            let report = inside(&[profile()], "ESP32-S3", cut.clone());
+            assert!(matches!(fits(&report, false), Err(AddRefusal::Reader(_))), "cut at {part}");
+            assert_eq!(fits(&report, true), Ok(()), "cut at {part}");
             assert_eq!(got.steps.done(&backup(&now), &cut), Some(before.len()), "cut at {part}");
         }
     }
@@ -453,7 +457,26 @@ fn the_mark_changes_nothing_else_in_the_table() {
     let flash = after(&now, writes(&addition(&now, None).unwrap()));
     let got = table::parse(&flash[0x8000..0x8C00], 16 << 20).partitions;
     for (was, is) in parts.iter().zip(&got) {
-        assert_eq!(is, &table::Partition { readonly: was.kind == 0 && was.subtype >= 0x10, ..was.clone() });
+        let flags = if was.kind == 0 && was.subtype >= 0x10 { table::READONLY } else { 0 };
+        assert_eq!(is, &table::Partition { flags, ..was.clone() });
     }
     assert_eq!(parts.len(), got.len());
+}
+
+/// The version of ESP-IDF says whether a firmware knows the mark, for the one that comes and for the one that stays.
+#[test]
+fn whether_a_firmware_keeps_to_the_mark() {
+    let with = |image: Vec<u8>, idf: &[u8]| {
+        changed(image, |i| {
+            i[32 + 112..32 + 144].fill(0);
+            i[32 + 112..32 + 112 + idf.len()].copy_from_slice(idf);
+        })
+    };
+    for (idf, keeps) in [(&b"v5.5.5"[..], Keeps::Yes), (b"v4.4.7-dirty", Keeps::No), (b"", Keeps::Unknown)] {
+        assert_eq!(released(&with(new(), idf)).unwrap().keeps(), keeps);
+        let (_, mut now) = installed([true, true], 0);
+        let one = with(images()[0].clone(), idf);
+        now[SLOTS[0]..SLOTS[0] + one.len()].copy_from_slice(&one);
+        assert_eq!(addition(&now, Some(1)).unwrap().stays_keeps, keeps);
+    }
 }

@@ -2,6 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
+use inkswitch_core::apart::Keeps;
 use inkswitch_core::lead::Place as At;
 use inkswitch_core::remove::Held;
 use inkswitch_core::steps::Part;
@@ -98,6 +99,31 @@ pub(super) fn same_places(out: &mut dyn Write) -> io::Result<()> {
         out,
         "what the other saved, such as passwords, settings or your page in a book. The books themselves stay."
     )
+}
+
+/// That neither firmware writes over the other one from now on, and what that costs. `two` has the names.
+pub(super) fn kept_apart(two: [(&str, Keeps); 2], out: &mut dyn Write) -> io::Result<()> {
+    writeln!(out, "  Both slots are marked as read-only, so that no firmware puts its own update over the other one.")?;
+    writeln!(out, "  A firmware refuses its own updates then. To update one, use inkswitch add with the new file.")?;
+    for (name, keeps) in two {
+        match keeps {
+            Keeps::Yes => {}
+            Keeps::No => writeln!(
+                out,
+                "  \"{name}\" is built with an ESP-IDF that does not know the mark: its update may still replace the other one."
+            )?,
+            Keeps::Unknown => {
+                writeln!(out, "  inkswitch cannot tell whether \"{name}\" keeps to the mark. Do not update it by itself.")?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// After a cut in the partition table, of a list that has it last.
+pub(super) fn cut_in_the_table(out: &mut dyn Write) -> io::Result<()> {
+    writeln!(out, "If it is cut off in the last step, the partition table, the reader does not start and its screen does not change.")?;
+    writeln!(out, "Then it needs USB: the same command mends it.")
 }
 
 /// The two ways back to a backup that a command made itself.

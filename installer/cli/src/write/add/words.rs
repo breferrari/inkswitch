@@ -3,10 +3,15 @@
 use std::io::{self, Write};
 
 use inkswitch_core::add::{Addition, Held};
+use inkswitch_core::apart::Keeps;
+use inkswitch_core::lead::Place as At;
+use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use crate::backup::Place;
-use crate::write::words::{back, firmware, no_hash, quoted, same_places, slot, still_in_download_mode};
+use crate::write::words::{
+    back, cut_in_the_table, firmware, kept_apart, no_hash, quoted, same_places, slot, still_in_download_mode,
+};
 use crate::Port;
 
 /// The firmware to add.
@@ -14,6 +19,7 @@ pub(super) struct New<'a> {
     pub(super) file: &'a str,
     pub(super) name: &'a str,
     pub(super) has_hash: bool,
+    pub(super) keeps: Keeps,
 }
 
 /// What is on the reader before the first write.
@@ -68,7 +74,15 @@ pub(super) fn explain(
     if !new.has_hash {
         no_hash(out)?;
     }
-    writeln!(out, "  The loader, the partition table and the card stay as they are.")?;
+    let stays = addition.stays.name.as_deref().unwrap_or("The firmware that stays");
+    kept_apart([(new.name, new.keeps), (stays, addition.stays_keeps)], out)?;
+    let marks = addition.steps.parts().any(|part| part == Part::Table);
+    if marks {
+        writeln!(out, "  The partition table is written for that, as the last step.")?;
+        writeln!(out, "  The loader and the card stay as they are.")?;
+    } else {
+        writeln!(out, "  The loader, the partition table and the card stay as they are.")?;
+    }
     writeln!(
         out,
         "\ninkswitch cannot tell whether the file was made for this reader. One for another device with the"
@@ -84,6 +98,9 @@ pub(super) fn explain(
         out,
         "If it is cut off, the same command goes on where it stopped. The firmware that stays still starts."
     )?;
+    if marks {
+        cut_in_the_table(out)?;
+    }
     writeln!(out, "Whenever you want the reader as it was before this, this is the way:")?;
     back(port, profile, place, out)?;
     writeln!(out)
@@ -92,7 +109,7 @@ pub(super) fn explain(
 pub(super) fn go_on(
     new: &New,
     addition: &Addition,
-    last: bool,
+    at: Option<At>,
     port: &Port,
     profile: &Profile,
     place: &Place,
@@ -108,12 +125,22 @@ pub(super) fn go_on(
         quoted(new.name),
         addition.slot + 1
     )?;
-    if last {
+    // The names that the owner gave come with the last write of the record.
+    let names = addition.steps.parts().collect::<Vec<_>>().iter().rposition(|part| *part == Part::Record);
+    if at.is_some_and(|at| Some(at.number) == names.map(|i| i + 1)) {
         writeln!(out, "Until that is done, the boot menu may show other names than the ones you gave.")?;
     }
-    writeln!(out, "If you cannot do that now, you may reset it: like this it stays awake, and uses its battery.")?;
-    writeln!(out, "Reset starts a firmware, or the boot menu. You can still run this again later, unless you choose")?;
-    writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
+    if at.is_some_and(|at| at.part == Some(Part::Table)) {
+        writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
+        writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
+    } else {
+        writeln!(out, "If you cannot do that now, you may reset it: like this it stays awake, and uses its battery.")?;
+        writeln!(
+            out,
+            "Reset starts a firmware, or the boot menu. You can still run this again later, unless you choose"
+        )?;
+        writeln!(out, "another firmware in between. Then begin again, with a new name for the backup.")?;
+    }
     writeln!(out, "If running it again does not help, this brings the reader back as it was:")?;
     back(port, profile, place, out)
 }

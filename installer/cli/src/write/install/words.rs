@@ -7,7 +7,7 @@ use inkswitch_core::lead::State;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{ask_name, quoted, slot, still_in_download_mode, way_back};
+use crate::write::words::{ask_name, kept_apart, quoted, slot, still_in_download_mode, way_back};
 use crate::Port;
 
 pub(super) fn ask_names(
@@ -31,7 +31,7 @@ pub(super) fn explain(
     out: &mut dyn Write,
 ) -> io::Result<()> {
     writeln!(out, "\nThis would write inkswitch to the reader:")?;
-    for Kept { name, from, to } in &plan.kept {
+    for Kept { name, from, to, .. } in &plan.kept {
         let (old, new) = (slot(*from), slot(*to));
         match (from, to) {
             (0, 0) => writeln!(out, "  \"{name}\" stays where it is, in the first slot.")?,
@@ -45,6 +45,9 @@ pub(super) fn explain(
     }
     if let Some(chosen) = plan.kept.iter().find(|k| k.to == plan.chosen) {
         writeln!(out, "  \"{}\" is the one that starts, until you choose another in the menu.", chosen.name)?;
+    }
+    if let [first, second] = plan.kept.as_slice() {
+        kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }
     writeln!(out, "  The loader, the partition table and the end of the second slot are replaced.")?;
     writeln!(out, "  Settings, networks and the card stay as they are.")?;

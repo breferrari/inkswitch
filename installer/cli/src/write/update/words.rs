@@ -9,7 +9,7 @@ use inkswitch_core::{Note, Profile, Report};
 
 use super::Ready;
 use crate::backup::Place;
-use crate::write::words::{back, capital, quoted, still_in_download_mode, what};
+use crate::write::words::{back, capital, cut_in_the_table, kept_apart, quoted, still_in_download_mode, what};
 use crate::Port;
 
 /// What the owner reads before the yes.
@@ -26,6 +26,10 @@ pub(super) fn explain(
     for part in [Part::Menu, Part::Loader] {
         let how = if update.steps.parts().any(|p| p == part) { "is replaced" } else { "is that of the build already" };
         writeln!(out, "  {} {how}.", capital(&what(part)))?;
+    }
+    if let Some([first, second]) = &update.apart {
+        kept_apart([(&first.0, first.1), (&second.0, second.1)], out)?;
+        writeln!(out, "  The partition table is written for that, as the last step.")?;
     }
     writeln!(out, "  Both firmwares, their settings, the names in the menu and the card stay as they are.")?;
     if report.notes.contains(&Note::RecordLater) {
@@ -48,6 +52,9 @@ pub(super) fn explain(
     }
     writeln!(out, "If it is while the loader is written, the reader does not start and its screen does not change.")?;
     writeln!(out, "That is no damage: the same command mends it.")?;
+    if update.apart.is_some() {
+        cut_in_the_table(out)?;
+    }
     if update.damaged.is_empty() {
         writeln!(out, "Then, and whenever you want the reader as it was, this is the way back:")?;
     } else {

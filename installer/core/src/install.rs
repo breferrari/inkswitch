@@ -1,5 +1,6 @@
 use std::fmt;
 
+use crate::apart::Keeps;
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::{id_of, FlashRange};
@@ -107,6 +108,8 @@ pub struct Kept {
     pub from: u8,
     /// Its slot afterwards.
     pub to: u8,
+    /// Whether it leaves a slot alone that is marked as read-only, as both are where two stay.
+    pub keeps: Keeps,
 }
 
 /// What install would do.
@@ -208,7 +211,7 @@ pub fn plan(
         .iter()
         .zip(names)
         .enumerate()
-        .map(|(i, (f, n))| Kept { name: n.clone(), from: f.from, to: to(i) })
+        .map(|(i, (f, n))| Kept { name: n.clone(), from: f.from, to: to(i), keeps: Keeps::of(f.bytes) })
         .collect();
     // What starts today still does. With no entry that counts, that is the first one that starts.
     let chosen = kept.iter().find(|k| Some(k.from) == otadata.slot()).map_or(0, |k| k.to);

@@ -108,4 +108,4 @@ Good to know now:
 
 - **Sleep and off are two things.** From sleep the reader goes back to where you were. After it was really off, the menu opens, and starts the last used firmware after 30 seconds. In XT Licorice, set the Power button to a short press: then it sleeps. A long press turns the reader off.
 - [What two firmwares on one card do to each other](two-firmwares-one-card.md). In short: put the reader to sleep before you press Reset.
-- [What an update of a firmware does](updates.md). In short: the new version takes the place of the other firmware, and `inkswitch add` brings that one back.
+- [What an update of a firmware does](updates.md). In short: with two firmwares, `inkswitch add` brings the new version, and a firmware refuses its own update.

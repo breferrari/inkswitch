@@ -10,6 +10,7 @@ mod unsaved;
 use sha2::{Digest, Sha256};
 
 use crate::add::Released;
+use crate::apart::Keeps;
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::FlashRange;
@@ -70,6 +71,8 @@ pub struct Slot {
     pub sha256: [u8; 32],
     /// The name of the known firmware that it is, by that sum, and what its own update does to the other slot. `None` where nobody saw it.
     pub known: Option<(String, Option<String>)>,
+    /// Whether it leaves a slot alone that is marked as read-only.
+    pub keeps: Keeps,
 }
 
 /// What a set-up would do.
@@ -212,6 +215,9 @@ pub fn plan(
         }
         let start = start.or_else(|| still_there(&order)).ok_or(SetupRefusal::NoStart)?;
         order.finish(start, renamed).map_err(stuck)?;
+        if order.slots.iter().all(Option::is_some) {
+            order.keep_apart(profile, backup.flash()).map_err(stuck)?;
+        }
         (order, None, start)
     } else {
         firmwares = install::look(profile, reader, backup)?.1;
@@ -241,7 +247,13 @@ pub fn plan(
         let sha256: [u8; 32] = Sha256::digest(&whole.piece.bytes).into();
         let known = releases::by_sum(data.known, model, &sha256).map(|k| (k.name.clone(), k.update.clone()));
         let (_, record) = order.list.record.as_ref()?;
-        Some(Slot { name: record.slots.get(slot)?.name.clone(), standing: whole.standing, sha256, known })
+        Some(Slot {
+            name: record.slots.get(slot)?.name.clone(),
+            standing: whole.standing,
+            sha256,
+            known,
+            keeps: Keeps::of(&whole.piece.bytes),
+        })
     });
     let goes = now.iter().flatten().filter(|n| after.iter().flatten().all(|a| a.sha256 != n.sum()));
     let goes = goes.map(|n| n.name.clone()).collect();
@@ -317,8 +329,7 @@ fn may_run(
 
 fn steps(profile: &Profile, places: &Places, writes: Vec<Write>, is_there: bool) -> Option<Steps> {
     if is_there {
-        let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
-        return held::steps(writes, &ranges, &places.record, profile.flash_bytes);
+        return held::steps(writes, &places.changed(), &places.record, profile.flash_bytes);
     }
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     // The menu opens once the table is there, and may write the record then.

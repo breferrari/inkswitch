@@ -2,10 +2,10 @@
 //!
 //! The mark is a flag in the partition table. A firmware reads the table itself, and ESP-IDF refuses the write there.
 use crate::check::TABLE_AT;
-use crate::image::Image;
+use crate::image::{self, Content};
 use crate::profile::Profile;
 use crate::steps::{Part, Write};
-use crate::table::{self, Partition};
+use crate::table::{self, Partition, READONLY};
 
 /// Whether a firmware leaves a slot with the mark alone, by the version of ESP-IDF that its image names. It is no proof: a
 /// firmware can go past ESP-IDF.
@@ -22,8 +22,12 @@ pub enum Keeps {
 impl Keeps {
     /// What the image says.
     #[must_use]
-    pub fn of(image: &Image) -> Self {
-        image.details.as_ref().map_or(Self::Unknown, |details| Self::by(&details.idf))
+    pub fn of(image: &[u8]) -> Self {
+        let part = |at: u32, n: u32| image.get(at as usize..at as usize + n as usize).map(<[u8]>::to_vec).ok_or(());
+        match u32::try_from(image.len()).map(|length| image::read(length, part)) {
+            Ok(Ok(Content::Image(image))) => image.details.map_or(Self::Unknown, |details| Self::by(&details.idf)),
+            _ => Self::Unknown,
+        }
     }
 
     /// `idf` is a version as ESP-IDF writes it, such as `v5.5.5` or `v6.1-dirty`.
@@ -41,12 +45,13 @@ impl Keeps {
 #[must_use]
 pub fn is_marked(table: &[Partition]) -> bool {
     let mut slots = table.iter().filter(|p| is_slot(p)).peekable();
-    slots.peek().is_some() && slots.all(|p| p.readonly)
+    slots.peek().is_some() && slots.all(|p| p.flags & READONLY != 0)
 }
 
 /// The table with the mark on both slots, and nothing else changed.
 pub(crate) fn marked(table: &[Partition]) -> Vec<Partition> {
-    table.iter().map(|p| Partition { readonly: p.readonly || is_slot(p), ..p.clone() }).collect()
+    let flags = |p: &Partition| if is_slot(p) { p.flags | READONLY } else { p.flags };
+    table.iter().map(|p| Partition { flags: flags(p), ..p.clone() }).collect()
 }
 
 /// The write that brings the mark to a reader with this flash. The inner `None` is for one that has it already, so that the
