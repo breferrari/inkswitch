@@ -4,9 +4,9 @@ title: Install from the page after one typed yes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T15:55:06Z'
+updated_date: '2026-12-30T16:02:45Z'
 field_updated_at:
-  content: '2026-12-30T15:55:06.509Z'
+  content: '2026-12-30T16:02:45.768Z'
 labels:
   - phase-5
   - US3
@@ -53,4 +53,6 @@ The starting points: a reader with the stock firmware alone, one with another fi
 From ISW-96: what the list says before the yes of a firmware's own update, and of where it was seen (FR-020), goes by the file: by its checksum, or by what it calls itself. It does not go by the name of the choice that the file was given for. Where the file cannot tell, the list says that it is not known.
 
 Two versions of one firmware that the owner puts into both slots are there to stay: both slots get the mark of ISW-112, and each refuses its own update then.
+
+CrossPoint's nightly has only a link: no list that the page may read has its checksum. The page cannot say whose file it is, so it comes in as one the owner vouches for. What FR-020 says before the yes matters most there.
 <!-- SECTION:NOTES:END -->

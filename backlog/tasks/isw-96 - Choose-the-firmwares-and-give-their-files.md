@@ -1,15 +1,15 @@
 ---
 id: ISW-96
 title: Choose the firmwares and give their files
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T15:55:05Z'
+updated_date: '2026-12-30T16:02:56Z'
 field_updated_at:
-  status: '2026-12-30T05:36:54.313Z'
+  status: '2026-12-30T16:02:56.273Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T15:55:05.104Z'
+  content: '2026-12-30T16:02:56.273Z'
 labels:
   - phase-5
   - US3
@@ -31,6 +31,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T06:06:09Z'
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-30T16:02:56Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -88,6 +91,8 @@ Proposed, for the maintainer's yes, because the approved text says 'newest':
 - spec.md, FR-016, after 'It MUST show the newest version and link to its file where it may read the project's list (FR-022)': 'It MUST offer the release before it too, and a build of the night where the project gives one.'
 
 The maintainer said yes to both sentences on 2026-12-30: the page offers the current version, the one before it, and a nightly where the project has one. FR-016 and the row Lists say it now. The row says 'where the project's list gives them', because CrossPoint's nightly is in no list that the page may read.
+
+The maintainer approved the final words of FR-016 and of the row Lists on 2026-12-30.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
@@ -98,6 +103,10 @@ The maintainer said yes to both sentences on 2026-12-30: the page offers the cur
 Asked 2026-12-30T05:36:55Z
 
 > If GitHub did not answer, may a file be taken under a project's name by the owner's word? FR-017 does not have this case. Planned: no. The page says that it could not compare, and the owner can ask again or give the file as one of their own. The other choice: yes, and the page says that it could not compare.
+
+Answered 2026-12-30T16:02:44Z
+
+> No, as built, by the maintainer on 2026-12-30. The page says that it could not compare, and the owner can ask again or give the file as one of their own.
 
 ### Q2
 
