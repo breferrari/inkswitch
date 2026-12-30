@@ -4,6 +4,7 @@ use std::ops::Range;
 
 use sha2::{Digest, Sha256};
 
+use crate::apart::Keeps;
 use crate::backup::CheckedBackup;
 use crate::check::{inside, is_menu};
 use crate::chip::id_of;
@@ -17,6 +18,7 @@ use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::record::{self, Identity, Record, Sector};
 use crate::report::{Inkswitch, Refusal, Report, Slot};
+use crate::restore::beyond_the_table;
 use crate::revisions::Revisions;
 use crate::setup::{self, New, Order, Standing, Stuck, Whole};
 use crate::steps::Steps;
@@ -182,6 +184,12 @@ impl Released {
         self.sha256.is_some()
     }
 
+    /// Whether it leaves a slot alone that is marked as read-only.
+    #[must_use]
+    pub fn keeps(&self) -> Keeps {
+        Keeps::of(&self.bytes)
+    }
+
     /// The image, without what a tool filled up behind it.
     pub(crate) fn bytes(&self) -> &[u8] {
         &self.bytes
@@ -236,6 +244,8 @@ pub struct Addition {
     pub chosen: Option<u8>,
     /// Whether the names that the owner gave could be read.
     pub named: bool,
+    /// Whether the firmware that stays leaves such a slot alone.
+    pub stays_keeps: Keeps,
     /// What is written.
     pub steps: Steps,
     /// Where the slot is in the flash.
@@ -256,14 +266,18 @@ impl Addition {
     }
 }
 
-/// Whether a firmware may be added on this reader. A cut of add leaves the loader and the table whole, so this holds for
-/// a run that goes on too.
+/// Whether a firmware may be added on this reader, or the work may go on: then its table may be in any state, because a cut
+/// in the last write leaves it like that.
 ///
 /// # Errors
 /// Says why not.
-pub fn fits(reader: &Report) -> Result<(), AddRefusal> {
+pub fn fits(reader: &Report, goes_on: bool) -> Result<(), AddRefusal> {
+    let why = if goes_on { beyond_the_table(reader) } else { reader.refusals.clone() };
+    if !why.is_empty() {
+        return Err(AddRefusal::Reader(why));
+    }
     if !reader.refusals.is_empty() {
-        return Err(AddRefusal::Reader(reader.refusals.clone()));
+        return Ok(());
     }
     if reader.inkswitch != Some(Inkswitch::Whole) {
         return Err(AddRefusal::NoInkswitch);
@@ -287,7 +301,7 @@ pub fn plan(
 ) -> Result<Addition, AddRefusal> {
     let refused = AddRefusal::Profile;
     let inside = inside(std::slice::from_ref(profile), &backup.chip, backup.flash().to_vec());
-    fits(&inside)?;
+    fits(&inside, false)?;
     check_name(given)?;
     let places = Places::of(profile).ok_or(refused.clone())?;
 
@@ -333,6 +347,7 @@ pub fn plan(
     let chosen = list.otadata.slot();
     let place = places.slots.get(usize::from(slot)).ok_or(refused.clone())?;
     let room = place.offset as usize..(place.offset + place.size) as usize;
+    let stays_keeps = Keeps::of(&other_piece.bytes);
     let mut slots = [None, None];
     *slots.get_mut(usize::from(other)).ok_or(refused.clone())? =
         Some(Whole { piece: other_piece, standing: Standing::Runs });
@@ -344,9 +359,12 @@ pub fn plan(
         Stuck::NothingToStart(_) | Stuck::Profile => refused.clone(),
     })?;
 
-    let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
+    // The last write, so that whatever is cut before it leaves two firmwares that start. One cut inside it needs the backup.
+    order.keep_apart(profile, backup.flash()).map_err(|_| refused.clone())?;
+
+    let ranges = places.changed();
     let steps = steps(order.list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
-    Ok(Addition { slot, stays, goes, goes_whole, chosen, named, steps, room })
+    Ok(Addition { slot, stays, goes, goes_whole, chosen, named, stays_keeps, steps, room })
 }
 
 /// A record for a reader whose own one cannot be read. It knows the firmware that stays, by the name that it has itself.

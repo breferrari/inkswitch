@@ -13,6 +13,8 @@ pub struct Report {
     pub chip: Option<String>,
     /// Which of the profile's two tables the reader has.
     pub layout: Option<Layout>,
+    /// Whether inkswitch's table marks both slots as read-only. `None` with another table.
+    pub apart: Option<bool>,
     /// Whose loader is at the beginning of the flash.
     pub loader: Option<Loader>,
     /// The slots for a firmware, in the order of the table.

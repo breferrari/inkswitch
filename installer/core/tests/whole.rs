@@ -68,7 +68,8 @@ fn whole_is_what_the_loader_starts() {
 
         let reader = sold([Some(&image), None], [Some((3, u32::MAX)), None]);
         let names = ["One".to_owned()];
-        let got = install::plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names).map(|_| ());
+        let got =
+            install::plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, "").map(|_| ());
         assert_eq!(got, if starts { Ok(()) } else { Err(InstallRefusal::NoFirmware) }, "{name}: install");
     }
 }

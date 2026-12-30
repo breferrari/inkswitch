@@ -7,6 +7,8 @@ const SEGMENT_HEADER: u32 = 8;
 const MAX_SEGMENTS: u8 = 16;
 const DETAILS_AT: u32 = HEADER + SEGMENT_HEADER;
 const DETAILS_READ: u32 = 80;
+/// Behind them the time and the date of the build, and then the version of ESP-IDF, in 32 bytes.
+const IDF: u32 = 112;
 /// Behind the names in the app description: the lowest and the highest revision of the fuse block.
 const BLOCKS: u32 = 176;
 const DETAILS_MAGIC: u32 = 0xABCD_5432;
@@ -62,6 +64,8 @@ pub struct Details {
     pub name: String,
     /// The project's version.
     pub version: String,
+    /// The version of ESP-IDF that it was built with. Empty if the description ends before it.
+    pub idf: String,
 }
 
 /// What is in a slot.
@@ -136,7 +140,8 @@ pub fn read<E>(slot_size: u32, mut read: impl FnMut(u32, u32) -> Result<Vec<u8>,
         if let (Some(DETAILS_MAGIC), Some(version), Some(name)) =
             (u32_at(&bytes, 0), bytes.get(16..48), bytes.get(48..80))
         {
-            details = Some(Details { name: text(name), version: text(version) });
+            let idf = if first >= IDF + 32 { text(&read(DETAILS_AT + IDF, 32)?) } else { String::new() };
+            details = Some(Details { name: text(name), version: text(version), idf });
         }
     }
     // ESP-IDF takes both values for one that is not set.

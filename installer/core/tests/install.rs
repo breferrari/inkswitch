@@ -10,12 +10,14 @@ use inkswitch_core::install::{firmwares, plan, Built, InstallRefusal, Plan};
 use inkswitch_core::record::{self, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
-use support::made::{after, backup, built, described, firmware, named, seal, sold, undone, FIRST, NEW_SECOND};
-use support::{installed_table, profile, repository, Reader};
+use support::made::{
+    after, backup, built, described, firmware, firmware_of, named, seal, sold, undone, FIRST, NEW_SECOND,
+};
+use support::{installed_table, marked_table, profile, repository, Reader};
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
     let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
-    plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names)
+    plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, "")
 }
 
 fn writes(plan: &Plan) -> &[Write] {
@@ -26,13 +28,31 @@ fn parts(plan: &Plan) -> Vec<Part> {
     writes(plan).iter().map(|w| w.part).collect()
 }
 
+/// A reader as sold often has two versions of its firmware, because the last update filled the other slot. That one goes on
+/// updating itself. Only by what the images say: the names are the owner's. Where they say nothing the slots are marked.
+#[test]
+fn one_firmware_in_two_versions_is_no_second_one() {
+    let (old, new, other) = (firmware("1.0", 5000), firmware("1.1", 9000), firmware_of("b_library", "1.0", 9000));
+    let entries = [Some((1, UNDEFINED)), None];
+    for (second, rules, apart) in
+        [(&new, "", false), (&other, "", true), (&new, "library \"a_library\"\n", true), (&old, "", false)]
+    {
+        let reader = sold([Some(&old), Some(second)], entries);
+        let names = ["One", "Two"].map(str::to_owned);
+        let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, rules).unwrap();
+        let table = if apart { marked_table() } else { installed_table() };
+        assert_eq!(got.apart, apart);
+        assert!(after(&reader.flash, writes(&got))[0x8000..0x8C00] == table[..]);
+    }
+}
+
 const BLANK: [Option<(u32, u32)>; 2] = [None, None];
 const UNDEFINED: u32 = u32::MAX;
 
 #[test]
 fn the_order_for_each_reader() {
     use Part::{Choice, Firmware, Loader, Menu, Record, Table};
-    let (a, b) = (firmware("one", 5000), firmware("two", 9000));
+    let (a, b) = (firmware("one", 5000), firmware_of("b_library", "two", 9000));
     let (a, b) = (Some(&a[..]), Some(&b[..]));
     let names_first = [Some((1, UNDEFINED)), None];
     let names_second = [Some((7, 2)), Some((8, 2))];
@@ -76,7 +96,10 @@ fn the_order_for_each_reader() {
         for (at, image) in [FIRST, NEW_SECOND].into_iter().zip(&images) {
             assert_eq!(&flash[at..at + image.len()], *image, "{name}");
         }
-        assert_eq!(flash[0x8000..0x8C00], installed_table()[..], "{name}: the table that ESP-IDF's tool makes");
+        // With two firmwares both slots are marked, so that neither is written over by the other's update.
+        let two = slots.iter().all(Option::is_some);
+        let table = if two { marked_table() } else { installed_table() };
+        assert!(flash[0x8000..0x8C00] == table[..], "{name}: not the table that ESP-IDF's tool makes");
         let report = inside(&[profile()], "ESP32-S3", flash.clone());
         assert_eq!(
             (report.inkswitch, report.refusals, report.notes),
@@ -233,7 +256,7 @@ fn what_is_refused() {
 
     let reader = both();
     let with = |built: &Built| {
-        plan(&profile(), &reader.check().0, &backup(&reader.flash), built, &names.map(str::to_owned)).unwrap_err()
+        plan(&profile(), &reader.check().0, &backup(&reader.flash), built, &names.map(str::to_owned), "").unwrap_err()
     };
     let (mut loader, mut menu) = (built(), built());
     loader.loader[200] ^= 1;
@@ -244,7 +267,10 @@ fn what_is_refused() {
     other.model = "Another reader".to_owned();
     let other = CheckedBackup::new(&other, reader.flash.clone()).unwrap();
     let names = names.map(str::to_owned);
-    assert_eq!(plan(&profile(), &reader.check().0, &other, &built(), &names).unwrap_err(), InstallRefusal::OtherModel);
+    assert_eq!(
+        plan(&profile(), &reader.check().0, &other, &built(), &names, "").unwrap_err(),
+        InstallRefusal::OtherModel
+    );
     assert!(!reader.check().0.refusals.contains(&Refusal::NoAnswer));
 }
 
@@ -288,7 +314,7 @@ fn no_write_touches_what_is_the_firmwares_own() {
     for (from, to) in [("0xF50000", "0xFD0000"), ("0xFCE000", "0xFCF000"), ("0xF50000", "0xFF0000")] {
         let wrong = inkswitch_core::Profile::parse(&toml, &csv.replace(from, to)).unwrap();
         let names = ["One".to_owned()];
-        let got = plan(&wrong, &reader.check().0, &backup(&reader.flash), &built(), &names);
+        let got = plan(&wrong, &reader.check().0, &backup(&reader.flash), &built(), &names, "");
         assert_eq!(got.unwrap_err(), InstallRefusal::Profile, "{from} at {to}");
     }
 }
@@ -306,7 +332,7 @@ fn the_settings_in_the_loaders_header() {
     let mut small = built();
     small.loader[3] = 0x3F;
     seal(&mut small.loader);
-    let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &small, &["One".to_owned()]);
+    let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &small, &["One".to_owned()], "");
     assert_eq!(got.unwrap_err(), InstallRefusal::Built(Part::Loader), "8 MB is less than the table needs");
 }
 

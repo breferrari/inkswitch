@@ -1,6 +1,7 @@
 //! The order of the writes: after each of them something whole starts, but after those of the loader and the table.
 //!
 //! The firmware that starts meanwhile is the anchor. A write goes to the other slot, and then that one can be the anchor.
+use crate::apart;
 use crate::held::List;
 use crate::install::{Built, InstallRefusal};
 use crate::list::{self, Firmware, Places};
@@ -58,6 +59,8 @@ pub(crate) struct Order<'a> {
     pub(crate) slots: [Option<Whole>; 2],
     /// The slots with a firmware that no record may name to start. It can still be the anchor: the loader goes by otadata.
     pub(crate) unnamed: [bool; 2],
+    /// Whether the table that is written marks both slots as read-only.
+    pub(crate) apart: bool,
     now: Anchor,
 }
 
@@ -80,6 +83,7 @@ impl<'a> Order<'a> {
             recorded: Vec::new(),
             slots,
             unnamed: [false; 2],
+            apart: false,
             now: Anchor { slot: runs, standing: Standing::Runs },
         }
     }
@@ -164,6 +168,16 @@ impl<'a> Order<'a> {
         self.note_alone()
     }
 
+    /// Marks both slots as read-only, unless they are. The last write: one that is cut there needs the backup.
+    pub(crate) fn keep_apart(&mut self, profile: &Profile, flash: &[u8]) -> Result<(), Stuck> {
+        self.apart = true;
+        if let Some(write) = apart::write(profile, flash).ok_or(Stuck::Profile)? {
+            self.list.writes.push(write);
+            self.mark();
+        }
+        Ok(())
+    }
+
     fn hold(&mut self, slot: u8, offset: u32, bytes: &[u8], standing: Standing) -> Result<(), Stuck> {
         let whole = Whole { piece: Piece { offset, bytes: bytes.to_vec() }, standing };
         *self.slots.get_mut(usize::from(slot)).ok_or(Stuck::Profile)? = Some(whole);
@@ -194,13 +208,14 @@ pub(crate) struct Sold<'a> {
     /// See [`Order::unnamed`].
     pub(crate) unnamed: [bool; 2],
     pub(crate) runs: u8,
+    /// Whether the two that are there are one firmware in two versions, and nothing new comes. See [`apart::Pair`].
+    pub(crate) is_one: bool,
 }
 
 /// Puts inkswitch beside what is there, and the new firmwares into their slots. The slot to start is left to the caller.
 pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Order<'a>, InstallRefusal> {
     let refused = || InstallRefusal::Profile;
     let Sold { profile, places, built, runs, .. } = *sold;
-    let table = table::build(&profile.installed).ok_or_else(refused)?;
     let there = |slot: u8| sold.firmwares.iter().find(|f| f.from == slot);
     let [first_name, second_name] = &sold.names;
     let named = |name: &String, sha256| Identity { name: name.clone(), version: String::new(), sha256 };
@@ -273,6 +288,11 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
     // In between, our loader meets the shipped table, which it starts like any other loader. The other way round, the
     // shipped loader would meet our table, and nobody saw that.
     order.write(Part::Loader, 0, list::loader(profile, built)?, None);
+    // With one firmware the empty slot is there for its updates. With two, each would write its own over the other.
+    // One that is there in two versions goes on updating itself. Whoever adds a version beside another wants to keep both.
+    order.apart = later.is_some() || (order.slots.iter().all(Option::is_some) && !sold.is_one);
+    let parts = if order.apart { apart::marked(&profile.installed) } else { profile.installed.clone() };
+    let table = table::build(&parts).ok_or_else(refused)?;
     order.write(Part::Table, crate::check::TABLE_AT, table, None);
 
     if let Some(new) = later {

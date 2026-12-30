@@ -1,12 +1,15 @@
 ---
 id: ISW-112
 title: Keep a firmware from writing over the other one
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@breferrari'
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T11:11:50Z'
+updated_date: '2026-12-30T16:06:44Z'
 field_updated_at:
-  content: '2026-12-30T11:11:50.678Z'
+  status: '2026-12-30T16:06:44.634Z'
+  assignee: '2026-12-30T11:21:05.777Z'
+  content: '2026-12-30T16:06:44.634Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -17,10 +20,21 @@ references:
   - specs/002-web-installer/spec.md
   - docs/proofs/stock-update-in-the-emulator.md
   - docs/research/2026-12-30-keep-one-firmware-from-the-other.md
+decisions:
+  - decision-26
 ordinal: 98000
 workflow_history:
   - at: '2026-12-30T10:29:12Z'
     status: To Do
+  - at: '2026-12-30T11:21:05Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-30T14:46:37Z'
+    checked: {ac: [3, 5, 6]}
+  - at: '2026-12-30T16:06:44Z'
+    from: To Do
+    status: Done
+    checked: {ac: [1, 2, 6]}
 ---
 
 ## Description
@@ -41,12 +55,12 @@ The menu app writes a slot when it puts a firmware back from the card (behind a 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The maintainer's answer to question 1 is recorded, and the spec says it
-- [ ] #2 In the emulator neither the stock firmware, CrossPoint nor CrossInk changes the other slot, with a font or an update, and each starts and sleeps as before
-- [ ] #3 install, add, remove, update, restore and check work with the flag, also on a reader with the table from before
-- [ ] #4 A cut at each write leaves a reader that starts
-- [ ] #5 The guide says how a firmware is updated then
-- [ ] #6 After a refused update it is written down what otadata holds, and the next two starts go to the firmware that ran
+- [x] #1 The maintainer's answer to question 1 is recorded, and the spec says it
+- [x] #2 In the emulator neither the stock firmware, CrossPoint nor CrossInk changes the other slot, with a font or an update, and each starts and sleeps as before
+- [x] #3 install, add, remove, update, restore and check work with the flag, also on a reader with the table from before
+- [x] #4 The guide says how a firmware is updated then
+- [x] #5 After a refused update it is written down what otadata holds, and the next two starts go to the firmware that ran
+- [x] #6 A cut at each write leaves a reader that starts, except a cut inside the table. That one is mended over USB: by the same command, or by the backup after setup
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -101,6 +115,41 @@ The plan is made more exact by this:
 - For each of the three firmwares also a deep sleep and the wake with the mark.
 
 Steps 1 and 2 are built: the rules read and write the mark, and know the four tables. An installation writes 0x83. No command writes the mark yet, and what check prints is unchanged.
+
+Built. Evidence, eink-qemu 0.12.2, no reader:
+- Criterion 2: docs/research/2026-12-30-keep-one-firmware-from-the-other.md. The update from the card with CrossPoint 2.1.0, CrossInk 2.1.0 and XT Licorice 26102901, each in both slots, each with a control. The system font was tried in the stock firmware alone, from slot 2. Whether CrossPoint and CrossInk write a font into a slot was not looked at, so the criterion stays open.
+- Criterion 3: the tests of installer/, and chip.py through the real esptool, 174 of 174 at afadc28. Both have readers with the table from before.
+- Criterion 4: install, add, setup, remove and update.py, each write and cuts inside each. A cut inside the table leaves a reader that does not start. The same command mends it over USB: chip.py, table_cut, with an addition and with an update. So the criterion is not met as it is written, and stays open for the maintainer's word on that cost.
+- Criterion 5: docs/updates.md. Criterion 6: the same research note. otadata is as it was, and two starts and a wake go to the firmware that ran.
+
+What a reader with two firmwares from before gets: `update` writes the mark also when its build is there already.
+
+Proposed, for the maintainer's yes:
+- specs/001-boot-menu/spec.md, FR-014, a sentence at its end: "With two firmwares on the reader, both slots MUST be marked as read-only, so that a firmware's own update is refused, and `add` brings the new version."
+- specs/001-boot-menu/plan.md, under "Why updates are handled this way", "No fixed table keeps two self-updating firmwares apart" becomes "No fixed table lets two firmwares update themselves side by side". Behind it: "So the table marks both slots as read-only once there are two." The order of `add` gets a step 4, the table with the mark, only if it is not there yet, and a cut there needs USB.
+- specs/001-boot-menu/contracts/installer-cli.md: the rows install, add, setup and update say that two firmwares get the mark, that the table is written last for it, and what a cut there needs. In the row add "The loader, the table, the menu app, ..." loses the table.
+- A decision that replaces decision-2, "Let a hosted firmware update itself, and put the displaced firmware back afterwards", for a reader with two firmwares.
+- The constitution, principle IV: no change needed as it reads. It says what holds where inkswitch cannot prevent the loss.
+- The words that add, setup, install and update print before their yes.
+
+Changed after the first look at the pull request:
+- One firmware in two versions is no second one. install, update and a set-up that keeps both leave the slots open then. By what the images say, not by the names in the menu. Where they say nothing, the slots are marked. A version that the owner adds beside another one is marked too.
+- A cut in the table, by how much of it is there: the research note has it. No firmware starts in any of the cases, so the words say that.
+- setup does not go on after a cut in the table, as before. It names the way back, and chip.py shows that restore brings the reader back as it was.
+- By the source, CrossPoint 2.1.0 has no font in a slot, and none was found for CrossInk 2.1.0. Not tried.
+- 5.2-dev counts as not known, because the flag came during it.
+Open: check does not say whether the slots are marked. Its words are the maintainer's.
+
+Second correction:
+- install, update and a set-up that keeps both say how the slots were judged: one firmware in two versions and open, or marked because an image does not say its name.
+- Every pair of the real images of CrossPoint 2.1.0, a nightly build of it, CrossInk 2.1.0 and Licorice: two different firmwares are marked, two versions of one stay open. The research note has the table.
+- A search of the whole source of CrossPoint 2.1.0 and CrossInk 2.1.0 found no write into a slot but those of their updates.
+
+Settled on 2026-12-30 by the maintainer: the lock with its cost, the exception for one firmware in two versions, the sentence of FR-014, and the words of the commands. decision-26 replaces decision-2. The old criterion 4 asked for a reader that starts after every cut. It is now worded with the exception of the table, whose cost the maintainer accepted.
+Evidence:
+- Updates from the card: the research note, all three firmwares in both slots. Fonts: Licorice was tried. In the source of CrossPoint 2.1.0 and CrossInk 2.1.0 nothing writes a font into a slot, so there is nothing to try.
+- Cuts: the emulator scripts at each write, and chip.py whole at f6df888, 184 of 184. It mends a cut in the table after add and update by the same command, and after setup by restore.
+Not tried: a reader, an update over Wi-Fi. ISW-120 tells the owner in the menu why an update is refused.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

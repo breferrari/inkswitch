@@ -3,17 +3,17 @@
 
 mod support;
 
-use inkswitch_core::install::Built;
+use inkswitch_core::install::{self, Built};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::update::{fits, plan, Update, UpdateRefusal};
 use inkswitch_core::{inside, Refusal, Report};
-use support::made::{after, backup, built, installed, newer, seal};
-use support::{earlier_table, profile};
+use support::made::{after, backup, built, firmware, installed, newer, seal, sold};
+use support::{earlier_table, image, installed_table, marked_table, profile};
 
 const MENU: usize = 0xF5_0000;
 
 fn update(now: &[u8], build: &Built) -> Result<Update, UpdateRefusal> {
-    plan(&profile(), &backup(now), build)
+    plan(&profile(), &backup(now), build, "")
 }
 
 fn writes(update: &Update) -> &[Write] {
@@ -37,7 +37,7 @@ fn the_menu_app_first_and_nothing_else_is_touched() {
         assert!(flash.starts_with(&loader) && flash[MENU..].starts_with(&menu));
         // The table, nvs, otadata and both slots, and then the record, littlefs and coredump.
         assert!(flash[0x8000..MENU] == now[0x8000..MENU] && flash[0xFC_E000..] == now[0xFC_E000..]);
-        assert_eq!(fits(&look(&flash)), Ok(()));
+        assert_eq!(fits(&look(&flash), false), Ok(()));
         // The way back is the same command with the build from before.
         let back = self::update(&flash, &built()).unwrap();
         assert!(after(&flash, writes(&back)) == now);
@@ -71,7 +71,7 @@ fn it_goes_on_after_each_cut() {
             cut[own].fill(0x77);
         }
         for cut in [flash.clone(), cut] {
-            assert_eq!(fits(&look(&cut)), Ok(()), "{i}");
+            assert_eq!(fits(&look(&cut), false), Ok(()), "{i}");
             let begin = update.steps.done(&backup(&now), &cut).unwrap();
             let went_on = after(&cut, &writes(&update)[begin..]);
             assert!(
@@ -114,7 +114,7 @@ fn what_it_refuses() {
     // An install that was cut off before the table is none of its own cuts.
     let mut cut = now.clone();
     cut[0x8000..0x9000].copy_from_slice(&sold[0x8000..0x9000]);
-    assert_eq!(fits(&look(&cut)), Err(UpdateRefusal::NoInkswitch));
+    assert_eq!(fits(&look(&cut), false), Err(UpdateRefusal::NoInkswitch));
 
     let build = |change: &dyn Fn(&mut Built)| {
         let mut build = newer();
@@ -149,5 +149,55 @@ fn a_backup_of_a_damaged_reader_is_named() {
         let length = if write.part == Part::Loader { built().loader.len() } else { built().menu.len() };
         cut[write.offset as usize + length - 40] ^= 1;
         assert_eq!(update(&cut, &newer()).unwrap().damaged, [write.part]);
+    }
+}
+
+/// A reader with two firmwares from before the mark gets it with the next update, as the last write. Two versions of one
+/// firmware are none: its own update filled the empty slot, and the next one needs the other.
+#[test]
+fn two_firmwares_are_kept_apart_from_now_on() {
+    let (_, marked) = installed([true, true], 0);
+    let mut old = marked.clone();
+    old[0x8000..0x8C00].copy_from_slice(&installed_table());
+    for (build, order) in [(newer(), vec![Part::Menu, Part::Loader, Part::Table]), (built(), vec![Part::Table])] {
+        let got = update(&old, &build).unwrap();
+        assert_eq!(writes(&got).iter().map(|w| w.part).collect::<Vec<_>>(), order);
+        let names = got.apart.as_ref().map(|two| two.each_ref().map(|(name, _)| name.as_deref().unwrap()));
+        assert_eq!(names, Some(["One", "Two"]));
+        let flash = after(&old, writes(&got));
+        assert!(flash[0x8000..0x8C00] == marked_table()[..] && flash[0x9000..MENU] == old[0x9000..MENU]);
+        // Cut in the table, only a run that goes on may begin.
+        let mut cut = flash.clone();
+        cut[0x8000..0x9000].fill(0xFF);
+        assert!(matches!(fits(&look(&cut), false), Err(UpdateRefusal::Reader(_))));
+        assert_eq!(fits(&look(&cut), true), Ok(()));
+        assert_eq!(got.steps.done(&backup(&old), &cut), Some(order.len() - 1));
+    }
+    assert_eq!(update(&marked, &newer()).unwrap().apart, None, "it has the mark already");
+
+    // The same firmware in both slots, the second by its own update: the record does not know that one.
+    let (_, mut one) = installed([true, false], 0);
+    let app = |version: &str| {
+        let mut image = image(Some("Solo"), version);
+        seal(&mut image);
+        image
+    };
+    for (at, version) in [(0x1_0000, "1.0"), (0x7B_0000, "1.1")] {
+        let image = app(version);
+        one[at..at + image.len()].copy_from_slice(&image);
+    }
+    let got = update(&one, &newer()).unwrap();
+    assert_eq!((got.apart, got.steps.parts().collect::<Vec<_>>()), (None, vec![Part::Menu, Part::Loader]));
+
+    // What the owner calls them does not count. And where the images say no name, they are taken for two.
+    for (rules, apart) in [("", false), ("library \"a_library\"\nlibrary \"b_library\"\n", true)] {
+        let images = [firmware("1.0", 5000), firmware("1.1", 9000)];
+        let reader = sold([Some(&images[0]), Some(&images[1])], [Some((1, u32::MAX)), None]);
+        let names = ["Mine", "Spare"].map(str::to_owned);
+        let first = install::plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, "").unwrap();
+        let now = after(&reader.flash, first.steps.writes("yes").unwrap());
+        assert!(now[0x8000..0x8C00] == installed_table()[..]);
+        let got = plan(&profile(), &backup(&now), &newer(), rules).unwrap();
+        assert_eq!(got.apart.is_some(), apart, "{rules}");
     }
 }

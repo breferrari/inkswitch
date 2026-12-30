@@ -59,10 +59,12 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     let own = &ready.own;
     let asked = ask(esptool, profiles, out)?;
     let report = &asked.report;
-    if let Err(why) = fits(report) {
+    if let Err(why) = fits(report, own.earlier().is_some()) {
         return refused(&why, out);
     }
-    let Some(profile) = profiles.iter().find(|p| Some(&p.model) == report.model.as_ref()) else {
+    // After a cut in the table the reader's own may say nothing. The backup knows the model then.
+    let model = own.earlier().map(|(d, _)| &d.model).or(report.model.as_ref());
+    let Some(profile) = profiles.iter().find(|p| Some(&p.model) == model) else {
         return refused(&"no profile is for this model", out);
     };
     // All that can be known of the image and the name comes before the backup, which takes minutes.
@@ -90,7 +92,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
 
     let hands = Hands { esptool, file: None };
     let job = Job { address: &description.mac, work: Work::List(backup, &addition.steps) };
-    let new = words::New { file: &ready.file, name: &name, has_hash: released.has_hash() };
+    let new = words::New { file: &ready.file, name: &name, has_hash: released.has_hash(), keeps: released.keeps() };
     let explain = |found: &Found, out: &mut dyn Write| {
         let unsaved = addition.unsaved(backup, &released, &found.flash, FIRMWARES);
         let now = words::Now { begin: found.begin, unsaved };
@@ -102,15 +104,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         Went::Already => {}
         Went::Done => drop(words::done(&new, &addition, &own.place, out)),
         Went::Stopped(stopped) => {
-            let _ = words::go_on(
-                &new,
-                &addition,
-                stopped.at.is_some_and(|at| at.is_last()),
-                port,
-                profile,
-                &own.place,
-                out,
-            );
+            let _ = words::go_on(&new, &addition, stopped.at, port, profile, &own.place, out);
             return Ok(Outcome::Stopped);
         }
     }

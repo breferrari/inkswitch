@@ -24,6 +24,13 @@ pub(crate) struct Places {
 }
 
 impl Places {
+    /// What a change of a reader with inkswitch may touch: what starts, the slots, the record, and the table for its mark.
+    pub(crate) fn changed(&self) -> [(u32, u32); 5] {
+        let [otadata, first, second, record] =
+            [&self.otadata, &self.slots[0], &self.slots[1], &self.record].map(|p| (p.offset, p.size));
+        [otadata, first, second, record, (TABLE_AT, SECTOR_BYTES)]
+    }
+
     /// `None` if a part is missing, or if the first slot or otadata is not in the same place in both tables: then the
     /// flash between two steps would not start.
     pub(crate) fn of(profile: &Profile) -> Option<Self> {

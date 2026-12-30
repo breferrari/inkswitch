@@ -70,7 +70,7 @@ pub(super) fn run(
         }
     };
     let names = if ready.names.is_empty() { words::ask_names(&found, input, out)? } else { ready.names.clone() };
-    let plan = match plan(profile, &report, &ready.backup, &ready.built, &names) {
+    let plan = match plan(profile, &report, &ready.backup, &ready.built, &names, FIRMWARES) {
         Ok(plan) => plan,
         Err(why) => {
             writeln!(out, "inkswitch cannot be installed: {why}.")?;

@@ -17,7 +17,7 @@ use std::{env, fs, thread};
 
 use bench::{port, Bench};
 use inkswitch::End;
-use support::made::{built, firmware, installed, newer, sold};
+use support::made::{built, firmware, firmware_of, installed, newer, sold};
 use support::Reader;
 
 /// One command on one reader. `prepare` puts its files into the folder and gives its arguments, where `@` is the folder.
@@ -28,7 +28,7 @@ struct Case {
 }
 
 fn two() -> Reader {
-    sold([Some(&firmware("one", 5000)), Some(&firmware("two", 9000))], [Some((7, 2)), Some((8, 2))])
+    sold([Some(&firmware("one", 5000)), Some(&firmware_of("b_library", "two", 9000))], [Some((7, 2)), Some((8, 2))])
 }
 
 fn with_inkswitch() -> Reader {

@@ -29,6 +29,47 @@ ESP-IDF has a flag `readonly` for a partition. With it on `app0` and `app1`, and
 
 CrossPoint's first screen and the boot menu were the same picture with and without the flag.
 
+### One firmware in two versions
+
+After its own update a firmware is in both slots. `install` and `update` leave such slots open. They compare what the images say that they are. The lists for every pair of four real images, with other names given by the owner:
+
+| In the slots | Slots |
+|---|---|
+| two different ones of CrossPoint 2.1.0, CrossInk 2.1.0 and XT Licorice 26102901, in either order | marked |
+| CrossPoint 2.1.0 and a nightly build of it, in either order | open |
+| the same image twice | open |
+
+This was one run of a script that is not in the repository, because no image of a firmware is. Run the pairs again when a firmware or a version is added to `profiles/`.
+
+The image of CrossInk 2.1.0 does not hold the text by which CrossPoint is known, although CrossInk is made from CrossPoint.
+
+### Writes that are no update
+
+A search of the source of CrossPoint 2.1.0 (67cd59b) and CrossInk 2.1.0 (1a79aeb), each with its freeink-sdk (f588436), for the calls of ESP-IDF and Arduino that write or erase flash. The only writes into a slot are those of their updates. The others go to `otadata`, to a cache of CrossPoint's in a `spiffs` partition, and to a partition `spiffs` with languages in CrossInk. Read, and not tried. Libraries that a build fetches were not searched.
+
+### A cut while the table is written
+
+The mark is one write of one sector. The same emulator started a flash with two firmwares and with only the first bytes of the marked table, the rest erased. The table has eight entries of 32 bytes, and then its checksum.
+
+| Bytes there | What starts |
+|---|---|
+| 0, 40, and 272 with half of the checksum | nothing: the loader finds no table that it takes, and restarts for ever |
+| 128, before the entry of the menu app | nothing: the loader starts something that restarts at once |
+| 160, 224, 256 | the boot menu. It cannot read its record and says that there is nothing to start |
+| all | the boot menu with both firmwares |
+
+So no firmware starts after such a cut, and the way out is over USB.
+
+### In both slots, and what comes after a refusal
+
+The same update from the card once more, with each of the three firmwares in slot 1 and in slot 2, and with a control for each: the same touches on the same flash without the flag. The files are CrossPoint 2.1.0 (SHA-256 `e815cb53...`), CrossInk 2.1.0 (`77e76a2d...`) and the app of XT Licorice 26102901 (`ea26cc60...`).
+
+- **Six controls:** each time the firmware wrote into the other slot. CrossPoint had finished and named the new one in `otadata`. CrossInk and Licorice were at 60% when the picture was taken.
+- **Six times with the flag:** each says that the update failed, in the words above. Both slots, the table and `otadata` were byte for byte as before.
+- **After the refusal,** each was started twice more through the boot menu, put to sleep with its power key, and woken. The same firmware came up each time, the wake did not show the menu, no crash was in the log, and the flash was still the same in all these places.
+
+A first run of this counted for nothing: the touches had missed the file, no update had begun, and so nothing had changed. Since then each case has a control, and its pictures were looked at.
+
 By the sources:
 
 - The flag is there from ESP-IDF 5.2 (commit ab1eb37f), and not in 5.1.6. arduino-esp32 3.0.x has 5.1.4, and 2.x has 4.4.7. `esp_partition_write` and `esp_partition_erase_range` refuse (`components/esp_partition/partition_target.c`, 5.5.5).
@@ -113,7 +154,7 @@ By the same source, ESP-IDF does not let a firmware write the slot that it runs 
 ## Not verified
 
 - Anything on a reader or on any other ESP32-S3.
-- What each firmware does at later starts after a refused write.
+- What a firmware does in the days after a refused write. Two starts and one sleep were looked at.
 - The update over Wi-Fi with the flag. By the source it uses the functions that refuse.
 - The menu app with the flag, when it writes a slot from the card.
 - Which of the three flash chips the reader has.

@@ -5,6 +5,8 @@ otadata name the new firmware, as the boot menu does for a choice, and starts th
 Build first what install.py says. Then: tests/emulator/add.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
 The writes come from installer/core, so this needs cargo. It uses no reader and no network, and writes to files only.
+A cut inside the table, which is written last when the second firmware comes, is not started: then a reader needs a second run
+or its backup, and the plan says so.
 """
 import argparse
 import hashlib
@@ -52,14 +54,16 @@ def states(case, program, folder):
     """Each flash that a cut can leave: a name, the content, the firmware that has to start, and that the menu opens."""
     slots, chosen, _ = CASES[case]
     content, slot, steps = lists(case, program, folder)
-    if not all(install.starts_after_a_stop(folder / "add")):
-        sys.exit(f"{case}: the lead says that the reader may not start")
+    starts = install.starts_after_a_stop(folder / "add")
+    parts = [part for part, _, _ in steps]
+    if ("Table" in parts) != (None in slots) or "Table" in parts[:-1]:
+        sys.exit(f"{case}: the table is to be written last, and only when the second firmware comes: {parts}")
     now, stays = slots[chosen], slots[1 - slot]
     yield f"{case}: before", content, now, True
     skipped = None
     for i, (part, offset, data) in enumerate(steps):
         cuts = [0, 16] if part.startswith("Choice") else [len(data) * quarter // 4 for quarter in range(4)]
-        for upto in cuts:
+        for upto in cuts if starts[i] else []:
             yield f"{case}: {i} {part}, cut at {upto}", install.applied(content, offset, data, upto), now, True
         if part.startswith("Choice"):
             skipped = install.applied(content, offset, data)
