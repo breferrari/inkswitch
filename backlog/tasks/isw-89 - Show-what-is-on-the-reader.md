@@ -1,15 +1,15 @@
 ---
 id: ISW-89
 title: Show what is on the reader
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:33Z'
-updated_date: '2026-12-30T02:34:32Z'
+updated_date: '2026-12-30T02:34:59Z'
 field_updated_at:
-  status: '2026-12-30T01:54:15.088Z'
+  status: '2026-12-30T02:34:59.351Z'
   assignee: '2026-12-30T01:54:15.088Z'
-  content: '2026-12-30T02:34:32.080Z'
+  content: '2026-12-30T02:34:59.351Z'
 labels:
   - phase-3
   - US1
@@ -29,6 +29,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T02:34:32Z'
     checked: {ac: [1, 2, 3, 4]}
+  - at: '2026-12-30T02:34:59Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -54,3 +57,9 @@ web/page/ for both slots and the small parts below them, from the report of Chec
 - `web/page/overview.js` draws the two slots, and a table with sizes and offsets that opens on a click. A read can be stopped.
 - Tests: the rules in memory, the page in a browser with a made chip for each state and with what a screen reader gets, and the emulated chip.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+1 and 3: installer/core/tests/overview.rs, and web/test/overview.test.mjs in the page. 2: the table is closed at first, held by a test. 4: the page's test reads the accessibility tree of a Chromium. Firefox does not give it, so the test is skipped there. Nobody listened to it yet: that is ISW-102. No reader was connected. The half minute for a firmware is reckoned from the 16 MB of docs/proofs/p7-browser-read.md.
+<!-- SECTION:NOTES:END -->
