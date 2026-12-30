@@ -1,0 +1,45 @@
+---
+id: ISW-111
+title: Keep the type of the small partition as shipped
+status: To Do
+assignee: []
+created_date: '2026-12-30T06:41:21Z'
+updated_date: '2026-12-30T06:41:24Z'
+field_updated_at:
+  content: '2026-12-30T06:41:24.772Z'
+labels: []
+dependencies: []
+references:
+  - specs/001-boot-menu/spec.md
+ordinal: 97000
+workflow_history:
+  - at: '2026-12-30T06:41:23Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+profiles/xteink-x4-pro/partitions.csv gives the partition littlefs the type spiffs (0x82). The reader that was read, and the maker's package, have the type littlefs (0x83) there: docs/research/2026-12-30-older-table-of-the-x4-pro.md. plan.md of 001-boot-menu says "as shipped, not moved", so it was a slip and no decision.
+
+Why it matters: CrossPoint 2.1.0 looks for that partition by the type 0x82, whatever its name. As shipped with the newer table it does not find it. Under inkswitch it does, and leaves it alone only because 80 KB is too little for it. A later version that needs less would erase there, and the stock firmware keeps its known Wi-Fi networks in it. Nothing went wrong so far.
+
+A new table is not all of it. A reader that has inkswitch already has the old type, and check knows a table only if it is exactly the one of the profile. So both have to be known as ours, and update writes no table today.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The maintainer's answer to question 1 is recorded
+- [ ] #2 If it is changed: install writes 0x83, check still knows a reader with 0x82 as ours, and each command works on both, tested
+- [ ] #3 If it is changed: the stock firmware, CrossPoint and CrossInk start under the new table in the emulator
+<!-- AC:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-30T06:41:24Z
+
+> inkswitch's table gives the small partition of the stock firmware another type than the reader had: 0x82 in place of 0x83. The firmwares can see that. May it go back to 0x83? (a) Yes, for each new install. A reader that has inkswitch already keeps 0x82 and works as before, and the commands know both. (b) Yes, and update writes the new table there too, which is one more write that a cut can hit. (c) Leave it as it is: nothing is known to go wrong today. Recommended: (a), before the page goes online, because each new install makes one more reader with the other type.
+<!-- SECTION:QUESTIONS:END -->
