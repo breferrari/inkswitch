@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T12:54:13Z'
-updated_date: '2026-12-30T13:00:34Z'
+updated_date: '2026-12-30T13:26:25Z'
 field_updated_at:
   status: '2026-12-30T12:54:34.008Z'
   assignee: '2026-12-30T12:54:34.008Z'
-  content: '2026-12-30T13:00:34.616Z'
+  content: '2026-12-30T13:26:25.103Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -65,4 +65,6 @@ The maintainer verifies the address for the account and switches Pages on. The D
 To do here: name the actions of publish.yml by their full commit, because this job is the one that can publish. And web/soon.mjs names the first model with a profile; a second one needs a choice there, or that page is gone by then.
 
 The versions in the drawn menu of web/soon.mjs are the ones that were tried, not the newest: say so there.
+
+To correct here too: the description and criterion 5 of ISW-117 still name brennoferrari.com/inkswitch, and the page is at inkswitch.brennoferrari.com. And say in web/soon.mjs that icons/card.png was made by hand, so it keeps its versions when the data changes.
 <!-- SECTION:NOTES:END -->
