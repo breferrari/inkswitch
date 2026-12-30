@@ -4,9 +4,9 @@ title: Install from the page after one typed yes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T06:17:53Z'
+updated_date: '2026-12-30T12:33:03Z'
 field_updated_at:
-  content: '2026-12-30T06:17:53.013Z'
+  content: '2026-12-30T12:33:03.960Z'
 labels:
   - phase-5
   - US3
@@ -41,6 +41,8 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 - [ ] #6 It passes in Chromium and in Firefox, for each starting point of the draft
 - [ ] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
 - [ ] #8 What the rules say of the anchor stands in the list before the yes
+- [ ] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
+- [ ] #10 A previous version that nobody saw under inkswitch is said to be that before the yes (FR-020), and also that an older version may not read what a newer one saved, unless a try showed that it does
 <!-- AC:END -->
 
 ## Implementation Notes
