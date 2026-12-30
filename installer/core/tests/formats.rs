@@ -72,7 +72,10 @@ fn every_table_case() {
         let got: Vec<String> = table
             .partitions
             .iter()
-            .map(|p| format!("{} {} {} {} {}", p.kind, p.subtype, p.offset, p.size, p.label))
+            .map(|p| {
+                let flag = if p.flags & table::READONLY != 0 { " readonly" } else { "" };
+                format!("{} {} {} {} {}{flag}", p.kind, p.subtype, p.offset, p.size, p.label)
+            })
             .collect();
         let want: Vec<&str> = lines.iter().filter_map(|l| l.strip_prefix("partition ")).collect();
         assert_eq!(got, want, "{name}");

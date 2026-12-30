@@ -20,12 +20,12 @@ version
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 4096 721e163a4394
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x0 0x1000000 @/new.bin.unchecked
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.unchecked  # 16777216 7edb48852daf
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.unchecked  # 16777216 6624300b8e81
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub write-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 4096 721e163a4394
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 4096 721e163a4394
@@ -54,12 +54,12 @@ version
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x1000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xfce000 0x2000 @/new.bin.pieces/fce000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x7e000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x7e000 @/new.bin.pieces/f50000.read
@@ -90,15 +90,15 @@ version
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x1000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xfce000 0x2000 @/new.bin.pieces/fce000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x0 0x9000 @/new.bin.pieces/0.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x7e000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0x0 0x9000 @/new.bin.pieces/0.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
@@ -128,12 +128,12 @@ version
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x1000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xfce000 0x2000 @/new.bin.pieces/fce000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x7e000 @/new.bin.pieces/f50000.read
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub flash-id
---chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 43e4fd36302d
+--chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0x0 @/new.bin.pieces/0.piece  # 36864 c9175ad10674
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub verify-flash --flash-mode keep --flash-freq keep --flash-size keep 0xf50000 @/new.bin.pieces/f50000.piece  # 516096 2e69a7980d6c
 --chip auto --port /dev/reader --before no-reset --after no-reset-stub read-flash 0xf50000 0x7e000 @/new.bin.pieces/f50000.read
