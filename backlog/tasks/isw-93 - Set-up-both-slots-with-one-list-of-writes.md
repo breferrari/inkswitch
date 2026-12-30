@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:46Z'
-updated_date: '2026-12-30T01:54:41Z'
+updated_date: '2026-12-30T02:16:46Z'
 field_updated_at:
   status: '2026-12-30T01:53:05.007Z'
   assignee: '2026-12-30T01:00:52.148Z'
-  content: '2026-12-30T01:54:41.515Z'
+  content: '2026-12-30T02:16:46.341Z'
 labels:
   - phase-5
   - US3
@@ -103,4 +103,8 @@ Proposed for plan.md, for the maintainer's yes. The code does both, and the plan
 A reader with the stock version 7.6.8 is refused to keep it. The refusal says to update it first, or to choose another firmware for that slot.
 
 Where the checksum of 7.6.8 is from: the stock firmware for the X4 Pro that CrossPoint's web installer offered on 2026-12-29. The file is not kept here. Whoever has it can compare it with app_sha256 in profiles/releases.toml.
+
+Run again on b119d27, which adds the list of writes after which our loader would start a firmware that was not seen to work there: setup.py 589 of 589 in 30 set-ups, install.py 106 of 106, add.py 78 of 78, remove.py 132 of 132, update.py 32 of 32, workspace 213 passed, all features 103 passed. chip.py ran on f782226, and not again.
+
+The three new set-ups have a made image with the name and the version of 7.6.8 in the first slot, and two new firmwares. While it goes, the record names the second slot and otadata the first. The real loader and menu app start it then, as the plan says.
 <!-- SECTION:NOTES:END -->
