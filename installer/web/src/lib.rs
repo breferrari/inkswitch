@@ -3,7 +3,9 @@
 mod check;
 mod data;
 mod lists;
+mod overview;
 
-pub use check::{Check, Found, Question, Slot};
+pub use check::{Check, Found, Question};
 pub use data::{models, releases, Doubt, Firmware, Model};
 pub use lists::Lists;
+pub use overview::{Holding, Overview, Place};

@@ -24,8 +24,9 @@ mod list;
 mod locks;
 /// The readers that an owner can pick from.
 pub mod models;
-mod names;
+pub mod names;
 mod otadata;
+pub mod overview;
 pub mod package;
 mod profile;
 pub mod raw;

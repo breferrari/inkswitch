@@ -1,0 +1,127 @@
+# The version that is shown for a firmware. For both searches, in C and in Rust.
+# "rule" is one line of the rules, as profiles/firmwares.txt has them. They hold for every case.
+# case <what>, then: name <what the firmware is called>, project and described <what the app description says>, if it has one,
+# at <offset> <text>, which ends with a zero byte, and want <the version>, if there is one. The image has 16384 bytes, and all
+# others are 0xFF. \n in a text is a line's end.
+rule # version "Commented" "mark "
+rule library "some-builder"
+rule version "First" "First version: "
+rule version "Broken" "no end
+rule version "Last" "last="
+# Those of profiles/firmwares.txt. A test holds that none is missing.
+rule version "CrossPoint" "CrossPoint version: "
+rule version "CrossInk" "CrossInk-ESP32-"
+rule library "dragon_example"
+rule version "Licorice" "XT Licorice "
+
+case the rule of the name
+name First
+project some-builder
+described ee57070
+at 100 First version: 2.1.0
+want 2.1.0
+
+case the rule goes before the app description
+name First
+project first
+described 9.9
+at 100 First version: 2.1.0
+want 2.1.0
+
+case a name without a rule, and a library builder
+name Fork
+project some-builder
+described ee57070
+at 100 First version: 2.1.0
+
+case a name without a rule, and an app description
+name Fork
+project fork
+described 0.3.1
+at 100 First version: 2.1.0
+want 0.3.1
+
+case no app description
+name Fork
+at 100 First version: 2.1.0
+
+case a longer name is another one
+name First 2
+project some-builder
+described 1
+at 100 First version: 2.1.0
+
+case a rule in a comment
+name Commented
+project some-builder
+described 1
+at 100 mark 2.1.0
+
+case a rule that is cut off
+name Broken
+project own
+described 3
+at 100 no end 2.1.0
+want 3
+
+case a format text is passed over
+name First
+project some-builder
+described 1
+at 8 First version: %s\n
+at 9000 First version: v3.0-rc1 x
+want v3.0-rc1
+
+case a text longer than a version
+name First
+project some-builder
+described 1
+at 8 First version: 1234567890123456789012345678901234567890
+
+case a version of 32 bytes
+name First
+project some-builder
+described 1
+at 8 First version: 12345678901234567890123456789012
+want 12345678901234567890123456789012
+
+case over the border of a block
+name First
+project some-builder
+described 1
+at 4090 First version: 2.1.0
+want 2.1.0
+
+case the last line of the rules, at the end of the image
+name Last
+project some-builder
+described 1
+at 16376 last=12
+want 12
+
+case a rule that finds nothing gives nothing
+name First
+project own
+described 7.7
+at 8 nothing
+
+case a known firmware that builds on a library
+name CrossPoint
+project some-builder
+described ee57070
+at 700 CrossPoint version: 2.1.0-dev+2ef913b
+want 2.1.0-dev+2ef913b
+
+case a known firmware that names itself to web servers
+name CrossInk
+project some-builder
+described ee57070
+at 700 CrossInk-ESP32-1.4.0
+want 1.4.0
+
+case a known firmware with the name of an example
+name Licorice
+project dragon_example
+described 87a73a0e-dirty
+at 700 XT Licorice 26102901
+want 26102901

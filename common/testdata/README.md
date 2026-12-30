@@ -7,3 +7,5 @@
 `images.txt` and `tables.txt` hold cases for app images and partition tables, each with the answer that a reader of the format has to give. Only the installer reads tables, so only its tests use that file. Their first lines say how to read them. They hold a few hundred bytes of three released firmwares, with the source and the licence above each, and no whole image.
 
 `whole.txt` describes images that a loader starts or refuses. It holds no bytes: the installer's tests, those of the shared C code, `tests/emulator/run.py` and `tests/emulator/back.py` make the images themselves. `revisions.txt` does the same for the revisions of the chip and of its fuse block that an image names. The installer, the menu app's check of a file on the card and the real loader have to agree.
+
+`versions.txt` holds images by the few texts in them, with the version that the boot menu and the installer have to show.

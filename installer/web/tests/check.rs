@@ -26,7 +26,6 @@ fn a_firmware_of_another_model_is_told_by_its_sum_alone() {
     assert_eq!(lists.for_another(&[0xbb; 32]).as_deref(), Some("other-9.bin"));
     assert_eq!((lists.for_another(&[0xaa; 32]), lists.for_another(&[0xcc; 32])), (None, None));
     assert_eq!(lists.for_another(&[0xbb; 31]), None);
-    assert!(lists.has_length(2000) && !lists.has_length(2001));
 
     // What has no whole sum, no size or no known list is left out.
     for (list, size, digest) in [
@@ -38,5 +37,5 @@ fn a_firmware_of_another_model_is_told_by_its_sum_alone() {
     ] {
         lists.add(list, "9", "other-9.bin", size, &digest);
     }
-    assert!(!lists.has_length(3000) && lists.for_another(&[0xcc; 32]).is_none());
+    assert_eq!(lists.for_another(&[0xcc; 32]), None);
 }

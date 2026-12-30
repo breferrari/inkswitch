@@ -2,6 +2,7 @@ use std::fmt;
 
 use crate::add::AddRefusal;
 use crate::install::InstallRefusal;
+use crate::overview::Update;
 
 /// Why there is no plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,12 +64,9 @@ impl fmt::Display for SetupRefusal {
                 place(&u8::from(*slot == 0))
             ),
             Self::NothingToStart(slot) => write!(f, "the {} slot is to start and would hold no firmware", place(slot)),
-            Self::Undone(slot) => write!(
-                f,
-                "the update in the {} slot did not work, and the reader went back to the other firmware. It cannot be \
-                 kept. Choose a firmware for that slot",
-                place(slot)
-            ),
+            Self::Undone(slot) => {
+                write!(f, "{}. It cannot be kept. Choose a firmware for that slot", Update::Undone.says(*slot))
+            }
             Self::NotSeenToWork { slot, is_that_file, version, way } => {
                 let it = if *is_that_file { "the firmware" } else { "a firmware that calls itself like the one" };
                 write!(f, "{it} {version} in the {} slot was not seen to work with the boot menu. {way}", place(slot))
