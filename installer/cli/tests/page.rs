@@ -150,10 +150,25 @@ fn what_cannot_be_read_stops_it() {
 }
 
 #[test]
-fn the_slots_say_where_their_firmware_lies() {
-    let slots = looked(&made(Reader::installed(), |_| {})).slots;
-    assert_eq!(
-        slots.iter().map(|s| (s.offset, s.length.is_some())).collect::<Vec<_>>(),
-        [(0x1_0000, true), (0x7B_0000, false)]
-    );
+fn what_is_in_the_slots_comes_after_the_check() {
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let overview = |reader: &Reader| {
+        let mut check = Check::new(&model.brand, &model.name).unwrap();
+        check.look_closer();
+        while let Some(question) = check.next() {
+            assert_eq!(question.slot, None, "nothing long before the check is through");
+            check.answer(sent(reader, &question));
+        }
+        assert_eq!(check.overview(), None);
+        check.look_closer();
+        while let Some(question) = check.next() {
+            check.answer(sent(reader, &question));
+        }
+        check.overview()
+    };
+    let seen = overview(&made(Reader::installed(), |_| {})).unwrap();
+    let slots: Vec<_> = seen.slots.iter().map(|s| (s.holds.as_str(), s.starts, s.sha256.is_some())).collect();
+    assert_eq!(slots, [("damaged", false, false), ("nothing", false, false)], "the made image has a header alone");
+    assert_eq!(seen.places.len(), 8);
+    assert_eq!(overview(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))), None, "a locked one");
 }

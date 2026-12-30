@@ -1,3 +1,5 @@
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "check.h"
@@ -14,21 +16,53 @@ static bool read_flash(void *context, uint32_t offset, void *out, size_t len)
     return true;
 }
 
-static const char rules[] = "# version \"Commented\" \"mark \"\n"
-                            "library \"some-builder\"\n"
-                            "version \"First\" \"First version: \"\n"
-                            "version \"Broken\" \"no end\n"
-                            "version \"Last\" \"last=\"";
+static char rules[1024];
 
-static void check(const char *what, const char *name, const char *project, const char *described, const char *want)
+// Runs every case of testdata/versions.txt. That file says what it holds.
+static int run_file(const char *path)
 {
-    char padded[32] = {0}, got[33];
-    memcpy(padded, name, strlen(name));
+    static char line[256];
+    char what[80] = "", name[32] = {0}, want[33] = "";
     isw_image_t image = {.length = sizeof flash};
-    strcpy(image.name, project);
-    strcpy(image.version, described);
-    isw_version_find(read_flash, NULL, &image, rules, padded, got);
-    CHECK(what, strcmp(got, want) == 0);
+    int cases = 0;
+    FILE *file = fopen(path, "r");
+    if (!file) return 0;
+    for (bool more = true; more;) {
+        more = fgets(line, sizeof line, file) != NULL;
+        line[more ? strcspn(line, "\n") : 0] = 0;
+        bool starts = strncmp(line, "case ", 5) == 0;
+        if ((starts || !more) && what[0]) {
+            char got[33];
+            isw_version_find(read_flash, NULL, &image, rules, name, got);
+            CHECK(what, strcmp(got, want) == 0);
+            cases++;
+        }
+        if (starts) {
+            snprintf(what, sizeof what, "%.79s", line + 5);
+            memset(flash, 0xFF, sizeof flash);
+            memset(name, 0, sizeof name);
+            image = (isw_image_t){.length = sizeof flash};
+            want[0] = 0;
+        } else if (strncmp(line, "rule ", 5) == 0) {
+            strcat(strcat(rules, line + 5), "\n");
+        } else if (strncmp(line, "name ", 5) == 0) {
+            memcpy(name, line + 5, strlen(line + 5));
+        } else if (strncmp(line, "project ", 8) == 0) {
+            strcpy(image.name, line + 8);
+        } else if (strncmp(line, "described ", 10) == 0) {
+            strcpy(image.version, line + 10);
+        } else if (strncmp(line, "want ", 5) == 0) {
+            strcpy(want, line + 5);
+        } else if (strncmp(line, "at ", 3) == 0) {
+            char *text;
+            size_t at = strtoul(line + 3, &text, 10);
+            char *end = strstr(++text, "\\n");
+            if (end) memcpy(end, "\n", 2);
+            memcpy(flash + at, text, strlen(text) + 1);
+        }
+    }
+    fclose(file);
+    return cases;
 }
 
 static void place(size_t at, const char *text)
@@ -39,15 +73,7 @@ static void place(size_t at, const char *text)
 
 int main(void)
 {
-    place(100, "First version: 2.1.0");
-    check("the rule of the name", "First", "some-builder", "ee57070", "2.1.0");
-    check("the rule goes before the app description", "First", "first", "9.9", "2.1.0");
-    check("a name without a rule, and a library builder", "Fork", "some-builder", "ee57070", "");
-    check("a name without a rule, and an app description", "Fork", "fork", "0.3.1", "0.3.1");
-    check("no app description", "Fork", "", "", "");
-    check("a longer name is another one", "First 2", "some-builder", "1", "");
-    check("a rule in a comment", "Commented", "some-builder", "1", "");
-    check("a rule that is cut off", "Broken", "own", "3", "3");
+    CHECK_EQUAL("cases in the file", run_file("testdata/versions.txt"), 17);
 
     int wrong = 0;
     for (size_t at = 0; at < sizeof flash - 32; at++) { // at every place, the borders of the blocks included
@@ -58,16 +84,6 @@ int main(void)
         wrong += strcmp(got, "2.1.0") != 0;
     }
     CHECK_EQUAL("wrong at any place in the image", wrong, 0);
-
-    place(8, "First version: %s\n");
-    memcpy(flash + 9000, "First version: v3.0-rc1 x", 26);
-    check("a format text is passed over", "First", "some-builder", "1", "v3.0-rc1");
-    place(8, "First version: 1234567890123456789012345678901234567890");
-    check("a text longer than a version", "First", "some-builder", "1", "");
-    place(sizeof flash - 8, "last=12");
-    check("the last line of the rules, at the end of the image", "Last", "some-builder", "1", "12");
-    place(8, "nothing");
-    check("a rule that finds nothing gives nothing", "First", "own", "7.7", "");
 
     // What the record says of an image.
     place(100, "First version: 2.2.0");

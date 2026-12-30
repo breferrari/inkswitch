@@ -2,10 +2,10 @@
 import init, { Check, Lists, models, releases } from "../rules/rules.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
-import { look, madeForAnother } from "../reader/look.js";
+import { look, lookCloser, madeForAnother } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawStop } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawStop, drawStopped } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
@@ -75,26 +75,34 @@ async function connect(model, again) {
   } catch {
     return; // The browser's list was closed. The step stays as it is.
   }
-  const { drawn, tell } = drawLooking(model.name);
+  let stopped = false;
+  const { drawn, tell, read } = drawLooking(model.name, () => (stopped = true));
   show(drawn);
   const reader = new Reader({ ...library, md5 }, port);
   let result; // how to draw it, once it is known whether the reader took its restart
   try {
-    const found = await look(reader, new Check(model.brand, model.name));
-    result = found.stop ? (told) => drawStop(model.name, found, told, again) : await compare(reader, model, found, tell, again);
+    const check = new Check(model.brand, model.name), found = await look(reader, check);
+    if (found.stop) result = (told) => drawStop(model.name, found, told, again);
+    else {
+      const progress = (...how) => {
+        if (stopped) throw new Error("stopped");
+        read(...how);
+      };
+      const overview = await lookCloser(reader, check, progress);
+      result = await compare(model, found, overview, tell, again);
+    }
   } catch (error) {
-    result = (told) => drawLost(error.message, told, again);
+    result = (told) => (stopped ? drawStopped(told, again) : drawLost(error.message, told, again));
   }
   show(result(await reader.leave()));
 }
 
-async function compare(reader, model, found, tell, again) {
+async function compare(model, found, overview, tell, again) {
   const lists = new Lists(model.brand, model.name);
   tell("Asking GitHub which files were made for other models.");
   const checked = await fill(lists);
-  tell("Comparing the firmware on it.");
-  const other = await madeForAnother(reader, found.slots, lists);
-  return (told) => (other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, told, again) : drawFound(model.name, found, checked, told, again));
+  const other = madeForAnother(overview.slots, lists);
+  return (told) => (other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, told, again) : drawFound(model.name, found, overview, checked, told, again));
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));

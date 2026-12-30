@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:33Z'
-updated_date: '2026-12-30T01:54:15Z'
+updated_date: '2026-12-30T02:34:32Z'
 field_updated_at:
-  content: '2026-12-29T22:11:05.160Z'
   status: '2026-12-30T01:54:15.088Z'
   assignee: '2026-12-30T01:54:15.088Z'
+  content: '2026-12-30T02:34:32.080Z'
 labels:
   - phase-3
   - US1
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-30T01:54:15Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T02:34:32Z'
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -37,8 +39,18 @@ web/page/ for both slots and the small parts below them, from the report of Chec
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Both slots show name and version, for one firmware, for two, and with inkswitch
-- [ ] #2 The small parts are shown in an owner's words, and offsets only when asked for
-- [ ] #3 A firmware on trial, an undone update and a damaged slot are each told apart (FR-001)
-- [ ] #4 A screen reader gets the same as the eye (FR-026)
+- [x] #1 Both slots show name and version, for one firmware, for two, and with inkswitch
+- [x] #2 The small parts are shown in an owner's words, and offsets only when asked for
+- [x] #3 A firmware on trial, an undone update and a damaged slot are each told apart (FR-001)
+- [x] #4 A screen reader gets the same as the eye (FR-026)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+- `installer/core/src/overview.rs` goes on where `check` ends. It asks for otadata, the record and each firmware to its length, and never for settings, files or a crash log.
+- Name and version come from the record if its hash fits, else from the firmware, by the search that the boot menu has too. Both searches run on `common/testdata/versions.txt`. What cannot be shown is passed on as nothing.
+- `Check` gives it to the page after a second call, so the contract stays as it is.
+- `web/page/overview.js` draws the two slots, and a table with sizes and offsets that opens on a click. A read can be stopped.
+- Tests: the rules in memory, the page in a browser with a made chip for each state and with what a screen reader gets, and the emulated chip.
+<!-- SECTION:PLAN:END -->

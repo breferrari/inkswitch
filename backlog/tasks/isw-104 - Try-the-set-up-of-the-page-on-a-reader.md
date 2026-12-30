@@ -4,9 +4,9 @@ title: Try the set-up of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:10:20Z'
-updated_date: '2026-12-29T22:18:25Z'
+updated_date: '2026-12-30T02:34:35Z'
 field_updated_at:
-  content: '2026-12-29T22:18:25.729Z'
+  content: '2026-12-30T02:34:35.499Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -43,4 +43,6 @@ For the maintainer, with their own yes for each step and a fresh backup first. T
 
 <!-- SECTION:NOTES:BEGIN -->
 The normal build changes only after the maintainer has seen the proof.
+
+Try the stock firmware 7.6.8 too, if a reader with it is at hand. It is refused from a run in the emulator alone, and it may be what many owners have.
 <!-- SECTION:NOTES:END -->

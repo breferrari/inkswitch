@@ -56,6 +56,33 @@ function flash(entries, loader, firmware) {
 export const FIRMWARE = image("a firmware", 0x12340);
 export const asSold = (firmware = FIRMWARE) => flash(shipped, "a loader", firmware);
 
+/** With an app description, which says a name and a version. */
+export function described(name, version, length = 0x9000) {
+  const body = image("", length).subarray(0, -32), text = Buffer.alloc(0x100);
+  text.writeUInt32LE(0xabcd5432, 0);
+  text.write(version, 0x10, "latin1");
+  text.write(name, 0x30, "latin1");
+  body.set(text, 0x20);
+  body[body.length - 1] = body.subarray(32, body.length - 16).reduce((sum, byte) => sum ^ byte, 0xef);
+  return Buffer.concat([body, createHash("sha256").update(body).digest()]);
+}
+
+/** Two slots with these firmwares, or none, and otadata with a sequence and a state for each of its two halves. `ours`: with inkswitch, as a "whole" one or a "part", which has no menu app. */
+export function holding([first, second], states = [], ours = null) {
+  const entries = ours ? installed : shipped, all = flash(entries, ours ? "inkswitch loader: made" : "a loader", Buffer.alloc(0));
+  const at = (type, subtype) => entries.find((entry) => entry[0] === type && entry[1] === subtype)[2];
+  if (first) all.set(first, at(0, 0x10));
+  if (second) all.set(second, at(0, 0x11));
+  if (ours === "whole") all.set(described("inkswitch_menu", "1"), at(0, 0));
+  states.forEach(([sequence, state], i) => {
+    const half = all.subarray(at(1, 0) + i * 0x1000);
+    half.writeUInt32LE(sequence, 0);
+    half.writeUInt32LE(state, 24);
+    half.writeUInt32LE(crc32(half.subarray(0, 4), 0), 28);
+  });
+  return all;
+}
+
 /** With the record of a later version of inkswitch. */
 export function later() {
   const all = flash(installed, "inkswitch loader: made", FIRMWARE), record = readFileSync(new URL("../../common/testdata/record-v1.bin", import.meta.url));
@@ -65,8 +92,9 @@ export function later() {
   return all;
 }
 
-function crc32(bytes) {
-  let crc = ~0;
+/** otadata has its checksum begun at 0, and the record at the usual start. */
+function crc32(bytes, start = ~0) {
+  let crc = start;
   for (const byte of bytes) {
     crc ^= byte;
     for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);

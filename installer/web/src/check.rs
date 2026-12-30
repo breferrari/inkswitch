@@ -1,10 +1,13 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
-use inkswitch_core::image::Content;
+use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::{raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Step};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::data;
+use crate::overview::Overview;
+
+const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
 
 /// What to ask the chip. None of it can write its flash.
 #[wasm_bindgen(getter_with_clone)]
@@ -17,6 +20,8 @@ pub struct Question {
     pub offset: u32,
     /// How many bytes the answer has.
     pub length: u32,
+    /// The slot, 0 or 1, whose firmware is asked for as a whole. That takes a while.
+    pub slot: Option<u8>,
 }
 
 #[derive(Clone, Copy)]
@@ -38,6 +43,10 @@ pub struct Check {
     id: Option<u32>,
     words: Vec<u32>,
     report: Option<Report>,
+    /// Whether to go on to what is in the slots.
+    closer: bool,
+    slot: Option<u8>,
+    overview: Option<Overview>,
 }
 
 #[wasm_bindgen]
@@ -50,7 +59,18 @@ impl Check {
     pub fn new(brand: &str, name: &str) -> Result<Check, String> {
         let profile = [data::profile(brand, name)?];
         let (answers, words) = (Answers::default(), Vec::new());
-        Ok(Self { profile, answers, asked: None, chip: None, id: None, words, report: None })
+        Ok(Self {
+            profile,
+            answers,
+            asked: None,
+            chip: None,
+            id: None,
+            words,
+            report: None,
+            closer: false,
+            slot: None,
+            overview: None,
+        })
     }
 
     /// The next question. `None` once all is known: then there is a [`Check::found`].
@@ -68,12 +88,19 @@ impl Check {
                 Step::Done(report) => self.report = Some(*report),
             }
         }
+        if self.asked.is_none() && self.closer && self.overview.is_none() {
+            match overview(&self.profile[0], &self.answers, FIRMWARES) {
+                Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
+                Next::Done(overview) => self.overview = Some(Overview::of(&overview)),
+            }
+        }
         self.asked.and_then(|asked| self.question(asked))
     }
 
     /// The answer to the last question, or nothing if the chip gave none. One of another length counts as none.
     pub fn answer(&mut self, bytes: Option<Vec<u8>>) {
         let Some(asked) = self.asked.take() else { return };
+        self.slot = None;
         let word = |bytes: &[u8]| bytes.try_into().ok().map(u32::from_le_bytes);
         match asked {
             Asked::Security => {
@@ -101,6 +128,18 @@ impl Check {
     pub fn found(&self) -> Option<Found> {
         self.report.as_ref().map(Found::of)
     }
+
+    /// Goes on to what is in the slots: there are questions again, and at the end an [`Check::overview`]. Nothing follows if
+    /// something stands against this reader.
+    pub fn look_closer(&mut self) {
+        self.closer = self.found().is_some_and(|found| found.stop.is_none());
+    }
+
+    /// What is in the slots. `None` while there is a question.
+    #[must_use]
+    pub fn overview(&self) -> Option<Overview> {
+        self.overview.clone()
+    }
 }
 
 impl Check {
@@ -126,7 +165,7 @@ impl Check {
     }
 
     fn question(&self, asked: Asked) -> Option<Question> {
-        let of = |kind: &str, offset, length| Some(Question { kind: kind.to_owned(), offset, length });
+        let of = |kind: &str, offset, length| Some(Question { kind: kind.to_owned(), offset, length, slot: self.slot });
         match asked {
             Asked::Security => of("security", 0, 20),
             Asked::FlashId => of("flash-id", 0, 3),
@@ -151,18 +190,6 @@ pub struct Found {
     pub notes: Vec<String>,
     /// `absent`, `whole` or `partial`, once that can be told.
     pub inkswitch: Option<String>,
-    /// The slots for a firmware, in the order of the table.
-    pub slots: Vec<Slot>,
-}
-
-/// One slot for a firmware.
-#[wasm_bindgen(getter_with_clone)]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Slot {
-    /// Where it begins in the flash.
-    pub offset: u32,
-    /// How long the firmware in it is. `None` if there is none that is whole enough to tell.
-    pub length: Option<u32>,
 }
 
 impl Found {
@@ -194,14 +221,6 @@ impl Found {
                 }
                 .to_owned()
             }),
-            slots: report
-                .slots
-                .iter()
-                .map(|s| Slot {
-                    offset: s.offset,
-                    length: if let Content::Image(i) = &s.content { Some(i.length) } else { None },
-                })
-                .collect(),
         }
     }
 }

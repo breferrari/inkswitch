@@ -42,12 +42,6 @@ impl Lists {
         }
     }
 
-    /// Whether any file is as long as this. Only then is it worth reading a slot.
-    #[must_use]
-    pub fn has_length(&self, length: u32) -> bool {
-        self.all.iter().any(|(_, files)| files.iter().any(|file| file.size == u64::from(length)))
-    }
-
     /// The name of the file with this SHA-256, if it was released for another model than the picked one.
     #[must_use]
     pub fn for_another(&self, sha256: &[u8]) -> Option<String> {

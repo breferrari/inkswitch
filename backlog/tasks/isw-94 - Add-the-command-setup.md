@@ -4,9 +4,9 @@ title: Add the command setup
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-30T02:16:47Z'
+updated_date: '2026-12-30T02:34:33Z'
 field_updated_at:
-  content: '2026-12-30T02:16:47.558Z'
+  content: '2026-12-30T02:34:33.213Z'
 labels:
   - phase-5
   - US3
@@ -47,4 +47,6 @@ Also from ISW-93:
 - Say before the yes after which writes a firmware would start that was not seen to work there. The plan has them as doubtful. The way back is then the backup over USB.
 - On a reader that runs from the second slot, with the first empty and both kept, the firmware moves into the first slot. Say it in words that fit somebody who chose to keep, also when they want the second slot to start.
 - Do not offer the command, also not behind untried in a release, before the maintainer answered the two open choices on ISW-93.
+
+Three things of ISW-93 wait for the maintainer, and not two: copy the firmware that runs or refuse, what an undone update means for install, and that the record names the second slot from its first write, which the code does and plan.md does not say.
 <!-- SECTION:NOTES:END -->
