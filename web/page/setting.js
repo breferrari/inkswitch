@@ -44,7 +44,7 @@ const TRIED = {
 };
 const COMES = { new: "It is new.", stays: "It stays.", moves: "It moves here from the other slot, so that something can start while the rest is written." };
 const KEEPS = {
-  yes: "It keeps to the read-only mark, so it refuses its own updates from now on.",
+  yes: "By its build it keeps to the read-only mark, so it should refuse its own updates from now on.",
   no: "It doesn't know the read-only mark, so its own update may still replace the other firmware. Don't use that update.",
   unknown: "The page can't tell whether it keeps to the read-only mark. Don't let it update itself.",
 };
@@ -59,7 +59,7 @@ function drawFirmware(after, i, apart) {
       [
         `${Slot(i)}. ${COMES[comes]}`,
         TRIED[tried],
-        olderThan && `${version} is older than ${olderThan}. It may not read what the newer one saved, and no try showed that it does.`,
+        olderThan && `${version} is older than ${olderThan}. If a newer one was used with this reader or its card, it may not read what that one saved. No try showed that it does.`,
         apart && KEEPS[keeps],
         update && `Its own update: ${update}`,
         !hasHash && "The file has no hash in it, so some damage would not be noticed.",
@@ -112,10 +112,10 @@ export function drawList(now, sets, files, { go, back, leave }) {
         ...goes.map((name) => `${name || UNNAMED} goes. Afterwards it is only in your backup.`),
         ...damaged.map((slot) => `What is in the ${slotName(slot)} slot now is no whole firmware. It may be written over, and is then only in your backup.`),
         replaced,
-        apart && "Both slots are marked as read-only, so that no firmware puts its own update over the other one. To update one, come back with its new file.",
+        apart && "Both slots are marked as read-only, so that no firmware puts its own update over the other one. To update one, come back with its new file and let that replace it.",
         pair === "one" && "Both are versions of the same firmware, so the slots are not marked as read-only. Its own update replaces the other version.",
         pair === "unsaid" && "The page can't tell whether they are two versions of one firmware, so it takes them for two.",
-        "Your settings, Wi-Fi networks and the card stay as they are.",
+        "The set-up itself changes none of your settings, your Wi-Fi networks or the card.",
       ].filter(Boolean),
     ),
     ...after.flatMap((one, i) => drawFirmware(one, i, apart)).filter(Boolean),

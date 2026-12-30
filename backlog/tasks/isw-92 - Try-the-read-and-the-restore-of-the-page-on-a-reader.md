@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-30T20:48:52Z'
+updated_date: '2026-12-30T20:52:05Z'
 field_updated_at:
-  content: '2026-12-30T20:48:52.213Z'
+  content: '2026-12-30T20:52:05.108Z'
 labels:
   - phase-4
   - US2
@@ -61,4 +61,8 @@ If connecting after a cut fails because the wait of 1.5 seconds is too short: lo
 Also to see: what the reader does when the cable goes while the stub runs. It may stay on with its battery, or turn off at once. The words after a cut depend on it.
 
 ISW-97 changed web/reader/writer.js: it answers the question read, and takes bytes that the rules hold. gate.js is as it was. The restore on the emulated chip was run again with it.
+
+Also to see: whether a reader leaves the stub as the page says while it stays connected: cable off and Power, and if the screen stays as it is, Reset and then Power.
+
+web/page/restore.js changed with ISW-97 too: it writes through web/page/writing.js, which keeps the screen on where the browser can.
 <!-- SECTION:NOTES:END -->

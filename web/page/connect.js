@@ -72,6 +72,8 @@ export const drawRepair = (name, found, { restore, leave }) => [
   element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: restore }, "Restore a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
 ];
 
+const EARLIER = "If you began one, your earlier backup still has what was here. Restore that first.";
+
 /** `checked` is false if GitHub gave no list. */
 export function drawFound(name, found, overview, checked, { save, restore, leave }) {
   const with_ = { absent: "inkswitch isn't on it yet.", whole: "inkswitch is on it.", partial: "A part of inkswitch is on it. An install that was cut off looks like this." }[found.inkswitch];
@@ -80,7 +82,8 @@ export function drawFound(name, found, overview, checked, { save, restore, leave
     element("p", {}, `${with_ ?? ""} Nothing was written to your reader.`),
     ...drawOverview(overview, found.inkswitch),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
-    overview.slots.some(({ holds }) => holds === "damaged") ? element("p", { className: "note" }, "One slot has a damaged firmware. A set-up that was cut off looks like this. If you began one, restore the backup from before it first. A backup that you save now has the damage in it.") : null,
+    overview.slots.some(({ holds }) => holds === "damaged") ? element("p", { className: "note" }, `One slot has a damaged firmware. A set-up that was cut off looks like this. ${EARLIER} A backup that you save now has the damage in it.`) : null,
+    restore && overview.slots.some(({ holds }) => holds === "nothing") ? element("p", { className: "soft" }, `Was a set-up cut off on this reader? Then a slot can look empty that wasn't. ${EARLIER} A backup that you save now is of your reader after the cut.`) : null,
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
     element("p", { className: "note" }, ...(restore ? ["This page can set up your reader and restore a backup. Neither was tried from a page on a real reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " was."] : ["This page can save a backup and help you choose, and can't change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."])),
     element("p", { className: "soft" }, "Your reader stays awake while it waits, and that uses its battery. Not now restarts it."),

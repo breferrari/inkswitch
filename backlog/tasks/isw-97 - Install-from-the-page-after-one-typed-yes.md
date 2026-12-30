@@ -1,15 +1,15 @@
 ---
 id: ISW-97
 title: Install from the page after one typed yes
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T20:48:50Z'
+updated_date: '2026-12-30T21:25:43Z'
 field_updated_at:
-  status: '2026-12-30T20:00:01.785Z'
+  status: '2026-12-30T21:25:43.826Z'
   assignee: '2026-12-30T20:00:01.785Z'
-  content: '2026-12-30T20:48:50.097Z'
+  content: '2026-12-30T21:25:43.826Z'
 labels:
   - phase-5
   - US3
@@ -31,6 +31,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T20:48:50Z'
     checked: {ac: [1, 2, 3, 4, 5, 7, 8, 9, 10]}
+  - at: '2026-12-30T21:25:43Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -46,7 +50,7 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 - [x] #3 Nothing is written before the typed yes, and that yes covers the whole list
 - [x] #4 Each write is compared with the chip's checksum (FR-010)
 - [x] #5 The page and `inkswitch setup` leave the same flash (SC-003)
-- [ ] #6 It passes in Chromium and in Firefox, for each starting point of the draft
+- [x] #6 It passes in Chromium and in Firefox, for each starting point of the draft
 - [x] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
 - [x] #8 What the rules say of the anchor stands in the list before the yes
 - [x] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
@@ -123,4 +127,6 @@ Evidence, at 1d09214:
 Other than in the plan:
 - Plan does not look at the reader before the list. The look after the yes compares it with the backup, and stops before the first write if it differs. A look before the list belongs to ISW-98.
 - On a reader without inkswitch the new firmware goes first to a place where no slot begins yet. After a cut there it starts as before, and the page treats it as a reader that nothing happened to. A new backup and a new list go on from there.
+
+6: docs/proofs/p11-browser-setup.md, and the page's tests in Chrome and Firefox in CI.
 <!-- SECTION:NOTES:END -->

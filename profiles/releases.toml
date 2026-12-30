@@ -99,5 +99,5 @@ proof = "docs/proofs/two-firmwares-one-card.md"
 text = "They use the same few settings there with the same meaning, and neither erases what the other keeps."
 from = "source"
 [shared.card]
-text = "Each keeps its own page in a book. After CrossInk opened its list of networks or servers, CrossPoint reads those passwords wrong until you type them again there. Your books stay as they are."
+text = "Each keeps its own page in a book. After CrossInk opened its list of networks or servers, CrossPoint reads those passwords wrong. Typing them again in CrossPoint mends it until CrossInk opens that list again. Your books stay as they are."
 from = "emulator"

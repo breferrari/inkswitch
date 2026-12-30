@@ -14,6 +14,8 @@ after(() => Promise.all([pages.end(), normal.end()]));
 const ONE = described("one", "1.0"), TWO = described("two", "2.0", 0xb000), NEW = described("three", "3.0", 0x21000), OTHER = described("four", "4.0");
 const BEGIN = 0x02, DATA = 0x03;
 const alone = () => owned(holding([ONE, null], [[1, 2]])), both = () => owned(holding([ONE, TWO], [[1, 2]], "whole"));
+/** As its maker's own update leaves it: two whole firmwares, and no inkswitch. */
+const updated = () => owned(holding([ONE, TWO], [[1, 2]])), LONG = described("long", "3.0", 0x60000);
 const click = (page, words) => page.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const has = async (page, words, ms = 30000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 20000), `${words}: ${await page.run(text)}`);
@@ -107,12 +109,13 @@ describe("the set-up", { concurrency: 4 }, () => {
 
   test("a cut leaves the reader alone, and the page opened anew leads to the backup", async () => {
     const places = [
-      [alone, 0x7c0000, /This fits the.*First slotone.*Your reader starts this one/], // no slot begins there yet, so nothing has changed for the owner
-      [both, 0x7c0000, /A set-up that was cut off looks like this.*restore the backup from before it first/],
-      [alone, 0x4000, /A part of inkswitch is on it\. An install that was cut off looks like this.*Restore a backup/], // the loader
+      [alone, NEW, null, 0x7c0000, /This fits the.*First slotone.*Your reader starts this one.*Was a set-up cut off on this reader\?.*Restore that first/], // no slot begins there yet, so nothing has changed for the owner
+      [updated, LONG, "two", 0x7f4000, /First slotone.*Second slotEmpty.*Was a set-up cut off on this reader\?.*Restore that first/], // over the beginning of the second one
+      [both, NEW, "two", 0x7c0000, /A set-up that was cut off looks like this.*your earlier backup still has what was here\. Restore that first/],
+      [alone, NEW, null, 0x4000, /A part of inkswitch is on it\. An install that was cut off looks like this.*Restore a backup/], // the loader
     ];
-    await Promise.all(places.map(async ([reader, at, then]) => {
-      const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [NEW], reader === both ? "two" : null);
+    await Promise.all(places.map(async ([reader, file, goes, at, then]) => {
+      const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [file], goes);
       chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
       await yes(page);
       await has(page, "The set-up was cut off");

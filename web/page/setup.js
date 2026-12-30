@@ -9,7 +9,7 @@ import { write } from "./writing.js";
  * for each slot, or null where the firmware stays, and `titles` what to call each slot. `back` leads to the files.
  */
 export function setUp(session, { files, titles }, back) {
-  const { reader, check, gate, backup, now, images, show, letGo, leave, again } = session;
+  const { reader, check, gate, backup, now, images, show, restart, leave, again } = session;
   const choices = () => new Choices(...files.map((file) => file?.copy()));
   let names = choices().suggested(check);
 
@@ -38,7 +38,7 @@ export function setUp(session, { files, titles }, back) {
     const end = await write(work, { reader, gate }, {}, tell);
     // After a cut a firmware that starts could change what the restore needs. Before the first write there is nothing to go back from.
     const isOver = end.kind === "done" || end.state === "untouched";
-    return show(drawEnd(end, { files: backup.files, goes }, await (isOver ? letGo() : reader.close().catch(() => {})), again));
+    return show(drawEnd(end, { files: backup.files, goes }, await (isOver ? restart() : reader.close().catch(() => {})), again));
   }
 
   return ask();

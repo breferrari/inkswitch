@@ -127,10 +127,10 @@ async function connect(model, again) {
 
 /** The choice, and the set-up after it, with the reader still connected. So each step before the yes can let go of it. */
 function staying(session, { overview, lists, backup, inkswitch }) {
-  const { check, gate, reader, model, again, leave: letGo } = session;
-  const leave = async () => show(drawStopped(await letGo(), again));
-  const stop = async (stop) => show(drawStop(model, stop, await letGo(), again));
-  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images: build.images, show, letGo, leave, again }, chosen, back);
+  const { check, gate, reader, model, again, leave: restart } = session;
+  const leave = async () => show(drawStopped(await restart(), again));
+  const stop = async (stop) => show(drawStop(model, stop, await restart(), again));
+  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images: build.images, show, restart, leave, again }, chosen, back);
   const withLeave = (drawn, isNew) => show([...drawn, element("div", { className: "actions" }, notNow(leave))], isNew);
   choose({ check, overview, lists, model, show: withLeave, stop, setUp, rest: () => [] });
 }
