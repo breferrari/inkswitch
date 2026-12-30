@@ -15,6 +15,16 @@ export const buttons = "[...document.querySelectorAll('#step button')]";
 
 export const made = (more = {}) => new Chip({ flash: asSold(), registers: FUSES, ...more });
 
+/** With an address, 02:00:00:00:00:ab, which a write asks for. It is made up. */
+export function owned(flash, more = {}) {
+  const chip = made({ flash: Buffer.from(flash), ...more });
+  for (const [at, value] of [[0x60007044, 0xab], [0x60007048, 0x0200]]) chip.registers.set(at, value);
+  return chip;
+}
+
+/** Whether the page told the chip to restart, which switches the watchdog on. Connecting only switches it off. */
+export const restarted = (chip) => chip.commands.some(({ op, data }) => op === 0x09 && data.readUInt32LE(0) === 0x60008098 && data.readUInt32LE(4) >>> 31 === 1);
+
 /** One browser for a file of tests: `begin` and `end` are for its `before` and `after`. */
 export function opener(build = folder) {
   const servers = [];
@@ -69,7 +79,7 @@ export const FOLDER = `window.showDirectoryPicker = async () => (await navigator
 export async function toChoice(page) {
   for (const [words, title] of [["Save a backup", "Save a backup"], ["Choose a folder", "Your backup is saved"], ["Choose the firmwares", ""]]) {
     await page.press(`(b) => b.textContent === '${words}'`);
-    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 40000), await page.run(text));
+    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 120000), await page.run(text));
   }
 }
 

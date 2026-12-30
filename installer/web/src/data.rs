@@ -3,6 +3,7 @@
 use inkswitch_core::marks::{self, Mark};
 use inkswitch_core::models::{self, Support};
 use inkswitch_core::releases::{self, Channel};
+use inkswitch_core::shared::{self, Shared};
 use inkswitch_core::Profile;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -72,6 +73,12 @@ pub fn releases() -> Result<Vec<Firmware>, String> {
 pub(crate) fn firmwares() -> Result<Vec<releases::Firmware>, String> {
     let names: Vec<String> = checked()?.iter().map(models::Model::full_name).collect();
     releases::releases(RELEASES, &names).map_err(|e| e.to_string())
+}
+
+/// What is known of the settings that two firmwares share.
+pub(crate) fn shared(known: &[releases::Firmware]) -> Result<Vec<Shared>, String> {
+    let names: Vec<&str> = known.iter().map(|f| f.name.as_str()).collect();
+    shared::shared(RELEASES, &names).map_err(|e| e.to_string())
 }
 
 /// The marks of all models.

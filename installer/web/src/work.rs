@@ -1,36 +1,43 @@
-//! Leads the page through a restore, after the typed yes. It has the bytes and the list, so the page can change neither.
+//! Leads the page through what a plan writes, after the typed yes. It has the bytes and the list, so the page can change neither.
 
 use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, State, Work as Kind};
 use inkswitch_core::raw;
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::plan::Plan;
+use crate::plan::{Plan, What};
 
 /// How often the page tries to write a piece again.
 const TRIES: u32 = 3;
+/// The most that one `write` has: a whole block of the flash, which it erases at once.
+const PIECE: usize = 0x1_0000;
 
 /// What the page does next.
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Next {
     /// `word`: the four bytes at the address `offset`. `ready`: nothing, and what follows writes. `compare`: whether the chip's
-    /// MD5 of the range is that of [`Work::bytes`]. `write`: that range of the source, erased first. `stopped` and `done` are the end.
+    /// MD5 of the range is that of [`Work::bytes`]. `read`: the bytes of the range. `write`: that range of the source, erased
+    /// first. `stopped` and `done` are the end.
     pub kind: String,
     /// Where the range begins, or the address.
     pub offset: u32,
     /// How long the range is.
     pub length: u32,
-    /// The source of a write. There is one, the file of the backup.
+    /// The source of a write. `backup` is the file of the backup, and the range is the same in it. `list` is [`Work::bytes`].
     pub source: Option<String>,
     /// What is written, for the owner.
     pub name: Option<String>,
     /// How often to try a write.
     pub tries: u32,
-    /// Which piece this is, from 1 on, and 0 for what belongs to none.
+    /// Which write of the list this is, from 1 on, and 0 for what belongs to none.
     pub number: u32,
     /// How many there are.
     pub of: u32,
-    /// Of a stop: `untouched` if this run wrote nothing, `may-not-start`, or `starts`. The page restarts a reader only after the first.
+    /// How many bytes of this write are done.
+    pub done: u32,
+    /// How many it has.
+    pub all: u32,
+    /// Of a stop: `untouched` if this run wrote nothing, `may-not-start`, or `starts`.
     pub state: Option<String>,
     /// Of a stop: why, in the words of the rules.
     pub why: Option<String>,
@@ -39,7 +46,7 @@ pub struct Next {
 /// A piece of work that is under way.
 #[wasm_bindgen]
 pub struct Work {
-    flash: Vec<u8>,
+    what: What,
     address: String,
     /// Where the chip has the reader's address, and what it said so far.
     words: [u32; 2],
@@ -48,6 +55,8 @@ pub struct Work {
     answer: Option<Answer>,
     /// What was asked last.
     asked: Option<Next>,
+    /// The bytes that the rules asked to compare or to write, for a list. The page gets a write in pieces.
+    held: Vec<u8>,
 }
 
 #[wasm_bindgen]
@@ -57,17 +66,22 @@ impl Plan {
     #[must_use]
     pub fn begin(self, typed: &str) -> Option<Work> {
         let words = raw::address_words(self.chip)?.map(|word| word.address());
-        // Whatever is on the reader is written over, so there is nothing to look for first but whose reader it is.
-        let lead = Lead::new(&Found { begin: 0, flash: Vec::new() }, typed)?;
-        let Self { flash, description, .. } = self;
+        let found = match &self.what {
+            // Whatever is on the reader is written over, so there is nothing to look for first but whose reader it is.
+            What::Restore { .. } => Found { begin: 0, flash: Vec::new() },
+            // The backup was just made, and the reader was not let go since. The lead stops if it changed all the same.
+            What::SetUp { backup, setup, .. } => Found::as_saved(backup, &setup.steps),
+        };
+        let lead = Lead::new(&found, typed)?;
         Some(Work {
-            flash,
-            address: description.mac,
+            what: self.what,
+            address: self.description.mac,
             words,
             heard: Vec::new(),
             lead,
             answer: Some(Answer::Begin),
             asked: None,
+            held: Vec::new(),
         })
     }
 }
@@ -77,27 +91,47 @@ impl Work {
     /// Each range that may be written, as pairs of where it begins and how long it is. The guard is opened with them once.
     #[must_use]
     pub fn ranges(&self) -> Vec<u32> {
-        vec![0, u32::try_from(self.flash.len()).unwrap_or(0)]
+        match &self.what {
+            What::Restore { flash, .. } => vec![0, count(flash.len())],
+            What::SetUp { setup, .. } => {
+                setup.steps.ranges().iter().flat_map(|range| [count(range.start), count(range.len())]).collect()
+            }
+        }
     }
 
     /// What comes next. The same one until it is answered, and an end stays the end.
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Option<Next> {
-        if let Some(answer) = self.answer.take() {
-            let job = Job { address: &self.address, work: Kind::Pieces(&self.flash) };
-            let led = self.lead.next(&job, answer);
-            let place = self.lead.place(&job).map(|p| (count(p.number), count(p.of)));
-            self.asked = Some(next(&led, place, self.words[0]));
+        let is_whole = self.asked.as_ref().is_none_or(|asked| asked.done + asked.length >= asked.all);
+        match (&self.answer, &mut self.asked) {
+            (Some(Answer::Done), Some(asked)) if asked.kind == "write" && !is_whole => {
+                self.answer = None;
+                asked.offset += asked.length;
+                asked.done += asked.length;
+                asked.length = (asked.all - asked.done).min(count(PIECE));
+            }
+            _ => {
+                if let Some(answer) = self.answer.take() {
+                    self.ask(answer);
+                }
+            }
         }
         self.asked.clone()
     }
 
-    /// The bytes to compare with, for the last question.
+    /// The bytes to compare with, for the last question, or to write from the source `list`.
     #[must_use]
     pub fn bytes(&self) -> Vec<u8> {
-        let asked = self.asked.as_ref().filter(|asked| asked.kind == "compare");
-        let range = asked.map(|asked| asked.offset as usize..(asked.offset + asked.length) as usize);
-        range.and_then(|range| self.flash.get(range)).unwrap_or_default().to_vec()
+        let Some(asked) = self.asked.as_ref().filter(|asked| ["compare", "write"].contains(&asked.kind.as_str()))
+        else {
+            return Vec::new();
+        };
+        let part = |from: &[u8], at: u32| from.get(at as usize..(at + asked.length) as usize).map(<[u8]>::to_vec);
+        match &self.what {
+            What::Restore { flash, .. } => part(flash, asked.offset),
+            What::SetUp { .. } => part(&self.held, asked.done),
+        }
+        .unwrap_or_default()
     }
 
     /// The answer to `word`, or nothing if the chip gave none.
@@ -123,6 +157,11 @@ impl Work {
         self.answer = Some(Answer::Holds(same));
     }
 
+    /// The answer to `read`.
+    pub fn read(&mut self, bytes: Vec<u8>) {
+        self.answer = Some(Answer::Bytes(bytes));
+    }
+
     /// The answer to `ready`, and to `write` once the chip's own sum of the whole range was right.
     pub fn done(&mut self) {
         self.answer = Some(Answer::Done);
@@ -134,12 +173,31 @@ impl Work {
     }
 }
 
+impl Work {
+    fn ask(&mut self, answer: Answer) {
+        let (work, source) = match &self.what {
+            What::Restore { flash, .. } => (Kind::Pieces(flash), "backup"),
+            What::SetUp { backup, setup, .. } => (Kind::List(backup, &setup.steps), "list"),
+        };
+        let job = Job { address: &self.address, work };
+        let led = self.lead.next(&job, answer);
+        if let (Led::Ask(Ask::Compare { bytes, .. } | Ask::Write { bytes, .. }), "list") = (&led, source) {
+            self.held = bytes.to_vec();
+        }
+        let place = self.lead.place(&job);
+        let mut next = next(&led, self.words[0], source);
+        if let Some(place) = place {
+            (next.number, next.of) = (count(place.number), count(place.of));
+        }
+        self.asked = Some(next);
+    }
+}
+
 fn count(number: usize) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)
 }
 
-fn next(led: &Led, place: Option<(u32, u32)>, word: u32) -> Next {
-    let (number, of) = place.unwrap_or_default();
+fn next(led: &Led, word: u32, source: &str) -> Next {
     let plain = |kind: &str, offset, length| Next {
         kind: kind.to_owned(),
         offset,
@@ -147,8 +205,10 @@ fn next(led: &Led, place: Option<(u32, u32)>, word: u32) -> Next {
         source: None,
         name: None,
         tries: 1,
-        number,
-        of,
+        number: 0,
+        of: 0,
+        done: 0,
+        all: length,
         state: None,
         why: None,
     };
@@ -157,12 +217,12 @@ fn next(led: &Led, place: Option<(u32, u32)>, word: u32) -> Next {
         Led::Ask(Ask::Compare { offset, bytes }) => plain("compare", *offset, count(bytes.len())),
         Led::Ask(Ask::Ready) => plain("ready", 0, 0),
         Led::Ask(Ask::Write { offset, bytes }) => Next {
-            source: Some("backup".to_owned()),
-            name: Some("the backup".to_owned()),
+            source: Some(source.to_owned()),
+            name: Some(if source == "backup" { "the backup" } else { "the new list" }.to_owned()),
             tries: TRIES,
-            ..plain("write", *offset, count(bytes.len()))
+            all: count(bytes.len()),
+            ..plain("write", *offset, count(bytes.len().min(PIECE)))
         },
-        // A restore reads nothing. If it ever did, the page would not know this and end.
         Led::Ask(Ask::Read(range)) => plain("read", range.offset(), range.length()),
         Led::Done => plain("done", 0, 0),
         Led::Stopped(stopped) => {

@@ -43,9 +43,13 @@ pub mod restore;
 mod revisions;
 mod settings;
 pub mod setup;
+/// What two firmwares do to each other's settings.
+pub mod shared;
 pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;
+/// What is known of a firmware before it is written.
+pub mod tried;
 pub mod update;
 
 pub use answers::Answers;

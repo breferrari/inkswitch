@@ -39,7 +39,7 @@ const policy = (scripts) =>
 
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
 /** What writes to a reader, and the steps that lead there. */
-const WRITES = ["page/restore.js", "page/restoring.js", "reader/gate.js", "reader/writer.js"];
+const WRITES = ["page/restore.js", "page/restoring.js", "page/setting.js", "page/setup.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
 const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
 const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
 const stop = (why) => {
@@ -59,6 +59,7 @@ parts.set("style.css", readFileSync(join(WEB, "style.css")));
 for (const { as, from, sha256 } of LIBRARY) parts.set(as, library(from, sha256));
 parts.set("reader/LICENSES.txt", licences());
 const images = IMAGES.map(image);
+if (!asked.trial) ofThisTree();
 const metadata = rules();
 
 const paths = [ROOT, homedir()].map((path) => path.replace(/\/$/, ""));
@@ -91,7 +92,7 @@ for (const [name, bytes] of parts) {
 writeFileSync(join(to, "index.html"), page);
 console.log(`${relative(process.cwd(), to) || "."}: inkswitch ${metadata.version}, commit ${commit.slice(0, 10)}${changed ? ", with changes" : ""}`);
 for (const { file, sha256 } of images) console.log(`${sha256}  ${file}`);
-console.log("The loader does not say of which commit it is. Only the menu app was held to this one.");
+if (asked.trial) console.log("A trial: nobody checked that the loader and the menu app are of this commit.");
 
 function library(from, sha256) {
   const path = join(WEB, "node_modules", from);
@@ -118,7 +119,18 @@ function image({ title, from }) {
   const version = app ? bytes.subarray(48, 80).toString("latin1").split("\0")[0] : null;
   const other = app && !(version.length >= 7 && commit.startsWith(version));
   if (other && !asked.trial) stop(`${from} is of ${version}, and this is ${commit.slice(0, 7)}. Build it again, or give --trial.`);
-  return { title, file, sha256: sum(bytes, "hex"), other };
+  return { title, file, sha256: sum(bytes, "hex"), integrity: integrity(bytes), other };
+}
+
+/** The loader does not say of which commit it is. So its build has to say that nothing changed since, or the job of CI that made both. */
+function ofThisTree() {
+  const note = join(ROOT, "menu/build/built.txt"), [made, ...sums] = existsSync(note) ? readFileSync(note, "utf8").trim().split("\n") : [];
+  if (made === commit && images.every(({ sha256 }) => sums.includes(sha256))) return;
+  try {
+    run("python3", ["tests/emulator/built.py", ...IMAGES.map(({ from }) => from)], { stdio: ["ignore", "ignore", "pipe"] });
+  } catch (error) {
+    stop(`${error.stderr?.trim() || error.message}\nBuild both again, or give --trial.`);
+  }
 }
 
 /** The shared rules as WebAssembly, with the JavaScript that calls them. Gives what cargo knows of the crate. */

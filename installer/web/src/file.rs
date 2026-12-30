@@ -24,6 +24,15 @@ pub struct File {
     pub(crate) picked: Option<Picked>,
 }
 
+#[wasm_bindgen]
+impl File {
+    /// The same once more, for what takes one: the page keeps its own.
+    #[must_use]
+    pub fn copy(&self) -> File {
+        self.clone()
+    }
+}
+
 impl File {
     pub(crate) fn of(from: Result<Picked, PickedRefusal>) -> Self {
         let (refusal, picked) = match from {

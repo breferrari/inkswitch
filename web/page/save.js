@@ -9,15 +9,15 @@ import { drawLost, drawStopped } from "./connect.js";
 
 /**
  * `session` has the reader, the `check` that passed, the name of the model, the name and version of the library as `tool`, `show`,
- * `rest(told)` for what follows any end, `onward(told)` for what follows a backup, `again`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
+ * `stays`, whether the reader stays connected once the backup is made, `rest(told)` for what follows any end, `onward(told, backup)` for what follows a backup, `again`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
  */
 export function save(session) {
-  const { reader, check, model, tool, show, rest, onward, again, leave } = session;
+  const { reader, check, model, tool, stays, suffix = "", show, rest, onward, again, leave } = session;
   const day = new Date().toISOString().slice(0, 10); // in UTC, as the command line has it
-  const held = { flash: null, description: null, folder: null, name: `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${day}` };
+  const held = { flash: null, description: null, folder: null, name: `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${day}${suffix}` };
   /** What tries left in folders, by place, and what was handed out as downloads: each with what takes its bytes back from the browser. */
   const left = [], handed = [];
-  let told = false;
+  let told = null; // whether the reader took its restart. Until it was asked to, it is connected
 
   const drop = () => {
     Object.assign(held, { flash: null, description: null, folder: null });
@@ -31,7 +31,7 @@ export function save(session) {
   const refuse = async () => end(drawStopped(await leave(), again));
 
   async function where(wrong) {
-    show(drawWhere({ pick: canPick() ? pick : null, download: () => read(offer), lost, leave: refuse }, wrong));
+    show(drawWhere({ pick: canPick() ? pick : null, download: () => read(offer), lost, leave: refuse, stays }, wrong));
   }
 
   async function pick() {
@@ -60,7 +60,7 @@ export function save(session) {
     } catch (error) {
       failed = error;
     }
-    told = await leave();
+    if (!stays || stopped || failed) told = await leave();
     if (stopped) return end(drawStopped(told, again));
     if (failed) return end(failed instanceof NoBackup ? drawNoBackup(failed.message, rest(told)) : drawLost(failed.message, told, again));
     return next();
@@ -79,14 +79,21 @@ export function save(session) {
     const { folder } = held;
     try {
       const files = await saveInto(folder, held.name, held.flash, held.description);
-      end(drawSaved(files, folder.name, onward(told), { left }));
+      saved(files, folder.name, { left });
     } catch (error) {
       notSaved(error);
     }
   }
 
+  /** What follows needs the bytes only if the reader is still connected. */
+  function saved(files, where, more) {
+    const { flash, description } = held;
+    end(drawSaved(files, where, onward(told, told === null ? { flash, description, files } : null), more));
+  }
+
   /** Ends it after the read. What this run left on the computer is named once more. */
-  function stop() {
+  async function stop() {
+    told ??= await leave();
     const downloads = handed.length ? [{ where: "your downloads folder, or where your browser puts downloads", files: [...new Set(handed.map(({ file }) => file))] }] : [];
     const [title, nothing, ...after] = drawStopped(told, again);
     end([title, nothing, ...drawLeft([...left, ...downloads]), ...after]);
@@ -124,7 +131,7 @@ export function save(session) {
     }
     if (description !== held.description) return offer("That is another backup, and a whole one. The one that the page just made isn't back yet.");
     const [large, small] = [...files].sort((one, other) => other.size - one.size).map((file) => file.name);
-    return end(drawSaved([large, small], null, onward(told), { left, rename: small === `${large}.toml` ? null : `${large}.toml` }));
+    return saved([large, small], null, { left, rename: small === `${large}.toml` ? null : `${large}.toml` });
   }
 
   /** The small file of a backup again, if the reader still has what is in the large one. */

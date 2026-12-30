@@ -5,7 +5,7 @@ import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawRepair, drawStop, drawStopped, rest } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawRepair, drawStays, drawStop, drawStopped, notNow, rest } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
@@ -32,7 +32,7 @@ async function start() {
   for (const kind of ["dragover", "drop"]) window.addEventListener(kind, (event) => event.preventDefault());
   build = JSON.parse(place("build").textContent);
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
-  if (build.untried) writing = await import("./restore.js");
+  if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
   const shown = known.filter((firmware) => !firmware.nightly && firmware.seen.length).slice(0, 2);
   drawReader(place("reader"), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
@@ -89,6 +89,7 @@ async function connect(model, again) {
   const gate = writing?.closedGate() ?? null, reader = new Reader({ ...library, md5 }, port, { gate });
   const leave = () => reader.leave();
   const session = { reader, gate, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
+  const stopIt = async () => show(drawStopped(await leave(), again));
   let result; // how to draw the end, once it is known whether the reader took its restart
   try {
     await writing?.settled();
@@ -104,9 +105,11 @@ async function connect(model, again) {
       const overview = await lookCloser(reader, check, progress), stop = await compare(model, check, overview, tell);
       if (!stop.stop) {
         const { lists } = stop, isPart = found.inkswitch === "partial";
-        const go = (told) => choose({ check, overview, lists, model: model.name, told, show, again, rest: () => rest(told, again) });
-        session.onward = (told) => [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)];
-        const next = { save: () => save(session), restore: restore(() => save(session)), leave: async () => show(drawStopped(await leave(), again)) };
+        const isDamaged = overview.slots.some(({ holds }) => holds === "damaged");
+        const go = (told) => choose({ check, overview, lists, model: model.name, show, stop: (stop) => show(drawStop(model.name, stop, told, again)), rest: () => rest(told, again) });
+        Object.assign(session, { stays: Boolean(writing) && !isPart, suffix: isPart || isDamaged ? "-damaged" : "" });
+        session.onward = (told, backup) => (backup ? drawStays(() => staying(session, { overview, lists, backup, inkswitch: found.inkswitch }), stopIt) : [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)]);
+        const next = { save: () => save(session), restore: restore(() => save(session)), leave: stopIt };
         return show(drawFound(model.name, found, overview, stop.checked, next));
       }
       if (stop.stop === "other-model") {
@@ -120,6 +123,16 @@ async function connect(model, again) {
     result = (told) => (stopped ? drawStopped(told, again) : drawLost(error.message, told, again));
   }
   show(result(await leave()));
+}
+
+/** The choice, and the set-up after it, with the reader still connected. So each step before the yes can let go of it. */
+function staying(session, { overview, lists, backup, inkswitch }) {
+  const { check, gate, reader, model, again, leave: restart } = session;
+  const leave = async () => show(drawStopped(await restart(), again));
+  const stop = async (stop) => show(drawStop(model, stop, await restart(), again));
+  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images: build.images, show, restart, leave, again }, chosen, back);
+  const withLeave = (drawn, isNew) => show([...drawn, element("div", { className: "actions" }, notNow(leave))], isNew);
+  choose({ check, overview, lists, model, show: withLeave, stop, setUp, rest: () => [] });
 }
 
 /** What GitHub's lists say of the firmwares. Gives a stop, or whether the lists came. */

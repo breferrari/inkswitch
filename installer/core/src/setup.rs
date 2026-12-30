@@ -1,6 +1,7 @@
 //! What both slots hold afterwards, chosen at once: for each one to keep what is there, or a new firmware.
 //!
 //! The order is in `order.rs`. `install` and `add` are cases of it, with refusals of their own.
+mod called;
 mod early;
 mod names;
 mod order;
@@ -24,10 +25,12 @@ use crate::record::Identity;
 use crate::releases::{self, Firmware as Known};
 use crate::report::{Inkswitch, Loader, Report};
 use crate::steps::{Part, Piece, Steps, Write};
+use crate::tried::{tried, Tried};
 
 use names::names_of;
 use there::{sold, with_inkswitch, Now, There};
 
+pub use called::{called, Called};
 pub use early::{against, against_keeping};
 pub(crate) use order::{blank, on_sold, New, Order, Sold, Stuck, Whole};
 pub use order::{Anchor, Standing};
@@ -75,6 +78,8 @@ pub struct Slot {
     pub known: Option<(String, Option<String>)>,
     /// Whether it leaves a slot alone that is marked as read-only.
     pub keeps: Keeps,
+    /// How far it was tried. An older version than one of the same firmware on the reader is said to be older than that one.
+    pub tried: Tried,
 }
 
 /// What a set-up would do.
@@ -256,6 +261,8 @@ pub fn plan(
 
     may_run(&order, &now, runs, choices, model, data.known)?;
 
+    let what = |image: &[u8]| tried(image, data.rules, data.known, model);
+    let there: Vec<Tried> = now.iter().flatten().map(|now| what(&now.bytes)).collect();
     let after = [0usize, 1].map(|slot| {
         let whole = order.slots.get(slot)?.as_ref()?;
         let sha256: [u8; 32] = Sha256::digest(&whole.piece.bytes).into();
@@ -267,6 +274,7 @@ pub fn plan(
             sha256,
             known,
             keeps: Keeps::of(&whole.piece.bytes),
+            tried: what(&whole.piece.bytes).beside(&there),
         })
     });
     let goes = now.iter().flatten().filter(|n| after.iter().flatten().all(|a| a.sha256 != n.sum()));

@@ -40,7 +40,7 @@ async function putRight(reader, at, bytes, md5, tries) {
 }
 
 /**
- * Does what `work`, the object of the rules, asks for, and gives its end. `sources` has the bytes that it names, `gate` is the one behind
+ * Does what `work`, the object of the rules, asks for, and gives its end. `sources` has the bytes that it names, and what is not there it has itself. `gate` is the one behind
  * the reader's guard, and `tell` hears of each question before it is answered.
  */
 export async function follow(work, { reader, gate, sources, md5, tell }) {
@@ -52,15 +52,16 @@ export async function follow(work, { reader, gate, sources, md5, tell }) {
       work.done();
     },
     compare: async ({ offset, length }) => work.holds((await reader.md5(length, offset)) === hex(md5(work.bytes()))),
+    read: async ({ offset, length }) => work.read(await reader.read(length, undefined, offset)),
     async write({ offset, length, source, tries }) {
-      await putRight(reader, offset, sources[source].subarray(offset, offset + length), md5, tries);
+      await putRight(reader, offset, sources[source]?.subarray(offset, offset + length) ?? work.bytes(), md5, tries);
       work.done();
     },
   };
   let failed = false; // whether a question got no answer
   for (;;) {
-    const { kind, offset, length, source, tries, number, of, state, why } = work.next();
-    tell({ kind, number, of });
+    const { kind, offset, length, source, tries, number, of, done, all, state, why } = work.next();
+    tell({ kind, number, of, done, all });
     if (kind === "done" || kind === "stopped") return { kind, state, why, failed };
     try {
       if (!does[kind]) throw new Error("the page doesn't know this question");

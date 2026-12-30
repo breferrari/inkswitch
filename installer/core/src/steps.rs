@@ -135,6 +135,26 @@ impl Steps {
         self.writes.len()
     }
 
+    /// Does all of them to a flash in memory: what a reader has in the end.
+    pub fn apply(&self, flash: &mut [u8]) {
+        self.writes.iter().for_each(|write| write.apply(flash));
+    }
+
+    /// The ranges that are written, joined where they touch, in their order in the flash. Nothing between two of them is written.
+    #[must_use]
+    pub fn ranges(&self) -> Vec<Range<usize>> {
+        let mut all: Vec<Range<usize>> = self.writes.iter().map(Write::range).collect();
+        all.sort_by_key(|range| range.start);
+        let mut joined: Vec<Range<usize>> = Vec::new();
+        for range in all {
+            match joined.last_mut() {
+                Some(last) if range.start <= last.end => last.end = last.end.max(range.end),
+                _ => joined.push(range),
+            }
+        }
+        joined
+    }
+
     /// The ranges that [`Steps::done`] looks at: all that the writes touch. nvs, littlefs and coredump are not in them,
     /// because a firmware may have changed its own partitions since the backup.
     #[must_use]

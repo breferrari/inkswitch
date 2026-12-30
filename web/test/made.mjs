@@ -32,10 +32,10 @@ const installed = readFileSync(new URL("partitions.csv", folder), "utf8").split(
   return [number(TYPES[type] ?? type), number(SUBTYPES[subtype] ?? subtype), number(offset), number(size), name];
 });
 
-/** An image with one part, as long as asked for. Its text makes it one of a kind. */
-export function image(text, length = 0x400, at = 0x120) {
+/** An image with one part, as long as asked for. Its text makes it one of a kind. `settings` is what it says of the flash: 16 MB, at 80 MHz. */
+export function image(text, length = 0x400, at = 0x120, settings = 0x4f) {
   const parts = Buffer.alloc(length - 24 - 8 - 48), body = Buffer.concat([Buffer.alloc(32), parts, Buffer.alloc(16)]);
-  body.set([0xe9, 1, 2, 0x4f]);
+  body.set([0xe9, 1, 2, settings]);
   body[12] = 9;
   body[23] = 1;
   body.writeUInt32LE(0x3c000020, 24);
@@ -47,7 +47,7 @@ export function image(text, length = 0x400, at = 0x120) {
 
 function flash(entries, loader, firmware) {
   const all = Buffer.alloc(0x1000000, 0xff);
-  all.set(image(loader), 0);
+  all.set(image(loader, 0x400, 0x120, 0x40), 0); // at 40 MHz, as the loader of the model has it
   all.set(table(entries), 0x8000);
   all.set(firmware, entries.find(([type, subtype]) => type === 0 && subtype === 0x10)[2]);
   return all;

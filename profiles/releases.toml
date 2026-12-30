@@ -88,3 +88,16 @@ version = "7.6.8"
 app_sha256 = "f68533a8c55c55144303605e6497a0178215d477ec2642375814e00612afe087"
 app_name = "xteink_app"
 way = "In the emulator it ran, and its screen stayed as it was. Choose another firmware for its slot. Or bring it to version 26102901 with the maker's own update before you install inkswitch."
+
+# What two firmwares do to each other's settings, each in one version. "flash" is the reader's own, and "card" the card. "from" says how it was
+# found: on a "reader", in the "emulator", or read in the "source". For any other two the page says that nobody looked.
+[[shared]]
+one = { name = "CrossPoint", version = "2.1.0" }
+other = { name = "CrossInk", version = "2.1.0" }
+proof = "docs/proofs/two-firmwares-one-card.md"
+[shared.flash]
+text = "They use the same few settings there with the same meaning, and neither erases what the other keeps."
+from = "source"
+[shared.card]
+text = "Each keeps its own page in a book. After CrossInk opened its list of networks or servers, CrossPoint reads those passwords wrong. Typing them again in CrossPoint mends it until CrossInk opens that list again. Your books stay as they are."
+from = "emulator"

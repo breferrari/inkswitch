@@ -1,15 +1,15 @@
 // Leads through the choice: how many new firmwares, which ones, and their files. The reader is not needed for it, and nothing is written.
 import { asOwn, into, isChosen, nothing, place } from "./choice.js";
-import { drawStop } from "./connect.js";
 import { drawChoose, drawFiles, drawNoChoice, drawReady, fileTitle } from "./firmwares.js";
 import { fill } from "./releases.js";
 
 /**
  * `session` has the `check` that passed, the `overview` of the slots, the `lists` of the releases and whether all of them are `answered`, the name of
- * the model, `show`, `again`, and `rest()` for what follows any end.
+ * the model, `show`, `stop(found)` for a reader that turns out to be another model, and `rest()` for what follows any end. `setUp(chosen, back)` goes on
+ * from the files, in a build that can.
  */
 export function choose(session) {
-  const { check, overview, lists, model, show, rest, again } = session;
+  const { check, overview, lists, model, show, rest, stop, setUp } = session;
   const slots = overview.slots.map(({ holds, name, version, cannot_stay: cannotStay, sha256 }) => ({ whole: holds === "whole", name, version, cannotStay, sha256 }));
   /** `offers` has each version of each firmware, by the name that a pick has here. */
   let choice = nothing(), offers, answered;
@@ -30,7 +30,7 @@ export function choose(session) {
     await fill(lists);
     check.compare(lists);
     const found = check.found();
-    if (found.stop) return show(drawStop(model, found, session.told, again));
+    if (found.stop) return stop(found);
     look();
     settleAll();
     draw(false);
@@ -135,7 +135,9 @@ export function choose(session) {
       if (!pick) return { title: slot.name ?? "A firmware that doesn't say its name", text: "It stays." };
       return { title: fileTitle(pick, offers, got.get(pick)), text: "It is new." };
     });
-    show(drawReady(after, () => files(), rest()));
+    if (!setUp) return show(drawReady(after, () => files(), rest()));
+    const chosen = slots.map((_, i) => got.get(choice.picks[goes.indexOf(i)])?.seen);
+    return setUp({ files: chosen, titles: after.map(({ title }) => title) }, () => files());
   }
 
   look();
