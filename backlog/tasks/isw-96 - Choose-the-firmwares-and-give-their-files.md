@@ -4,9 +4,9 @@ title: Choose the firmwares and give their files
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-29T22:11:07Z'
+updated_date: '2026-12-30T05:01:00Z'
 field_updated_at:
-  content: '2026-12-29T22:11:07.414Z'
+  content: '2026-12-30T05:01:00.092Z'
 labels:
   - phase-5
   - US3
@@ -40,3 +40,9 @@ web/page/ and web/releases.js, with the object File in installer/web.
 - [ ] #5 The page works without an answer from GitHub
 - [ ] #6 No firmware of a project is served by the page (FR-018)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Logos: docs/research/2026-12-30-logos.md. CrossInk's may be used under MIT, with its notice. CrossPoint gives a black and a white mark, not to be recolored or redrawn, for "articles, videos, and partner pages": whether this page is one is for the maintainer to say. XT Licorice stands as text.
+<!-- SECTION:NOTES:END -->
