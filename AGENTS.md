@@ -106,6 +106,7 @@ node tools/clean-up.test.mjs                           # after a change to tools
 node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
+# tests/browser/reader is a link to web/reader. On Windows git has to be told to make links
 (cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to web/reader/guard.js or to tests/browser: what a page may send
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to web/reader; takes some minutes
 node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, web/page or installer/web; its head says what to build

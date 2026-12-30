@@ -53,10 +53,14 @@ export function guard(loader, gate = null) {
 
   /**
    * The flash chip's id. Neither the chip nor the stub has a command for it, so it is asked through the controller, whose registers
-   * could erase as well. They are open for these very values in this order, as esptool sends them, and for nothing else.
+   * could erase as well. They are open for seven writes in this order, as esptool sends them, and for nothing else: five with the
+   * values below, and two that put back what was read before, also after a failure.
    */
   loader.flashId = async () => {
     const before = [];
+    const putBack = async () => {
+      for (const [register, value] of before) await loader.writeReg(register, value);
+    };
     for (const register of [CONTROLLER.user, CONTROLLER.user2]) before.push([register, await loader.word(register)]);
     const writes = [
       [CONTROLLER.answerBits, 24 - 1],
@@ -70,8 +74,12 @@ export function guard(loader, gate = null) {
       for (const [register, value] of writes) await loader.writeReg(register, value);
       for (let tries = 0; (await loader.word(CONTROLLER.command)) & ASK; ) if (++tries === 10) throw new Error("the flash chip gives no id");
       const id = await loader.word(CONTROLLER.answer);
-      for (const [register, value] of before) await loader.writeReg(register, value);
+      await putBack();
       return id;
+    } catch (error) {
+      next = before.map((write) => [...write]);
+      await putBack().catch(() => {});
+      throw error;
     } finally {
       next = null;
     }

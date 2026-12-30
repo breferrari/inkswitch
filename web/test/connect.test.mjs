@@ -117,11 +117,11 @@ test("a reader that fits is found, and told to restart", async () => {
 test("another reader, a lock, a later inkswitch and a silent flash stop it", async () => {
   const cases = [
     [/doesn't look like.*no profile has this partition table/i, { flash: another() }],
-    [/locked.*secure boot is on/i, { flags: 1 }],
-    [/locked.*download mode over USB is off/i, { registers: { ...FUSES, 0x6000703c: 0x110 } }],
+    [/This reader is locked.*secure boot is on/i, { flags: 1 }],
+    [/This reader is locked.*download mode over USB is off/i, { registers: { ...FUSES, 0x6000703c: 0x110 } }],
     // Secure download mode: it answers no more than the greeting and the question for its locks.
-    [/locked/i, { flags: 4, refuses: (op) => ![0x08, 0x14].includes(op) }],
-    [/locked.*cannot be read/i, { refuses: (op, data) => op === 0x0a && data.readUInt32LE(0) === 0x60007034 }],
+    [/This reader is locked/, { flags: 4, refuses: (op) => ![0x08, 0x14].includes(op) }],
+    [/can't tell whether this reader is locked.*cannot be read/i, { refuses: (op, data) => op === 0x0a && data.readUInt32LE(0) === 0x60007034 }],
     [/Another version of inkswitch.*later version.*/i, { flash: later() }],
     [/doesn't look like.*its chip is an ESP32-C3/i, { chip: 5 }],
     [/doesn't look like.*flash of this size/i, { id: 0x174020 }],

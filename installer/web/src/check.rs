@@ -142,7 +142,7 @@ impl Check {
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
-    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `newer`, `other-reader` or
+    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader` or
     /// `damaged`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
@@ -170,7 +170,8 @@ impl Found {
         let later = report.notes.contains(&Note::RecordLater);
         let first = [
             ("no-answer", report.refusals.contains(&Refusal::NoAnswer)),
-            ("locked", report.refusals.iter().any(is_lock)),
+            ("locked", report.refusals.iter().any(|r| matches!(r, Refusal::Locked(_)))),
+            ("lock-unread", report.refusals.iter().any(is_unread_lock)),
             ("newer", later || report.refusals.contains(&Refusal::OtherInkswitch)),
             ("other-reader", report.refusals.iter().any(is_another)),
             ("damaged", !report.refusals.is_empty()),
@@ -206,8 +207,8 @@ impl Found {
 }
 
 /// A lock that is closed, or one that cannot be ruled out.
-fn is_lock(refusal: &Refusal) -> bool {
-    matches!(refusal, Refusal::Locked(_) | Refusal::SecurityUnreadable | Refusal::FuseUnreadable(_))
+fn is_unread_lock(refusal: &Refusal) -> bool {
+    matches!(refusal, Refusal::SecurityUnreadable | Refusal::FuseUnreadable(_))
 }
 
 fn is_another(refusal: &Refusal) -> bool {

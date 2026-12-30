@@ -139,9 +139,9 @@ fn both_find_the_same_on_the_same_reader() {
 fn what_cannot_be_read_stops_it() {
     let stop = |change: &dyn Fn(&mut Reader)| looked(&made(Reader::as_sold(), change)).stop;
     assert_eq!(stop(&|r| (r.security, r.flash_id) = (None, None)).as_deref(), Some("no-answer"));
-    assert_eq!(stop(&|r| r.security = None).as_deref(), Some("locked"));
+    assert_eq!(stop(&|r| r.security = None).as_deref(), Some("lock-unread"));
     for i in 0..5 {
-        assert_eq!(stop(&|r| r.fuses[i] = None).as_deref(), Some("locked"), "{i}");
+        assert_eq!(stop(&|r| r.fuses[i] = None).as_deref(), Some("lock-unread"), "{i}");
     }
     assert_eq!(stop(&|r| r.flash_id = None).as_deref(), Some("damaged"));
     assert_eq!(stop(&|r| r.readable = 0).as_deref(), Some("damaged"));

@@ -8,10 +8,11 @@ const PAGE = "https://github.com/breferrari/inkswitch";
 /** For each kind of stop: what it is, and what the owner can do. The reasons themselves come from the rules. */
 const STOPS = {
   "no-answer": () => ["Your reader doesn't answer", "Take the cable off, plug it in again and connect once more. If that doesn't help, try another cable: some only charge."],
-  locked: () => ["This reader is locked", "Its maker or its seller closed it, or the page can't rule that out. Nobody can open it again, so inkswitch can't be put on it."],
+  locked: () => ["This reader is locked", "Its maker or its seller closed it. Nobody can open it again, so inkswitch can't be put on it."],
+  "lock-unread": () => ["The page can't tell whether this reader is locked", "So it changes nothing. Take the cable off, plug it in again and connect once more."],
   newer: () => ["Another version of inkswitch is on it", ["This page doesn't know that version, so it changes nothing. Load the page again to get its newest version. If you keep a copy of the page, ", element("a", { href: PAGE }, "the newest one is on GitHub"), "."]],
-  "other-reader": (name) => [`This doesn't look like an ${name}`, `It is another reader, or an ${name} with a layout that this page doesn't know. inkswitch isn't put on it, because it might not start afterwards.`],
-  "other-model": (name) => [`The firmware on it was made for another model`, `So this may not be an ${name}. Look at the name on the box or in your order once more.`],
+  "other-reader": (name) => [`This doesn't look like the ${name}`, "It is another reader, or its layout is one that this page doesn't know. inkswitch isn't put on it, because it might not start afterwards."],
+  "other-model": (name) => ["The firmware on it was made for another model", `So this may not be the ${name}. Look at the name on the box or in your order once more.`],
   damaged: () => ["The page can't tell what is on it", "So it changes nothing."],
 };
 
@@ -41,7 +42,7 @@ export function drawStop(name, { stop, reasons }, told, start) {
 export function drawFound(name, found, checked, told, start) {
   const with_ = { absent: "inkswitch isn't on it yet.", whole: "inkswitch is on it.", partial: "A part of inkswitch is on it. An install that was cut off looks like this." }[found.inkswitch];
   return [
-    element("h1", {}, `This fits an ${name}`),
+    element("h1", {}, `This fits the ${name}`),
     element("p", {}, `${with_ ?? ""} Nothing was written to your reader.`),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,

@@ -97,8 +97,9 @@ test("wherever the question for the id is cut, the registers are closed after it
     assert.equal(written.length, cut);
     for (const [register, value] of ASKED) await assert.rejects(async () => loader.writeReg(register, value), /refused/);
   }
-  const { loader } = answering({ busy: 100 });
+  const { loader, registers } = answering({ busy: 100 });
   await assert.rejects(loader.flashId(), /no id/);
+  assert.deepEqual([registers.get(USER), registers.get(USER2)], [0x80000000, 0x70000000]);
   await assert.rejects(async () => loader.writeReg(...ASKED[4]), /refused/);
 });
 
@@ -109,7 +110,7 @@ test("while the id is asked, another value, another order and another command ar
     let count = 0;
     loader.writeReg = (...one) => (++count === 3 ? write(register, value) : write(...one));
     await assert.rejects(loader.flashId(), /refused/);
-    assert.deepEqual(written, ASKED.slice(0, 2));
+    assert.deepEqual(written, [...ASKED.slice(0, 2), [USER, 0x80000000], [USER2, 0x70000000]]);
   }
   const { loader, written } = answering(), write = loader.writeReg.bind(loader);
   let count = 0;

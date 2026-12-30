@@ -42,7 +42,7 @@ export function drawQuestion(models, picked, turn, back, connect) {
   const { model, said } = picked;
   const [other] = model.questions;
   return [
-    element("h1", {}, other ? `Is it really an ${model.name}?` : `Connect your ${model.name}`),
+    element("h1", {}, other ? `Is it really the ${model.name}?` : `Connect your ${model.name}`),
     ...(other
       ? [
           element("p", {}, `The ${other.model} looks the same over the cable, and inkswitch doesn't work on it.`),
