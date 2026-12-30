@@ -2,6 +2,7 @@
 # "seen" is under inkswitch, and says whether on a reader or in the emulator (principle VI). "proof" is the document that has it.
 # "sha256" is that of the file as it is offered. "app_sha256" is that of the app alone, as it lies in a slot, where the file has more in it.
 # Without "slept_and_woke" nobody tried it.
+# "not_seen_to_work" is found by "app_sha256", or else by "app_name" and "version" as the app itself gives them.
 # A row says that it worked in the slot that its proof names, and not in both.
 # "update" is from docs/updates.md, which links the source of each project at its version.
 
@@ -78,7 +79,11 @@ proof = "docs/proofs/two-firmwares-on-a-reader.md"
 on = "reader"
 date = "2026-12-29"
 slept_and_woke = true # with its Power button set to a short press. After a long one the reader is off, and the menu opens
+# The run is in specs/002-web-installer/research.md, "The stock firmware under inkswitch". The file was the stock firmware for this
+# model that CrossPoint's web installer offered on 2026-12-29. It is not kept here.
 [[firmware.not_seen_to_work]]
 model = "Xteink X4 Pro"
 version = "7.6.8"
-way = "It runs after the boot menu, and no picture of it was seen in the emulator. Take the newest one."
+app_sha256 = "f68533a8c55c55144303605e6497a0178215d477ec2642375814e00612afe087"
+app_name = "xteink_app"
+way = "In the emulator it ran, and its screen stayed as it was. Update it with the maker's own update before you install inkswitch, or choose another firmware for its slot."

@@ -2,6 +2,8 @@
 use std::fmt;
 use std::ops::Range;
 
+use sha2::{Digest, Sha256};
+
 use crate::backup::CheckedBackup;
 use crate::check::{inside, is_menu};
 use crate::chip::id_of;
@@ -16,7 +18,8 @@ use crate::profile::Profile;
 use crate::record::{self, Identity, Record, Sector};
 use crate::report::{Inkswitch, Refusal, Report, Slot};
 use crate::revisions::Revisions;
-use crate::steps::{Part, Steps, Write};
+use crate::setup::{self, New, Order, Standing, Stuck, Whole};
+use crate::steps::Steps;
 
 /// Why there is no plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,6 +124,8 @@ pub struct Released {
     sha256: Option<[u8; 32]>,
     /// The project's name in its app description.
     own_name: String,
+    /// The version there.
+    own_version: String,
 }
 
 impl Released {
@@ -163,13 +168,38 @@ impl Released {
         if !revisions.ok_or(AddRefusal::UnknownRevision)?.take(&image) {
             return Err(AddRefusal::OtherRevision);
         }
-        Ok(Self { bytes: bytes.to_vec(), sha256: image.sha256, own_name: details.name.clone() })
+        Ok(Self {
+            bytes: bytes.to_vec(),
+            sha256: image.sha256,
+            own_name: details.name.clone(),
+            own_version: details.version.clone(),
+        })
     }
 
     /// Whether the image carries a hash. Without one only a checksum of one byte says whether it was damaged on its way.
     #[must_use]
     pub fn has_hash(&self) -> bool {
         self.sha256.is_some()
+    }
+
+    /// The image, without what a tool filled up behind it.
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// The hash that it carries.
+    pub(crate) fn carried(&self) -> [u8; 32] {
+        self.sha256.unwrap_or_default()
+    }
+
+    /// The SHA-256 of all its bytes.
+    pub(crate) fn sum(&self) -> [u8; 32] {
+        Sha256::digest(&self.bytes).into()
+    }
+
+    /// What it says of itself: the project's name, and the version.
+    pub(crate) fn own(&self) -> Option<(&str, &str)> {
+        Some((&self.own_name, &self.own_version))
     }
 
     /// A name to suggest. `rules` is the text of `profiles/firmwares.txt`.
@@ -308,32 +338,24 @@ pub fn plan(
     }
     let named = known.is_some();
 
-    // Both slots get what the owner wants in them, so no firmware is missing any more.
-    let (sector, mut record) = known.unwrap_or((1, blank(&stays, content(other))?));
-    record.layout_changed = false;
-    record.displaced.clear();
-    record.displaced_sha256 = [0; 32];
-    let mut list = List { places: &places, otadata, record: Some((sector, record)), writes: Vec::new() };
+    let (sector, record) = known.unwrap_or((1, blank(&stays, content(other))?));
+    let list = List { places: &places, otadata, record: Some((sector, record)), writes: Vec::new() };
     let chosen = list.otadata.slot();
-    if chosen != Some(other) {
-        list.choose(other).ok_or(refused.clone())?;
-    }
     let place = places.slots.get(usize::from(slot)).ok_or(refused.clone())?;
-    let (offset, room) = (place.offset, place.offset as usize..(place.offset + place.size) as usize);
-    // From here on nothing but the other firmware starts, until this one is whole.
-    let write = Write::new(Part::Firmware(slot), offset, released.bytes.clone());
-    list.writes.push(Write { needs: Some(other_piece), ..write });
-    if let Some((_, record)) = &mut list.record {
-        record.chosen = other;
-        let sha256 = released.sha256.unwrap_or_default();
-        // The menu app finds the version by itself, with the rules in profiles/firmwares.txt.
-        let is = Identity { name: given.to_owned(), version: String::new(), sha256 };
-        *record.slots.get_mut(usize::from(slot)).ok_or(refused.clone())? = is;
-    }
-    list.note_alone().ok_or(refused.clone())?;
+    let room = place.offset as usize..(place.offset + place.size) as usize;
+    let mut slots = [None, None];
+    *slots.get_mut(usize::from(other)).ok_or(refused.clone())? =
+        Some(Whole { piece: other_piece, standing: Standing::Runs });
+    let mut order = Order::new(list, slots, keep);
+    // The menu app finds the version by itself, with the rules in profiles/firmwares.txt.
+    let is = Identity { name: given.to_owned(), version: String::new(), sha256: released.carried() };
+    order.put(slot, &New { bytes: released.bytes(), is }).map_err(|stuck| match stuck {
+        Stuck::NothingElse(_) => AddRefusal::OtherNotWhole(other),
+        Stuck::NothingToStart(_) | Stuck::Profile => refused.clone(),
+    })?;
 
     let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
-    let steps = steps(list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
+    let steps = steps(order.list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
     Ok(Addition { slot, stays, goes, goes_whole, chosen, named, steps, room })
 }
 
@@ -344,13 +366,5 @@ fn blank(stays: &Held, content: Option<&Slot>) -> Result<Record, AddRefusal> {
     let name = stays.name.clone().filter(|n| shown(n)).unwrap_or_default();
     *slots.get_mut(usize::from(stays.slot)).ok_or(AddRefusal::Profile)? =
         Identity { name, version: String::new(), sha256: sha256.unwrap_or_default() };
-    Ok(Record {
-        sequence: 0,
-        chosen: stays.slot,
-        layout_changed: false,
-        otadata_seen: [u32::MAX; 2],
-        slots,
-        displaced: String::new(),
-        displaced_sha256: [0; 32],
-    })
+    Ok(setup::blank(stays.slot, slots))
 }

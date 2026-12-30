@@ -4,9 +4,9 @@ title: Add the command setup
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-29T22:11:06Z'
+updated_date: '2026-12-30T02:16:47Z'
 field_updated_at:
-  content: '2026-12-29T22:11:06.779Z'
+  content: '2026-12-30T02:16:47.558Z'
 labels:
   - phase-5
   - US3
@@ -37,3 +37,14 @@ installer/cli, by specs/002-web-installer/contracts/setup-command.md. Behind `un
 - [ ] #4 chip.py runs it against the emulated chip
 - [ ] #5 The documents name the command where it is offered
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-93: show the slot that gets a copy of the firmware that runs, with that word, before the yes. Leave the difference about an undone update as it is until the maintainer decided.
+
+Also from ISW-93: 
+- Say before the yes after which writes a firmware would start that was not seen to work there. The plan has them as doubtful. The way back is then the backup over USB.
+- On a reader that runs from the second slot, with the first empty and both kept, the firmware moves into the first slot. Say it in words that fit somebody who chose to keep, also when they want the second slot to start.
+- Do not offer the command, also not behind untried in a release, before the maintainer answered the two open choices on ISW-93.
+<!-- SECTION:NOTES:END -->

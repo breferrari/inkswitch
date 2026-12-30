@@ -97,8 +97,32 @@ pub struct NotSeen {
     pub model: String,
     /// The version.
     pub version: String,
+    /// The SHA-256 of the app as it lies in a slot, if it is known.
+    pub app_sha256: Option<[u8; 32]>,
+    /// The project's name in its app description, for another file of that version. `None` if that says nothing.
+    pub app_name: Option<String>,
     /// What was seen, and the way there is.
     pub way: String,
+}
+
+/// The entry of `not_seen_to_work` for the app with this SHA-256, or else for one that calls itself by this name and
+/// version. Also whether it is that very app.
+pub(crate) fn not_seen<'a>(
+    all: &'a [Firmware],
+    model: &str,
+    sha256: &[u8; 32],
+    own: Option<(&str, &str)>,
+) -> Option<(&'a NotSeen, bool)> {
+    let of_it = || all.iter().flat_map(|f| &f.not_seen_to_work).filter(|n| n.model == model);
+    let same =
+        |n: &&NotSeen| own.is_some_and(|(name, version)| n.app_name.as_deref() == Some(name) && n.version == version);
+    let this = of_it().find(|n| n.app_sha256.as_ref() == Some(sha256)).map(|n| (n, true));
+    this.or_else(|| of_it().find(same).map(|n| (n, false)))
+}
+
+/// The firmware of which this very app was seen on the model.
+pub(crate) fn by_sum<'a>(all: &'a [Firmware], model: &str, sha256: &[u8; 32]) -> Option<&'a Firmware> {
+    all.iter().find(|f| matches!(f.known(model, "", sha256), Known::ThisFile(_)))
 }
 
 impl Firmware {
@@ -196,7 +220,13 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
     }
     let seen = each(table, "seen", |t| seen(t, models))?;
     let not_seen_to_work = each(table, "not_seen_to_work", |t| {
-        Ok(NotSeen { model: known(&plain(t, "model")?, models)?, version: plain(t, "version")?, way: plain(t, "way")? })
+        Ok(NotSeen {
+            model: known(&plain(t, "model")?, models)?,
+            version: plain(t, "version")?,
+            app_sha256: t.contains_key("app_sha256").then(|| hash(&plain(t, "app_sha256")?)).transpose()?,
+            app_name: t.contains_key("app_name").then(|| plain(t, "app_name")).transpose()?,
+            way: plain(t, "way")?,
+        })
     })?;
     let package = flag(table, "package")?;
     if package && seen.iter().any(|s| s.app_sha256.is_none()) {

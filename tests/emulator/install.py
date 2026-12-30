@@ -134,7 +134,7 @@ def start(qemu, folder, name, content, app, menu, limit):
         emulator.end()
         emulator.flash.unlink()
     log = emulator.text() + complaint
-    got = said[0].split()[2].removeprefix("name=isw_test_") if said else "nothing"
+    got = said[0].split()[2].removeprefix("name=").removeprefix("isw_test_") if said else "nothing"
     # The installer leaves the versions to the menu, and both test firmwares have one.
     if any(line.startswith("menu: app") and line.endswith('""') for line in log.splitlines()):
         got += ", and the menu shows no version"
