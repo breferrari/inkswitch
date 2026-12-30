@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:30:41Z'
+updated_date: '2026-12-30T10:32:07Z'
 field_updated_at:
-  content: '2026-12-30T10:30:41.578Z'
+  content: '2026-12-30T10:32:07.898Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -57,6 +57,8 @@ To settle before anything promises it:
 - What a firmware does after the refusal: otadata, the next starts, and the stock firmware's note that its font has to come back.
 - One new table for this and ISW-111, and one answer on readers that have inkswitch already.
 - Principle IV of the constitution, and the promise about updates in the spec: a firmware could no longer update itself.
+
+Way around for updates, to be worked out: the owner puts the new file on the card, and the menu app writes it into the slot of the same firmware, never into the other one. The menu app has the writing from the card already, behind a build switch (ISW-17). To find out: how it knows that the file is a newer version of that firmware, what a cut leaves, since the old version is overwritten, and what an owner does without a computer. A download over Wi-Fi goes straight into the slot, so it stays refused.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
@@ -67,4 +69,8 @@ To settle before anything promises it:
 Asked 2026-12-30T10:29:22Z
 
 > When should the two slots be read-only for the firmwares? (a) Once two firmwares are on the reader. With one firmware and an empty slot, its own update works as before, into the empty slot. (b) Always. (c) Never, and only a warning. Recommended: (a). With (a) and (b) an update from inside a firmware is refused, and the owner updates with inkswitch add. With (a), add sets the flag and remove takes it away, so both write the table.
+
+Answered 2026-12-30T10:32:06Z
+
+> (a), by the maintainer on 2026-12-30: yes, once two firmwares are on the reader. And find ways around it for updates, so that a firmware still gets new versions without breaking itself or the other one.
 <!-- SECTION:QUESTIONS:END -->
