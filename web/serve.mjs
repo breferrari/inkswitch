@@ -6,10 +6,11 @@ import { fileURLToPath } from "node:url";
 
 const KINDS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".woff2": "font/woff2" };
 
-/** `change` may give other bytes for a path, for the tests. Gives the server, once it listens. */
-export function serve(folder, port = 0, change = (_, bytes) => bytes) {
+/** For the tests, `change` may give other bytes for a path, and `also` may answer a request itself and say so. Gives the server, once it listens. */
+export function serve(folder, port = 0, change = (_, bytes) => bytes, also = () => false) {
   const root = resolve(folder);
   const server = http.createServer(async (request, response) => {
+    if (also(request, response)) return;
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     const file = join(root, path.endsWith("/") ? `${path}index.html` : path);
     const bytes = file.startsWith(root + sep) ? await readFile(file).catch(() => null) : null;

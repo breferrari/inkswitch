@@ -10,8 +10,11 @@ const RATE = 115200;
 
 export const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 
+/** The connected chip is not one that this file knows. Nothing was written to it, not even to a register. */
+export class OtherChip extends Error {}
+
 export class Reader {
-  #loader; #transport; #way; #md5; #failures = [];
+  #loader; #transport; #way; #library; #known = false; #failures = [];
 
   /** `way` is "library" for its own read, or "small" for packets of 256 bytes, one at a time. */
   constructor(library, port, { way = "library", reset = "default_reset", log = () => {}, gate = null } = {}) {
@@ -19,7 +22,7 @@ export class Reader {
     this.#transport = new library.Transport(port);
     this.#transport.trace = () => {};
     this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: RATE, romBaudrate: RATE, terminal }), gate);
-    this.#md5 = library.md5;
+    this.#library = library;
     this.#loader.FLASH_READ_TIMEOUT = PATIENCE;
     this.#way = way;
     this.reset = reset;
@@ -34,9 +37,19 @@ export class Reader {
 
   /** Until this comes back, nothing was written to the chip, not even to a register: it may be another one. */
   async detect() {
-    await this.#loader.detectChip(this.reset);
-    if (this.#loader.chip.CHIP_NAME !== "ESP32-S3") throw new Error(`this is an ${this.#loader.chip.CHIP_NAME}`);
-    await this.#quietWatchdogs();
+    try {
+      await this.#loader.detectChip(this.reset);
+    } catch (error) {
+      throw error instanceof this.#library.UnexpectedChipIdError ? new OtherChip("its chip is one that the page does not know") : error;
+    }
+    if (this.#loader.chip.CHIP_NAME !== "ESP32-S3") throw new OtherChip(`its chip is an ${this.#loader.chip.CHIP_NAME}`);
+    this.#known = true;
+    try {
+      await this.#quietWatchdogs();
+    } catch (error) {
+      // A chip in secure download mode refuses this, and still says what is locked. Nothing long is read from it.
+      if (!this.refused(error)) throw error;
+    }
   }
 
   /** The stub reads the flash. It lies in the chip's memory and is gone with the next start. */
@@ -52,17 +65,20 @@ export class Reader {
     await this.#register(WATCHDOG.config, 0);
     await this.#register(WATCHDOG.lock, 0);
     await this.#register(SUPER.lock, SUPER.key);
-    await this.#register(SUPER.config, (await this.#loader.readReg(SUPER.config) | SUPER.feedsItself) >>> 0);
+    await this.#register(SUPER.config, (await this.word(SUPER.config) | SUPER.feedsItself) >>> 0);
     await this.#register(SUPER.lock, 0);
   }
 
   #register(address, value) { return this.#loader.writeReg(address, value); }
 
+  /** Whether the chip itself said no, as a locked one does. */
+  refused(error) { return error instanceof this.#library.UnsupportedCommandError || (error instanceof this.#library.ESPError && /with status/.test(error.message)); }
+
   /** The chip's flags, fuse counter and number, in 20 bytes. */
   securityInfo() { return this.#loader.checkCommand("get security info", COMMAND.securityInfo, new Uint8Array(0), 0, 20, PATIENCE); }
 
   /** A word of the chip's memory or fuses. */
-  async word(address) { return (await this.#loader.readReg(address)) >>> 0; }
+  word(address) { return this.#loader.word(address, PATIENCE); }
 
   flashId() { return this.#loader.flashId(); }
 
@@ -105,7 +121,7 @@ export class Reader {
       got += packet.length;
       await this.#transport.write(loader._intToByteArray(got));
     }
-    const told = hex(await this.#transport.read(PATIENCE)), found = hex(this.#md5(piece));
+    const told = hex(await this.#transport.read(PATIENCE)), found = hex(this.#library.md5(piece));
     if (told !== found) throw new Error(`the chip sent ${told}, and ${found} arrived`);
     return piece;
   }
@@ -126,4 +142,10 @@ export class Reader {
   }
 
   close() { return this.#transport.disconnect(); }
+
+  /** Restarts the reader if it is known to be of this chip, and lets go of the port. The restart takes the port away, so errors are expected. */
+  async leave() {
+    if (this.#known) await this.restart().catch(() => {});
+    await this.close().catch(() => {});
+  }
 }

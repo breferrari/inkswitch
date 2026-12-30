@@ -4,7 +4,7 @@ Task ISW-82, 2026-12-29. A test page writes to an emulated chip in Chromium and 
 
 ## What it was run with
 
-As in [P7](p7-browser-read.md#what-it-was-run-with): esptool-js 0.8.1 with the stub of esp-flasher-stub 1.5.0, Chromium 156 and Firefox 162 on Debian in a virtual machine, and the machine `x4pro` of eink-qemu 0.12.2 in download mode. The page is [`write.html`](../../tests/browser/write.html), at commit 6790f67.
+As in [P7](p7-browser-read.md#what-it-was-run-with): esptool-js 0.8.1 with the stub of esp-flasher-stub 1.5.0, Chromium 156 and Firefox 162 on Debian in a virtual machine, and the machine `x4pro` of eink-qemu 0.12.2 in download mode. The page is [`write.html`](../../tests/browser/write.html), at commit 6790f67. The module that talks to the chip, `reader.js` with `guard.js`, was in `tests/browser` then. Since ISW-88 it is in [`web/reader`](../../web/reader), and the page here uses it from there.
 
 The flash is full of numbers without a pattern, so a change beside a write is seen. Five parts are written: 28 KB at 0x0 with the head of an image, the sector of the table at 0x8000, 288 KB at 0x10000, 68 KB at 0xf50000 and the last sector.
 

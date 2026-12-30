@@ -21,7 +21,7 @@ const word = (data, at) => new DataView(data.buffer, data.byteOffset, data.byteL
 const refuse = (why) => { throw new Error(`refused: ${why}`); };
 const hex = (value) => `0x${value.toString(16)}`;
 
-/** Wraps the library's loader and gives it back, with `flashId` as one more question. A `gate` may let some more commands pass, and the page that reads has none. */
+/** Wraps the library's loader and gives it back, with `word` and `flashId` as two more questions. A `gate` may let some more commands pass, and the page that reads has none. */
 export function guard(loader, gate = null) {
   const allowed = new Set(Object.values(COMMAND));
   const send = loader.command.bind(loader);
@@ -44,13 +44,20 @@ export function guard(loader, gate = null) {
     for (let at = 0; at < data.length; at += 16) if (!WATCHDOGS.has(word(data, at))) refuse(`a write to ${hex(word(data, at))}`);
   }
 
+  /** A word of the chip's memory or fuses. The library's own readReg gives 0 if the chip refuses, and 0 in a fuse means open. */
+  loader.word = async (address, patience) => {
+    const bytes = new Uint8Array(4);
+    new DataView(bytes.buffer).setUint32(0, address, true);
+    return (await loader.checkCommand("read target memory", COMMAND.readRegister, bytes, 0, 0, patience)) >>> 0;
+  };
+
   /**
    * The flash chip's id. Neither the chip nor the stub has a command for it, so it is asked through the controller, whose registers
    * could erase as well. They are open for these very values in this order, as esptool sends them, and for nothing else.
    */
   loader.flashId = async () => {
     const before = [];
-    for (const register of [CONTROLLER.user, CONTROLLER.user2]) before.push([register, (await loader.readReg(register)) >>> 0]);
+    for (const register of [CONTROLLER.user, CONTROLLER.user2]) before.push([register, await loader.word(register)]);
     const writes = [
       [CONTROLLER.answerBits, 24 - 1],
       [CONTROLLER.user, ((1 << 31) | (1 << 28)) >>> 0], // a command, and an answer. No address, and no data
@@ -61,8 +68,8 @@ export function guard(loader, gate = null) {
     next = [...writes, ...before].map(([register, value]) => [register, value]);
     try {
       for (const [register, value] of writes) await loader.writeReg(register, value);
-      for (let tries = 0; (await loader.readReg(CONTROLLER.command)) & ASK; ) if (++tries === 10) throw new Error("the flash chip gives no id");
-      const id = (await loader.readReg(CONTROLLER.answer)) >>> 0;
+      for (let tries = 0; (await loader.word(CONTROLLER.command)) & ASK; ) if (++tries === 10) throw new Error("the flash chip gives no id");
+      const id = await loader.word(CONTROLLER.answer);
       for (const [register, value] of before) await loader.writeReg(register, value);
       return id;
     } finally {

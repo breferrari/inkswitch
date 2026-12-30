@@ -2,6 +2,8 @@
 
 Task ISW-11, 2026-12-29. The page reads all 16 MB of an emulated chip in Chromium and in Firefox, through the browser's own serial port, and every byte arrives. **No reader was read yet**: that try is open.
 
+The module that talks to the chip, `reader.js` with `guard.js`, was in `tests/browser` then. Since ISW-88 it is in [`web/reader`](../../web/reader), and the page here uses it from there.
+
 ## What it was run with
 
 | | |

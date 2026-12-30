@@ -1,10 +1,19 @@
-// Starts the page.
-import init, { models, releases } from "../rules/rules.js";
+// Starts the page, and goes from step to step.
+import init, { Check, Lists, models, releases } from "../rules/rules.js";
+import * as library from "../reader/esptool.js";
+import { md5 } from "../reader/md5.js";
+import { look, madeForAnother } from "../reader/look.js";
+import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
+import { drawFound, drawLooking, drawLost, drawStop } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
+import { drawPick, drawQuestion } from "./pick.js";
+import { fill } from "./releases.js";
+import { nothing } from "./steps.js";
 
 const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
+const ESPRESSIF = 0x303a; // the USB vendor of the chip
 const place = (id) => document.getElementById(id);
 const note = (...text) => element("p", { className: "note" }, ...text);
 
@@ -21,14 +30,72 @@ async function start() {
   drawReader(place("reader"), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
   drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name));
 
-  const works = models().filter((model) => model.works).map((model) => `${model.brand} ${model.name}`);
-  const commandLine = element("a", { href: COMMAND_LINE }, "command line");
-  place("step").replaceChildren(
-    "serial" in navigator
-      ? note(`This page cannot connect to a reader yet. The `, commandLine, ` can, for the ${works.join(" and the ")}.`)
-      : note("This browser cannot talk to a reader. Use Chrome, Edge or Firefox on a computer, or the ", commandLine, "."),
-  );
+  if ("serial" in navigator) pick(models().map(plain));
+  else place("step").replaceChildren(note("This browser cannot talk to a reader. Use Chrome, Edge or Firefox on a computer, or the ", element("a", { href: COMMAND_LINE }, "command line"), "."));
   document.documentElement.dataset.ready = "yes";
+}
+
+/** The rules give objects that lie in their own memory, and a new one at each look. */
+const plain = ({ brand, name, works, why_not: why, questions }) => ({ brand, name, works, why, questions: questions.map(({ model, text }) => ({ model, text })) });
+
+/** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
+function show(drawn, isNew = true) {
+  const step = place("step");
+  const pressed = step.contains(document.activeElement) ? document.activeElement.textContent : null;
+  step.replaceChildren(...drawn.filter((one) => one != null));
+  if (!isNew) {
+    [...step.querySelectorAll("button")].find((button) => button.textContent === pressed)?.focus();
+    return;
+  }
+  const title = step.querySelector("h1");
+  title.tabIndex = -1;
+  title.focus({ preventScroll: true });
+  title.scrollIntoView({ block: "nearest" });
+}
+
+function pick(all) {
+  let picked = nothing();
+  const after = (draw) => (now) => {
+    picked = now;
+    draw(false);
+  };
+  const choose = (isNew = true) => show(drawPick(all, picked, after(choose), question), isNew);
+  const question = (isNew = true) => show(drawQuestion(all, picked, after(question), () => choose(), () => connect(picked.model, again)), isNew);
+  const again = () => {
+    picked = nothing();
+    choose();
+  };
+  choose(false); // The page has just loaded, so the focus stays where it is.
+}
+
+async function connect(model, again) {
+  let port;
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF }] });
+  } catch {
+    return; // The browser's list was closed. The step stays as it is.
+  }
+  const { drawn, tell } = drawLooking(model.name);
+  show(drawn);
+  const reader = new Reader({ ...library, md5 }, port);
+  let result;
+  try {
+    const found = await look(reader, new Check(model.brand, model.name));
+    result = found.stop ? drawStop(model.name, found, again) : await compare(reader, model, found, tell, again);
+  } catch (error) {
+    result = drawLost(error.message, again);
+  }
+  await reader.leave();
+  show(result);
+}
+
+async function compare(reader, model, found, tell, again) {
+  const lists = new Lists(model.brand, model.name);
+  tell("Asking GitHub which files were made for other models.");
+  const checked = await fill(lists);
+  tell("Comparing the firmware on it.");
+  const other = await madeForAnother(reader, found.slots, lists);
+  return other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, again) : drawFound(model.name, found, checked, again);
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));
