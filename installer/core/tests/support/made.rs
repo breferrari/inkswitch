@@ -17,6 +17,16 @@ pub fn firmware(text: &str, length: usize) -> Vec<u8> {
     firmware_of("a_library", text, length)
 }
 
+/// One with these texts in its code.
+pub fn holding(texts: &[&str]) -> Vec<u8> {
+    let mut image = firmware("holding", 0x2_0000);
+    for (at, text) in (0x4000..).step_by(0x100).zip(texts) {
+        image[at..at + text.len()].copy_from_slice(text.as_bytes());
+    }
+    seal(&mut image);
+    image
+}
+
 /// The same, of another project.
 pub fn firmware_of(project: &str, text: &str, length: usize) -> Vec<u8> {
     let mut out = image(Some(project), text);

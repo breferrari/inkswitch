@@ -257,3 +257,12 @@ fn no_source_file_names_a_brand_or_a_firmware() {
         }
     }
 }
+
+/// Without a mark of its own, a firmware for this model and another one could not be told from one for the other alone.
+#[test]
+fn each_model_with_a_profile_has_marks() {
+    let marks = inkswitch_core::marks::marks(&file("models.toml")).unwrap();
+    for model in read_models(&file("models.toml")).unwrap().iter().filter(|m| m.works()) {
+        assert!(marks.iter().any(|mark| mark.model == model.full_name()), "{}", model.full_name());
+    }
+}

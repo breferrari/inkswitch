@@ -1,6 +1,7 @@
 //! What a restore writes, before the yes: what is in the backup, and whether it may go to this reader.
 
 use inkswitch_core::backup::{Description, Hashes};
+use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::releases::Firmware;
 use inkswitch_core::restore::range;
@@ -74,7 +75,7 @@ impl Plan {
     /// `whole` is the flash of the reader, as its chip says, and `chip` its number.
     pub(crate) fn of(
         profile: &Profile,
-        known: &[Firmware],
+        (known, marks): (&[Firmware], &[Mark]),
         reader: (&Report, Option<FlashRange>, u32),
         flash: Vec<u8>,
         description: &str,
@@ -90,7 +91,7 @@ impl Plan {
         let overview = holds.layout.and_then(|_| {
             let mut answers = Answers::default();
             answers.flash(whole, Some(flash.clone()));
-            match overview(profile, &answers, FIRMWARES) {
+            match overview(profile, &answers, FIRMWARES, marks) {
                 Next::Done(all) => Some(Overview::of(&all, &profile.model, known)),
                 Next::Ask { .. } => None,
             }

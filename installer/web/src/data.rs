@@ -1,5 +1,6 @@
 //! The readers and the firmwares of `profiles/`, read and checked.
 
+use inkswitch_core::marks::{self, Mark};
 use inkswitch_core::models::{self, Support};
 use inkswitch_core::releases::{self, Channel};
 use inkswitch_core::Profile;
@@ -71,6 +72,11 @@ pub fn releases() -> Result<Vec<Firmware>, String> {
 pub(crate) fn firmwares() -> Result<Vec<releases::Firmware>, String> {
     let names: Vec<String> = checked()?.iter().map(models::Model::full_name).collect();
     releases::releases(RELEASES, &names).map_err(|e| e.to_string())
+}
+
+/// The marks of all models.
+pub(crate) fn marks() -> Result<Vec<Mark>, String> {
+    marks::marks(MODELS).map_err(|e| e.to_string())
 }
 
 /// The profile of a model that works.

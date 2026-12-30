@@ -126,6 +126,9 @@ export class Reader {
     return piece;
   }
 
+  /** Lets pass what the chip still sends, such as the answer to a command that the page gave up. */
+  settle() { return this.#transport.drainInput(500, PATIENCE); }
+
   /** What the chip itself reads in its flash, and not what came over the cable. */
   md5(size, at = 0) { return this.#loader.flashMd5sum(at, size); }
 

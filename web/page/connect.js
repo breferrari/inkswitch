@@ -14,7 +14,7 @@ const STOPS = {
   "lock-unread": () => ["The page can't tell whether this reader is locked", "So it changes nothing. Take the cable off, plug it in again and connect once more."],
   newer: () => ["Another version of inkswitch is on it", ["This page doesn't know that version, so it changes nothing. Load the page again to get its newest version. If you keep a copy of the page, ", element("a", { href: PAGE }, "the newest one is on GitHub"), "."]],
   "other-reader": (name) => [`This doesn't look like the ${name}`, "It is another reader, or its layout is one that this page doesn't know. inkswitch isn't put on it, because it might not start afterwards."],
-  "other-model": (name) => ["The firmware on it was made for another model", `So this may not be the ${name}. Look at the name on the box or in your order once more.`],
+  "other-model": (name) => ["The firmware on it was made for another model", `Look at the name on the box or in your order once more. If it isn't the ${name}, pick the right reader instead. If it is, that firmware is the wrong one for it. This page can't replace it. Put the right one on with its maker's installer, then come back.`],
   damaged: () => ["The page can't tell what is on it", "So it changes nothing."],
 };
 
@@ -42,17 +42,24 @@ export function drawLooking(name, stop) {
   return { drawn, tell, read };
 }
 
-export function drawStop(name, { stop, reasons }, told, start) {
+export const drawStop = (name, found, told, start) => [...drawReason(name, found), byHand(told), again(start)];
+
+function drawReason(name, { stop, reasons }) {
   const [title, what] = STOPS[stop](name);
   return [
     element("h1", {}, title),
     element("p", {}, element("b", {}, "Nothing was written to your reader.")),
     element("p", {}, what),
     reasons.length ? element("ul", { className: "reasons" }, reasons.map((reason) => element("li", {}, sentence(reason)))) : null,
-    byHand(told),
-    again(start),
   ];
 }
+
+/** The one stop that leaves the backup open. */
+export const drawOtherModel = (name, { stop, reasons }, { save, leave }) => [
+  ...drawReason(name, { stop, reasons }),
+  element("p", {}, "You can still save a backup of what is on it."),
+  element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
+];
 
 /** `checked` is false if GitHub gave no list. */
 export function drawFound(name, found, overview, checked, { save, leave }) {
@@ -77,6 +84,9 @@ export const drawOnward = (next) => element("div", { className: "actions" }, ele
 
 /** With a part of inkswitch there is something to end first. */
 export const drawPart = () => element("p", { className: "note" }, "A part of inkswitch is on your reader. Run the command that was cut off again, or restore the backup from before it. Then come back.");
+
+/** After the backup of a reader whose firmware is another model's. */
+export const drawNoWay = () => element("p", { className: "note" }, "The firmware on it was made for another model, so this page doesn't go on from here.");
 
 /** The owner ended it. */
 export const drawStopped = (told, start) => [element("h1", {}, "You stopped it"), element("p", {}, element("b", {}, "Nothing was written to your reader.")), byHand(told), again(start)];

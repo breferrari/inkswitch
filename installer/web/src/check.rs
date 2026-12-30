@@ -1,5 +1,6 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
+use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
 use inkswitch_core::releases::Firmware;
@@ -36,6 +37,9 @@ pub struct Question {
 /// Of a later inkswitch the page changes nothing, a restore included.
 const NEWER: &str = "newer";
 
+/// The one stop that leaves the backup open: either the firmware or the choice of the model is wrong, and the owner may need it.
+const OTHER_MODEL: &str = "other-model";
+
 #[derive(Clone, Copy)]
 enum Asked {
     Security,
@@ -50,6 +54,7 @@ enum Asked {
 pub struct Check {
     profile: [Profile; 1],
     known: Vec<Firmware>,
+    marks: Vec<Mark>,
     answers: Answers,
     asked: Option<Asked>,
     chip: Option<u32>,
@@ -79,6 +84,7 @@ impl Check {
         Ok(Self {
             profile,
             known: data::firmwares()?,
+            marks: data::marks()?,
             answers,
             asked: None,
             chip: None,
@@ -109,7 +115,7 @@ impl Check {
             }
         }
         if self.asked.is_none() && self.closer && self.overview.is_none() {
-            match overview(&self.profile[0], &self.answers, FIRMWARES) {
+            match overview(&self.profile[0], &self.answers, FIRMWARES, &self.marks) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
                 Next::Done(overview) => {
                     self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
@@ -148,11 +154,16 @@ impl Check {
     /// What was found. `None` while there is a question.
     #[must_use]
     pub fn found(&self) -> Option<Found> {
-        let found = Found::of(self.report.as_ref()?);
-        Some(match &self.for_another {
-            Some(file) => found.against(file),
-            None => found,
-        })
+        let mut found = Found::of(self.report.as_ref()?);
+        let marked = self.overview.iter().flat_map(|o| &o.slots).filter_map(|slot| slot.for_another.clone());
+        let released = self.for_another.as_ref();
+        let released =
+            released.map(|file| format!("a slot holds the file {file}, which was released for another model"));
+        // One reason is enough, and the mark says for which model.
+        if let Some(why) = marked.chain(released).next() {
+            found.against(why);
+        }
+        Some(found)
     }
 
     /// Compares what is in the slots with the releases. A firmware that was made for another model then stands against this reader, in
@@ -170,11 +181,13 @@ impl Check {
         self.closer = self.found().is_some_and(|found| found.stop.is_none());
     }
 
-    /// Begins a backup of this reader, once its slots were compared with the releases, nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
+    /// Begins a backup of this reader, once its slots were compared with the releases, nothing stands against it but a firmware for another
+    /// model, and its revision is known. `tool` is what reads it and compares it with the chip, with its
     /// version, and `date` the day as `2027-01-31`.
     #[must_use]
     pub fn backup(&self, tool: &str, date: &str) -> Option<Backup> {
-        let is_sound = self.is_compared && self.found().is_some_and(|found| found.stop.is_none());
+        let is_sound =
+            self.is_compared && self.found().is_some_and(|found| found.stop.is_none_or(|stop| stop == OTHER_MODEL));
         let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
         let revision = self.answers.revision()?.to_owned();
         Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
@@ -197,13 +210,19 @@ impl Check {
         let (Some(report), Some(chip), true) = (&self.report, self.chip, self.can_restore()) else {
             return Err("this reader cannot take a backup from the page".to_owned());
         };
-        Plan::of(&self.profile[0], &self.known, (report, self.answers.whole_flash(), chip), flash, description)
+        Plan::of(
+            &self.profile[0],
+            (&self.known, &self.marks),
+            (report, self.answers.whole_flash(), chip),
+            flash,
+            description,
+        )
     }
 
     /// Looks at a file that the owner gives for this reader.
     #[must_use]
     pub fn file(&self, bytes: &[u8]) -> File {
-        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, bytes))
+        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes))
     }
 
     /// The same for one that is too long to be read at all. `None` if it is not.
@@ -274,10 +293,9 @@ pub struct Found {
 
 impl Found {
     /// With a firmware of another model in a slot. What stood against the reader before comes first.
-    fn against(mut self, file: &str) -> Self {
-        self.stop.get_or_insert_with(|| "other-model".to_owned());
-        self.reasons.push(format!("a slot holds the file {file}, which was released for another model"));
-        self
+    fn against(&mut self, why: String) {
+        self.stop.get_or_insert_with(|| OTHER_MODEL.to_owned());
+        self.reasons.push(why);
     }
 
     fn of(report: &Report) -> Self {

@@ -7,6 +7,7 @@ use std::fmt;
 use sha2::{Digest, Sha256};
 
 use crate::add::{AddRefusal, Released};
+use crate::marks::{of_another, Mark};
 use crate::names;
 use crate::package::{self, PackageRefusal};
 use crate::profile::Profile;
@@ -24,6 +25,13 @@ pub enum PickedRefusal {
     Package(PackageRefusal),
     /// The firmware does not fit this reader.
     Firmware(AddRefusal),
+    /// It has the mark of another model.
+    ForAnother {
+        /// The mark.
+        mark: Mark,
+        /// The model of this reader, as its owner picked it.
+        picked: String,
+    },
     /// The firmware was tried after the boot menu and not seen to work.
     NotSeenToWork {
         /// Whether it is the very file that was tried. Else it calls itself by the same name and version.
@@ -44,6 +52,7 @@ impl fmt::Display for PickedRefusal {
             Self::Archive => f.write_str("the file is an archive. Unpack it, and give the firmware that is in it"),
             Self::Package(why) => why.fmt(f),
             Self::Firmware(why) => why.fmt(f),
+            Self::ForAnother { mark, picked } => write!(f, "{}", for_another("the firmware in it", mark, picked)),
             Self::NotSeenToWork { is_that_file, version, way } => {
                 let it = if *is_that_file { "this firmware" } else { "a firmware that calls itself like this one" };
                 write!(f, "{it}, {version}, was not seen to work with the boot menu. {way}")
@@ -53,6 +62,15 @@ impl fmt::Display for PickedRefusal {
 }
 
 impl std::error::Error for PickedRefusal {}
+
+/// That a firmware was built for another model, with the text that says it, so that a wrong one can be reported.
+#[must_use]
+pub fn for_another(what: &str, mark: &Mark, picked: &str) -> String {
+    format!(
+        "{what} says that it was made for the {}, and you picked the {picked}. It says so with the text {}",
+        mark.model, mark.text
+    )
+}
 
 /// A file whose firmware can go into a slot of this reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,7 +97,7 @@ pub enum Compared<'a> {
 }
 
 impl Picked {
-    /// Looks at a file. `known` is what `profiles/releases.toml` has.
+    /// Looks at a file. `known` is what `profiles/releases.toml` has, and `marks` what `profiles/models.toml` has.
     ///
     /// # Errors
     /// Says why it is not taken.
@@ -87,6 +105,7 @@ impl Picked {
         profile: &Profile,
         revisions: Option<Revisions>,
         known: &[Firmware],
+        marks: &[Mark],
         file: &[u8],
     ) -> Result<Self, PickedRefusal> {
         if !may_be_one(profile, file.len() as u64) {
@@ -103,6 +122,9 @@ impl Picked {
             Err(why) => return Err(PickedRefusal::Package(why)),
         };
         let firmware = Released::new(profile, revisions, app).map_err(PickedRefusal::Firmware)?;
+        if let Some(mark) = of_another(firmware.bytes(), marks, &profile.model) {
+            return Err(PickedRefusal::ForAnother { mark: mark.clone(), picked: profile.model.clone() });
+        }
         if let Some((why, is_that_file)) = not_seen(known, &profile.model, &firmware.sum(), firmware.own()) {
             let (version, way) = (why.version.clone(), why.way.clone());
             return Err(PickedRefusal::NotSeenToWork { is_that_file, version, way });

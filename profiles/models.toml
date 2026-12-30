@@ -1,11 +1,18 @@
 # The readers for the picker of the web installer. installer/core/src/models.rs says what the fields mean and refuses what does not fit.
 # The order here means nothing: the page shows what works first, and then A to Z.
 # Facts are from specs/002-web-installer/research.md, read and not seen, but for the X4 Pro.
+# "marks" are texts in the app of a firmware that was built for this model, each with the file that it was seen in. They tell
+# about the firmware and not about the reader. docs/research/2026-12-30-x4c-and-x4-pro.md says how they were looked for: do it
+# again when a firmware or a version is added to releases.toml. What has another chip needs none, because the chip stops it.
 # No brand has a "logo": docs/research/2026-12-30-logos.md found a clear yes from none of the owners.
 
 [[model]]
 brand = "Xteink"
 name = "X4 Pro"
+marks = [
+    { text = "ESP32S3_X4_TL", seen = "the maker's package 26102901" },
+    { text = "CROSSPOINT-BOARD-V1:x4pro;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
+]
 profile = "xteink-x4-pro"
 # Chip, size of the flash and USB ids are the same on both. Their pins differ, and nothing was found yet that a page can read.
 [[model.mixed_up_with]]
@@ -15,6 +22,10 @@ question = "Check the name on the box or in your order. What does it say?"
 [[model]]
 brand = "Xteink"
 name = "X4C"
+marks = [
+    { text = "ESP32S3_X4_CLA", seen = "the maker's package 20261124" },
+    { text = "CROSSPOINT-BOARD-V1:x4c;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
+]
 why_not = "Its keys and its screen are wired differently, so it needs a boot menu of its own. And nothing was found yet that tells it from the X4 Pro over the cable."
 
 [[model]]
@@ -30,6 +41,9 @@ why_not = "It has another chip, the ESP32-C3, and needs a loader of its own."
 [[model]]
 brand = "EEGO"
 name = "A4"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:eego_a4;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
+]
 why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
@@ -45,6 +59,9 @@ why_not = "It needs at least a boot menu for its screen and keys. Its flash was 
 [[model]]
 brand = "M5Stack"
 name = "PaperMono"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:papermono;", seen = "CrossPoint 2.1.0" },
+]
 why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
@@ -55,6 +72,9 @@ why_not = "It has another chip, the ESP32, and needs a loader of its own."
 [[model]]
 brand = "Metalio"
 name = "E-INK4"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:metalio_eink4;", seen = "CrossPoint 2.1.0" },
+]
 why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
@@ -75,15 +95,24 @@ why_not = "It has another chip, the ESP32-C61, and needs a loader of its own."
 [[model]]
 brand = "Seeed"
 name = "Sticky"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:sticky;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
+]
 why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 [[model]]
 brand = "Waveshare"
 name = "ePaper 3.97"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:ws397;", seen = "CrossPoint 2.1.0" },
+]
 why_not = "It needs at least a boot menu for its screen and keys. Its flash was not looked at yet."
 
 # Not shown. It stands here so that nobody adds a profile for it.
 [[model]]
 brand = "BOOX"
 name = "Picco"
+marks = [
+    { text = "CROSSPOINT-BOARD-V1:picco;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
+]
 never = "Its maker's boot region must not be written, and no way back is documented."
