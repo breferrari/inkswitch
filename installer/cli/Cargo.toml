@@ -17,6 +17,7 @@ inkswitch-core = { path = "../core" }
 serialport = { version = "4.10", default-features = false }
 
 [dev-dependencies]
+inkswitch-web = { path = "../web" }
 md-5 = { version = "0.11", default-features = false }
 sha2 = { version = "0.11", default-features = false }
 

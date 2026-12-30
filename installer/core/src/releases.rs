@@ -133,6 +133,49 @@ impl Firmware {
         let same = || of_it().filter(|s| s.version == version).map(|s| s.on).max().map(Known::ThisVersion);
         file.or_else(same).unwrap_or(Known::No)
     }
+
+    /// The file with this SHA-256, if the project released it for another model than this one.
+    ///
+    /// The names changed over time, and a file may be there under two of them. So it counts as another model's only if its
+    /// own release has a file for this model, and no file for this model has the same sum. Else it is not known.
+    #[must_use]
+    pub fn for_another<'a>(&self, model: &str, list: &'a [Offered], sha256: &[u8; 32]) -> Option<&'a Offered> {
+        let pattern = self.files.iter().find_map(|(of, source)| match source {
+            Source::Pattern(pattern) if of == model => Some(pattern),
+            _ => None,
+        })?;
+        let ours = |file: &&Offered| fits(pattern, &file.name);
+        if list.iter().filter(ours).any(|file| file.sha256 == *sha256) {
+            return None;
+        }
+        let known = |release: &str| list.iter().filter(ours).any(|file| file.release == release);
+        list.iter().find(|file| file.sha256 == *sha256 && known(&file.release))
+    }
+}
+
+/// A file in the project's list, with the SHA-256 that the list gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Offered {
+    /// The release that it belongs to.
+    pub release: String,
+    /// Its name.
+    pub name: String,
+    /// Its length in bytes.
+    pub size: u64,
+    /// Its checksum.
+    pub sha256: [u8; 32],
+}
+
+/// Whether a name fits a pattern, where `*` stands for anything.
+fn fits(pattern: &str, name: &str) -> bool {
+    let mut parts = pattern.split('*');
+    let Some(mut rest) = parts.next().and_then(|first| name.strip_prefix(first)) else { return false };
+    let Some(last) = parts.next_back() else { return rest.is_empty() };
+    for part in parts {
+        let Some(at) = rest.find(part) else { return false };
+        rest = &rest[at + part.len()..];
+    }
+    rest.ends_with(last)
 }
 
 /// Reads the known firmwares. `models` are the readers by brand and name.

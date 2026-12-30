@@ -4,9 +4,9 @@ title: Restore a backup from the page
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T00:01:45Z'
+updated_date: '2026-12-30T01:02:10Z'
 field_updated_at:
-  content: '2026-12-30T00:01:45.392Z'
+  content: '2026-12-30T01:02:10.654Z'
 labels:
   - phase-4
   - US2
@@ -57,4 +57,8 @@ What a stop tells an owner:
 - The words in Why::Failed come from whoever answers. The code in web/reader/ keeps the reader's address out of them, with a test.
 - One object in installer/web owns the Job and its Lead, so the page cannot give another list between two questions.
 - The address is compared as text. One function in installer/core makes that text from the chip's bytes, for the backup of the page and for the lead, so that a capital letter is never another reader.
+
+Ask in the same question for a row for `Lists`: the releases of the projects, given by the page, and which file a slot holds if it was made for another model. The page has it since ISW-88.
+
+Ask with it: whether "made for another model" is a refusal of the rules, in `Found`, or a finding of the page, as it is since ISW-88.
 <!-- SECTION:NOTES:END -->

@@ -1,0 +1,13 @@
+# What esptool 5.7.0 sends for the flash chip's id (`flash-id`), recorded with --trace on an emulated ESP32-S3.
+# R reads a register: its address. W writes one: address, value, mask, delay. Words in little endian, as they go out.
+R 18200060
+R 20200060
+W 2820006017000000ffffffff00000000
+W 1820006000000090ffffffff00000000
+W 202000609f000070ffffffff00000000
+W 5820006000000000ffffffff00000000
+W 0020006000000400ffffffff00000000
+R 00200060
+R 58200060
+W 18200060c0000080ffffffff00000000
+W 2020006000000070ffffffff00000000

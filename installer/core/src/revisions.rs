@@ -8,8 +8,11 @@ use crate::image::Image;
 pub(crate) struct Words {
     /// Bit 0: a highest revision of the chip no longer counts. Bit 1: the same for the fuse block.
     pub(crate) lifted: FuseRegister,
-    /// The fuse block's minor revision, in bits 24 to 26.
+    /// The fuse block's minor revision, in bits 24 to 26, and the lower part of the chip's, in bits 18 to 20.
     pub(crate) minor: FuseRegister,
+    /// The upper bit of the chip's minor revision, bit 23, and its major one, in bits 24 and 25. Only `raw` asks for it:
+    /// esptool gives the chip's revision by itself.
+    pub(crate) high: FuseRegister,
     /// Its major revision, in bits 0 and 1.
     pub(crate) major: FuseRegister,
 }
@@ -26,7 +29,7 @@ pub struct Revisions {
 /// Asks for the words. One that cannot be read is no fault of the reader here: it matters only to who writes a new
 /// firmware, and must not stand in the way of a restore.
 pub(crate) fn ask(chip: &Chip, answers: &Answers) -> Result<(), Stop> {
-    let Words { lifted, minor, major } = &chip.revisions;
+    let Words { lifted, minor, major, .. } = &chip.revisions;
     let open = [*lifted, *minor, *major].into_iter().find(|word| !answers.fuses.contains_key(word));
     open.map_or(Ok(()), |word| Err(Stop::Ask(Operation::ReadFuse(word))))
 }

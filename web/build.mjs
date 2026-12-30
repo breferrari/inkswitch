@@ -16,6 +16,11 @@ const IMAGES = [
   { title: "Loader", from: "bootloader/build/bootloader/bootloader.bin" },
   { title: "Menu app", from: "menu/build/inkswitch_menu.bin" },
 ];
+// What talks to the chip, from npm at the version of package.json. Its other parts are not in the page. A file with another sum is refused.
+const LIBRARY = [
+  { as: "reader/esptool.js", from: "esptool-js/bundle.js", sha256: "a19b9baeb7a29aeb497f60aa547c207a975d60d0f6360a3f1d5644d9beec14df" },
+  { as: "reader/md5.js", from: "esptool-js/lib/md5.js", sha256: "f26223bec3d0bd83cb5f7976527053cba50e430abb9fc9cc62fcff30638c2814" },
+];
 // Nothing but what the page is made of, and the lists of releases that the maintainer approved. Each script is named by its hash and
 // not by its place, so a part that is changed, or that belongs to another build, does not run. That is no help against somebody who can
 // change this policy too: the page itself is trusted as it comes. No worker, so that no old page outlives a corrected one.
@@ -45,8 +50,10 @@ const changed = run("git", ["status", "--porcelain"]).trim() !== "";
 if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "reader", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
+for (const { as, from, sha256 } of LIBRARY) parts.set(as, library(from, sha256));
+parts.set("reader/LICENSES.txt", licences());
 const images = IMAGES.map(image);
 const metadata = rules();
 
@@ -81,6 +88,20 @@ writeFileSync(join(to, "index.html"), page);
 console.log(`${relative(process.cwd(), to) || "."}: inkswitch ${metadata.version}, commit ${commit.slice(0, 10)}${changed ? ", with changes" : ""}`);
 for (const { file, sha256 } of images) console.log(`${sha256}  ${file}`);
 console.log("The loader does not say of which commit it is. Only the menu app was held to this one.");
+
+function library(from, sha256) {
+  const path = join(WEB, "node_modules", from);
+  if (!existsSync(path)) stop(`${from} is not there. Run \`npm ci --ignore-scripts\` in web/ first.`);
+  const bytes = readFileSync(path);
+  if (sum(bytes, "hex") !== sha256) stop(`${from} is not the file that was looked at: its SHA-256 is ${sum(bytes, "hex")}.`);
+  return bytes;
+}
+
+/** The bundle has these packages in it, without their licences. */
+function licences() {
+  const all = ["esptool-js/LICENSE", "esp-flasher-stub/LICENSE-APACHE", "pako/LICENSE", "atob-lite/LICENSE.md"];
+  return Buffer.from(all.map((file) => `${file}\n\n${readFileSync(join(WEB, "node_modules", file), "utf8")}`).join("\n\n"));
+}
 
 /** The loader or the menu app. The menu app says of which commit it is, and the two are built together. */
 function image({ title, from }) {

@@ -115,6 +115,7 @@ name = "inkswitch"
 version = "0.0.0"
 dependencies = [
  "inkswitch-core",
+ "inkswitch-web",
  "md-5",
  "serialport",
  "sha2",

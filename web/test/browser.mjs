@@ -91,8 +91,10 @@ async function openInFirefox(send, url, before) {
   if (before) await send("script.addPreloadScript", { functionDeclaration: `() => { ${before} }`, contexts: [context] });
   await send("browsingContext.navigate", { context, url, wait: "none" });
   return async (expression) => {
-    const { result, exceptionDetails } = await send("script.evaluate", { expression, target: { context }, awaitPromise: true, resultOwnership: "none" });
+    // The protocol gives lists and objects in a form of its own, so they come as text.
+    const asked = `(async () => JSON.stringify(await (${expression})))()`;
+    const { result, exceptionDetails } = await send("script.evaluate", { expression: asked, target: { context }, awaitPromise: true, resultOwnership: "none" });
     if (exceptionDetails) throw new Error(exceptionDetails.text);
-    return result.value;
+    return result.value === undefined ? undefined : JSON.parse(result.value);
   };
 }

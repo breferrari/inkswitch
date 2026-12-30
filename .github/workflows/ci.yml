@@ -147,6 +147,8 @@ jobs:
           echo "98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862  $name.tar.gz" | sha256sum -c
           tar xzf "$name.tar.gz"
           echo "WASM_BINDGEN=$RUNNER_TEMP/$name/wasm-bindgen" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+        working-directory: web
       - run: node web/build.mjs --public
       - name: Test the page in Chrome
         run: BROWSER=$(command -v google-chrome) node --test web/test/*.test.mjs
