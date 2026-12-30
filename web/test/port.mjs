@@ -16,8 +16,8 @@ export function wired(chip) {
     const parts = [];
     request.on("data", (part) => parts.push(part)).on("end", () => {
       response.writeHead(204).end();
+      if (!chip.gone) chip.receive(Buffer.concat(parts));
       if (chip.gone) open?.destroy();
-      else chip.receive(Buffer.concat(parts));
     });
     return true;
   };

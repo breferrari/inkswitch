@@ -1,6 +1,7 @@
 // Puts the page together: `node web/build.mjs`, after the loader and the menu app of this commit are built. The result is the folder web/build, for any static server.
 //   --trial        takes a loader and a menu app of another commit. The page then says so
-//   --public       refuses a tree with changes and a trial. The page for the public is made with it, in CI alone
+//   --untried      with the writes that were not tried on a reader. Without it none of the files in WRITES is in the page
+//   --public       refuses a tree with changes, a trial and the untried. The page for the public is made with it, in CI alone
 //   --to <folder>  another folder. What it holds of an earlier page goes
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -37,6 +38,8 @@ const policy = (scripts) =>
   ].join("; ");
 
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
+/** What writes to a reader, and the steps that lead there. */
+const WRITES = ["page/restore.js", "page/restoring.js", "reader/gate.js", "reader/writer.js"];
 const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
 const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
 const stop = (why) => {
@@ -44,13 +47,13 @@ const stop = (why) => {
   process.exit(1);
 };
 
-const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, public: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
+const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, untried: { type: "boolean" }, public: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
 const commit = run("git", ["rev-parse", "HEAD"]).trim();
 const changed = run("git", ["status", "--porcelain"]).trim() !== "";
-if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
+if (asked.public && (changed || asked.trial || asked.untried)) stop("A page for the public has no changes that are not committed, is no trial, and has nothing that was not tried on a reader.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n) && (asked.untried || !WRITES.includes(`${folder}/${n}`)))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
 for (const { as, from, sha256 } of LIBRARY) parts.set(as, library(from, sha256));
 parts.set("reader/LICENSES.txt", licences());
@@ -70,7 +73,7 @@ const fill = {
   policy: policy([integrity(modules), ...scripts.map((name) => integrity(parts.get(name)))]),
   style: integrity(parts.get("style.css")),
   main: integrity(parts.get("page/main.js")),
-  build: JSON.stringify({ version: metadata.version, library: `esptool-js ${JSON.parse(readFileSync(join(WEB, "node_modules/esptool-js/package.json"))).version}`, commit, changed, trial: images.some((i) => i.other), rules: integrity(parts.get("rules/rules_bg.wasm")), images: images.map(({ other, ...told }) => told) }),
+  build: JSON.stringify({ version: metadata.version, library: `esptool-js ${JSON.parse(readFileSync(join(WEB, "node_modules/esptool-js/package.json"))).version}`, commit, changed, trial: images.some((i) => i.other), untried: Boolean(asked.untried), rules: integrity(parts.get("rules/rules_bg.wasm")), images: images.map(({ other, ...told }) => told) }),
 };
 const page = readFileSync(join(WEB, "index.html"), "utf8").replace(/\{\{(\w+)\}\}/g, (_, name) => fill[name] ?? stop(`index.html asks for ${name}, which is not known.`));
 
@@ -133,7 +136,7 @@ function rules() {
   // Rust writes the paths of its sources into what it builds.
   const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
   const flags = [`--remap-path-prefix=${homedir()}=/home`, `--remap-path-prefix=${cargoHome}=/cargo`, `--remap-path-prefix=${resolve(ROOT)}=/inkswitch`];
-  run("cargo", ["build", "--locked", "--profile", "page", "-p", "inkswitch-web", "--target", "wasm32-unknown-unknown"], {
+  run("cargo", ["build", "--locked", "--profile", "page", "-p", "inkswitch-web", "--target", "wasm32-unknown-unknown", ...(asked.untried ? ["--features", "untried"] : [])], {
     cwd: join(ROOT, "installer"), // where the version of Rust is fixed
     env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") },
     stdio: ["ignore", "inherit", "inherit"],

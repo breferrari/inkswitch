@@ -39,7 +39,7 @@ export class Chip {
     this.commands.push({ op, data });
     if (this.silent(op, data)) return;
     if (this.refuses(op, data)) return this.#answer(op, 0, Buffer.alloc(0), [1, 5]);
-    if (op === 0x08) for (let i = 0; i < (this.stub ? 1 : 8); i++) this.#answer(op, this.stub ? 0 : 0x20120707);
+    if (op === 0x08) for (let i = 0; i < 8; i++) this.#answer(op, this.stub ? 0 : 0x20120707);
     else if (op === 0x0a) this.#answer(op, this.#register(word(data, 0)));
     else if (op === 0x09) {
       this.registers.set(word(data, 0), word(data, 4));
@@ -50,6 +50,15 @@ export class Chip {
       this.stub = true;
       this.#answer(op);
       this.send(framed(Buffer.from("OHAI")));
+    } else if (op === 0x02 && this.stub) {
+      const [size, , , at] = [0, 4, 8, 12].map((from) => word(data, from));
+      this.flash.fill(0xff, at, at + size);
+      this.writing = at;
+      this.#answer(op);
+    } else if (op === 0x03 && this.stub) {
+      // As in the real one, a block goes behind the last one, whatever its number.
+      this.writing += data.subarray(16).copy(this.flash, this.writing);
+      this.#answer(op);
     } else if (op === 0x13) this.#answer(op, 0, createHash("md5").update(this.#range(data)).digest());
     else if (op === 0xd2 && this.stub) {
       this.#answer(op);

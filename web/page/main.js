@@ -5,7 +5,7 @@ import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawStop, drawStopped, rest } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawRepair, drawStop, drawStopped, rest } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
@@ -20,6 +20,7 @@ const place = (id) => document.getElementById(id);
 const note = (...text) => element("p", { className: "note" }, ...text);
 
 let build; // what the page is made of
+let writing = null; // what writes to a reader, in a build that can
 
 async function start() {
   // A page around this one could lay something over the button of the yes. The policy cannot forbid it from inside the page.
@@ -31,6 +32,7 @@ async function start() {
   for (const kind of ["dragover", "drop"]) window.addEventListener(kind, (event) => event.preventDefault());
   build = JSON.parse(place("build").textContent);
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
+  if (build.untried) writing = await import("./restore.js");
   const known = releases();
   const shown = known.filter((firmware) => !firmware.nightly && firmware.seen.length).slice(0, 2);
   drawReader(place("reader"), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
@@ -84,12 +86,15 @@ async function connect(model, again) {
   let stopped = false;
   const { drawn, tell, read } = drawLooking(model.name, () => (stopped = true));
   show(drawn);
-  const reader = new Reader({ ...library, md5 }, port);
+  const gate = writing?.closedGate() ?? null, reader = new Reader({ ...library, md5 }, port, { gate });
   const leave = () => reader.leave();
-  const session = { reader, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
+  const session = { reader, gate, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
   let result; // how to draw the end, once it is known whether the reader took its restart
   try {
+    await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check);
+    const canRestore = writing && check.can_restore(), restore = (saveFirst) => (canRestore ? () => writing.restore(session, saveFirst) : null);
+    if (found.stop && canRestore) return show(drawRepair(model.name, found, { restore: restore(null), leave: async () => show(drawStop(model.name, found, await leave(), again)) }));
     if (found.stop) result = (told) => drawStop(model.name, found, told, again);
     else {
       const progress = (...how) => {
@@ -101,13 +106,13 @@ async function connect(model, again) {
         const { lists } = stop, isPart = found.inkswitch === "partial";
         const go = (told) => choose({ check, overview, lists, model: model.name, told, show, again, rest: () => rest(told, again) });
         session.onward = (told) => [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)];
-        const next = { save: () => save(session), leave: async () => show(drawStopped(await leave(), again)) };
+        const next = { save: () => save(session), restore: restore(() => save(session)), leave: async () => show(drawStopped(await leave(), again)) };
         return show(drawFound(model.name, found, overview, stop.checked, next));
       }
       if (stop.stop === "other-model") {
         session.onward = (told) => [drawNoWay(), ...rest(told, again)];
         const leaving = async () => show(drawStop(model.name, stop, await leave(), again));
-        return show(drawOtherModel(model.name, stop, { save: () => save(session), leave: leaving }));
+        return show(drawOtherModel(model.name, stop, { save: () => save(session), restore: restore(() => save(session)), leave: leaving }));
       }
       result = (told) => drawStop(model.name, stop, told, again);
     }
