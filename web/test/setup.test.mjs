@@ -17,8 +17,8 @@ const alone = () => owned(holding([ONE, null], [[1, 2]])), both = () => owned(ho
 /** As its maker's own update leaves it: two whole firmwares, and no inkswitch. */
 const updated = () => owned(holding([ONE, TWO], [[1, 2]])), LONG = described("long", "3.0", 0x60000);
 const click = (page, words) => page.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
-const has = async (page, words, ms = 30000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
-const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 20000), `${words}: ${await page.run(text)}`);
+const has = async (page, words, ms = 90000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
+const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 60000), `${words}: ${await page.run(text)}`);
 const fill = (page, id, words) => page.run(`(document.getElementById('${id}').value = ${JSON.stringify(words)}, 0)`);
 const writes = (chip) => chip.commands.filter(({ op }) => op === BEGIN || op === DATA).length;
 
@@ -52,8 +52,8 @@ async function yes(page, words = "yes") {
   await click(page, "Set up my reader");
 }
 
-// Each has a page and a chip of its own.
-describe("the set-up", { concurrency: 4 }, () => {
+// Each has a page and a chip of its own. More than two at once are slow for each other on a small computer.
+describe("the set-up", { concurrency: 2 }, () => {
   test("a reader with one firmware gets inkswitch and a second one, after the typed yes", async () => {
     const chip = alone(), was = Buffer.from(chip.flash), page = await atList(chip, [NEW]);
     const list = await page.run(text);
@@ -87,7 +87,7 @@ describe("the set-up", { concurrency: 4 }, () => {
     await has(page, "The files fit your reader");
     harmless(chip, { backup: true });
     await click(page, "Not now");
-    await has(page, "You stopped it", 10000);
+    await has(page, "You stopped it");
     assert.ok(restarted(chip) && writes(chip) === 0);
   });
 

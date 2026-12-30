@@ -79,7 +79,7 @@ export const FOLDER = `window.showDirectoryPicker = async () => (await navigator
 export async function toChoice(page) {
   for (const [words, title] of [["Save a backup", "Save a backup"], ["Choose a folder", "Your backup is saved"], ["Choose the firmwares", ""]]) {
     await page.press(`(b) => b.textContent === '${words}'`);
-    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 40000), await page.run(text));
+    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 120000), await page.run(text));
   }
 }
 
