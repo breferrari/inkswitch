@@ -13,6 +13,7 @@ use crate::overview::Overview;
 /// A backup that may go back to a reader like the one that was checked. Whether it is that very reader is asked after the yes,
 /// before the first write.
 #[wasm_bindgen]
+#[cfg_attr(not(feature = "untried"), allow(dead_code))]
 pub struct Plan {
     pub(crate) flash: Vec<u8>,
     pub(crate) description: Description,
