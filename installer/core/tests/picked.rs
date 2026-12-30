@@ -153,7 +153,7 @@ fn a_file_that_was_tried_names_a_firmware_only_where_there_is_no_list() {
 fn the_newest_file_is_the_one_with_the_highest_version_and_no_early_one() {
     let model = profile().model;
     let [with_list, without] = two_projects();
-    let newest = |list: &[Offered]| with_list.newest(&model, list).map(|file| file.release.clone());
+    let newest = |list: &[Offered]| with_list.by_version(&model, list).first().map(|file| file.release.clone());
     let list = [
         listed("3.0rc", "f-3rc-ours.bin", 1),
         listed("v1.10.1", "f-1.10.1-ours.bin", 2), // a later fix of an older one
@@ -167,7 +167,7 @@ fn the_newest_file_is_the_one_with_the_highest_version_and_no_early_one() {
     assert_eq!((newest(&list[..1]), newest(&[])), (None, None));
     let same = [listed("1.0", "f-1-ours.bin", 1), listed("v1.0", "f-1b-ours.bin", 2)];
     assert_eq!(newest(&same).as_deref(), Some("1.0"), "the first of two");
-    assert_eq!(without.newest(&model, &list), None);
+    assert!(without.by_version(&model, &list).is_empty());
 }
 
 /// The names come from the network, and the address goes into the page.

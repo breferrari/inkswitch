@@ -20,6 +20,22 @@ export function withPick(choice, pick) {
   return picks.length < count ? { ...choice, picks: [...picks, pick] } : choice;
 }
 
+/** Picks a firmware by its card, or puts it back. `all` are the versions of it that can be taken, and the first one is picked. */
+export function withCard(choice, all) {
+  const others = choice.picks.filter((pick) => !all.includes(pick));
+  return others.length < choice.picks.length ? { ...choice, picks: others } : withPick(choice, all[0]);
+}
+
+/** Takes another version of a firmware that is picked. Where both picks are versions of it, a press puts that one back. */
+export function withVersion(choice, all, pick) {
+  const mine = choice.picks.filter((one) => all.includes(one));
+  if (mine.length > 1) return { ...choice, picks: choice.picks.filter((one) => one !== pick) };
+  return { ...choice, picks: choice.picks.map((one) => (one === mine[0] ? pick : one)) };
+}
+
+/** Takes one more version of a firmware that is picked, beside the first. */
+export const withSecond = (choice, all) => withPick(choice, all.find((pick) => !choice.picks.includes(pick)));
+
 /** What the slots allow. `slots` say whether they are `whole`, and why they cannot stay. */
 export function allowed(slots) {
   const stays = (slot) => slot.whole && !slot.cannotStay;
@@ -40,7 +56,7 @@ export const staying = (choice, slots) => slots.map((_, i) => i).filter((i) => s
 export const isChosen = (choice, slots) => into(choice, slots).length > 0 && choice.picks.length === choice.count;
 
 /**
- * Where a file goes. `got` has the picks that have one. `file.whose` is the firmware that its checksum names, `file.name` what it calls itself, and
+ * Where a file goes. `got` has the picks that have one. `file.whose` is the version of a firmware that its checksum names, `file.isVersionOf(pick)` whether that is another version of this pick, `file.name` what it calls itself, and
  * `file.compare(pick)` what the project's list says of it, and `file.isAnother(pick)` whether it calls itself another known firmware. Gives `at`, the pick; or `ask`, the picks it may be; or `why`, with the picks that it could
  * be a file of the owner's own for, `instead`.
  */
@@ -48,7 +64,7 @@ export function place(picks, got, file) {
   const open = picks.filter((pick) => !got.has(pick)), own = open.filter(isOwn), named = open.filter((pick) => !isOwn(pick));
   if (file.whose) {
     if (picks.includes(file.whose)) return { at: file.whose }; // also over an earlier one: it is surely this firmware
-    return own.length ? { at: own[0] } : { why: "not-chosen", instead: [] };
+    return own.length ? { at: own[0] } : { why: "not-chosen", instead: named.filter(file.isVersionOf) };
   }
   const said = new Map(named.map((pick) => [pick, file.compare(pick)]));
   const free = named.filter((pick) => said.get(pick) === "no-list"), can = [...free.filter((pick) => !file.isAnother(pick)), ...own];

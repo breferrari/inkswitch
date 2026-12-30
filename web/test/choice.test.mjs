@@ -1,7 +1,7 @@
 // What an owner can choose, and where each file goes. No browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { OWN, allowed, asOwn, into, isChosen, nothing, place, staying, withCount, withOut, withPick } from "../page/choice.js";
+import { OWN, allowed, asOwn, into, isChosen, nothing, place, staying, withCard, withCount, withOut, withPick, withSecond, withVersion } from "../page/choice.js";
 
 const whole = { whole: true, cannotStay: null }, empty = { whole: false, cannotStay: null }, undone = { whole: true, cannotStay: "it was undone" };
 
@@ -29,13 +29,29 @@ test("one more pick replaces the only one, and does nothing when both are there"
   assert.deepEqual(withCount(both, 1).picks, []);
 });
 
+test("a firmware is one card, and its version is chosen below it", () => {
+  const A = ["A now", "A before", "A night"], one = withCard(withCount(nothing(), 1), A);
+  assert.deepEqual(one.picks, ["A now"], "the first that can be taken");
+  assert.deepEqual(withVersion(one, A, "A night").picks, ["A night"]);
+  assert.deepEqual(withVersion(one, A, "A now").picks, ["A now"], "it stays picked");
+  assert.deepEqual(withCard(withVersion(one, A, "A before"), A).picks, [], "the card puts it back");
+  assert.deepEqual(withCard(one, ["B now"]).picks, ["B now"]);
+  const two = withPick(withCard(withCount(nothing(), 2), A), "B now");
+  assert.deepEqual(withVersion(two, A, "A before").picks, ["A before", "B now"], "the other pick and the order stay");
+  assert.deepEqual(withSecond(two, A).picks, two.picks, "there is no room");
+  const same = withSecond(withVersion(withCard(withCount(nothing(), 2), A), A, "A night"), A);
+  assert.deepEqual(same.picks, ["A night", "A now"]);
+  assert.deepEqual(withVersion(same, A, "A night").picks, ["A now"]);
+  assert.deepEqual(withCard(same, A).picks, []);
+});
+
 test("what cannot stay leaves only the ways without it", () => {
   assert.deepEqual(allowed([whole, whole]), { both: true, one: true, out: [true, true] });
   assert.deepEqual(allowed([whole, undone]), { both: true, one: true, out: [false, true] });
   assert.deepEqual(allowed([undone, empty]), { both: false, one: false, out: [false, false] });
 });
 
-const file = (more = {}) => ({ whose: null, name: null, compare: () => "another", isAnother: () => false, ...more });
+const file = (more = {}) => ({ whose: null, name: null, compare: () => "another", isAnother: () => false, isVersionOf: () => false, ...more });
 const says = (of) => (pick) => of[pick];
 
 test("a file goes where its checksum says, whatever else is open", () => {
@@ -43,6 +59,9 @@ test("a file goes where its checksum says, whatever else is open", () => {
   assert.deepEqual(place(["A", "B"], new Map([["A", {}]]), file({ whose: "A" })), { at: "A" }, "a newer one takes its place");
   assert.deepEqual(place(["A", OWN[0]], new Map(), file({ whose: "C" })), { at: OWN[0] });
   assert.deepEqual(place(["A"], new Map(), file({ whose: "C" })), { why: "not-chosen", instead: [] });
+  const other = file({ whose: "A before", isVersionOf: (pick) => pick === "A" });
+  assert.deepEqual(place(["A", "B"], new Map(), other), { why: "not-chosen", instead: ["A"] }, "another version of the one that was chosen");
+  assert.deepEqual(place(["A", "A before"], new Map(), other), { at: "A before" });
 });
 
 test("a file that no checksum names is only taken where there is none to compare with", () => {

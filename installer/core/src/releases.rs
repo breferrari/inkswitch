@@ -167,13 +167,23 @@ impl Firmware {
         list.iter().find(|file| file.sha256 == *sha256 && fits(pattern, &file.name))
     }
 
-    /// The file for this model with the highest version. One from before a release, such as `2.1.0rc`, is never it.
+    /// The files for this model, one for each version, with the highest version first. One from before a release, such as
+    /// `2.1.0rc`, is never among them.
     #[must_use]
-    pub fn newest<'a>(&self, model: &str, list: &'a [Offered]) -> Option<&'a Offered> {
-        let pattern = self.pattern(model)?;
-        let ours = list.iter().filter(|file| fits(pattern, &file.name));
-        // Of two with the same version the first one counts, and `max_by_key` takes the last.
-        ours.rev().filter_map(|file| Some((file, numbers(file.version())?))).max_by(|a, b| a.1.cmp(&b.1)).map(|of| of.0)
+    pub fn by_version<'a>(&self, model: &str, list: &'a [Offered]) -> Vec<&'a Offered> {
+        let ours = |file: &&Offered| self.pattern(model).is_some_and(|pattern| fits(pattern, &file.name));
+        let mut all: Vec<_> =
+            list.iter().filter(ours).filter_map(|file| Some((numbers(file.version())?, file))).collect();
+        // The sort keeps the order of the list, so of two with the same version the first one counts.
+        all.sort_by(|a, b| b.0.cmp(&a.0));
+        all.dedup_by(|a, b| a.0 == b.0);
+        all.into_iter().map(|(_, file)| file).collect()
+    }
+
+    /// The release that this is a build of the night of, by the name.
+    #[must_use]
+    pub fn release_in<'a>(&self, all: impl IntoIterator<Item = &'a Self>) -> Option<&'a Self> {
+        all.into_iter().find(|of| of.name != self.name && self.may_call_itself(&of.name))
     }
 
     fn pattern(&self, model: &str) -> Option<&str> {

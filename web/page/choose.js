@@ -11,15 +11,17 @@ import { fill } from "./releases.js";
 export function choose(session) {
   const { check, overview, lists, model, show, rest, again } = session;
   const slots = overview.slots.map(({ holds, name, version, cannot_stay: cannotStay, sha256 }) => ({ whole: holds === "whole", name, version, cannotStay, sha256 }));
+  /** `offers` has each version of each firmware, by the name that a pick has here. */
   let choice = nothing(), offers, answered;
   /** The files: one for each pick, those without a place yet, and those that are refused. */
   let got = new Map(), waiting = [], refused = [];
 
   function look() {
     answered = lists.wanted().length === 0;
-    offers = new Map(lists.names().map((name) => {
-      const newest = lists.newest(name), page = lists.page(name);
-      return [name, { version: newest?.version, size: newest?.size, address: newest?.address, page, from: new URL(page).host.replace(/^www\./, ""), listed: lists.has_list(name) }];
+    offers = new Map(lists.offers().map((offer) => {
+      const { firmware, under, which, version, size, address } = offer, page = lists.page(firmware);
+      const stays = (goes) => slots.some(({ sha256 }, i) => sha256 && !goes.includes(i) && offer.is(sha256));
+      return [`${firmware} ${which}`, { firmware, under, which, version, size, address, page, from: new URL(page).host.replace(/^www\./, ""), listed: lists.has_list(firmware), stays }];
     }));
   }
 
@@ -35,8 +37,7 @@ export function choose(session) {
   }
 
   function which(isNew = true) {
-    const goes = into(choice, slots), stays = (name) => slots.some(({ sha256 }, i) => sha256 && !goes.includes(i) && lists.is_newest(name, sha256));
-    const shown = new Map([...offers].map(([name, offer]) => [name, { ...offer, stays: stays(name) }]));
+    const goes = into(choice, slots), shown = new Map([...offers].map(([pick, offer]) => [pick, { ...offer, stays: offer.stays(goes) }]));
     const turn = (now) => {
       choice = now;
       which(false);
@@ -102,18 +103,24 @@ export function choose(session) {
     }
   }
 
+  /** The pick for what a checksum said, whether it can be chosen here or not. Without a version there is only one. */
+  function pickOf({ firmware, version }) {
+    const found = [...offers].find(([, offer]) => offer.firmware === firmware && (!version || offer.version === version));
+    return found?.[0] ?? `${firmware} ${version}`;
+  }
+
   /** Gives each waiting file its place, if there is one now. One that finds its place can settle where the next one goes. */
   function settleAll() {
     for (let before = -1; before !== waiting.length; ) {
       before = waiting.length;
       for (const one of waiting) {
         const known = lists.whose(one.seen);
-        Object.assign(one, { whose: known?.firmware ?? null, release: known?.version ?? null, compare: (pick) => lists.compare(pick, one.seen), isAnother: (pick) => lists.is_another(pick, one.seen) });
-        one.says = place(choice.picks, got, one);
+        Object.assign(one, { whose: known?.firmware ?? null, release: known?.version ?? null, compare: (pick) => lists.compare(offers.get(pick).firmware, one.seen), isAnother: (pick) => lists.is_another(offers.get(pick).firmware, one.seen) });
+        one.says = place(choice.picks, got, { ...one, whose: known && pickOf(known), isVersionOf: (pick) => offers.get(pick).firmware === known.firmware });
         const { at } = one.says;
         if (!at) continue;
         const before = got.get(at);
-        if (before && before.file !== one.file) refused.push({ file: before.file, why: `it gave its place to ${one.file}, which is ${fileTitle(at, one)}` });
+        if (before && before.file !== one.file) refused.push({ file: before.file, why: `it gave its place to ${one.file}, which is ${fileTitle(at, offers, one)}` });
         got.set(at, one);
         waiting = waiting.filter((other) => other !== one);
       }
@@ -126,7 +133,7 @@ export function choose(session) {
     const after = slots.map((slot, i) => {
       const pick = choice.picks[goes.indexOf(i)];
       if (!pick) return { title: slot.name ?? "A firmware that doesn't say its name", text: "It stays." };
-      return { title: fileTitle(pick, got.get(pick)), text: "It is new." };
+      return { title: fileTitle(pick, offers, got.get(pick)), text: "It is new." };
     });
     show(drawReady(after, () => files(), rest()));
   }

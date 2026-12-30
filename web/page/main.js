@@ -47,10 +47,10 @@ const plain = ({ brand, name, works, why_not: why, questions }) => ({ brand, nam
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 function show(drawn, isNew = true) {
   const step = place("step");
-  const pressed = step.contains(document.activeElement) ? document.activeElement.textContent : null;
+  const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};
   step.replaceChildren(...drawn.filter((one) => one != null));
   if (!isNew) {
-    [...step.querySelectorAll("button")].find((button) => button.textContent === pressed)?.focus();
+    ((id && document.getElementById(id)) || [...step.querySelectorAll("button")].find((button) => button.textContent === pressed))?.focus(); // two may have the same words
     return;
   }
   const title = step.querySelector("h1");

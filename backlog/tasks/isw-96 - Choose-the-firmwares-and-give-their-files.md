@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T10:37:39Z'
+updated_date: '2026-12-30T12:25:40Z'
 field_updated_at:
   status: '2026-12-30T05:36:54.313Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T10:37:39.572Z'
+  content: '2026-12-30T12:25:40.667Z'
 labels:
   - phase-5
   - US3
@@ -77,6 +77,15 @@ The task stays In Progress until question 1 here and question 1 on ISW-90 are an
 
 What goes by the name of the choice, and what by the file: the choice gives the place and nothing else. A file that a checksum names has that name on the screen, also in the place of an own file. One that calls itself another known firmware does not take the place by itself. A second file of the same firmware takes the place of the first, and the page says so.
 The new words on the page, and pictures of the steps, are for the maintainer to see before the merge.
+
+Versions, asked for by the maintainer on 2026-12-30: one card for each firmware, and below it its current version, the previous one and the build of the night, as far as there are such. The current one is picked with the card. Versions from before a release are left out. Licorice has one version, because the maker's list names only the latest one. With two new firmwares, both can be versions of the same.
+A list with every earlier release was built and tried too. The maintainer preferred the three: they are seen at once, and an older file can still be given as the owner's own.
+A file of another version than the chosen one is not taken in its place: the page says which one it is, and it can be taken as the owner's own.
+Earlier releases were not tried under inkswitch, except those that profiles/releases.toml names. FR-020 has the page say so before the yes, which is ISW-97.
+
+Proposed, for the maintainer's yes, because the approved text says 'newest':
+- specs/002-web-installer/contracts/rules-for-the-page.md, row Lists: 'and the newest file of a firmware with its version, size and address' becomes 'and the current and the previous version of a firmware, each with its size and address'.
+- spec.md, FR-016, after 'It MUST show the newest version and link to its file where it may read the project's list (FR-022)': 'It MUST offer the release before it too.'
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

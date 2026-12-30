@@ -2,7 +2,7 @@
 import { element } from "./element.js";
 import { sentence } from "./sentence.js";
 import { slotName } from "./overview.js";
-import { OWN, allowed, into, isChosen, isOwn, withCount, withOut, withPick } from "./choice.js";
+import { OWN, allowed, into, isChosen, isOwn, withCard, withCount, withOut, withPick, withSecond, withVersion } from "./choice.js";
 
 const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const MB = 1024 * 1024;
@@ -14,11 +14,12 @@ const link = (text, address) => element("a", { className: "alt button", href: ad
 
 /** What the page calls the firmware in a slot. The reader gave the name. */
 const called = (slot, i) => slot.name ?? `the firmware in the ${slotName(i)} slot`;
-const titleOf = (pick, offers) => (isOwn(pick) ? "A file of your own" : [pick, offers.get(pick).version].filter(Boolean).join(" "));
+const firmwareOf = (pick, offers) => (isOwn(pick) ? "A file of your own" : offers.get(pick).firmware);
+const titleOf = (pick, offers) => [firmwareOf(pick, offers), offers.get(pick)?.version].filter(Boolean).join(" ");
 
 /** The name of a file that has its place. The checksum says it best, then the pick, and for one of the owner's own the file itself. */
-export const fileTitle = (pick, { whose, release, name, version }) =>
-  (whose ? [whose, release] : isOwn(pick) ? [name ?? "A file of your own", name && version] : [pick]).filter(Boolean).join(" ");
+export const fileTitle = (pick, offers, { whose, release, name, version }) =>
+  (whose ? [whose, release] : isOwn(pick) ? [name ?? "A file of your own", name && version] : [firmwareOf(pick, offers)]).filter(Boolean).join(" ");
 
 /** Nothing can be chosen on this reader now, and why. */
 export function drawNoChoice(why, rest) {
@@ -26,7 +27,7 @@ export function drawNoChoice(why, rest) {
 }
 
 /** GitHub gave no list, or not each of them. */
-const noAnswer = (ask) => element("div", { className: "note", role: "status" }, element("p", {}, "GitHub didn't answer, so the page can't show the newest versions, and it can't compare the files with the ones there."), button("Ask GitHub again", ask));
+const noAnswer = (ask) => element("div", { className: "note", role: "status" }, element("p", {}, "GitHub didn't answer, so the page can't show the versions, and it can't compare the files with the ones there."), button("Ask GitHub again", ask));
 
 /** `offers` has for each firmware its version, its size, where it is, and whether the one that stays is the same. `turn(choice)` is called with each change, and `next()` to go on. */
 export function drawChoose({ model, slots, offers, answered }, choice, { turn, next, ask }) {
@@ -56,11 +57,43 @@ export function drawChoose({ model, slots, offers, answered }, choice, { turn, n
 }
 
 function drawPicks({ model, offers, answered }, choice, { turn, ask }) {
-  const { count, picks } = choice, full = count === 2 && picks.length === 2;
-  const card = (pick, title, text, off) => element("button", { type: "button", className: "fw", ariaPressed: String(picks.includes(pick)), disabled: Boolean(off) || (full && !picks.includes(pick)), onclick: () => turn(withPick(choice, pick)) }, element("b", {}, title), element("small", {}, off || text));
-  const own = OWN.slice(0, count === 2 && picks.includes(OWN[0]) ? 2 : 1).map((pick, i) => card(pick, i ? "Another file of your own" : "A file of your own", `Any firmware for the ${model}`));
-  const of = ([name, offer]) => card(name, name, offer.version ? `${offer.version}, ${(offer.size / MB).toFixed(1)} MB` : `From ${offer.from}`, offer.stays && "The newest one is on your reader, and stays");
-  return [element("h2", { id: "picks" }, count === 2 ? "Pick two" : "Pick one"), answered ? null : noAnswer(ask), element("div", { className: "fws", role: "group", "aria-labelledby": "picks" }, [...offers].map(of), own)];
+  const { count, picks } = choice, full = picks.length === count;
+  const card = (all, title, text, press, off) => {
+    const pressed = all.some((pick) => picks.includes(pick));
+    return element("button", { type: "button", className: "fw", ariaPressed: String(pressed), disabled: Boolean(off) || (count === 2 && full && !pressed), onclick: () => turn(press) }, element("b", {}, title), element("small", {}, off || text));
+  };
+  const own = OWN.slice(0, count === 2 && picks.includes(OWN[0]) ? 2 : 1).map((pick, i) => card([pick], i ? "Another file of your own" : "A file of your own", `Any firmware for the ${model}`, withPick(choice, pick)));
+  const firmwares = [...new Set([...offers].map(([, offer]) => offer.under))].map((name) => {
+    const versions = [...offers].filter(([, offer]) => offer.under === name).map(([pick, offer]) => ({ pick, ...offer }));
+    return { name, versions, free: versions.filter((one) => !one.stays).map((one) => one.pick) };
+  });
+  const cardOf = ({ name, versions: [first, ...more], free }) =>
+    card(free, name, more.length ? listed([first, ...more].map((one) => WHICH[one.which].toLowerCase())) : about(first), withCard(choice, free), !free.length && STAYS);
+  return [
+    element("h2", { id: "picks" }, count === 2 ? "Pick two" : "Pick one"),
+    answered ? null : noAnswer(ask),
+    element("div", { className: "fws", role: "group", "aria-labelledby": "picks" }, firmwares.map(cardOf), own),
+    ...firmwares.filter(({ versions, free }) => versions.length > 1 && free.some((pick) => picks.includes(pick))).flatMap((firmware) => drawVersions(firmware, choice, turn)),
+  ];
+}
+
+const WHICH = { current: "Current", previous: "Previous", nightly: "Nightly" };
+const STAYS = "It is on your reader, and stays";
+/** `Current, previous and nightly`. */
+const listed = ([first, ...more]) => `${first[0].toUpperCase()}${first.slice(1)}${more.slice(0, -1).map((one) => `, ${one}`).join("")} and ${more.at(-1)}`;
+const about = ({ version, size, from }) => (version ? `${version}, ${(size / MB).toFixed(1)} MB` : `From ${from}`);
+
+/** Which version of a firmware that is picked. Two new ones can be two versions of the same. */
+function drawVersions({ name, versions, free }, choice, turn) {
+  const { count, picks } = choice, mine = free.filter((pick) => picks.includes(pick)), id = `versions of ${name}`.replaceAll(" ", "-");
+  const one = ({ pick, which, stays, ...offer }) =>
+    button([WHICH[which], element("small", {}, stays ? STAYS : about(offer))], () => turn(withVersion(choice, free, pick)), { id: pick.replaceAll(" ", "-"), ariaPressed: String(picks.includes(pick)), disabled: stays || (mine.length > 1 && !picks.includes(pick)) });
+  const second = count === 2 && picks.length < 2 && free.length > 1;
+  return [
+    element("h2", { id }, `Which ${name}?`),
+    element("div", { className: "actions close versions", role: "group", "aria-labelledby": id }, versions.map(one)),
+    second ? element("div", { className: "actions close" }, button(`Add a second version of ${name}`, () => turn(withSecond(choice, free)))) : null,
+  ];
 }
 
 function missing({ count, picks }, room) {
@@ -82,7 +115,7 @@ function told(pick, { whose, release, name, version, fromPackage, hasHash }) {
 
 /** Why a file has no place, with what the owner can do. */
 const WHY = {
-  "not-chosen": ({ whose, release }) => `It is ${[whose, release].filter(Boolean).join(" ")}, and you didn't choose that one. To take it, go back.`,
+  "not-chosen": ({ whose, release }, picks) => `It is ${[whose, release].filter(Boolean).join(" ")}, and you ${picks.length ? `chose ${picks[0]}. Give that one, or take this as a file of your own.` : "didn't choose that one. To take it, go back."}`,
   enough: () => "Each firmware has its file already.",
   "calls-itself": ({ name, version }, picks) => `It calls itself ${[name, version].filter(Boolean).join(" ")}, and not ${picks.join(" or ")}. Give the file that you chose, or take it as a file of your own.`,
   another: (_, picks) => `GitHub has no file with this checksum for ${picks.join(" or ")}. Download it again, or take it as a file of your own.`,
@@ -107,7 +140,7 @@ export function drawFiles({ picks, offers, got, waiting, refused, answered, busy
 }
 
 function drawOne(pick, offers, file, drop) {
-  const offer = offers.get(pick), title = file ? fileTitle(pick, file) : titleOf(pick, offers);
+  const offer = offers.get(pick), title = file ? fileTitle(pick, offers, file) : titleOf(pick, offers);
   const text = file ? [element("code", {}, file.file), element("br"), told(pick, file)] : [isOwn(pick) ? "You have it already." : offer.address ? element("code", {}, offer.address.split("/").at(-1)) : `Take the file for your reader from ${offer.from}.`];
   const side = file ? button("Another file", () => drop(pick), { ariaLabel: `Another file for ${title}` }) : isOwn(pick) ? null : link(offer.address ? "Download" : "Open its page", offer.address ?? offer.page);
   return element("li", { className: "get" }, element("span", {}, element("strong", {}, title), element("small", {}, text)), side);
@@ -116,7 +149,7 @@ function drawOne(pick, offers, file, drop) {
 function drawWaiting(one, offers, { settle, own, leave }) {
   const { file, says } = one;
   const choices = says.ask ? says.ask.map((pick) => button(titleOf(pick, offers), () => settle(one, pick))) : says.instead.slice(0, 1).map((pick) => button("Take it as a file of my own", () => own(one, pick)));
-  return element("div", { className: "note" }, element("p", {}, element("code", {}, file), element("br"), says.ask ? "No checksum says which one this is. What is it?" : WHY[says.why](one, says.instead)), actions(...choices, button("Leave it out", () => leave(one))));
+  return element("div", { className: "note" }, element("p", {}, element("code", {}, file), element("br"), says.ask ? "No checksum says which one this is. What is it?" : WHY[says.why](one, says.instead.map((pick) => (says.why === "not-chosen" ? titleOf : firmwareOf)(pick, offers)))), actions(...choices, button("Leave it out", () => leave(one))));
 }
 
 /** Files can be dropped on it, or picked in the browser's window. */

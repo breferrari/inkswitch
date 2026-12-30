@@ -1,7 +1,7 @@
-//! Holds what the projects released: which file is the newest, which one the owner gave, and which was made for another model.
+//! Holds what the projects released: which versions there are, which one the owner gave, and which was made for another model.
 
 use inkswitch_core::picked::{compare, Compared};
-use inkswitch_core::releases::{Firmware, Offered, Source};
+use inkswitch_core::releases::{Channel, Firmware, Offered, Source};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::data;
@@ -15,16 +15,32 @@ pub struct Lists {
     all: Vec<(Firmware, Option<Vec<Offered>>)>,
 }
 
-/// The newest file of a project.
+/// One version of a firmware that an owner can choose.
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Offer {
-    /// Its version, as the project calls the release.
-    pub version: String,
+    /// The name of the firmware, as the boot menu will call it.
+    pub firmware: String,
+    /// The firmware under which it is offered: for a build of the night that of its release, and else its own.
+    pub under: String,
+    /// Which one it is: `current`, `previous` or `nightly`.
+    pub which: String,
+    /// Its version, as the project calls the release. `None` if no list says it.
+    pub version: Option<String>,
     /// Its length.
-    pub size: f64,
-    /// Where it is. `None` if its name is not a plain one.
+    pub size: Option<f64>,
+    /// Where the file is. `None` without a list, or if its name is not a plain one.
     pub address: Option<String>,
+    sha256: Option<[u8; 32]>,
+}
+
+#[wasm_bindgen]
+impl Offer {
+    /// Whether this is the file with this SHA-256.
+    #[must_use]
+    pub fn is(&self, sha256: &[u8]) -> bool {
+        self.sha256.is_some_and(|sum| sum == sha256)
+    }
 }
 
 /// What a file is by its checksum.
@@ -92,25 +108,11 @@ impl Lists {
         self.all.iter().map(|(firmware, _)| firmware.name.clone()).collect()
     }
 
-    /// The newest file of this firmware. `None` without a list.
+    /// What there is of each firmware, in the order of the data: the current version, the one before it, and the build of the night.
+    /// Without its list there is the current one alone, and no version is said.
     #[must_use]
-    pub fn newest(&self, name: &str) -> Option<Offer> {
-        let (firmware, files) = self.of(name)?;
-        let newest = firmware.newest(&self.model, files.as_ref()?)?;
-        // Far below what a float holds as a whole number.
-        #[allow(clippy::cast_precision_loss)]
-        let size = newest.size as f64;
-        Some(Offer { version: newest.version().to_owned(), size, address: newest.address(firmware.list.as_deref()?) })
-    }
-
-    /// Whether the newest file of this firmware has this SHA-256.
-    #[must_use]
-    pub fn is_newest(&self, name: &str, sha256: &[u8]) -> bool {
-        let newest = || {
-            let (firmware, files) = self.of(name)?;
-            firmware.newest(&self.model, files.as_ref()?)
-        };
-        newest().is_some_and(|newest| newest.sha256 == sha256)
+    pub fn offers(&self) -> Vec<Offer> {
+        self.all.iter().flat_map(|(firmware, files)| self.versions(firmware, files.as_deref())).collect()
     }
 
     /// Whether the project of this firmware has a list that a page can read.
@@ -167,6 +169,25 @@ impl Lists {
 }
 
 impl Lists {
+    fn versions(&self, firmware: &Firmware, files: Option<&[Offered]>) -> Vec<Offer> {
+        let nightly = firmware.channel == Channel::Nightly;
+        let release = if nightly { firmware.release_in(self.all.iter().map(|(of, _)| of)) } else { None };
+        let one = |which: &str, file: Option<&Offered>| Offer {
+            firmware: firmware.name.clone(),
+            under: release.unwrap_or(firmware).name.clone(),
+            which: which.to_owned(),
+            version: file.map(|file| file.version().to_owned()),
+            // Far below what a float holds as a whole number.
+            #[allow(clippy::cast_precision_loss)]
+            size: file.map(|file| file.size as f64),
+            address: file.zip(firmware.list.as_deref()).and_then(|(file, list)| file.address(list)),
+            sha256: file.map(|file| file.sha256),
+        };
+        let found = files.map(|files| firmware.by_version(&self.model, files)).unwrap_or_default();
+        let current = one(if nightly { "nightly" } else { "current" }, found.first().copied());
+        std::iter::once(current).chain(found.get(1).map(|file| one("previous", Some(file)))).collect()
+    }
+
     fn of(&self, name: &str) -> Option<&(Firmware, Option<Vec<Offered>>)> {
         self.all.iter().find(|(firmware, _)| firmware.name == name)
     }

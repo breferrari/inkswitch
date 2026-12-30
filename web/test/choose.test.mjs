@@ -15,6 +15,8 @@ const data = readFileSync(new URL("../../profiles/releases.toml", import.meta.ur
   const value = (key) => new RegExp(`^${key} = "(.+)"`, "m").exec(entry)?.[1];
   return { name: value("name"), list: value("list"), file: / = "(.+?)" \}/.exec(entry)[1], stale: { name: value("app_name"), version: /app_name/.test(entry) ? /version = "(.+)"\napp_sha256.+\napp_name/.exec(entry)[1] : null } };
 });
+/** One card for each firmware: a build of the night is a version of its release. */
+const cardsOf = data.filter(({ name }) => !data.some((of) => name.startsWith(`${of.name} `))), nightly = data.find((one) => !cardsOf.includes(one)), night = data.find(({ name }) => nightly.name.startsWith(`${name} `));
 const listed = data.filter(({ list }) => list), free = data.filter(({ list }) => !list), stale = data.find(({ stale: { name } }) => name).stale;
 const digest = (bytes) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 const file = ({ file }, version) => file.replace("*", version);
@@ -32,6 +34,12 @@ const title = "document.querySelector('#step h1').textContent", go = "document.q
 const cards = "[...document.querySelectorAll('.fw')].map((card) => [card.children[0].textContent, card.children[1].textContent, card.disabled, card.getAttribute('aria-pressed')])";
 const click = (page, words) => page.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const card = (page, name) => page.press(`(b) => b.className === 'fw' && b.children[0].textContent === ${JSON.stringify(name)}`);
+/** Takes a version, with the keyboard on its button. */
+const version = async (page, words) => {
+  const kept = await page.run(`(() => { const b = [...document.querySelectorAll('.versions button')].find((b) => !b.disabled && b.textContent.startsWith(${JSON.stringify(words)})); b.focus(); b.click(); return document.activeElement.id === b.id && b.id !== ""; })()`);
+  assert.ok(kept, "the keyboard stays there");
+};
+const versions = "[...document.querySelectorAll('.versions button')].map((b) => [b.textContent, b.disabled, b.getAttribute('aria-pressed')])";
 const count = (page, number) => page.press(`(b) => b.className === 'many' && b.children[0].textContent === '${number}'`);
 const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 10000), `${words}: ${await page.run(text)}`);
 
@@ -50,12 +58,16 @@ test("one new firmware beside the one that is there, from the choice to the file
   await count(page, 1);
   assert.equal(await page.run("document.querySelectorAll('.fws [aria-pressed=true]').length"), 0);
   const all = await page.run(cards);
-  assert.deepEqual(all.map(([name]) => name), [...data.map(({ name }) => name), "A file of your own"]);
-  assert.equal(all[0][1], "9.1, 5.4 MB".replace("5.4", (5400000 / 1024 / 1024).toFixed(1)), "the newest one, and none from before a release");
-  assert.match(all[data.indexOf(free[0])][1], /^From \w/);
+  assert.deepEqual(all.map(([name]) => name), [...cardsOf.map(({ name }) => name), "A file of your own"]);
+  assert.equal(all[cardsOf.indexOf(night)][1], "Current, previous and nightly");
+  assert.match(all[cardsOf.findIndex((one) => !one.list)][1], /^From \w/, "one version, and no list that says it");
+  assert.equal(await page.run("document.querySelectorAll('.versions').length"), 0);
   assert.equal(await page.run("document.querySelectorAll('#step img').length"), 0, "names and no logos");
 
   await card(page, first.name);
+  const shown = await page.run(versions);
+  assert.deepEqual(shown.map(([, , pressed]) => pressed), ["true", "false", "false"], "the current one, until the owner takes another");
+  assert.match(shown.map(([words]) => words).join("|"), /^Current9\.1, 5\.1 MB\|Previous8, 0\.0 MB\|NightlyFrom \w+/, "and none from before a release");
   await page.press("(b) => b.textContent === 'Go on'");
   assert.equal(await page.run(title), "Get the file");
   assert.deepEqual(await page.run("[...document.querySelectorAll('.get a')].map((a) => [a.href, a.target, a.rel])"), [[`https://github.com/${first.list}/releases/download/v9.1/${file(first, "9.1")}`, "_blank", "noopener noreferrer"]]);
@@ -94,8 +106,9 @@ test("without an answer from GitHub it says so, and takes a file as the owner's 
   assert.equal(await page.run(`${go}.textContent`), "Choose which one goes");
   await click(page, "two");
   assert.match(await page.run(text), /GitHub didn't answer/);
-  assert.ok((await page.run(cards)).slice(0, -1).every(([, version]) => version.startsWith("From ")));
+  assert.doesNotMatch(await page.run(cards).then(String), /9\.1|previous/);
   await card(page, first.name);
+  assert.match((await page.run(versions)).map(([words]) => words).join("|"), /^CurrentFrom [^|]+\|NightlyFrom [^|]+$/);
   await page.press("(b) => b.textContent === 'Go on'");
   assert.equal(await page.run("document.querySelector('.get a').href"), `https://github.com/${first.list}/releases`);
   await give(page, [["new.bin", NEW[0]]]);
@@ -124,7 +137,9 @@ test("GitHub is asked again when the owner wants it, and then the file has its p
 test("a project without a list takes the file that is left, and nothing is said to be compared", async () => {
   const { page } = await atChoice([ONE, null]);
   await count(page, 2);
-  for (const { name } of free.slice(0, 2)) await card(page, name);
+  await card(page, night.name);
+  await version(page, "Nightly");
+  await card(page, free[1].name);
   await page.press("(b) => b.textContent === 'Go on'");
   await give(page, [["full.bin", packed(MINE)], ["b.bin", image("x", 0x9000)]]);
   await says(page, /b\.bin.*no firmware|b\.bin.*not that of an app/i);
@@ -165,15 +180,15 @@ test("a file has the name that its checksum gives, and one that takes the place 
   await card(page, first.name);
   await card(page, listed[1].name);
   await page.press("(b) => b.textContent === 'Go on'");
-  await give(page, [["old.bin", OLD]]);
-  await says(page, /old\.binGitHub has the same/);
+  await give(page, [["one.bin", NEW[0]]]);
+  await says(page, /one\.binGitHub has the same/);
   await give(page, [["new.bin", NEW[0]]]);
-  await says(page, /old\.bin.*It gave its place to new\.bin, which is .* 9\.1/);
+  await says(page, /one\.bin.*It gave its place to new\.bin, which is .* 9\.1/);
 });
 
 test("one that was not seen to work is refused under any name, and as one's own too", async () => {
   const { page } = await atChoice([ONE, null]), bad = described(stale.name, stale.version);
-  for (const name of [free[0].name, "A file of your own"]) {
+  for (const name of [free[1].name, "A file of your own"]) {
     await count(page, 1);
     await card(page, name);
     await page.press("(b) => b.textContent === 'Go on'");
@@ -193,12 +208,33 @@ test("a firmware that cannot stay leaves only the way without it, and says why",
   assert.deepEqual(await only.run("[...document.querySelectorAll('.many')].map((b) => b.disabled)"), [true, false]);
 });
 
-test("the newest one that stays cannot be picked again, and an update on trial stops the choice", async () => {
+test("the previous version, and two versions of one firmware", async () => {
+  const { page } = await atChoice([ONE, TWO]), previous = `${night.name} 8`;
+  await count(page, 2);
+  await card(page, night.name);
+  await version(page, "Previous");
+  assert.equal(await page.run(`${go}.textContent`), "Pick one more");
+  await click(page, "Add a second version");
+  assert.deepEqual((await page.run(versions)).map(([, off, pressed]) => [off, pressed]), [[false, "true"], [false, "true"], [true, "false"]]);
+  await version(page, "Current");
+  await card(page, cardsOf.find((one) => !one.list).name);
+  await page.press("(b) => b.textContent === 'Go on'");
+  assert.equal(await page.run("document.querySelector('.get a').href"), `https://github.com/${night.list}/releases/download/8/${file(night, "8")}`);
+  await give(page, [["new.bin", NEW[0]]]);
+  await says(page, new RegExp(`new\\.bin.*It is ${night.name} 9\\.1, and you chose ${previous}\\. Give that one`));
+  await click(page, "Leave it out");
+  await give(page, [["old.bin", OLD]]);
+  await says(page, new RegExp(`${previous}old\\.binGitHub has the same checksum for it`));
+});
+
+test("the current one that stays cannot be picked again, and an update on trial stops the choice", async () => {
   const { page } = await atChoice([NEW[0], null]);
   await count(page, 1);
-  assert.deepEqual((await page.run(cards))[0].slice(1, 3), ["The newest one is on your reader, and stays", true]);
+  await card(page, night.name);
+  assert.deepEqual((await page.run(versions)).map(([words, off, pressed]) => [words.replace(/\d.*|From.*/, ""), off, pressed]), [["CurrentIt is on your reader, and stays", true, "false"], ["Previous", false, "true"], ["Nightly", false, "false"]]);
   await count(page, 2);
-  assert.equal((await page.run(cards))[0][2], false, "it goes, so it can come again");
+  await card(page, night.name);
+  assert.equal((await page.run(versions))[0][1], false, "it goes, so it can come again");
   const { page: trial } = await atChoice([ONE, TWO], { states: [[1, 2], [2, 1]] });
   assert.match(await trial.run(text), /No other firmware can go on it now.*has not said yet that it works.*Start it once/);
 });
