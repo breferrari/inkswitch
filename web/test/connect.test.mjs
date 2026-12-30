@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { FIRMWARE, FUSES, another, later } from "./made.mjs";
+import { FIRMWARE, FUSES, MARKS, another, asSold, image, later } from "./made.mjs";
 import { buttons, harmless, made, opener, text } from "./opened.mjs";
 
 const pages = opener();
@@ -105,6 +105,21 @@ test("a firmware that was released for another model stops it", async () => {
   harmless(chip);
   // The same bytes under the name for this model, or another file with that length, stop nothing.
   for (const releases of [list(digest, digest), list(none, none)]) assert.match(await (await opened(made(), { releases })).end(), /This fits/);
+});
+
+test("a firmware with the mark of another model stops it, wherever the mark lies, and also without GitHub", async () => {
+  const says = new RegExp(`made for another model.*first slot says that it was made for the ${MARKS.otherModel}, and you picked the ${MARKS.model}.*${MARKS.other}.*still save a backup`);
+  // The page reads in pieces of 0x40000 bytes. The second mark lies over the end of the first piece.
+  for (const [length, at] of [[0x12340, 0x120], [0x48000, 0x40000 - 5]]) {
+    const chip = made({ flash: asSold(image(MARKS.other, length, at)) }), page = await opened(chip);
+    assert.match(await page.end(), says);
+    assert.match(await page.leave(), /made for another model.*pick the right reader/);
+    harmless(chip);
+  }
+  // Behind the end of the firmware lies what was there before it.
+  const flash = asSold(), end = flash.indexOf(FIRMWARE) + FIRMWARE.length;
+  flash.write(MARKS.other, end, "latin1");
+  for (const more of [{ flash }, { flash: asSold(image(MARKS.own, 0x12340)) }]) assert.match(await (await opened(made(more))).end(), /This fits/);
 });
 
 test("without GitHub it says that this was not checked", async () => {

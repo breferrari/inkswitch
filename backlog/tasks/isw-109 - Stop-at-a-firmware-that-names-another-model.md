@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T16:27:10Z'
+updated_date: '2026-12-30T16:41:20Z'
 field_updated_at:
   status: '2026-12-30T16:25:41.182Z'
   assignee: '2026-12-30T16:25:41.182Z'
-  content: '2026-12-30T16:27:10.775Z'
+  content: '2026-12-30T16:41:20.984Z'
 labels:
   - phase-3
   - US1
@@ -28,6 +28,8 @@ workflow_history:
   - at: '2026-12-30T16:25:41Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T16:41:20Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -38,12 +40,12 @@ For FR-004 and "Connect" in plan.md. Added after the maintainer approved the lis
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A slot whose firmware has the mark of another known model stops the page, and it says which slot and which model
-- [ ] #2 A firmware without a mark, or with the mark of the chosen model, changes nothing, and the page does not call it proof
-- [ ] #3 A mark that lies across two pieces of the read is found
-- [ ] #4 The marks are data, with where each was seen
-- [ ] #5 The task says what counts as a mark, and a test has a firmware with two marks, and one with a model's name only in a text
-- [ ] #6 A file that an owner gives is refused if it has the mark of another known model, also when GitHub did not answer
+- [x] #1 A slot whose firmware has the mark of another known model stops the page, and it says which slot and which model
+- [x] #2 A firmware without a mark, or with the mark of the chosen model, changes nothing, and the page does not call it proof
+- [x] #3 A mark that lies across two pieces of the read is found
+- [x] #4 The marks are data, with where each was seen
+- [x] #5 The task says what counts as a mark, and a test has a firmware with two marks, and one with a model's name only in a text
+- [x] #6 A file that an owner gives is refused if it has the mark of another known model, also when GitHub did not answer
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -71,6 +73,15 @@ Proposed:
 - contracts/rules-for-the-page.md, Check: 'With `Lists`, also the refusal of a reader that holds a firmware made for another model' becomes 'Also the refusal of a reader that holds a firmware made for another model, by a mark in it, and with `Lists` by its checksum. The backup stays open then'.
 - File: behind 'Also refused is a version that was not seen to work': ', and a firmware with the mark of another model'.
 - plan.md, Connect: 'Then the page stops.' becomes 'Or it has the mark of another model in it. Then nothing can be chosen, and the backup stays open.'
+
+Changed from the plan while it was built: only what stands behind a mark counts, not what stands before it. In CrossInk's file for the X4 and X3 a byte that is no zero stands right before the mark. The image ends where its own header says, so what is behind it in the slot is not searched.
+The 19 real files were put through the search and through the refusal of a file, by a script that is not kept: the X4 Pro's are taken, the others with this chip are refused by the name of their model, those with another chip by the chip.
+The stop names the model of the firmware, the picked one and the text that was found, because the page cannot know which of the two is wrong. It says what to do in both cases. After it the reader can be connected again with another pick.
+What stays open is the backup. The page has no restore yet: ISW-91 brings it, and has to allow it after this stop. A reader with a wrong firmware in one slot cannot have it replaced by the page.
+Proposed for ISW-91 and the maintainer: whether the page may later replace exactly that slot.
+
+Evidence. 1 and 3: connect.test.mjs, 'a firmware with the mark of another model stops it', with a mark over the end of a piece of 0x40000 bytes, in a browser. 2: the same test with this model's mark, and marks.rs. 4: profiles/models.toml, and docs/research/2026-12-30-x4c-and-x4-pro.md. 5: marks.rs, overview.rs and picked.rs in installer/core. 6: choose.test.mjs, 'a file with the mark of another model is refused, whether GitHub answered or not'.
+Open before the end: the three proposed texts, which the maintainer has to approve.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

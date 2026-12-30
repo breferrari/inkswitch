@@ -33,14 +33,14 @@ const installed = readFileSync(new URL("partitions.csv", folder), "utf8").split(
 });
 
 /** An image with one part, as long as asked for. Its text makes it one of a kind. */
-export function image(text, length = 0x400) {
+export function image(text, length = 0x400, at = 0x120) {
   const parts = Buffer.alloc(length - 24 - 8 - 48), body = Buffer.concat([Buffer.alloc(32), parts, Buffer.alloc(16)]);
   body.set([0xe9, 1, 2, 0x4f]);
   body[12] = 9;
   body[23] = 1;
   body.writeUInt32LE(0x3c000020, 24);
   body.writeUInt32LE(parts.length, 28);
-  body.write(text, 0x120, "latin1");
+  body.write(text, at, "latin1");
   body[body.length - 1] = body.subarray(32, 32 + parts.length).reduce((sum, byte) => sum ^ byte, 0xef);
   return Buffer.concat([body, createHash("sha256").update(body).digest()]);
 }
@@ -53,12 +53,21 @@ function flash(entries, loader, firmware) {
   return all;
 }
 
+/** The marks of `profiles/models.toml`: those of the model that the tests pick, and the first of another one. */
+export const MARKS = (() => {
+  const models = readFileSync(new URL("models.toml", PROFILES), "utf8").split("[[model]]").slice(1);
+  const of = (model) => [...(/^marks = \[([^]*?)^\]/m.exec(model)?.[1] ?? "").matchAll(/text = "(.+?)"/g)].map(([, text]) => text);
+  const name = (model) => ["brand", "name"].map((key) => new RegExp(`^${key} = "(.+)"`, "m").exec(model)[1]).join(" ");
+  const [own] = models.filter((model) => /^profile = /m.test(model)), [other] = models.filter((model) => model !== own && of(model).length);
+  return { own: of(own)[0], model: name(own), other: of(other)[0], otherModel: name(other) };
+})();
+
 export const FIRMWARE = image("a firmware", 0x12340);
 export const asSold = (firmware = FIRMWARE) => flash(shipped, "a loader", firmware);
 
-/** With an app description, which says a name and a version. */
-export function described(name, version, length = 0x9000) {
-  const body = image("", length).subarray(0, -32), text = Buffer.alloc(0x100);
+/** With an app description, which says a name and a version, and with a mark if it is given. */
+export function described(name, version, length = 0x9000, mark = "") {
+  const body = image(mark, length).subarray(0, -32), text = Buffer.alloc(0x100);
   text.writeUInt32LE(0xabcd5432, 0);
   text.write(version, 0x10, "latin1");
   text.write(name, 0x30, "latin1");

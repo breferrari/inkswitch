@@ -12,8 +12,8 @@ use inkswitch_core::picked::{compare, may_be_one, Compared, Picked, PickedRefusa
 use inkswitch_core::releases::{releases, Firmware, Offered};
 use inkswitch_core::setup::{against, against_keeping, SetupRefusal};
 use sha2::{Digest, Sha256};
-use support::made::{firmware, images, installed, package, seal, sold};
-use support::{profile, repository, Reader};
+use support::made::{firmware, holding, images, installed, package, seal, sold};
+use support::{mark_of_another, marks, profile, repository, Reader};
 
 const RULES: &str = "library \"a_library\"\nversion \"Known\" \"Known version: \"\n";
 const UNDEFINED: u32 = u32::MAX;
@@ -24,7 +24,7 @@ fn known() -> Vec<Firmware> {
 }
 
 fn picked(file: &[u8]) -> Result<Picked, PickedRefusal> {
-    Picked::new(&profile(), Reader::as_sold().revisions(), &known(), file)
+    Picked::new(&profile(), Reader::as_sold().revisions(), &known(), &marks(), file)
 }
 
 fn sum(bytes: &[u8]) -> [u8; 32] {
@@ -97,7 +97,7 @@ fn a_firmware_that_was_not_seen_to_work_is_refused_by_what_it_is() {
     let mut by_sum = all;
     let app = firmware("nothing says so", 0x2_0000);
     by_sum.iter_mut().flat_map(|f| &mut f.not_seen_to_work).next().unwrap().app_sha256 = Some(sum(&app));
-    let got = Picked::new(&profile(), Reader::as_sold().revisions(), &by_sum, &app);
+    let got = Picked::new(&profile(), Reader::as_sold().revisions(), &by_sum, &marks(), &app);
     assert!(matches!(got, Err(PickedRefusal::NotSeenToWork { is_that_file: true, .. })));
 }
 
@@ -215,4 +215,19 @@ fn no_choice_begins_on_a_reader_with_an_update_on_trial_or_without_a_firmware() 
     let on_trial = says(&sold([Some(&one), Some(&two)], [Some((1, 2)), Some((2, 1))])).unwrap();
     assert!(on_trial.contains("second slot has not said yet that it works"), "{on_trial}");
     assert_eq!(says(&sold([None, None], [None, None])).as_deref(), Some("neither slot holds a whole firmware"));
+}
+
+/// Whatever its name, whether a list of a project came or not, and also in a full package.
+#[test]
+fn a_file_with_the_mark_of_another_model_is_refused() {
+    let mark = mark_of_another();
+    let app = holding(&[&mark.text]);
+    for file in [app.clone(), package(&app)] {
+        let why = picked(&file).unwrap_err();
+        assert_eq!(why, PickedRefusal::ForAnother { mark: mark.clone(), picked: profile().model });
+        for said in [&mark.model, &mark.text, &profile().model] {
+            assert!(why.to_string().contains(said), "{why}");
+        }
+    }
+    assert!(picked(&holding(&[])).is_ok());
 }

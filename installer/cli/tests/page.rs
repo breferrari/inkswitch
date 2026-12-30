@@ -245,7 +245,7 @@ fn a_firmware_that_was_released_for_another_model_stops_the_rules_too() {
             vec!["a slot holds the file other-9.bin, which was released for another model".to_owned()]
         )
     );
-    assert!(check.backup(TOOL, "2027-01-31").is_none(), "nothing follows on this reader");
+    assert!(check.backup(TOOL, "2027-01-31").is_some(), "the backup stays open");
 }
 
 #[test]

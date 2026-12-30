@@ -5,7 +5,7 @@ import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawOnward, drawPart, drawStop, drawStopped, rest } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawStop, drawStopped, rest } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
@@ -103,6 +103,11 @@ async function connect(model, again) {
         session.onward = (told) => [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)];
         const next = { save: () => save(session), leave: async () => show(drawStopped(await leave(), again)) };
         return show(drawFound(model.name, found, overview, stop.checked, next));
+      }
+      if (stop.stop === "other-model") {
+        session.onward = (told) => [drawNoWay(), ...rest(told, again)];
+        const leaving = async () => show(drawStop(model.name, stop, await leave(), again));
+        return show(drawOtherModel(model.name, stop, { save: () => save(session), leave: leaving }));
       }
       result = (told) => drawStop(model.name, stop, told, again);
     }

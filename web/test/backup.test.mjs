@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
-import { described, holding } from "./made.mjs";
+import { MARKS, described, holding, image } from "./made.mjs";
 import { buttons, harmless, made, opener, text } from "./opened.mjs";
 
 const pages = opener();
@@ -241,3 +241,16 @@ function parts(flash) {
   }
   return all;
 }
+
+test("a reader whose firmware was made for another model gives its backup, and no way on to a choice", async () => {
+  const chip = await reader({ flash: holding([image(MARKS.other, 0x9000), null]) }), page = await pages.opened(chip, { more: folder() });
+  assert.match(await page.end(), /made for another model/);
+  await click(page, "Save a backup");
+  await has(page, "Save a backup");
+  await click(page, "Choose a folder");
+  await has(page, "Your backup is saved");
+  const said = await page.run(text);
+  assert.match(said, /doesn't go on from here/);
+  assert.doesNotMatch(said, /Choose the firmwares/);
+  harmless(chip, { backup: true });
+});

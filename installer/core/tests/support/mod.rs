@@ -6,6 +6,7 @@ pub mod made;
 use std::fs;
 use std::path::PathBuf;
 
+use inkswitch_core::marks::{self, Mark};
 use inkswitch_core::overview::{overview, Next, Overview};
 use inkswitch_core::{Answers, FlashId, FlashRange, Operation, Profile, Report, Revisions, SecurityInfo, Step};
 use md5::{Digest, Md5};
@@ -68,6 +69,16 @@ pub fn profile_texts() -> (String, String) {
 pub fn profile() -> Profile {
     let (toml, csv) = profile_texts();
     Profile::parse(&toml, &csv).unwrap()
+}
+
+/// The marks of `profiles/models.toml`.
+pub fn marks() -> Vec<Mark> {
+    marks::marks(&fs::read_to_string(repository().join("profiles/models.toml")).unwrap()).unwrap()
+}
+
+/// The first mark of another model than the profile's.
+pub fn mark_of_another() -> Mark {
+    marks().into_iter().find(|mark| mark.model != profile().model).unwrap()
 }
 
 pub fn table(entries: &[(u8, u8, u32, u32, &str)]) -> Vec<u8> {
@@ -229,7 +240,7 @@ impl Reader {
     pub fn overview(&self, rules: &str) -> (Overview, Vec<(FlashRange, Option<u8>)>) {
         let (mut answers, mut asked) = (self.answers().1, Vec::new());
         loop {
-            match overview(&profile(), &answers, rules) {
+            match overview(&profile(), &answers, rules, &marks()) {
                 Next::Done(overview) => return (overview, asked),
                 Next::Ask { operation: Operation::ReadFlash(range), slot } => {
                     assert!(!asked.iter().any(|(r, _)| *r == range), "asked twice: {range:?}");
