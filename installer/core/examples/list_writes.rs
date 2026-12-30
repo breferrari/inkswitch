@@ -83,13 +83,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let folder = Path::new(profile);
     let read = |file: &str| fs::read_to_string(folder.join(file));
     let profile = Profile::parse(&read("reader.toml")?, &read("partitions.csv")?)?;
+    let rules = read("../firmwares.txt")?;
     let flash = fs::read(flash)?;
     let now = backup(&profile, flash.clone())?;
     let steps = match (what.as_str(), rest) {
         ("install", [loader, menu, names @ ..]) => {
             let reader = inside(std::slice::from_ref(&profile), &profile.chip, flash.clone());
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            install::plan(&profile, &reader, &now, &built, names)?.steps
+            install::plan(&profile, &reader, &now, &built, names, &rules)?.steps
         }
         ("remove", [sold, keep]) => {
             let sold = backup(&profile, fs::read(sold)?)?;
@@ -118,14 +119,14 @@ fn main() -> Result<(), Box<dyn Error>> {
             let choices = [choice(first.as_ref(), first_name), choice(second.as_ref(), second_name)];
             let known = releases::releases(&read("../releases.toml")?, std::slice::from_ref(&profile.model))?;
             let wish = Wish { choices, start: Some(start.parse()?) };
-            let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &known, rules: "" })?;
+            let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &known, rules: &rules })?;
             let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
             fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;
             setup.steps
         }
         ("update", [loader, menu]) => {
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            update::plan(&profile, &now, &built)?.steps
+            update::plan(&profile, &now, &built, &rules)?.steps
         }
         _ => return Err("see the head of this file".into()),
     };

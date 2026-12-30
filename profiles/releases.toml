@@ -12,7 +12,7 @@ project = "https://github.com/crosspoint-reader/crosspoint-reader"
 list = "crosspoint-reader/crosspoint-reader"
 channel = "release"
 files = { "Xteink X4 Pro" = "crosspoint-*-x4pro.bin" }
-update = "It replaces the other firmware. Read in the source of 2.1.0, and not tried."
+update = "Where the slots are not marked as read-only, it replaces the other firmware. Read in the source of 2.1.0, and not tried."
 [[firmware.seen]]
 model = "Xteink X4 Pro"
 version = "2.1.0"
@@ -28,7 +28,7 @@ name = "CrossPoint nightly"
 project = "https://crosspointreader.com"
 channel = "nightly"
 files = { "Xteink X4 Pro" = "https://crosspointreader.com" }
-update = "It replaces the other firmware. Read in the source of the release 2.1.0, not in that of a nightly, and not tried."
+update = "Where the slots are not marked as read-only, it replaces the other firmware. Read in the source of the release 2.1.0, not in that of a nightly, and not tried."
 [[firmware.seen]]
 model = "Xteink X4 Pro"
 version = "2.1.0-dev+2ef913b"
@@ -44,7 +44,7 @@ project = "https://github.com/uxjulia/CrossInk"
 list = "uxjulia/CrossInk"
 channel = "release"
 files = { "Xteink X4 Pro" = "firmware-x4-pro-v*.bin" }
-update = "It replaces the other firmware. Read in CrossInk's source of 2.1.0, and not tried."
+update = "Where the slots are not marked as read-only, it replaces the other firmware. Read in CrossInk's source of 2.1.0, and not tried."
 [[firmware.seen]]
 model = "Xteink X4 Pro"
 version = "2.1.0"
@@ -61,7 +61,7 @@ channel = "release"
 files = { "Xteink X4 Pro" = "https://www.xteink.com/pages/firmware" }
 package = true
 # docs/proofs/stock-update-in-the-emulator.md
-update = "It replaces the other firmware. Seen in the emulator with a file from the card, and not tried over Wi-Fi. A system font that you install in it takes the place of the other firmware too."
+update = "Where the slots are not marked as read-only, it replaces the other firmware. Seen in the emulator with a file from the card, and not tried over Wi-Fi. A system font that you install in it takes the place of the other firmware too."
 [[firmware.seen]]
 model = "Xteink X4 Pro"
 version = "26102901"

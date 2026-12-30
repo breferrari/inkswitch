@@ -9,3 +9,5 @@
 `whole.txt` describes images that a loader starts or refuses. It holds no bytes: the installer's tests, those of the shared C code, `tests/emulator/run.py` and `tests/emulator/back.py` make the images themselves. `revisions.txt` does the same for the revisions of the chip and of its fuse block that an image names. The installer, the menu app's check of a file on the card and the real loader have to agree.
 
 `versions.txt` holds images by the few texts in them, with the version that the boot menu and the installer have to show.
+
+`backup-of-the-page.toml` is a description as the page writes it beside a backup. Its address and its hashes are made up, and there is no backup to it.

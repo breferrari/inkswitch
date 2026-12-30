@@ -1,4 +1,5 @@
 use crate::answers::{Answers, Stop, SECTOR};
+use crate::apart::is_marked;
 use crate::chip::{Chip, FlashRange, Operation, CHIPS};
 use crate::image::{self, Content};
 use crate::locks::locks;
@@ -125,6 +126,7 @@ fn contents(
     };
     report.model = Some(profile.model.clone());
     report.layout = Some(layout);
+    report.apart = (layout == Layout::Installed).then(|| is_marked(&table.partitions));
 
     let content =
         |p: &Partition| image::read(p.size, |at, n| answers.bytes(p.offset + at, n, flash_size).map(<[u8]>::to_vec));
@@ -160,7 +162,7 @@ fn contents(
 }
 
 pub(crate) fn layout(profile: &Profile, table: &Table) -> Option<Layout> {
-    if table.partitions == profile.installed {
+    if profile.wrote(&table.partitions) {
         return Some(Layout::Installed);
     }
     let same = table.partitions.len() == profile.shipped.len()

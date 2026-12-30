@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-30T05:25:21Z'
+updated_date: '2026-12-30T06:18:06Z'
 field_updated_at:
   status: '2026-12-30T05:25:21.666Z'
   assignee: '2026-12-30T05:02:37.267Z'
-  content: '2026-12-30T05:25:21.666Z'
+  content: '2026-12-30T06:18:06.648Z'
 labels:
   - phase-5
   - US3
@@ -77,6 +77,8 @@ What is built for --start, and it differs from (a) in question 1 in one point: w
 Evidence. 1 and 3: a_reader_as_sold and a_reader_with_inkswitch in installer/cli/tests/setup.rs. 2: a_run_after_a_cut, with a cut in each write. A cut in the partition table is not gone on from: the command names the way back, as install does. 4: chip.py, set_up and set_up_cut, 28 of 28, on a reader as sold and over inkswitch.
 
 Criterion 5 stays open: the command is in the usage text of a build with untried and in no guide, no README and no release, until the maintainer answered question 1 and the open choices of ISW-93. The next move is theirs, so the task goes to To verify. To try: tests/emulator/chip.py --only set_up.
+
+The sentence before the yes says that a firmware "moves there", and not that it is copied: the slot that it came from never keeps it. The note from ISW-93 asked for the word copy.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

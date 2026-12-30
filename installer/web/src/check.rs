@@ -1,13 +1,20 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::overview::{overview, Next};
-use inkswitch_core::{raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Step};
+use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
+use inkswitch_core::releases::Firmware;
+use inkswitch_core::{
+    raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Revisions, Step,
+};
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::backup::Backup;
 use crate::data;
+use crate::file::File;
+use crate::lists::Lists;
 use crate::overview::Overview;
 
-const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
+pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
 
 /// What to ask the chip. None of it can write its flash.
 #[wasm_bindgen(getter_with_clone)]
@@ -37,6 +44,7 @@ enum Asked {
 #[wasm_bindgen]
 pub struct Check {
     profile: [Profile; 1],
+    known: Vec<Firmware>,
     answers: Answers,
     asked: Option<Asked>,
     chip: Option<u32>,
@@ -47,6 +55,10 @@ pub struct Check {
     closer: bool,
     slot: Option<u8>,
     overview: Option<Overview>,
+    /// Whether the slots were compared with the releases.
+    is_compared: bool,
+    /// The file in a slot that was released for another model.
+    for_another: Option<String>,
 }
 
 #[wasm_bindgen]
@@ -61,6 +73,7 @@ impl Check {
         let (answers, words) = (Answers::default(), Vec::new());
         Ok(Self {
             profile,
+            known: data::firmwares()?,
             answers,
             asked: None,
             chip: None,
@@ -70,6 +83,8 @@ impl Check {
             closer: false,
             slot: None,
             overview: None,
+            is_compared: false,
+            for_another: None,
         })
     }
 
@@ -91,7 +106,9 @@ impl Check {
         if self.asked.is_none() && self.closer && self.overview.is_none() {
             match overview(&self.profile[0], &self.answers, FIRMWARES) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
-                Next::Done(overview) => self.overview = Some(Overview::of(&overview)),
+                Next::Done(overview) => {
+                    self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
+                }
             }
         }
         self.asked.and_then(|asked| self.question(asked))
@@ -126,13 +143,51 @@ impl Check {
     /// What was found. `None` while there is a question.
     #[must_use]
     pub fn found(&self) -> Option<Found> {
-        self.report.as_ref().map(Found::of)
+        let found = Found::of(self.report.as_ref()?);
+        Some(match &self.for_another {
+            Some(file) => found.against(file),
+            None => found,
+        })
+    }
+
+    /// Compares what is in the slots with the releases. A firmware that was made for another model then stands against this reader, in
+    /// [`Check::found`]. Lists that did not come say nothing. Without this call there is no
+    /// [`Check::backup`].
+    pub fn compare(&mut self, lists: &Lists) {
+        self.is_compared = self.overview.is_some();
+        let slots = self.overview.iter().flat_map(|overview| &overview.slots);
+        self.for_another = slots.filter_map(|slot| slot.sha256.as_deref()).find_map(|sum| lists.for_another(sum));
     }
 
     /// Goes on to what is in the slots: there are questions again, and at the end an [`Check::overview`]. Nothing follows if
     /// something stands against this reader.
     pub fn look_closer(&mut self) {
         self.closer = self.found().is_some_and(|found| found.stop.is_none());
+    }
+
+    /// Begins a backup of this reader, once its slots were compared with the releases, nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
+    /// version, and `date` the day as `2027-01-31`.
+    #[must_use]
+    pub fn backup(&self, tool: &str, date: &str) -> Option<Backup> {
+        let is_sound = self.is_compared && self.found().is_some_and(|found| found.stop.is_none());
+        let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
+        let revision = self.answers.revision()?.to_owned();
+        Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
+    }
+
+    /// Looks at a file that the owner gives for this reader.
+    #[must_use]
+    pub fn file(&self, bytes: &[u8]) -> File {
+        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, bytes))
+    }
+
+    /// The same for one that is too long to be read at all. `None` if it is not.
+    #[must_use]
+    pub fn too_long(&self, bytes: f64) -> Option<File> {
+        // A length is a whole number and far below what a float holds.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let is_short = may_be_one(&self.profile[0], bytes as u64);
+        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong)))
     }
 
     /// What is in the slots. `None` while there is a question.
@@ -181,8 +236,8 @@ impl Check {
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
-    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader` or
-    /// `damaged`.
+    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader`,
+    /// `damaged` or `other-model`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
     pub reasons: Vec<String>,
@@ -193,6 +248,13 @@ pub struct Found {
 }
 
 impl Found {
+    /// With a firmware of another model in a slot. What stood against the reader before comes first.
+    fn against(mut self, file: &str) -> Self {
+        self.stop.get_or_insert_with(|| "other-model".to_owned());
+        self.reasons.push(format!("a slot holds the file {file}, which was released for another model"));
+        self
+    }
+
     fn of(report: &Report) -> Self {
         let later = report.notes.contains(&Note::RecordLater);
         let first = [

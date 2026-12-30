@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// Says which checks of a pull request CI may leave out: `tools/ci-skips`, in a checkout of the merge that GitHub makes of the pull request.
+// It prints lines for GITHUB_OUTPUT, such as "installer=skip". A check that is not named runs. So does everything when this fails.
+import { execFileSync } from 'node:child_process'
+
+// Texts that no check reads.
+const TEXTS = ['docs/research/', 'backlog/', '.specify/', '.claude/', 'README.md', 'AGENTS.md', 'CONTRIBUTING.md']
+// For each check, the files that it does not read. Whoever makes a check read a new place looks here first.
+const NOT_READ = {
+  // Its tests read installer/, profiles/, common/testdata/, and the proofs that profiles/releases.toml names, which are in docs/ and specs/.
+  // The page is made from it, and not the other way round.
+  installer: [...TEXTS, 'web/', 'tests/browser/'],
+  // The loader, the menu app, and the page that carries them.
+  page: [...TEXTS, 'docs/', 'specs/'],
+}
+
+/** The checks that read none of these files. A folder ends in "/", and any other entry is one file. */
+export const skips = files =>
+  Object.keys(NOT_READ).filter(check => files.length && files.every(file => NOT_READ[check].some(entry => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))))
+
+if (import.meta.main) {
+  // The first parent of that merge is the branch it goes to, so this is the whole pull request. A moved file counts with both its places.
+  const files = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1', 'HEAD'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+  for (const check of skips(files)) console.log(`${check}=skip`)
+}

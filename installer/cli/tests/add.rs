@@ -379,3 +379,50 @@ fn a_firmware_that_changed_is_not_left_alone() {
     has(&out, &["Stopped at 3 of", "has to be whole now"]);
     assert!(it.flash()[0x1_0000..].starts_with(&images()[0]), "the last whole firmware is gone");
 }
+
+/// A reader from before the mark gets it as the last write. Cut there it does not start, and the same command goes on although
+/// the table says nothing any more.
+#[test]
+fn the_slots_are_marked_at_the_end() {
+    let more = ["--name", "Three", "--slot", "2"];
+    let old = || {
+        let it = Try::new(&more);
+        let mut flash = it.flash();
+        flash[0x8000..0x8C00].copy_from_slice(&support::installed_table());
+        it.put(&flash);
+        it
+    };
+    let mut it = old();
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash")), (End::Success, 3), "{out}");
+    let want = it.flash();
+    assert!(want[0x8000..0x8C00] == support::marked_table()[..]);
+    has(
+        &out[..out.find("Type yes").unwrap()],
+        &[
+            "Both slots are marked as read-only",
+            "use inkswitch add",
+            "That was tried on an emulated reader, and not on a real one",
+            "as the last step",
+            "it needs USB",
+        ],
+    );
+    assert!(!out.contains("The loader, the partition table and the card stay"), "{out}");
+    for how in ["before", "middle", "after", "wrong"] {
+        let mut it = old().say("cut", &format!("3 {how}"));
+        let (end, out, _) = it.add(YES);
+        assert_eq!(end, End::Failure, "{how}: {out}");
+        has(&out, &["Reset does not help"]);
+        assert!(!out.contains("may show other names"), "{how}: {out}");
+        it = it.say("cut", "0 ");
+        let (end, out, log) = it.add(YES);
+        assert_eq!((end, count(&log, "read-flash 0x0 0x1000000")), (End::Success, 0), "{how}: {out}");
+        assert!(it.flash() == want, "{how}");
+    }
+
+    // One that has the mark gets a third firmware without a write of the table.
+    let mut it = Try::new(&more);
+    let (end, out, log) = it.add(YES);
+    assert_eq!((end, count(&log, "write-flash 0x8000"), count(&log, "0x8000 @")), (End::Success, 0, 0), "{out}");
+    has(&out, &["Both slots are marked as read-only", "The loader, the partition table and the card stay"]);
+}

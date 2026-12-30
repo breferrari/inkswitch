@@ -5,31 +5,12 @@ mod support;
 
 use inkswitch_core::add::Released;
 use inkswitch_core::package::{firmware as taken, PackageRefusal};
-use support::made::{backup, firmware, images, installed, seal};
-use support::{image, profile, table, Reader};
+use support::made::{backup, firmware, images, installed, package, seal};
+use support::{image, profile, Reader};
 
 const FLASH: u32 = 16 << 20;
 const APP: usize = 0x1_0000;
 const SECOND: u32 = 0x7F_0000;
-
-/// The partitions of a package: its settings, and two places for a firmware.
-const TABLE: [(u8, u8, u32, u32, &str); 4] = [
-    (1, 2, 0x9000, 0x5000, "nvs"),
-    (1, 0, 0xE000, 0x2000, "otadata"),
-    (0, 0x10, 0x1_0000, 0x7E_0000, "app0"),
-    (0, 0x11, SECOND, 0x7E_0000, "app1"),
-];
-
-/// A package with these bytes where the first firmware belongs. It ends with them, as a maker's does.
-fn package(app: &[u8]) -> Vec<u8> {
-    let mut file = firmware("a loader", 9000);
-    file[32..36].fill(0); // a loader has no app description
-    file.resize(APP, 0xFF);
-    let table = table(&TABLE);
-    file[0x8000..0x8000 + table.len()].copy_from_slice(&table);
-    file.extend(app);
-    file
-}
 
 fn app() -> Vec<u8> {
     firmware("the maker's", 0x2_0000)

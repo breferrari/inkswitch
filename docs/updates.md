@@ -1,10 +1,34 @@
 # What an update of a firmware does under inkswitch
 
-A firmware that updates itself writes the new version into the slot it does not run from. Under inkswitch the other firmware is in that slot. So **an update replaces your other firmware**, and `inkswitch add` with its file brings it back. The boot menu names it when it opens next.
+A firmware that updates itself writes the new version into the slot it does not run from. With two firmwares, the other one is in that slot.
+
+**So inkswitch marks both slots as read-only once two firmwares are on the reader.** A firmware that keeps to the mark refuses its own update then, and the other one stays as it is.
+
+**To update a firmware:** download its new file on a computer, and give it to `inkswitch add` with the slot of that firmware:
+
+```sh
+inkswitch add new-version.bin --slot 2 --backup before-the-update.bin
+```
+
+With one firmware there is no mark: it updates itself into the other slot, as without inkswitch. That holds too where both slots have a version of it, as after an update of its own. inkswitch goes by what the two images say they are, and says so before it writes. A firmware made from another one that still calls itself by the other's name would be taken for the same. If you add a second version with `inkswitch add` or `setup`, both are there to stay, and the slots are marked.
+
+## Who keeps to the mark
+
+ESP-IDF, which these firmwares are built with, refuses the write from version 5.2 on. The command says before its yes when a firmware was built with an older one, or when that cannot be read. The mark is no lock: a firmware can go past ESP-IDF.
+
+| Firmware | Built with | Update from the card | System font |
+|---|---|---|---|
+| CrossPoint 2.1.0 | 5.5.5 | refused | none was found in the source. Its fonts stay on the card |
+| CrossInk 2.1.0 | 5.5.5 | refused | none was found in the source |
+| XT Licorice 26102901 | 6.1 | refused | refused |
+
+Tried in the emulator on 2026-12-30, each in both slots beside another firmware: not one byte of the other slot changed, and the firmware started, slept and woke as before. An update over Wi-Fi was not tried. By the source of CrossPoint and CrossInk it goes through the calls that refuse. [How it was tried](research/2026-12-30-keep-one-firmware-from-the-other.md).
+
+A reader from before the mark gets it with the next `inkswitch add`, `setup` or `update`. **Without the mark an update replaces your other firmware**, and `inkswitch add` with its file brings it back. The boot menu names it when it opens next. The rest of this page is about that case.
 
 Everything below on CrossPoint, CrossInk and HA Paper was **read in the source of each project, at the version named, and not tried on a reader**. Read on 2026-12-29. The stock firmware was **tried in the emulator** on 2026-12-30. Each project may change it.
 
-## In short
+## Without the mark, in short
 
 | Way | CrossPoint 2.1.0 | CrossInk 2.1.0 | HA Paper 0.3.1 | XT Licorice 26102901 |
 |---|---|---|---|---|

@@ -104,8 +104,17 @@ pub fn shipped_table(profile: &Profile) -> Vec<u8> {
 }
 
 pub fn installed_table() -> Vec<u8> {
+    table_of("the-table-that-is-installed")
+}
+
+/// The same with both slots marked as read-only.
+pub fn marked_table() -> Vec<u8> {
+    table_of("slots-that-are-read-only")
+}
+
+fn table_of(name: &str) -> Vec<u8> {
     let cases = cases("tables.txt");
-    let (_, lines) = cases.iter().find(|c| c.0 == "the-table-that-is-installed").unwrap();
+    let (_, lines) = cases.iter().find(|c| c.0 == name).unwrap();
     let mut bytes = unhex(&lines.iter().filter_map(|l| l.strip_prefix('@')).collect::<String>());
     bytes.resize(0xC00, 0xFF);
     bytes

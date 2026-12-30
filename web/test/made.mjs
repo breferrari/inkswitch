@@ -111,3 +111,9 @@ export function another() {
 
 /** The fuses of the reader in docs/proofs/p1-read-restore.md. What is not here reads as 0. */
 export const FUSES = { 0x60007034: 0xd1f5, 0x6000703c: 0x100, 0x60007050: 2 << 18, 0x6000706c: 1 };
+
+/** A maker's full package: a loader, a table and one firmware, as the flash has them. It ends with the firmware. */
+export function packed(firmware) {
+  const all = holding([firmware, null]);
+  return all.subarray(0, 0x10000 + firmware.length);
+}

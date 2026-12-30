@@ -2,14 +2,16 @@
 import init, { Check, Lists, models, releases } from "../rules/rules.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
-import { look, lookCloser, madeForAnother } from "../reader/look.js";
+import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
-import { drawFound, drawLooking, drawLost, drawStop, drawStopped } from "./connect.js";
+import { drawFound, drawLooking, drawLost, drawOnward, drawPart, drawStop, drawStopped, rest } from "./connect.js";
 import { drawReader } from "./drawn-reader.js";
 import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
 import { fill } from "./releases.js";
+import { choose } from "./choose.js";
+import { save } from "./save.js";
 import { nothing } from "./steps.js";
 
 const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
@@ -17,13 +19,17 @@ const ESPRESSIF = 0x303a; // the USB vendor of the chip
 const place = (id) => document.getElementById(id);
 const note = (...text) => element("p", { className: "note" }, ...text);
 
+let build; // what the page is made of
+
 async function start() {
   // A page around this one could lay something over the button of the yes. The policy cannot forbid it from inside the page.
   if (window.top !== window) {
     place("step").replaceChildren(note("This page does nothing inside another page. ", element("a", { href: location.href, target: "_top" }, "Open it alone")));
     return;
   }
-  const build = JSON.parse(place("build").textContent);
+  // A file that misses its place would be opened by the browser, and the page with all that it knows would be gone.
+  for (const kind of ["dragover", "drop"]) window.addEventListener(kind, (event) => event.preventDefault());
+  build = JSON.parse(place("build").textContent);
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
   const known = releases();
   const shown = known.filter((firmware) => !firmware.nightly && firmware.seen.length).slice(0, 2);
@@ -41,10 +47,10 @@ const plain = ({ brand, name, works, why_not: why, questions }) => ({ brand, nam
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 function show(drawn, isNew = true) {
   const step = place("step");
-  const pressed = step.contains(document.activeElement) ? document.activeElement.textContent : null;
+  const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};
   step.replaceChildren(...drawn.filter((one) => one != null));
   if (!isNew) {
-    [...step.querySelectorAll("button")].find((button) => button.textContent === pressed)?.focus();
+    ((id && document.getElementById(id)) || [...step.querySelectorAll("button")].find((button) => button.textContent === pressed))?.focus(); // two may have the same words
     return;
   }
   const title = step.querySelector("h1");
@@ -79,32 +85,43 @@ async function connect(model, again) {
   const { drawn, tell, read } = drawLooking(model.name, () => (stopped = true));
   show(drawn);
   const reader = new Reader({ ...library, md5 }, port);
-  let result; // how to draw it, once it is known whether the reader took its restart
+  const leave = () => reader.leave();
+  const session = { reader, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
+  let result; // how to draw the end, once it is known whether the reader took its restart
   try {
-    const check = new Check(model.brand, model.name), found = await look(reader, check);
+    const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check);
     if (found.stop) result = (told) => drawStop(model.name, found, told, again);
     else {
       const progress = (...how) => {
         if (stopped) throw new Error("stopped");
         read(...how);
       };
-      const overview = await lookCloser(reader, check, progress);
-      // The start of the flash was read before, so this does not happen. If it did, an empty list would say nothing.
-      if (!overview.slots.length) result = (told) => drawStop(model.name, { stop: "damaged", reasons: [] }, told, again);
-      else result = await compare(model, found, overview, tell, again);
+      const overview = await lookCloser(reader, check, progress), stop = await compare(model, check, overview, tell);
+      if (!stop.stop) {
+        const { lists } = stop, isPart = found.inkswitch === "partial";
+        const go = (told) => choose({ check, overview, lists, model: model.name, told, show, again, rest: () => rest(told, again) });
+        session.onward = (told) => [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)];
+        const next = { save: () => save(session), leave: async () => show(drawStopped(await leave(), again)) };
+        return show(drawFound(model.name, found, overview, stop.checked, next));
+      }
+      result = (told) => drawStop(model.name, stop, told, again);
     }
   } catch (error) {
     result = (told) => (stopped ? drawStopped(told, again) : drawLost(error.message, told, again));
   }
-  show(result(await reader.leave()));
+  show(result(await leave()));
 }
 
-async function compare(model, found, overview, tell, again) {
+/** What GitHub's lists say of the firmwares. Gives a stop, or whether the lists came. */
+async function compare(model, check, overview, tell) {
+  // The start of the flash was read before, so this does not happen. If it did, an empty list would say nothing.
+  if (!overview.slots.length) return { stop: "damaged", reasons: [] };
   const lists = new Lists(model.brand, model.name);
   tell("Asking GitHub which files were made for other models.");
   const checked = await fill(lists);
-  const other = madeForAnother(overview.slots, lists);
-  return (told) => (other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, told, again) : drawFound(model.name, found, overview, checked, told, again));
+  check.compare(lists);
+  const found = check.found();
+  return found.stop ? found : { checked, lists };
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));

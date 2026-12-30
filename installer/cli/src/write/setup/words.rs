@@ -5,10 +5,13 @@ use std::io::{self, Write};
 use inkswitch_core::add::{Held, Released};
 use inkswitch_core::lead::State;
 use inkswitch_core::setup::{Setup, Slot, Standing};
+use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{back, firmware, no_hash, quoted, same_places, slot, still_in_download_mode};
+use crate::write::words::{
+    back, firmware, judged, kept_apart, no_hash, quoted, same_places, slot, still_in_download_mode,
+};
 use crate::Port;
 
 /// What all of the texts are about.
@@ -42,8 +45,10 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
     }
     starts(told, out)?;
     goes(setup, begin, unsaved, out)?;
-    for (_, after) in told.after() {
-        update(after, out)?;
+    let marks = !told.comes() && setup.steps.parts().any(|part| part == Part::Table);
+    judged(setup.pair.as_ref(), out)?;
+    if let ([Some(first), Some(second)], true) = (&setup.after, setup.apart) {
+        kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }
     if told.new.iter().flatten().any(|new| !new.has_hash()) {
         no_hash(out)?;
@@ -51,6 +56,9 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
     if told.comes() {
         writeln!(out, "  The loader, the partition table and the end of the second slot are replaced.")?;
         writeln!(out, "  Settings, networks and the card stay as they are.")?;
+    } else if marks {
+        writeln!(out, "  The partition table is written for that, as the last step.")?;
+        writeln!(out, "  The loader and the card stay as they are.")?;
     } else {
         writeln!(out, "  The loader, the partition table and the card stay as they are.")?;
     }
@@ -75,6 +83,10 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
     if told.comes() {
         writeln!(out, "If it is cut off while the loader or the table is written, the reader does not start.")?;
         writeln!(out, "Then it needs USB: run the same command again, or go one of the ways back below.")?;
+    }
+    if marks {
+        writeln!(out, "If it is cut off in the last step, the partition table, the reader does not start.")?;
+        writeln!(out, "Then it needs USB: go one of the ways back below.")?;
     }
     doubtful(setup, out)?;
     writeln!(out, "Whenever you want the reader as it was before this, this is the way:")?;
@@ -151,15 +163,6 @@ fn goes(setup: &Setup, begin: usize, unsaved: &[Held], out: &mut dyn Write) -> i
         writeln!(out, "  No backup has that one, so keep its file if you want it again.")?;
     }
     Ok(())
-}
-
-/// What an update that a firmware gets by itself does to the other one.
-fn update(after: &Slot, out: &mut dyn Write) -> io::Result<()> {
-    let name = &after.name;
-    match after.known.as_ref().and_then(|(_, update)| update.as_ref()) {
-        Some(update) => writeln!(out, "  If \"{name}\" updates itself: {update}"),
-        None => writeln!(out, "  If \"{name}\" updates itself, that may replace the other firmware. Nobody saw it."),
-    }
 }
 
 /// The writes in which a cut lets a firmware start that was not seen to work with the menu.

@@ -1,11 +1,12 @@
 ---
-updated_date: '2026-12-27T22:36:28Z'
+superseded_by: decision-26
+updated_date: '2026-12-30T16:06:23Z'
 id: decision-2
 title: >-
   Let a hosted firmware update itself and put the displaced firmware back
   afterwards
 date: '2026-12-27T22:28:28Z'
-status: accepted
+status: superseded
 ---
 ## Context
 

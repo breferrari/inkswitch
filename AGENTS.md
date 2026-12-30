@@ -82,7 +82,7 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 ## Checks
 
-Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but those with an emulator.
+Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but those with an emulator. In a pull request it leaves out a check that reads none of the changed files: `tools/ci-skips` has the lists. When a check starts to read a new place, change its list. On `main` it runs everything.
 
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer; and after a change to bootloader/ or menu/: no reader or firmware is named there (principle V). It needs a git clone
@@ -103,8 +103,10 @@ tests/emulator/put_back.py --qemu <file>               # after a change to what 
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove, setup or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
+node --test tools/ci-skips.test.mjs                    # after a change to tools/ci-skips or to .github/workflows/ci.yml
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page
 node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
+node web/soon.mjs                                      # the page that says that the installer is coming, into web/build-soon. The workflow `publish` puts it online
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 # tests/browser/reader is a link to web/reader. On Windows git has to be told to make links
@@ -112,7 +114,7 @@ python3 tests/emulator/emulator_test.py                # after a change to how t
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to web/reader; takes some minutes
 node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, web/page or installer/web; its head says what to build
 node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js or gate.js, or to web/reader; takes some minutes. ONLY=<words> runs the cases with these words
-# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md and p8-browser-write.md say how it was used
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md and p9-browser-backup.md say how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
@@ -122,7 +124,7 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Files that belong together are in a folder of their own, once there are enough of them to group. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
 - `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. `common/` is the C of both that decides and touches no hardware, with a test that runs on a computer.
 - `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader. `installer/web` gives the rules to the page and adds none.
-- `web/` is the page: plain files, no framework, and one package, esptool-js, fixed by its version and by the hash of each file taken from it. Only `web/reader/reader.js` has the port, and each command goes through `web/reader/guard.js`. No model and no firmware is named there. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
+- `web/` is the page: plain files, no framework, and one package, esptool-js, fixed by its version and by the hash of each file taken from it. Only `web/reader/reader.js` has the port, and each command goes through `web/reader/guard.js`. Only `web/files` has folders and files of the owner's computer. No model and no firmware is named there. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
 - No reader model and no firmware is named outside `profiles/` and test data (principle V).
 - Rust: no `unwrap`, `expect` or `panic!` outside tests, no `unsafe`, a doc comment on every public item. C: warnings are errors.

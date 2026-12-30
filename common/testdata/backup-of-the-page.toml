@@ -1,0 +1,11 @@
+# Private, like the backup beside it: it has the address by which networks know this reader.
+bytes = 16777216
+chip = "ESP32-S3"
+compared_with_chip_by_esptool = "esptool-js 0.8.1"
+date = "2027-01-31"
+format = 1
+mac = "02:00:00:00:00:ab"
+md5 = "abababababababababababababababab"
+model = "A made reader"
+revision = "v0.2"
+sha256 = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"

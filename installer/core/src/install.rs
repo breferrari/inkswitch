@@ -1,5 +1,6 @@
 use std::fmt;
 
+use crate::apart::{Keeps, Pair};
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::{id_of, FlashRange};
@@ -107,6 +108,8 @@ pub struct Kept {
     pub from: u8,
     /// Its slot afterwards.
     pub to: u8,
+    /// Whether it leaves a slot alone that is marked as read-only, as both are where two stay.
+    pub keeps: Keeps,
 }
 
 /// What install would do.
@@ -122,6 +125,10 @@ pub struct Plan {
     pub originals: Vec<u8>,
     /// What is written.
     pub steps: Steps,
+    /// Whether both slots are marked as read-only.
+    pub apart: bool,
+    /// What the two firmwares are to each other. `None` if there is only one.
+    pub pair: Option<Pair>,
 }
 
 /// Each whole firmware of the backup, in the order that [`plan`] wants the names in: its slot, 0 or 1, and a name to
@@ -178,7 +185,7 @@ pub(crate) fn look<'a>(
 }
 
 /// Plans an install. `reader` is what `check` found on the reader, and `names` has one for each firmware that the backup
-/// holds, in the order of its slots.
+/// holds, in the order of its slots. `rules` is the text of `profiles/firmwares.txt`.
 ///
 /// # Errors
 /// Says why nothing may be written.
@@ -188,6 +195,7 @@ pub fn plan(
     backup: &CheckedBackup,
     built: &Built,
     names: &[String],
+    rules: &str,
 ) -> Result<Plan, InstallRefusal> {
     let (places, firmwares, broken) = look(profile, reader, backup)?;
     if names.len() != firmwares.len() {
@@ -208,7 +216,7 @@ pub fn plan(
         .iter()
         .zip(names)
         .enumerate()
-        .map(|(i, (f, n))| Kept { name: n.clone(), from: f.from, to: to(i) })
+        .map(|(i, (f, n))| Kept { name: n.clone(), from: f.from, to: to(i), keeps: Keeps::of(f.bytes) })
         .collect();
     // What starts today still does. With no entry that counts, that is the first one that starts.
     let chosen = kept.iter().find(|k| Some(k.from) == otadata.slot()).map_or(0, |k| k.to);
@@ -218,6 +226,10 @@ pub fn plan(
     let runs = otadata.slot().filter(is_there).unwrap_or(u8::from(!is_there(&0)));
     let standing = [Standing::Runs; 2]; // an install does not tell
     let names = [name(0), name(1)];
+    let pair = match firmwares.as_slice() {
+        [a, b] => Some(Pair::of([a.bytes, b.bytes], rules)),
+        _ => None,
+    };
     let sold = Sold {
         profile,
         places: &places,
@@ -228,18 +240,20 @@ pub fn plan(
         standing,
         unnamed: [false; 2],
         runs,
+        is_one: pair.as_ref().is_some_and(Pair::is_one),
     };
     let mut order = on_sold(&sold, [None, None])?;
     if chosen != 0 {
         order.choose(chosen).map_err(|_| InstallRefusal::Profile)?;
     }
+    let apart = order.apart;
     let writes = order.list.writes;
     let originals = backup.part(0, START_BYTES).ok_or(InstallRefusal::Profile)?.to_vec();
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     let compared = compared.ok_or(InstallRefusal::Profile)?;
     let steps = Steps::new(writes, compared, 0..0).ok_or(InstallRefusal::Profile)?;
     same_settings(profile, &originals, &built.loader)?;
-    Ok(Plan { kept, broken, chosen, originals, steps })
+    Ok(Plan { kept, broken, chosen, originals, steps, apart, pair })
 }
 
 /// Whether a build's loader has the flash settings of the one that is there. One without an image's first

@@ -14,8 +14,10 @@ use inkswitch_core::releases::Firmware as Known;
 use inkswitch_core::setup::{fits, plan, unsaved, Choice, Data, Setup, SetupRefusal, Standing, Wish};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Report};
-use support::made::{backup, built, entry, firmware, installed, named, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
-use support::{profile, repository, Reader};
+use support::made::{
+    after, backup, built, entry, firmware, installed, named, sold, FIRST, NEW_SECOND, OTADATA, SECOND,
+};
+use support::{installed_table, marked_table, profile, repository, Reader};
 
 const UNDEFINED: u32 = u32::MAX;
 const RECORD: usize = 0xFC_E000;
@@ -383,6 +385,29 @@ fn what_is_there_already_is_not_written_again() {
     assert_eq!(got.after[0].as_ref().unwrap().standing, Standing::Runs);
     assert_eq!(got.after[1].as_ref().unwrap().standing, Standing::Unnamed);
     assert!(got.goes.is_empty());
+}
+
+/// Two versions of one firmware that both stay are left to its own updates. One that the owner puts beside another is there to stay.
+#[test]
+fn one_firmware_in_two_versions_is_marked_only_if_the_owner_put_it_there() {
+    let images = [firmware("1.0", 5000), firmware("1.1", 9000)];
+    let new = released(&firmware("1.2", 9000));
+    let reader = sold([Some(&images[0]), Some(&images[1])], [Some((1, u32::MAX)), None]);
+    let set_up = |flash: &[u8], second| {
+        let wish = Wish { choices: [Choice::Keep(Some("One")), second], start: Some(0) };
+        let report = inside(&[profile()], "ESP32-S3", flash.to_vec());
+        let got = plan(&profile(), &report, &backup(flash), &built(), wish, Data { known: &[], rules: "" }).unwrap();
+        (got.apart, after(flash, writes(&got)))
+    };
+    let (apart, open) = set_up(&reader.flash, Choice::Keep(Some("Two")));
+    assert!(!apart && open[0x8000..0x8C00] == installed_table()[..]);
+    let (apart, _) = set_up(&open, Choice::Keep(Some("Spare")));
+    assert!(!apart);
+    for flash in [&reader.flash, &open] {
+        let (apart, marked) = set_up(flash, Choice::New(&new, "Two"));
+        assert!(apart && marked[0x8000..0x8C00] == marked_table()[..]);
+        assert!(set_up(&marked, Choice::Keep(Some("Spare"))).0, "the mark stays");
+    }
 }
 
 #[test]

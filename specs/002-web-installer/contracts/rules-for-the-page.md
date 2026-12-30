@@ -5,9 +5,10 @@
 | Object | Gives |
 |---|---|
 | `models()`, `releases()` | The data of `profiles/`, read and checked |
-| `Check` | The next question to the chip, and at the end the report: model, locks, table, slots, inkswitch, refusals |
-| `Backup` | From a file and its description: whole or why not, whether it equals the reader, what is in it. Its description as text for a new one |
-| `File` | From a picked file: what it is, version, length, hash, whether it fits a slot and why not |
+| `Check` | The next question to the chip, and at the end the report: model, locks, table, slots, inkswitch, refusals. Of the slots also why nothing can be chosen now, and why a firmware in one cannot be kept. With `Lists`, also the refusal of a reader that holds a firmware made for another model. From a file of the owner a `File`, and it refuses one that is too long by its length, before it is read |
+| `Backup` | From a file and its description: whole or why not, whether it equals the reader, what is in it. Its description as text for a new one: for that it asks the chip for the two words of the reader's address. Beside it only `Work` reads them, and the page never shows them |
+| `Lists` | From the releases that the page got: which file a slot holds, if it was made for another model, which lists did not come, and the current version of a firmware, the one before it, and a nightly where the project has one. Each has its version, size and address where the project's list gives them. Also the page of a project, whose file one is by its checksum, what the list says of a file, and whether a file calls itself another known firmware |
+| `File` | From a picked file: what it is, version, length, hash, whether it was taken out of a full package, whether it fits a slot and why not. Also refused is a version that was not seen to work |
 | `Plan` | From a report, a backup and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update |
 | `Work` | From a plan and the typed yes: the lead. No other way gives a write |
 
@@ -17,9 +18,13 @@
 |---|---|
 | `compare`, offset, bytes | whether the chip's MD5 of that range is that of the bytes |
 | `read`, offset, length | the bytes |
-| `write`, offset, bytes, a name for the owner | done, or the error. It erases the range first, and the range is whole sectors |
+| `word`, address | the four bytes. Only for the reader's address |
+| `ready` | nothing. The address is that of the backup, and what follows writes |
+| `write`, offset, a source and a range in it, a name for the owner, how often to try a piece again | done, once the chip's own sum of the whole range was right, or the error. It erases the range first, and the range is whole sectors |
 | `stopped`, the state of the reader, what to do | nothing |
 | `done` | nothing |
+
+Before the first `write`, `Work` compares the reader's address with that of the backup, and stops if it is another. A `write` carries no bytes: the page takes them from the source that it names.
 
 Before the first `write`, `Work.ranges()` gives all ranges of the list. The guard is opened with them once.
 

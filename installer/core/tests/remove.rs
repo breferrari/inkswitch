@@ -61,7 +61,7 @@ fn the_order_for_each_slot() {
         let report = inside(&[profile()], "ESP32-S3", flash.clone());
         assert_eq!((report.inkswitch.clone(), &report.refusals), (Some(Inkswitch::Absent), &vec![]));
         assert_eq!(report.slots[1].content, inkswitch_core::image::Content::None);
-        install::plan(&profile(), &report, &backup(&flash), &built(), &["Again".to_owned()]).unwrap();
+        install::plan(&profile(), &report, &backup(&flash), &built(), &["Again".to_owned()], "").unwrap();
     }
 }
 

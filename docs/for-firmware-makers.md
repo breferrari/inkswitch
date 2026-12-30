@@ -34,14 +34,17 @@ The entry has to be a valid one, as ESP-IDF's format has it: a sequence number a
 
 - **Your image,** the app image and not a merged file that begins at 0, is written byte for byte as you release it. It has to fit 7,995,392 bytes, and to be the only thing in its file: `inkswitch add` refuses one with a signature behind it.
 - **The slot** can change: an install puts a single firmware from the second slot into the first. An app that asks which partition it runs from gets another answer then.
-- **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. Each slot is 256 KB smaller, so the second one begins at 0x7B0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
+- **The table** has two more partitions: the boot menu as `factory`, and inkswitch's record. With two firmwares both slots have the flag `readonly`. Each slot is 256 KB smaller, so the second one begins at 0x7B0000. `nvs`, `otadata`, `littlefs` and `coredump` stay where they are.
 - **A partition of your own** is not in it. Your app may accept a setting then, and lose it at the next restart, unless it falls back to `nvs` or the card. HA Paper 0.3.1 looks for `userdata` and `www`, and on 2026-12-29 [its settings did not last](proofs/released-firmware-in-the-emulator.md#a-firmware-with-partitions-of-its-own).
 - **Both firmwares see the same** `nvs`, `otadata`, `littlefs` and card. Nothing keeps their settings and files apart. A fork may use the same folder on the card as its origin: CrossInk 2.1.0 has its settings and the reading progress in `/.crosspoint`, as CrossPoint has.
 
 ## At an update
 
 - **What three firmwares do** at theirs, read in their source, is in [a page of its own](updates.md).
-- **Your own update** should work as before, through `otadata` and the next OTA slot. The other firmware is in that slot, so it is overwritten. The boot menu names it the next time it opens. Next, it will offer to put it back from a copy on the card.
+- **With two firmwares, both slots are marked as read-only** in the partition table (`PART_FLAG_READONLY`), because the next OTA slot holds the other firmware. ESP-IDF 5.2 or later refuses the erase and the write then, with `ESP_ERR_NOT_ALLOWED`. Show your owner that the update was refused, and restart as you are. `otadata` can still be written: do not name the other slot after a refused write.
+- **To know it before,** read `readonly` of the partition that `esp_ota_get_next_update_partition()` gives. Then you can say that this reader has two firmwares, and that `inkswitch add` brings the new version.
+- **With one firmware** there is no mark, and your own update should work as before, through `otadata` and the next OTA slot.
+- **Built with an older ESP-IDF,** or past it, your update still goes over the other firmware. The boot menu names that one the next time it opens.
 - **An update that you confirm yourself** with `esp_ota_mark_app_valid_cancel_rollback()` is undone if you do not confirm it, as with ESP-IDF's own loader. The boot menu tells the owner once.
 - **An install from a computer** with its own bootloader and partition table should remove inkswitch, and may cut off the other firmware.
 

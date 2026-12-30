@@ -81,8 +81,8 @@ pub(super) fn with_inkswitch(
 ) -> Result<There, SetupRefusal> {
     let refused = InstallRefusal::Profile;
     let inside = inside(std::slice::from_ref(profile), &backup.chip, backup.flash().to_vec());
-    add::fits(reader)?;
-    add::fits(&inside)?;
+    add::fits(reader, false)?;
+    add::fits(&inside, false)?;
     if reader.model.as_ref() != Some(&profile.model) || backup.model != profile.model {
         return Err(InstallRefusal::OtherModel.into());
     }

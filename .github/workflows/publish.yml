@@ -1,0 +1,36 @@
+# Puts the first page online, which says that the installer is coming. Somebody starts it by hand.
+name: publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  page:
+    name: first page to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node web/soon.mjs
+      - name: Say what is served, to compare it with the address
+        run: cd web/build-soon && find . -type f | sort | xargs sha256sum | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/build-soon
+      - uses: actions/deploy-pages@v4
+        id: pages

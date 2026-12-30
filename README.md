@@ -19,7 +19,7 @@ Love your reading firmware, and want to try another one? Today that means flashi
 - **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
 - **One card for both.** The same books in either firmware. [What else they share](docs/two-firmwares-one-card.md) is good to know before you switch.
 - **A safety net.** If a firmware crashes three times right after its start, the menu opens, and you pick the other one.
-- **Updates take the other slot.** When a firmware updates itself, the new version replaces the other firmware. `inkswitch add` puts that one back.
+- **Updates go through inkswitch.** With two firmwares on the reader, both slots are marked as read-only, and a firmware that keeps to the mark does not put its own update over the other one. `inkswitch add` brings the new version. [What each firmware does](docs/updates.md).
 - **A way back.** Before anything is written, a full copy of your reader is made and checked. One command brings it back.
 
 ## How it works
@@ -77,7 +77,7 @@ There is nothing to change in it: no other build, no call, no library. [What you
 | [`menu/`](menu) | The boot menu, an app in a partition of its own | [`menu_main.c`](menu/main/menu_main.c), [`panel/`](menu/main/panel), and [Free-Ink's display](menu/freeink) |
 | [`common/`](common) | The C of both that decides and touches no hardware, tested on a computer: the order of a start, the count of crashes, the record, images | [`isw_start.h`](common/include/isw_start.h), [`isw_record.h`](common/include/isw_record.h) |
 | [`installer/`](installer) | The installer in Rust. `core` decides, `cli` talks to the reader, `web` gives the rules to the page | [`check.rs`](installer/core/src/check.rs), [`order.rs`](installer/core/src/setup/order.rs), [`add.rs`](installer/core/src/add.rs), [`update.rs`](installer/core/src/update.rs), [`remove.rs`](installer/core/src/remove.rs) |
-| [`web/`](web) | The web installer's page, in the making: `page` draws it, `reader` talks to the chip, and a script puts them together | [`main.js`](web/page/main.js), [`reader.js`](web/reader/reader.js), [`build.mjs`](web/build.mjs) |
+| [`web/`](web) | The web installer's page, in the making: `page` draws it, `reader` talks to the chip, `files` saves the backup, and a script puts them together | [`main.js`](web/page/main.js), [`reader.js`](web/reader/reader.js), [`build.mjs`](web/build.mjs) |
 | [`profiles/`](profiles) | A folder for each reader model: what is known of it, its pins, its partition table. And for all of them the known readers and firmwares: which work, where to get them, and where they keep their version | [`reader.toml`](profiles/xteink-x4-pro/reader.toml), [`firmwares.txt`](profiles/firmwares.txt) |
 | [`tests/emulator/`](tests/emulator) | Whole flash images, started in an emulator | [`run.py`](tests/emulator/run.py) |
 | [`tests/browser/`](tests/browser) | The page's module for the chip, tried on an emulated one: it looks, it reads, and it writes | [`emulated_page_test.mjs`](tests/browser/emulated_page_test.mjs) |

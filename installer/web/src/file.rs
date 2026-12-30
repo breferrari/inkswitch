@@ -1,0 +1,44 @@
+//! A file that the owner gave, as the page shows it.
+
+use inkswitch_core::picked::{Picked, PickedRefusal};
+use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::check::FIRMWARES;
+
+/// What a picked file is, or why it is not taken. [`crate::Check`] makes it, because that knows the reader.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct File {
+    /// Why it is not taken.
+    pub refusal: Option<String>,
+    /// What the firmware in it calls itself. Somebody else wrote it.
+    pub name: Option<String>,
+    /// Its version, in the same way.
+    pub version: Option<String>,
+    /// Whether the firmware was taken out of a file with a loader and a table, which are not used.
+    pub from_package: bool,
+    /// Whether the firmware carries a hash of itself. Without one, some damage would not be seen.
+    pub has_hash: bool,
+    /// The SHA-256 of the file.
+    pub sha256: Option<Vec<u8>>,
+    pub(crate) picked: Option<Picked>,
+}
+
+impl File {
+    pub(crate) fn of(from: Result<Picked, PickedRefusal>) -> Self {
+        let (refusal, picked) = match from {
+            Ok(picked) => (None, Some(picked)),
+            Err(why) => (Some(why.to_string()), None),
+        };
+        let (name, version) = picked.as_ref().map(|p| p.called(FIRMWARES)).unwrap_or_default();
+        Self {
+            refusal,
+            name,
+            version,
+            from_package: picked.as_ref().is_some_and(|p| p.from_package),
+            has_hash: picked.as_ref().is_some_and(|p| p.firmware.has_hash()),
+            sha256: picked.as_ref().map(|p| p.sha256.to_vec()),
+            picked,
+        }
+    }
+}
