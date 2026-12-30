@@ -1,14 +1,15 @@
 ---
 id: ISW-105
 title: Look for what tells an X4C from an X4 Pro
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:18:26Z'
-updated_date: '2026-12-30T03:30:40Z'
+updated_date: '2026-12-30T03:47:55Z'
 field_updated_at:
-  status: '2026-12-30T03:30:40.757Z'
+  status: '2026-12-30T03:47:55.702Z'
   assignee: '2026-12-30T03:30:40.757Z'
+  content: '2026-12-30T03:47:55.702Z'
 labels:
   - phase-3
   - US1
@@ -25,6 +26,10 @@ workflow_history:
   - at: '2026-12-30T03:30:40Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T03:47:55Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2]}
 ---
 
 ## Description
@@ -35,6 +40,18 @@ Read-only research for plan.md, "Connect": something that a page can read and th
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The note says what was looked at, what differs by its source, and what only a reader can show
-- [ ] #2 If something was found, a task says how the page uses it
+- [x] #1 The note says what was looked at, what differs by its source, and what only a reader can show
+- [x] #2 If something was found, a task says how the page uses it
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Read the sources and the firmwares of both models, compare, write the note, make the task.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The note is docs/research/2026-12-30-x4c-and-x4-pro.md. The mark in the firmware was found, and a task says how the page uses it.
+<!-- SECTION:NOTES:END -->
