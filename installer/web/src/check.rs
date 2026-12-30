@@ -4,6 +4,7 @@ use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::{raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Step};
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::backup::Backup;
 use crate::data;
 use crate::overview::Overview;
 
@@ -133,6 +134,16 @@ impl Check {
     /// something stands against this reader.
     pub fn look_closer(&mut self) {
         self.closer = self.found().is_some_and(|found| found.stop.is_none());
+    }
+
+    /// Begins a backup of this reader, once nothing stands against it. `tool` is what reads it and compares it with the chip, with its
+    /// version, and `date` the day as `2027-01-31`.
+    #[must_use]
+    pub fn backup(&self, tool: &str, date: &str) -> Option<Backup> {
+        let is_sound = self.found().is_some_and(|found| found.stop.is_none());
+        let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
+        let revision = self.answers.revision().unwrap_or_default().to_owned();
+        Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
     }
 
     /// What is in the slots. `None` while there is a question.

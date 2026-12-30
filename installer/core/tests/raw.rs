@@ -1,7 +1,7 @@
 //! What a chip answers without esptool between, against what esptool says of the same words.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use inkswitch_core::raw::{flash_id, revision_words, security_info};
+use inkswitch_core::raw::{address, address_words, flash_id, revision_words, security_info};
 use inkswitch_core::SecurityInfo;
 
 #[test]
@@ -50,4 +50,13 @@ fn no_word_with_the_readers_address_is_asked_for() {
     let words: Vec<u32> = revision_words(9).unwrap().iter().map(|w| w.address()).collect();
     assert_eq!(words, [0x6000_7050, 0x6000_7058, 0x6000_706C]);
     assert_eq!(revision_words(5), None);
+}
+
+/// The one exception, which only the description of a backup needs.
+#[test]
+fn the_address_has_words_of_its_own() {
+    assert_eq!(address_words(9).unwrap().map(|w| w.address()), [0x6000_7044, 0x6000_7048]);
+    assert_eq!(address_words(5), None);
+    // Made up. What stands above the two bytes is no part of it.
+    assert_eq!(address([0x0000_00AB, 0xFFFF_0200]), "02:00:00:00:00:ab");
 }

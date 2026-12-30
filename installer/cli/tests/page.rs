@@ -11,8 +11,9 @@ use std::fs;
 
 use bench::{has, port, Bench};
 use inkswitch::End;
+use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::crc32;
-use inkswitch_web::{Check, Found, Question};
+use inkswitch_web::{Backup, Check, Found, Question};
 use support::{earlier_table, repository, table, Reader, FUSES};
 
 fn made(mut reader: Reader, change: impl Fn(&mut Reader)) -> Reader {
@@ -38,8 +39,10 @@ fn sent(reader: &Reader, asked: &Question) -> Option<Vec<u8>> {
             let [high, low] = id.device.to_be_bytes();
             vec![id.manufacturer, high, low]
         }),
+        // Made up. Only a backup asks for these.
+        "word" if asked.offset == 0x6000_7044 => Some(0xAB_u32.to_le_bytes().to_vec()),
+        "word" if asked.offset == 0x6000_7048 => Some(0x0200_u32.to_le_bytes().to_vec()),
         "word" => {
-            assert!(![0x6000_7044, 0x6000_7048].contains(&asked.offset), "it asks for the reader's address");
             let word = FUSES.iter().position(|f| *f == asked.offset).map_or(Some(0), |i| reader.fuses[i]);
             word.map(|w| w.to_le_bytes().to_vec())
         }
@@ -59,6 +62,7 @@ fn looked(reader: &Reader) -> Found {
     while let Some(question) = check.next() {
         assert!(check.found().is_none() && !asked.contains(&question), "{question:?}");
         assert_eq!(check.next(), Some(question.clone()), "the same one until it is answered");
+        assert!(![0x6000_7044, 0x6000_7048].contains(&question.offset), "it asks for the reader's address");
         check.answer(sent(reader, &question));
         asked.push(question);
     }
@@ -171,4 +175,59 @@ fn what_is_in_the_slots_comes_after_the_check() {
     assert_eq!(slots, [("damaged", false, false), ("nothing", false, false)], "the made image has a header alone");
     assert_eq!(seen.places.len(), 8);
     assert_eq!(overview(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))), None, "a locked one");
+}
+
+const TOOL: &str = "esptool-js 0.0.0";
+
+fn checked(reader: &Reader) -> Check {
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let mut check = Check::new(&model.brand, &model.name).unwrap();
+    while let Some(question) = check.next() {
+        check.answer(sent(reader, &question));
+    }
+    check
+}
+
+#[test]
+fn the_command_line_takes_the_backup_of_the_page_and_the_page_that_of_the_command_line() {
+    let reader = made(Reader::as_sold(), |_| {});
+    let mut backup = checked(&reader).backup(TOOL, "2027-01-31").unwrap();
+    let md5 = Hashes::of(&reader.flash).md5;
+    assert_eq!(backup.size() as usize, reader.flash.len());
+    assert!(backup.description(&reader.flash, &md5).unwrap_err().contains("address"));
+    while let Some(question) = backup.next() {
+        backup.answer(sent(&reader, &question));
+    }
+    let text = backup.description(&reader.flash, &md5).unwrap();
+    assert_eq!(Description::parse(&text).unwrap().mac, "02:00:00:00:00:ab");
+    assert_eq!(Backup::whole(&reader.flash, &text).as_ref(), Ok(&md5));
+
+    let bench = Bench::new(&reader);
+    let file = bench.folder.join("page.bin");
+    fs::write(&file, &reader.flash).unwrap();
+    fs::write(bench.folder.join("page.bin.toml"), &text).unwrap();
+    let (end, out, _) = bench.check(&[port("/dev/reader")], &["--backup", file.to_str().unwrap()]);
+    assert_eq!(end, End::Success, "{out}");
+    has(&out, &["is the file that its description describes, read on 2027-01-31"]);
+}
+
+#[test]
+fn what_the_chip_does_not_have_is_no_backup() {
+    let reader = made(Reader::as_sold(), |_| {});
+    let mut backup = checked(&reader).backup(TOOL, "2027-01-31").unwrap();
+    while let Some(question) = backup.next() {
+        backup.answer(sent(&reader, &question));
+    }
+    let md5 = Hashes::of(&reader.flash).md5;
+    let mut other = reader.flash.clone();
+    other[0x9000] ^= 1;
+    assert!(backup.description(&other, &md5).unwrap_err().contains("checksum"));
+    assert!(backup.description(&reader.flash[1..], &md5).unwrap_err().contains("bytes"));
+    let text = backup.description(&reader.flash, &md5).unwrap();
+    for (flash, text) in [(&other[..], &text[..]), (&reader.flash[1..], &text), (&reader.flash, "nothing")] {
+        assert!(Backup::whole(flash, text).is_err());
+    }
+    // A locked reader, and one whose chip did not say who it is.
+    assert!(checked(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))).backup(TOOL, "").is_none());
+    assert!(checked(&made(Reader::as_sold(), |r| r.security = None)).backup(TOOL, "").is_none());
 }

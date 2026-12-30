@@ -50,6 +50,7 @@ test("a reader that fits is found, and told to restart", async () => {
   const page = await opened(chip, { releases: { "": [] } });
   const said = await page.end();
   assert.match(said, /This fits.*inkswitch isn't on it yet.*Nothing was written/);
+  assert.match(await page.leave(), /Nothing was written.*told it to restart/);
   assert.doesNotMatch(said, /GitHub/);
   assert.deepEqual(await page.run("window.did.filters"), [{ usbVendorId: 0x303a }]);
   assert.equal(await page.run("window.did.opened"), await page.run("window.did.closed"));
