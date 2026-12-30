@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T12:25:40Z'
+updated_date: '2026-12-30T15:55:05Z'
 field_updated_at:
   status: '2026-12-30T05:36:54.313Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T12:25:40.667Z'
+  content: '2026-12-30T15:55:05.104Z'
 labels:
   - phase-5
   - US3
@@ -86,6 +86,8 @@ Earlier releases were not tried under inkswitch, except those that profiles/rele
 Proposed, for the maintainer's yes, because the approved text says 'newest':
 - specs/002-web-installer/contracts/rules-for-the-page.md, row Lists: 'and the newest file of a firmware with its version, size and address' becomes 'and the current version of a firmware, the previous one and the build of the night, each with its size and address'.
 - spec.md, FR-016, after 'It MUST show the newest version and link to its file where it may read the project's list (FR-022)': 'It MUST offer the release before it too, and a build of the night where the project gives one.'
+
+The maintainer said yes to both sentences on 2026-12-30: the page offers the current version, the one before it, and a nightly where the project has one. FR-016 and the row Lists say it now. The row says 'where the project's list gives them', because CrossPoint's nightly is in no list that the page may read.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
