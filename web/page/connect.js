@@ -14,7 +14,7 @@ const STOPS = {
   "lock-unread": () => ["The page can't tell whether this reader is locked", "So it changes nothing. Take the cable off, plug it in again and connect once more."],
   newer: () => ["Another version of inkswitch is on it", ["This page doesn't know that version, so it changes nothing. Load the page again to get its newest version. If you keep a copy of the page, ", element("a", { href: PAGE }, "the newest one is on GitHub"), "."]],
   "other-reader": (name) => [`This doesn't look like the ${name}`, "It is another reader, or its layout is one that this page doesn't know. inkswitch isn't put on it, because it might not start afterwards."],
-  "other-model": (name) => ["The firmware on it was made for another model", `Look at the name on the box or in your order once more. If it isn't the ${name}, pick the right reader instead. If it is, that firmware is the wrong one for it. Put the right one on it with its maker's installer and come back. Or use the command line, which can install inkswitch and then replace that firmware.`],
+  "other-model": (name) => ["The firmware on it was made for another model", `Look at the name on the box or in your order once more. If it isn't the ${name}, pick the right reader instead. If it is, that firmware is the wrong one for it. This page can't replace it. Put the right one on with its maker's installer, then come back.`],
   damaged: () => ["The page can't tell what is on it", "So it changes nothing."],
 };
 

@@ -242,7 +242,7 @@ function parts(flash) {
   return all;
 }
 
-test("a reader whose firmware was made for another model gives its backup, and no way on to a choice", async () => {
+test("a reader whose firmware was made for another model gives its backup, also without GitHub, and no way on to a choice", async () => {
   const chip = await reader({ flash: holding([image(MARKS.other, 0x9000), null]) }), page = await pages.opened(chip, { more: folder() });
   assert.match(await page.end(), /made for another model/);
   await click(page, "Save a backup");

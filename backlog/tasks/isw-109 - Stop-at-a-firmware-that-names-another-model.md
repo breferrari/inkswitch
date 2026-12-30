@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T16:41:20Z'
+updated_date: '2026-12-30T16:45:42Z'
 field_updated_at:
   status: '2026-12-30T16:25:41.182Z'
   assignee: '2026-12-30T16:25:41.182Z'
-  content: '2026-12-30T16:41:20.984Z'
+  content: '2026-12-30T16:45:42.578Z'
 labels:
   - phase-3
   - US1
@@ -82,6 +82,8 @@ Proposed for ISW-91 and the maintainer: whether the page may later replace exact
 
 Evidence. 1 and 3: connect.test.mjs, 'a firmware with the mark of another model stops it', with a mark over the end of a piece of 0x40000 bytes, in a browser. 2: the same test with this model's mark, and marks.rs. 4: profiles/models.toml, and docs/research/2026-12-30-x4c-and-x4-pro.md. 5: marks.rs, overview.rs and picked.rs in installer/core. 6: choose.test.mjs, 'a file with the mark of another model is refused, whether GitHub answered or not'.
 Open before the end: the three proposed texts, which the maintainer has to approve.
+
+Proposed for the maintainer with the three texts, the words on the page if the pick was right: 'If it is, that firmware is the wrong one for it. This page can't replace it. Put the right one on with its maker's installer, then come back.' Nobody tried the command line on such a reader, so the page does not name it.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
