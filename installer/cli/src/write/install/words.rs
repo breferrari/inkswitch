@@ -7,7 +7,7 @@ use inkswitch_core::lead::State;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{ask_name, kept_apart, quoted, slot, still_in_download_mode, way_back};
+use crate::write::words::{ask_name, judged, kept_apart, quoted, slot, still_in_download_mode, way_back};
 use crate::Port;
 
 pub(super) fn ask_names(
@@ -46,6 +46,7 @@ pub(super) fn explain(
     if let Some(chosen) = plan.kept.iter().find(|k| k.to == plan.chosen) {
         writeln!(out, "  \"{}\" is the one that starts, until you choose another in the menu.", chosen.name)?;
     }
+    judged(plan.pair.as_ref(), out)?;
     if let ([first, second], true) = (plan.kept.as_slice(), plan.apart) {
         kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }

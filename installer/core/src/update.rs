@@ -1,7 +1,7 @@
 //! How another build of inkswitch gets onto a reader that has one: its menu app and its loader, and nothing else.
 use std::fmt;
 
-use crate::apart::{self, Keeps};
+use crate::apart::{self, Keeps, Pair};
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::FlashRange;
@@ -43,6 +43,9 @@ impl fmt::Display for UpdateRefusal {
 
 impl std::error::Error for UpdateRefusal {}
 
+/// The name of each firmware, if there is one, and whether it leaves a slot with the mark alone.
+type Named = [(Option<String>, Keeps); 2];
+
 /// What update would do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Update {
@@ -50,8 +53,11 @@ pub struct Update {
     pub steps: Steps,
     /// What does not start in the backup. If there is any, the backup is no way back to a reader that works.
     pub damaged: Vec<Part>,
-    /// The two firmwares, if this marks their slots as read-only: the name of each, if there is one, and whether it leaves such a slot alone.
-    pub apart: Option<[(Option<String>, Keeps); 2]>,
+    /// The two firmwares, if this marks their slots as read-only: the name of each, if there is one, and whether it leaves
+    /// such a slot alone.
+    pub apart: Option<Named>,
+    /// What the two are to each other. `None` if there are not two, or if the slots are marked already.
+    pub pair: Option<Pair>,
 }
 
 /// Whether this reader has a place for the two parts. One of them may be damaged: a cut leaves it like that, and this is
@@ -108,19 +114,20 @@ pub fn plan(profile: &Profile, backup: &CheckedBackup, built: &Built, rules: &st
     // Not otadata, the slots and the record: they change as the reader is used, and no cut of this touches them.
     let places = Places::of(profile).ok_or(UpdateRefusal::Profile)?;
     let mark = apart::write(profile, backup.flash()).ok_or(UpdateRefusal::Profile)?;
-    let apart = mark.as_ref().and_then(|_| two(backup, &inside, &places, rules));
+    let two = mark.as_ref().and_then(|_| two(backup, &inside, &places, rules));
+    let (apart, pair) = two.map_or((None, None), |(two, pair)| ((!pair.is_one()).then_some(two), Some(pair)));
     writes.extend(mark.filter(|_| apart.is_some()));
     let ranges = [(0, START_BYTES), (places.menu.offset, places.menu.size)];
     let compared: Option<Vec<FlashRange>> =
         ranges.into_iter().map(|(at, size)| FlashRange::new(at, size, profile.flash_bytes)).collect();
     let steps = compared.and_then(|compared| Steps::new(writes, compared, 0..0)).ok_or(UpdateRefusal::Profile)?;
     let damaged = list::damaged(profile, backup.flash(), &places);
-    Ok(Update { steps: steps.with_damaged_loader(damaged.contains(&Part::Loader)), damaged, apart })
+    Ok(Update { steps: steps.with_damaged_loader(damaged.contains(&Part::Loader)), damaged, apart, pair })
 }
 
-/// The two firmwares on this reader, if they are two and not one in two versions. By what the images say and not by the names in
-/// the menu, which are the owner's.
-fn two(backup: &CheckedBackup, inside: &Report, places: &Places, rules: &str) -> Option<[(Option<String>, Keeps); 2]> {
+/// What is in the two slots, if both hold something whole. Whether it is one firmware goes by what the images say and not by the
+/// names in the menu, which are the owner's.
+fn two(backup: &CheckedBackup, inside: &Report, places: &Places, rules: &str) -> Option<(Named, Pair)> {
     let known = held::latest(backup.part(places.record.offset, places.record.size)?);
     let one = |slot: u8| {
         let content = inside.slots.get(usize::from(slot))?;
@@ -128,6 +135,6 @@ fn two(backup: &CheckedBackup, inside: &Report, places: &Places, rules: &str) ->
         Some((held::name(slot, content, known.as_ref(), backup, places, rules), whole.bytes))
     };
     let (first, second) = (one(0)?, one(1)?);
-    (!apart::is_one([&first.1, &second.1], rules))
-        .then(|| [first, second].map(|(name, bytes)| (name, Keeps::of(&bytes))))
+    let pair = Pair::of([&first.1, &second.1], rules);
+    Some(([first, second].map(|(name, bytes)| (name, Keeps::of(&bytes))), pair))
 }

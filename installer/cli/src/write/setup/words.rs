@@ -9,7 +9,9 @@ use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
-use crate::write::words::{back, firmware, kept_apart, no_hash, quoted, same_places, slot, still_in_download_mode};
+use crate::write::words::{
+    back, firmware, judged, kept_apart, no_hash, quoted, same_places, slot, still_in_download_mode,
+};
 use crate::Port;
 
 /// What all of the texts are about.
@@ -44,6 +46,7 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
     starts(told, out)?;
     goes(setup, begin, unsaved, out)?;
     let marks = !told.comes() && setup.steps.parts().any(|part| part == Part::Table);
+    judged(setup.pair.as_ref(), out)?;
     if let ([Some(first), Some(second)], true) = (&setup.after, setup.apart) {
         kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }

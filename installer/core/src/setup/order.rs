@@ -208,7 +208,7 @@ pub(crate) struct Sold<'a> {
     /// See [`Order::unnamed`].
     pub(crate) unnamed: [bool; 2],
     pub(crate) runs: u8,
-    /// Whether the two that are there are one firmware in two versions. See [`apart::is_one`].
+    /// Whether the two that are there are one firmware in two versions, and nothing new comes. See [`apart::Pair`].
     pub(crate) is_one: bool,
 }
 
@@ -234,7 +234,6 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
 
     // The first slot begins at the same place in both tables. The menu app finds the versions by itself, with the rules in
     // profiles/firmwares.txt.
-    let comes = new.iter().any(Option::is_some);
     let [new_first, new_second] = new;
     let begin = places.slots[0].offset;
     let mut later = None;
@@ -291,7 +290,7 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
     order.write(Part::Loader, 0, list::loader(profile, built)?, None);
     // With one firmware the empty slot is there for its updates. With two, each would write its own over the other.
     // One that is there in two versions goes on updating itself. Whoever adds a version beside another wants to keep both.
-    order.apart = later.is_some() || (order.slots.iter().all(Option::is_some) && (comes || !sold.is_one));
+    order.apart = later.is_some() || (order.slots.iter().all(Option::is_some) && !sold.is_one);
     let parts = if order.apart { apart::marked(&profile.installed) } else { profile.installed.clone() };
     let table = table::build(&parts).ok_or_else(refused)?;
     order.write(Part::Table, crate::check::TABLE_AT, table, None);

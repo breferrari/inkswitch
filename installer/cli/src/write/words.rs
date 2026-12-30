@@ -2,7 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
-use inkswitch_core::apart::Keeps;
+use inkswitch_core::apart::{Keeps, Pair};
 use inkswitch_core::lead::Place as At;
 use inkswitch_core::remove::Held;
 use inkswitch_core::steps::Part;
@@ -119,6 +119,27 @@ pub(super) fn kept_apart(two: [(&str, Keeps); 2], out: &mut dyn Write) -> io::Re
         }
     }
     Ok(())
+}
+
+/// What the owner cannot see of how the two slots were judged: that they stay open, or that they are marked for want of a name.
+pub(super) fn judged(pair: Option<&Pair>, out: &mut dyn Write) -> io::Result<()> {
+    match pair {
+        Some(Pair::One(name)) => {
+            writeln!(
+                out,
+                "  Both slots have a version of the same firmware, {}, by what the images say.",
+                quoted(name)
+            )?;
+            writeln!(out, "  So they are not marked as read-only, and it goes on updating itself into the other slot.")
+        }
+        Some(Pair::Unsaid) => {
+            writeln!(
+                out,
+                "  inkswitch cannot tell whether the two are one firmware in two versions. It takes them for two."
+            )
+        }
+        Some(Pair::Two) | None => Ok(()),
+    }
 }
 
 /// After a cut in the partition table, of a list that has it last.

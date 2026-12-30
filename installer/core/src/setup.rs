@@ -10,7 +10,7 @@ mod unsaved;
 use sha2::{Digest, Sha256};
 
 use crate::add::Released;
-use crate::apart::{self, Keeps};
+use crate::apart::{Keeps, Pair};
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::FlashRange;
@@ -95,6 +95,9 @@ pub struct Setup {
     pub originals: Option<Vec<u8>>,
     /// Whether both slots are marked as read-only afterwards.
     pub apart: bool,
+    /// What the two firmwares are to each other, if both were there before and stay, and are not marked
+    /// already.
+    pub pair: Option<Pair>,
     /// What is written.
     pub steps: Steps,
 }
@@ -183,7 +186,11 @@ pub fn plan(
     };
     let model = profile.model.as_str();
     let comes = choices.iter().any(|choice| matches!(choice, Choice::New(..)));
-    let is_one = matches!(&now, [Some(a), Some(b)] if apart::is_one([&a.bytes, &b.bytes], data.rules));
+    let pair = match &now {
+        [Some(a), Some(b)] if !comes && reader.apart != Some(true) => Some(Pair::of([&a.bytes, &b.bytes], data.rules)),
+        _ => None,
+    };
+    let is_one = pair.as_ref().is_some_and(Pair::is_one);
     let unnamed = now.each_ref().map(|now| now.as_ref().is_some_and(|n| n.not_seen(model, data.known).is_some()));
     let firmwares;
     let (order, originals, start) = if is_there {
@@ -219,7 +226,7 @@ pub fn plan(
         }
         let start = start.or_else(|| still_there(&order)).ok_or(SetupRefusal::NoStart)?;
         order.finish(start, renamed).map_err(stuck)?;
-        if order.slots.iter().all(Option::is_some) && (comes || !is_one) {
+        if order.slots.iter().all(Option::is_some) && !is_one {
             order.keep_apart(profile, backup.flash()).map_err(stuck)?;
         }
         (order, None, start)
@@ -263,7 +270,7 @@ pub fn plan(
     let goes = now.iter().flatten().filter(|n| after.iter().flatten().all(|a| a.sha256 != n.sum()));
     let goes = goes.map(|n| n.name.clone()).collect();
 
-    let apart = order.apart || reader.apart == Some(true);
+    let apart = order.apart;
     let anchors = order.anchors.clone();
     // Until our loader is there, it starts as it always did.
     let ours_from = order.list.writes.iter().position(|w| w.part == Part::Loader).map_or(0, |at| at + 1);
@@ -273,7 +280,7 @@ pub fn plan(
     };
     let doubtful = (0..).zip(&anchors).filter(|(i, a)| *i >= ours_from && is_doubtful(a)).map(|(i, _)| i).collect();
     let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?;
-    Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, apart, steps })
+    Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, apart, pair, steps })
 }
 
 /// The slot of the firmware that starts now, or else of another one that was there. `None` if both are new. A list never ends with the

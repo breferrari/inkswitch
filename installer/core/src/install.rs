@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::apart::{self, Keeps};
+use crate::apart::{Keeps, Pair};
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::{id_of, FlashRange};
@@ -127,6 +127,8 @@ pub struct Plan {
     pub steps: Steps,
     /// Whether both slots are marked as read-only.
     pub apart: bool,
+    /// What the two firmwares are to each other. `None` if there is only one.
+    pub pair: Option<Pair>,
 }
 
 /// Each whole firmware of the backup, in the order that [`plan`] wants the names in: its slot, 0 or 1, and a name to
@@ -224,6 +226,10 @@ pub fn plan(
     let runs = otadata.slot().filter(is_there).unwrap_or(u8::from(!is_there(&0)));
     let standing = [Standing::Runs; 2]; // an install does not tell
     let names = [name(0), name(1)];
+    let pair = match firmwares.as_slice() {
+        [a, b] => Some(Pair::of([a.bytes, b.bytes], rules)),
+        _ => None,
+    };
     let sold = Sold {
         profile,
         places: &places,
@@ -234,7 +240,7 @@ pub fn plan(
         standing,
         unnamed: [false; 2],
         runs,
-        is_one: matches!(firmwares.as_slice(), [a, b] if apart::is_one([a.bytes, b.bytes], rules)),
+        is_one: pair.as_ref().is_some_and(Pair::is_one),
     };
     let mut order = on_sold(&sold, [None, None])?;
     if chosen != 0 {
@@ -247,7 +253,7 @@ pub fn plan(
     let compared = compared.ok_or(InstallRefusal::Profile)?;
     let steps = Steps::new(writes, compared, 0..0).ok_or(InstallRefusal::Profile)?;
     same_settings(profile, &originals, &built.loader)?;
-    Ok(Plan { kept, broken, chosen, originals, steps, apart })
+    Ok(Plan { kept, broken, chosen, originals, steps, apart, pair })
 }
 
 /// Whether a build's loader has the flash settings of the one that is there. One without an image's first

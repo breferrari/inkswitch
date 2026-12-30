@@ -29,6 +29,22 @@ ESP-IDF has a flag `readonly` for a partition. With it on `app0` and `app1`, and
 
 CrossPoint's first screen and the boot menu were the same picture with and without the flag.
 
+### One firmware in two versions
+
+After its own update a firmware is in both slots. `install` and `update` leave such slots open. They compare what the images say that they are. The lists for every pair of four real images, with other names given by the owner:
+
+| In the slots | Slots |
+|---|---|
+| two different ones of CrossPoint 2.1.0, CrossInk 2.1.0 and XT Licorice 26102901, in either order | marked |
+| CrossPoint 2.1.0 and a nightly build of it, in either order | open |
+| the same image twice | open |
+
+The image of CrossInk 2.1.0 does not hold the text by which CrossPoint is known, although CrossInk is made from CrossPoint.
+
+### Writes that are no update
+
+A search of the source of CrossPoint 2.1.0 (67cd59b) and CrossInk 2.1.0 (1a79aeb), each with its freeink-sdk (f588436), for the calls of ESP-IDF and Arduino that write or erase flash. The only writes into a slot are those of their updates. The others go to `otadata`, to a cache of CrossPoint's in a `spiffs` partition, and to a partition `spiffs` with languages in CrossInk. Read, and not tried. Libraries that a build fetches were not searched.
+
 ### A cut while the table is written
 
 The mark is one write of one sector. The same emulator started a flash with two firmwares and with only the first bytes of the marked table, the rest erased. The table has eight entries of 32 bytes, and then its checksum.

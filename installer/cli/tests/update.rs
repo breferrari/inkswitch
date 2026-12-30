@@ -11,7 +11,7 @@ use std::fs;
 use bench::{has, last_look, port, Bench};
 use inkswitch::End;
 use inkswitch_core::install::Built;
-use support::made::{built, installed, newer};
+use support::made::{built, firmware_of, installed, newer};
 use support::Reader;
 
 const YES: &str = "yes\n";
@@ -226,6 +226,25 @@ fn another_reader_after_the_yes() {
     assert!(out.contains("Type yes"), "{out}");
     assert_eq!((end, count(&log, "write-flash")), (End::Refusal, 0), "{out}");
     has(&out, &["from another reader", "Nothing was written"]);
+}
+
+/// Where the slots are judged by the images, the owner reads how: they are left open, or marked for want of a name.
+#[test]
+fn how_the_slots_were_judged_is_said() {
+    let one = "Both slots have a version of the same firmware, 'a_library'";
+    for (project, said, marked) in [("a_library", one, false), ("arduino-lib-builder", "cannot tell whether", true)] {
+        let mut it = Try::new();
+        it.change(|flash| {
+            flash[0x8000..0x8C00].copy_from_slice(&support::installed_table());
+            let image = firmware_of(project, "1.1", 9000);
+            flash[0x7B_0000..0x7B_0000 + image.len()].copy_from_slice(&image);
+        });
+        let (end, out, _) = it.update(YES);
+        assert_eq!(end, End::Success, "{out}");
+        has(&out, &[said]);
+        assert_eq!(out.contains("Both slots are marked as read-only"), marked, "{out}");
+        assert_eq!(it.flash()[0x8000..0x8C00] == support::installed_table()[..], !marked);
+    }
 }
 
 /// Two firmwares from before the mark get it, also from the build that is there already. A cut in the table is mended by the

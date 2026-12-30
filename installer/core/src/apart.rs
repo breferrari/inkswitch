@@ -42,12 +42,31 @@ impl Keeps {
     }
 }
 
-/// Whether both images say that they are the same firmware, in whatever versions. After its own update a firmware is in both
-/// slots, and it goes on like that: no other one is there to lose. `rules` is the text of `profiles/firmwares.txt`.
-pub(crate) fn is_one(images: [&[u8]; 2], rules: &str) -> bool {
-    let [first, second] =
-        images.map(|image| names::suggest(details(image).as_ref().map(|d| d.name.as_str()), image, rules));
-    first.is_some() && first == second
+/// What the images in both slots say that they are. After its own update a firmware is in both, and it goes on like that: no
+/// other one is there to lose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pair {
+    /// One firmware, with this name, in whatever versions.
+    One(String),
+    /// Two firmwares.
+    Two,
+    /// At least one image does not say it. They are taken for two.
+    Unsaid,
+}
+
+impl Pair {
+    /// `rules` is the text of `profiles/firmwares.txt`.
+    pub(crate) fn of(images: [&[u8]; 2], rules: &str) -> Self {
+        match images.map(|image| names::suggest(details(image).as_ref().map(|d| d.name.as_str()), image, rules)) {
+            [Some(first), Some(second)] if first == second => Self::One(first),
+            [Some(_), Some(_)] => Self::Two,
+            _ => Self::Unsaid,
+        }
+    }
+
+    pub(crate) fn is_one(&self) -> bool {
+        matches!(self, Self::One(_))
+    }
 }
 
 fn details(image: &[u8]) -> Option<Details> {

@@ -10,7 +10,7 @@ A firmware that updates itself writes the new version into the slot it does not 
 inkswitch add new-version.bin --slot 2 --backup before-the-update.bin
 ```
 
-With one firmware there is no mark: it updates itself into the other slot, as without inkswitch. That holds too where both slots have a version of it, as after an update of its own. If you add a second version with `inkswitch add` or `setup`, both are there to stay, and the slots are marked.
+With one firmware there is no mark: it updates itself into the other slot, as without inkswitch. That holds too where both slots have a version of it, as after an update of its own. inkswitch goes by what the two images say they are, and says so before it writes. A firmware made from another one that still calls itself by the other's name would be taken for the same. If you add a second version with `inkswitch add` or `setup`, both are there to stay, and the slots are marked.
 
 ## Who keeps to the mark
 
@@ -18,7 +18,7 @@ ESP-IDF, which these firmwares are built with, refuses the write from version 5.
 
 | Firmware | Built with | Update from the card | System font |
 |---|---|---|---|
-| CrossPoint 2.1.0 | 5.5.5 | refused | has none. By the source its fonts stay on the card |
+| CrossPoint 2.1.0 | 5.5.5 | refused | none was found in the source. Its fonts stay on the card |
 | CrossInk 2.1.0 | 5.5.5 | refused | none was found in the source |
 | XT Licorice 26102901 | 6.1 | refused | refused |
 

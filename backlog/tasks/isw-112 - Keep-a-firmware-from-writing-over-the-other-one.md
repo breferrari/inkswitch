@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T15:21:15Z'
+updated_date: '2026-12-30T15:33:32Z'
 field_updated_at:
   status: '2026-12-30T11:21:05.777Z'
   assignee: '2026-12-30T11:21:05.777Z'
-  content: '2026-12-30T15:21:15.160Z'
+  content: '2026-12-30T15:33:32.117Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -133,6 +133,11 @@ Changed after the first look at the pull request:
 - By the source, CrossPoint 2.1.0 has no font in a slot, and none was found for CrossInk 2.1.0. Not tried.
 - 5.2-dev counts as not known, because the flag came during it.
 Open: check does not say whether the slots are marked. Its words are the maintainer's.
+
+Second correction:
+- install, update and a set-up that keeps both say how the slots were judged: one firmware in two versions and open, or marked because an image does not say its name.
+- Every pair of the real images of CrossPoint 2.1.0, a nightly build of it, CrossInk 2.1.0 and Licorice: two different firmwares are marked, two versions of one stay open. The research note has the table.
+- A search of the whole source of CrossPoint 2.1.0 and CrossInk 2.1.0 found no write into a slot but those of their updates.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

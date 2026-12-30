@@ -9,7 +9,7 @@ use inkswitch_core::{Note, Profile, Report};
 
 use super::Ready;
 use crate::backup::Place;
-use crate::write::words::{back, capital, cut_in_the_table, kept_apart, quoted, still_in_download_mode, what};
+use crate::write::words::{back, capital, cut_in_the_table, judged, kept_apart, quoted, still_in_download_mode, what};
 use crate::Port;
 
 /// What the owner reads before the yes.
@@ -27,6 +27,7 @@ pub(super) fn explain(
         let how = if update.steps.parts().any(|p| p == part) { "is replaced" } else { "is that of the build already" };
         writeln!(out, "  {} {how}.", capital(&what(part)))?;
     }
+    judged(update.pair.as_ref(), out)?;
     if let Some([first, second]) = &update.apart {
         let name = |of: &Option<String>, slot| of.clone().unwrap_or_else(|| format!("The one in the {slot} slot"));
         let (one, two) = (name(&first.0, "first"), name(&second.0, "second"));
