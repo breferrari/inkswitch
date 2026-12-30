@@ -14,7 +14,11 @@ const link = (text, address) => element("a", { className: "alt button", href: ad
 
 /** What the page calls the firmware in a slot. The reader gave the name. */
 const called = (slot, i) => slot.name ?? `the firmware in the ${slotName(i)} slot`;
-export const titleOf = (pick, offers) => (isOwn(pick) ? "A file of your own" : [pick, offers.get(pick).version].filter(Boolean).join(" "));
+const titleOf = (pick, offers) => (isOwn(pick) ? "A file of your own" : [pick, offers.get(pick).version].filter(Boolean).join(" "));
+
+/** The name of a file that has its place. The checksum says it best, then the pick, and for one of the owner's own the file itself. */
+export const fileTitle = (pick, { whose, release, name, version }) =>
+  (whose ? [whose, release] : isOwn(pick) ? [name ?? "A file of your own", name && version] : [pick]).filter(Boolean).join(" ");
 
 /** Nothing can be chosen on this reader now, and why. */
 export function drawNoChoice(why, rest) {
@@ -67,10 +71,10 @@ function missing({ count, picks }, room) {
 }
 
 /** What the page can say of a file, by how it was compared. */
-function told(pick, { file, said, name, version, fromPackage, hasHash }) {
+function told(pick, { whose, release, name, version, fromPackage, hasHash }) {
   const calls = name ? `It calls itself ${[name, version].filter(Boolean).join(" ")}. ` : "It doesn't say its name. ";
   return [
-    said === "same" ? "GitHub has the same checksum for it. " : `${isOwn(pick) ? calls : ""}Nothing was compared, only that the file is whole. `,
+    whose ? (release ? "GitHub has the same checksum for it. " : "It has the checksum of a file that is known here. ") : `${isOwn(pick) ? calls : ""}Nothing was compared, only that the file is whole. `,
     fromPackage ? "Only the firmware in it is used, and not the loader and the partition table that it has too. " : "",
     hasHash ? "" : "It has no hash in it, so some damage would not be noticed. ",
   ].join("").trim();
@@ -80,6 +84,7 @@ function told(pick, { file, said, name, version, fromPackage, hasHash }) {
 const WHY = {
   "not-chosen": ({ whose, release }) => `It is ${[whose, release].filter(Boolean).join(" ")}, and you didn't choose that one. To take it, go back.`,
   enough: () => "Each firmware has its file already.",
+  "calls-itself": ({ name, version }, picks) => `It calls itself ${[name, version].filter(Boolean).join(" ")}, and not ${picks.join(" or ")}. Give the file that you chose, or take it as a file of your own.`,
   another: (_, picks) => `GitHub has no file with this checksum for ${picks.join(" or ")}. Download it again, or take it as a file of your own.`,
   "no-answer": (_, picks) => `The page couldn't compare it with the files of ${picks.join(" or ")}, because GitHub didn't answer. Ask again, or take it as a file of your own.`,
 };
@@ -102,7 +107,7 @@ export function drawFiles({ picks, offers, got, waiting, refused, answered, busy
 }
 
 function drawOne(pick, offers, file, drop) {
-  const offer = offers.get(pick), title = file?.release ? `${pick} ${file.release}` : titleOf(pick, offers);
+  const offer = offers.get(pick), title = file ? fileTitle(pick, file) : titleOf(pick, offers);
   const text = file ? [element("code", {}, file.file), element("br"), told(pick, file)] : [isOwn(pick) ? "You have it already." : offer.address ? element("code", {}, offer.address.split("/").at(-1)) : `Take the file for your reader from ${offer.from}.`];
   const side = file ? button("Another file", () => drop(pick), { ariaLabel: `Another file for ${title}` }) : isOwn(pick) ? null : link(offer.address ? "Download" : "Open its page", offer.address ?? offer.page);
   return element("li", { className: "get" }, element("span", {}, element("strong", {}, title), element("small", {}, text)), side);

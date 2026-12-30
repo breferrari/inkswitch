@@ -35,7 +35,7 @@ test("what cannot stay leaves only the ways without it", () => {
   assert.deepEqual(allowed([undone, empty]), { both: false, one: false, out: [false, false] });
 });
 
-const file = (more = {}) => ({ whose: null, name: null, compare: () => "another", ...more });
+const file = (more = {}) => ({ whose: null, name: null, compare: () => "another", isAnother: () => false, ...more });
 const says = (of) => (pick) => of[pick];
 
 test("a file goes where its checksum says, whatever else is open", () => {
@@ -51,6 +51,15 @@ test("a file that no checksum names is only taken where there is none to compare
   assert.deepEqual(place(["N"], new Map(), file({ compare: says({ N: "no-list" }) })), { at: "N" });
   assert.deepEqual(place(["A", "N"], new Map(), file({ compare: says({ A: "another", N: "no-list" }) })), { at: "N" });
   assert.deepEqual(place(["A"], new Map([["A", {}]]), file()), { why: "enough", instead: [] });
+});
+
+test("a file that calls itself another firmware does not take the place of one by itself", () => {
+  const nightly = (more) => file({ compare: says({ N: "no-list", M: "no-list", A: "no-answer" }), isAnother: (pick) => pick === "N", ...more });
+  assert.deepEqual(place(["N"], new Map(), nightly()), { why: "calls-itself", instead: ["N"] });
+  assert.deepEqual(place(["N", "M"], new Map(), nightly()), { at: "M" });
+  assert.deepEqual(place(["N", OWN[0]], new Map(), nightly()), { at: OWN[0] });
+  assert.deepEqual(place(["N", "A"], new Map(), nightly()), { why: "no-answer", instead: ["N", "A"] }, "a list that comes can still say it");
+  assert.deepEqual(place(["N"], new Map(), nightly({ whose: "N" })), { at: "N" }, "the checksum says more than the name");
 });
 
 test("where it could be two the owner is asked, unless it says itself", () => {

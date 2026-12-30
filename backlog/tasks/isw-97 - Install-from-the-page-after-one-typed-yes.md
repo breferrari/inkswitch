@@ -4,9 +4,9 @@ title: Install from the page after one typed yes
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-29T22:18:23Z'
+updated_date: '2026-12-30T06:17:53Z'
 field_updated_at:
-  content: '2026-12-29T22:18:23.437Z'
+  content: '2026-12-30T06:17:53.013Z'
 labels:
   - phase-5
   - US3
@@ -47,4 +47,6 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 
 <!-- SECTION:NOTES:BEGIN -->
 The starting points: a reader with the stock firmware alone, one with another firmware alone, and one with inkswitch and two firmwares. Each also with the second slot running.
+
+From ISW-96: what the list says before the yes of a firmware's own update, and of where it was seen (FR-020), goes by the file: by its checksum, or by what it calls itself. It does not go by the name of the choice that the file was given for. Where the file cannot tell, the list says that it is not known.
 <!-- SECTION:NOTES:END -->

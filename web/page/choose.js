@@ -1,8 +1,8 @@
 // Leads through the choice: how many new firmwares, which ones, and their files. The reader is not needed for it, and nothing is written.
 import { madeForAnother } from "../reader/look.js";
-import { asOwn, into, isChosen, isOwn, nothing, place } from "./choice.js";
+import { asOwn, into, isChosen, nothing, place } from "./choice.js";
 import { drawStop } from "./connect.js";
-import { drawChoose, drawFiles, drawNoChoice, drawReady, titleOf } from "./firmwares.js";
+import { drawChoose, drawFiles, drawNoChoice, drawReady, fileTitle } from "./firmwares.js";
 import { fill } from "./releases.js";
 
 /**
@@ -53,7 +53,7 @@ export function choose(session) {
     const without = (one) => (waiting = waiting.filter((other) => other !== one));
     const put = (one, pick) => {
       without(one);
-      got.set(pick, Object.assign(one, { said: isOwn(pick) ? "own" : one.compare(pick) }));
+      got.set(pick, one);
       settleAll();
       redraw();
     };
@@ -108,11 +108,13 @@ export function choose(session) {
       before = waiting.length;
       for (const one of waiting) {
         const known = lists.whose(one.seen);
-        Object.assign(one, { whose: known?.firmware ?? null, release: known?.version ?? null, compare: (pick) => lists.compare(pick, one.seen) });
+        Object.assign(one, { whose: known?.firmware ?? null, release: known?.version ?? null, compare: (pick) => lists.compare(pick, one.seen), isAnother: (pick) => lists.is_another(pick, one.seen) });
         one.says = place(choice.picks, got, one);
         const { at } = one.says;
         if (!at) continue;
-        got.set(at, Object.assign(one, { said: isOwn(at) ? "own" : one.compare(at) }));
+        const before = got.get(at);
+        if (before && before.file !== one.file) refused.push({ file: before.file, why: `it gave its place to ${one.file}, which is ${fileTitle(at, one)}` });
+        got.set(at, one);
         waiting = waiting.filter((other) => other !== one);
       }
     }
@@ -124,8 +126,7 @@ export function choose(session) {
     const after = slots.map((slot, i) => {
       const pick = choice.picks[goes.indexOf(i)];
       if (!pick) return { title: slot.name ?? "A firmware that doesn't say its name", text: "It stays." };
-      const file = got.get(pick);
-      return { title: file.release ? `${pick} ${file.release}` : isOwn(pick) ? [file.name, file.version].filter(Boolean).join(" ") || titleOf(pick, offers) : pick, text: "It is new." };
+      return { title: fileTitle(pick, got.get(pick)), text: "It is new." };
     });
     show(drawReady(after, () => files(), rest()));
   }

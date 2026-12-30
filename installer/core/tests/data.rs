@@ -6,7 +6,7 @@ mod support;
 use std::fs;
 
 use inkswitch_core::models::{models, Model, Support};
-use inkswitch_core::releases::{releases, Firmware, Known, Offered, Place, Source};
+use inkswitch_core::releases::{releases, Channel, Firmware, Known, Offered, Place, Source};
 use inkswitch_core::Profile;
 use support::{repository, sources};
 
@@ -113,6 +113,19 @@ fn a_model_that_does_not_fit_is_refused() {
     ] {
         refused(read_models, &text, from, to, why);
     }
+}
+
+#[test]
+fn only_a_build_of_the_night_may_have_the_name_of_its_release() {
+    let all = read_releases(&file("releases.toml")).unwrap();
+    for one in &all {
+        assert!(one.may_call_itself(&one.name) && !one.may_call_itself("") && !one.may_call_itself("Nobody's"));
+        for other in all.iter().filter(|other| other.name != one.name) {
+            let is_its_release = one.channel == Channel::Nightly && one.name.starts_with(&format!("{} ", other.name));
+            assert_eq!(one.may_call_itself(&other.name), is_its_release, "{} {}", one.name, other.name);
+        }
+    }
+    assert!(all.iter().any(|one| all.iter().any(|other| one.name != other.name && one.may_call_itself(&other.name))));
 }
 
 #[test]

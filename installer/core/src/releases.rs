@@ -31,6 +31,15 @@ pub struct Firmware {
     pub not_seen_to_work: Vec<NotSeen>,
 }
 
+impl Firmware {
+    /// Whether a file of this firmware may call itself so. A build of the night has the name of its release.
+    #[must_use]
+    pub fn may_call_itself(&self, name: &str) -> bool {
+        let of_release = || self.name.strip_prefix(name).is_some_and(|rest| rest.starts_with(' '));
+        self.name == name || (self.channel == Channel::Nightly && of_release())
+    }
+}
+
 /// How often a firmware comes out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channel {

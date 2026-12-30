@@ -41,7 +41,7 @@ export const isChosen = (choice, slots) => into(choice, slots).length > 0 && cho
 
 /**
  * Where a file goes. `got` has the picks that have one. `file.whose` is the firmware that its checksum names, `file.name` what it calls itself, and
- * `file.compare(pick)` what the project's list says of it. Gives `at`, the pick; or `ask`, the picks it may be; or `why`, with the picks that it could
+ * `file.compare(pick)` what the project's list says of it, and `file.isAnother(pick)` whether it calls itself another known firmware. Gives `at`, the pick; or `ask`, the picks it may be; or `why`, with the picks that it could
  * be a file of the owner's own for, `instead`.
  */
 export function place(picks, got, file) {
@@ -51,12 +51,13 @@ export function place(picks, got, file) {
     return own.length ? { at: own[0] } : { why: "not-chosen", instead: [] };
   }
   const said = new Map(named.map((pick) => [pick, file.compare(pick)]));
-  const can = open.filter((pick) => isOwn(pick) || said.get(pick) === "no-list");
+  const free = named.filter((pick) => said.get(pick) === "no-list"), can = [...free.filter((pick) => !file.isAnother(pick)), ...own];
   const calls = can.filter((pick) => pick === file.name);
   if (can.length > 1 && own.length < can.length) return calls.length === 1 && !own.length ? { at: calls[0] } : { ask: can };
   if (can.length) return { at: can[0] };
   if (!open.length) return { why: "enough", instead: [] };
-  return { why: named.some((pick) => said.get(pick) === "no-answer") ? "no-answer" : "another", instead: open };
+  const why = named.some((pick) => said.get(pick) === "no-answer") ? "no-answer" : free.length ? "calls-itself" : "another";
+  return { why, instead: why === "calls-itself" ? free : open };
 }
 
 /** The same choice, with a file of the owner's own in the place of a firmware. */

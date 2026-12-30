@@ -103,7 +103,7 @@ test("without an answer from GitHub it says so, and takes a file as the owner's 
   assert.doesNotMatch(await page.run(text), /no file with this checksum|gives no checksum/);
   assert.equal(await page.run(`${go}.disabled`), true);
   await click(page, "Take it as a file of my own");
-  await says(page, /A file of your own.*new\.binIt calls itself new one 9\.1\. Nothing was compared, only that the file is whole/);
+  await says(page, /new one 9\.1new\.binIt calls itself new one 9\.1\. Nothing was compared, only that the file is whole/);
   await page.press("(b) => b.textContent === 'Go on'");
   assert.match(await page.run(text), /Second slotnew one 9\.1It is new/);
 });
@@ -136,6 +136,39 @@ test("a project without a list takes the file that is left, and nothing is said 
   await give(page, [["left.bin", described("left", "3")]]);
   await says(page, /left\.binNothing was compared/);
   assert.equal(await page.run(`${go}.textContent`), "Go on");
+});
+
+test("a file that calls itself another firmware is not taken for the chosen one", async () => {
+  const { page } = await atChoice([ONE, null], { answers: {} }), plain = free.find(({ name }) => !listed.some((one) => name.startsWith(one.name)));
+  await count(page, 1);
+  await card(page, plain.name);
+  await page.press("(b) => b.textContent === 'Go on'");
+  await give(page, [["wrong.bin", described(listed[0].name, "9.1")]]);
+  await says(page, new RegExp(`wrong\\.bin.*It calls itself ${listed[0].name}, and not ${plain.name}`));
+  assert.equal(await page.run(`${go}.disabled`), true);
+  await click(page, "Take it as a file of my own");
+  await says(page, new RegExp(`${listed[0].name}wrong\\.bin.*Nothing was compared`));
+});
+
+test("a file has the name that its checksum gives, and one that takes the place of another says so", async () => {
+  const { page } = await atChoice([ONE, null]), [first] = listed;
+  await count(page, 1);
+  await card(page, "A file of your own");
+  await page.press("(b) => b.textContent === 'Go on'");
+  await give(page, [["mine.bin", NEW[0]]]);
+  await says(page, new RegExp(`${first.name} 9\\.1mine\\.binGitHub has the same checksum for it`));
+  await page.press("(b) => b.textContent === 'Go on'");
+  assert.match(await page.run(text), new RegExp(`Second slot${first.name} 9\\.1It is new`));
+  await page.press("(b) => b.textContent === 'Back'");
+  await page.press("(b) => b.textContent === 'Back'");
+  await count(page, 2);
+  await card(page, first.name);
+  await card(page, listed[1].name);
+  await page.press("(b) => b.textContent === 'Go on'");
+  await give(page, [["old.bin", OLD]]);
+  await says(page, /old\.binGitHub has the same/);
+  await give(page, [["new.bin", NEW[0]]]);
+  await says(page, /old\.bin.*It gave its place to new\.bin, which is .* 9\.1/);
 });
 
 test("one that was not seen to work is refused under any name, and as one's own too", async () => {

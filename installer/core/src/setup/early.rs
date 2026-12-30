@@ -21,6 +21,7 @@ pub fn against_keeping(slot: &Slot, number: u8, model: &str, known: &[Firmware])
     if slot.update == Some(Update::Undone) {
         return Some(SetupRefusal::Undone(number));
     }
+    // A whole slot always has its sum. The others hold nothing that could be kept.
     let own = slot.own.as_ref().map(|(name, version)| (name.as_str(), version.as_str()));
     let (why, is_that_file) = not_seen(known, model, &slot.sha256?, own)?;
     let (version, way) = (why.version.clone(), why.way.clone());

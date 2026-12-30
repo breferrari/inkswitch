@@ -145,6 +145,13 @@ impl Lists {
         })
     }
 
+    /// Whether the file calls itself by the name of a known firmware that is not this one.
+    #[must_use]
+    pub fn is_another(&self, name: &str, file: &File) -> bool {
+        let is_not_this = |own: &&String| self.of(name).is_some_and(|(firmware, _)| !firmware.may_call_itself(own));
+        file.name.as_ref().filter(is_not_this).is_some_and(|own| self.of(own).is_some())
+    }
+
     /// What the project's list says of a file that is given as this firmware: `same`, `another`, `no-list` or `no-answer`.
     #[must_use]
     pub fn compare(&self, name: &str, file: &File) -> Option<String> {
