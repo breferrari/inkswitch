@@ -5,7 +5,7 @@
 | Object | Gives |
 |---|---|
 | `models()`, `releases()` | The data of `profiles/`, read and checked |
-| `Check` | The next question to the chip, and at the end the report: model, locks, table, slots, inkswitch, refusals. With `Lists`, also the refusal of a reader that holds a firmware made for another model |
+| `Check` | The next question to the chip, and at the end the report: model, locks, table, slots, inkswitch, refusals. With `Lists`, also the refusal of a reader that holds a firmware made for another model. |
 | `Backup` | From a file and its description: whole or why not, whether it equals the reader, what is in it. Its description as text for a new one: for that it asks the chip for the two words of the reader's address. Beside it only `Work` reads them, and the page never shows them |
 | `Lists` | From the releases that the page got: which file a slot holds, if it was made for another model |
 | `File` | From a picked file: what it is, version, length, hash, whether it fits a slot and why not |

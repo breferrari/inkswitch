@@ -49,6 +49,8 @@ pub struct Check {
     closer: bool,
     slot: Option<u8>,
     overview: Option<Overview>,
+    /// Whether the slots were compared with the releases.
+    is_compared: bool,
     /// The file in a slot that was released for another model.
     for_another: Option<String>,
 }
@@ -74,6 +76,7 @@ impl Check {
             closer: false,
             slot: None,
             overview: None,
+            is_compared: false,
             for_another: None,
         })
     }
@@ -139,8 +142,10 @@ impl Check {
     }
 
     /// Compares what is in the slots with the releases. A firmware that was made for another model then stands against this reader, in
-    /// [`Check::found`]. Lists that did not come say nothing.
+    /// [`Check::found`]. Lists that did not come say nothing. Without this call there is no
+    /// [`Check::backup`].
     pub fn compare(&mut self, lists: &Lists) {
+        self.is_compared = self.overview.is_some();
         let slots = self.overview.iter().flat_map(|overview| &overview.slots);
         self.for_another = slots.filter_map(|slot| slot.sha256.as_deref()).find_map(|sum| lists.for_another(sum));
     }
@@ -151,11 +156,11 @@ impl Check {
         self.closer = self.found().is_some_and(|found| found.stop.is_none());
     }
 
-    /// Begins a backup of this reader, once nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
+    /// Begins a backup of this reader, once its slots were compared with the releases, nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
     /// version, and `date` the day as `2027-01-31`.
     #[must_use]
     pub fn backup(&self, tool: &str, date: &str) -> Option<Backup> {
-        let is_sound = self.found().is_some_and(|found| found.stop.is_none());
+        let is_sound = self.is_compared && self.found().is_some_and(|found| found.stop.is_none());
         let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
         let revision = self.answers.revision()?.to_owned();
         Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
@@ -222,7 +227,7 @@ impl Found {
     /// With a firmware of another model in a slot. What stood against the reader before comes first.
     fn against(mut self, file: &str) -> Self {
         self.stop.get_or_insert_with(|| "other-model".to_owned());
-        self.reasons.push(format!("it is the file {file}"));
+        self.reasons.push(format!("a slot holds the file {file}, which was released for another model"));
         self
     }
 
