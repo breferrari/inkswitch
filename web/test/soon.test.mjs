@@ -40,6 +40,18 @@ test("its icons are there where the page links to them", () => {
   for (const link of links) assert.match(readFileSync(join(folder, "inkswitch", link), "latin1"), link.endsWith(".svg") ? /^<svg / : /^\x89PNG/);
 });
 
+test("a search engine and a shared link get a title, a description, the address and a picture that is there", () => {
+  const html = readFileSync(join(folder, "inkswitch/index.html"), "utf8");
+  const about = /<meta name="description" content="([^"]+)">/.exec(html)[1];
+  assert.ok(about.length > 80 && about.length <= 160, `${about.length}: ${about}`);
+  const address = /<link rel="canonical" href="([^"]+)">/.exec(html)[1];
+  assert.equal(/og:image" content="([^"]+)"/.exec(html)[1], `${address}icons/card.png`);
+  const card = readFileSync(join(folder, "inkswitch/icons/card.png"));
+  assert.deepEqual([card.readUInt32BE(16), card.readUInt32BE(20)], [1200, 630]);
+  assert.equal(JSON.parse(/ld\+json">(.+?)<\/script>/.exec(html)[1]).url, address);
+  for (const file of ["robots.txt", "sitemap.xml"]) assert.ok(readFileSync(join(folder, "inkswitch", file), "utf8").includes(address), file);
+});
+
 test("the licences of its fonts are there where the page links to them", () => {
   const links = [...readFileSync(join(folder, "inkswitch/index.html"), "utf8").matchAll(/href="(fonts\/[^"]+)"/g)].map((found) => found[1]);
   assert.equal(links.length, 2);
@@ -50,6 +62,6 @@ test("nothing is left to fill in, and it can ask for no port and no other place"
   const files = readdirSync(join(folder, "inkswitch"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
   for (const file of files.filter((name) => /\.(js|html|css)$/.test(name))) {
     const text = readFileSync(file, "utf8");
-    assert.doesNotMatch(text, /\{\{|undefined|navigator\.|\bfetch\(|https?:\/\/(?!github\.com\/breferrari["\/]|brennoferrari\.com")/, file);
+    assert.doesNotMatch(text, /\{\{|undefined|navigator\.|\bfetch\(|https?:\/\/(?!github\.com\/breferrari["\/]|(inkswitch\.)?brennoferrari\.com["\/]|schema\.org")/, file);
   }
 });
