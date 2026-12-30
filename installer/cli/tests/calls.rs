@@ -168,6 +168,37 @@ fn remove(bench: &Bench, keep: &'static str) -> Vec<&'static str> {
 
 #[cfg(feature = "untried")]
 #[test]
+fn sets_up() {
+    record(
+        "setup",
+        &[
+            Case {
+                title: "a new firmware beside one that stays",
+                reader: two,
+                prepare: |b| {
+                    image(b);
+                    build(b, &built());
+                    let files = vec!["--backup", "@/new.bin", "--build", "@/build", "--first", "@/three.bin"];
+                    [files, vec!["--second", "keep", "--first-name", "Three", "--second-name", "Two"]].concat()
+                },
+            },
+            Case {
+                title: "two new firmwares over inkswitch",
+                reader: with_inkswitch,
+                prepare: |b| {
+                    image(b);
+                    build(b, &built());
+                    let files = vec!["--backup", "@/new.bin", "--build", "@/build", "--first", "@/three.bin"];
+                    let more = vec!["--second", "@/three.bin", "--first-name", "Here", "--second-name", "There"];
+                    [files, more, vec!["--start", "2"]].concat()
+                },
+            },
+        ],
+    );
+}
+
+#[cfg(feature = "untried")]
+#[test]
 fn restores_to_another_reader() {
     record(
         "restore-other-reader",

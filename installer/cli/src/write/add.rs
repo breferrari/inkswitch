@@ -10,7 +10,7 @@ use inkswitch_core::lead::{Found, Job, Work};
 use inkswitch_core::Revisions;
 
 use crate::ask;
-use crate::write::own::{Change, Own, Went};
+use crate::write::own::{Change, Own, Went, Writes};
 use crate::write::steps::Hands;
 use crate::write::words::ask_name;
 use crate::write::{Outcome, Reader, FIRMWARES};
@@ -96,7 +96,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         let now = words::Now { begin: found.begin, unsaved };
         words::explain(&new, &addition, &now, port, profile, &own.place, out)
     };
-    match own.carry_out((hands, &job, &addition.steps), &CHANGE, true, &explain, input, out)? {
+    let writes = Writes { hands, job: &job, steps: &addition.steps, originals: None };
+    match own.carry_out(&writes, &CHANGE, true, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
         Went::Done => drop(words::done(&new, &addition, &own.place, out)),

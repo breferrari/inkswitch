@@ -3,6 +3,9 @@
 mod backup;
 mod esptool;
 mod files;
+// What only an untried command asks for.
+#[cfg_attr(not(feature = "untried"), allow(dead_code))]
+mod known;
 mod pieces;
 mod ports;
 mod say;
@@ -13,9 +16,10 @@ mod write;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
-use inkswitch_core::{check, Answers, Operation, Profile, ProfileError, Refusal, Report, Step};
+use inkswitch_core::{check, Answers, Operation, Profile, Refusal, Report, Step};
 
 pub use esptool::{arguments, Run, COMMANDS};
+pub use known::profiles;
 pub use ports::{list, Port};
 
 use backup::Place;
@@ -46,9 +50,14 @@ usage: inkswitch check [--port <port>] [--esptool <file>]
 ";
 
 const USAGE_UNTRIED: &str = "
+       inkswitch setup --backup <new file> --build <folder> --first <keep or file> --second <keep or file>
+                       [--first-name <name>] [--second-name <name>] [--start <1 or 2>] [--port <port>] [--esptool <file>]
        inkswitch remove --keep <1 or 2> --backup <new file> --originals <file> [--port <port>] [--esptool <file>]
        inkswitch restore <file> --other-reader --backup <new file> [--port <port>] [--esptool <file>]
 
+  setup    Sets up both slots at once, on a reader with or without inkswitch, after a typed yes: each keeps what is
+           there, or gets a firmware from a file, which is an app image or a maker's full package.
+           Makes a full backup into the new file first. The folder has bootloader.bin and inkswitch_menu.bin.
   remove   Takes inkswitch off the reader and keeps the firmware in the first or the second slot, after a typed yes.
            Makes a full backup into the new file first. The originals are the file beside the backup from before the
            install that ends in .originals.
@@ -74,15 +83,6 @@ pub enum End {
     Refusal = 2,
 }
 
-/// Every profile that this program was built with.
-///
-/// # Errors
-/// If one of them cannot be read.
-pub fn profiles() -> Result<Vec<Profile>, ProfileError> {
-    let files: &[(&str, &str, &str)] = &include!(concat!(env!("OUT_DIR"), "/profiles.rs"));
-    files.iter().map(|(_, profile, table)| Profile::parse(profile, table)).collect()
-}
-
 #[derive(Default)]
 struct Options<'a> {
     port: Option<&'a str>,
@@ -95,6 +95,7 @@ struct Options<'a> {
     originals: Option<&'a str>,
     slot: Option<&'a str>,
     other_reader: bool,
+    both: write::setup::Options<'a>,
 }
 
 /// `None` for anything that is not understood, and for an option that is there twice.
@@ -109,6 +110,11 @@ fn options<'a>(mut args: impl Iterator<Item = &'a str>) -> Option<Options<'a>> {
             "--keep" => &mut options.keep,
             "--originals" => &mut options.originals,
             "--slot" => &mut options.slot,
+            "--first" => &mut options.both.first,
+            "--second" => &mut options.both.second,
+            "--first-name" => &mut options.both.first_name,
+            "--second-name" => &mut options.both.second_name,
+            "--start" => &mut options.both.start,
             "--other-reader" if !options.other_reader => {
                 options.other_reader = true;
                 continue;
@@ -161,11 +167,13 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
         originals,
         slot,
         other_reader,
+        both,
     }) = options
     else {
         return usage(out);
     };
-    if other_reader && command != Some("restore") {
+    let is_setup = cfg!(feature = "untried") && command == Some("setup");
+    if other_reader && command != Some("restore") || both != write::setup::Options::default() && !is_setup {
         return usage(out);
     }
     if !offered(command, other_reader) {
@@ -207,6 +215,18 @@ pub fn run(args: &[String], ports: &[Port], input: &mut dyn BufRead, out: &mut d
         (Some("remove"), Some(file), None, None, [], (Some(keep @ ("1" | "2")), Some(originals), None)) => {
             match write::remove::prepare(file, originals, u8::from(keep == "2"), out)? {
                 Some(ready) => Task::Write(write::Task::Remove(Box::new(ready))),
+                None => return Ok(End::Refusal),
+            }
+        }
+        #[cfg(feature = "untried")]
+        (Some("setup"), Some(backup), None, Some(build), [], (None, None, None)) => {
+            let (Some(first), Some(second), None | Some("1" | "2")) = (both.first, both.second, both.start) else {
+                return usage(out);
+            };
+            let wanted = [(first, both.first_name), (second, both.second_name)];
+            let start = both.start.map(|s| u8::from(s == "2"));
+            match write::setup::prepare(backup, build, wanted, start, out)? {
+                Some(ready) => Task::Write(write::Task::Setup(Box::new(ready))),
                 None => return Ok(End::Refusal),
             }
         }

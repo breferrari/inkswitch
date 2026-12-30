@@ -11,7 +11,7 @@ use inkswitch_core::{Inkswitch, Profile};
 
 use crate::ask;
 use crate::esptool::{Esptool, Problem};
-use crate::write::own::{Change, Own, Went};
+use crate::write::own::{Change, Own, Went, Writes};
 use crate::write::steps::Hands;
 use crate::write::{build, waiting, Outcome, Reader};
 
@@ -78,7 +78,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     let explain = |found: &Found, out: &mut dyn Write| {
         words::explain(&update, found.begin, report, port, profile, &own.place, out)
     };
-    match own.carry_out((hands, &job, &update.steps), &CHANGE, whole, &explain, input, out)? {
+    let writes = Writes { hands, job: &job, steps: &update.steps, originals: None };
+    match own.carry_out(&writes, &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
         Went::Done => drop(words::done(&update, &own.place, out)),

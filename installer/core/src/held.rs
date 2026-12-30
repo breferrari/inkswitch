@@ -1,7 +1,7 @@
 //! What the slots hold once inkswitch is there, and the writes that change what starts.
 use crate::backup::CheckedBackup;
 use crate::chip::{id_of, FlashRange};
-use crate::image::{Content, Image};
+use crate::image::{self, Content, Image};
 use crate::list::{choice, Places};
 use crate::names;
 use crate::otadata::Otadata;
@@ -54,6 +54,31 @@ pub(crate) fn whole(backup: &CheckedBackup, places: &Places, content: &Content, 
     let offset = places.slots.get(usize::from(slot))?.offset;
     let bytes = backup.part(offset, image.length).filter(|b| image.starts(b, id_of(&backup.chip)))?;
     Some(Piece { offset, bytes: bytes.to_vec() })
+}
+
+/// The firmware at the start of `now`, if it is whole and none of those that are known. `saved` are in a backup, and `written`
+/// may have been written by a run that was cut.
+///
+/// Without a hash a piece of an image passes for a whole one if its checksum of one byte fits by chance. Then a piece of one
+/// that was being written is left out.
+pub(crate) fn unsaved(
+    slot: u8,
+    now: &[u8],
+    chip: &str,
+    saved: &[&[u8]],
+    written: &[&[u8]],
+    rules: &str,
+) -> Option<Held> {
+    let read = |at: u32, n: u32| now.get(at as usize..)?.get(..n as usize).map(<[u8]>::to_vec);
+    let Ok(Content::Image(image)) = image::read(u32::try_from(now.len()).ok()?, |at, n| read(at, n).ok_or(())) else {
+        return None;
+    };
+    let bytes = now.get(..image.length as usize).filter(|b| image.starts(b, id_of(chip)))?;
+    let same_start = |other: &[u8]| bytes.iter().zip(other).take(4096).all(|(a, b)| a == b);
+    let known = saved.iter().chain(written).any(|b| b.starts_with(bytes))
+        || (image.sha256.is_none() && written.iter().any(|b| same_start(b)));
+    let own_name = image.details.as_ref().map(|d| d.name.as_str());
+    (!known).then(|| Held { slot, name: names::suggest(own_name, bytes, rules) })
 }
 
 /// The writes as a list that can be cut anywhere. All of them are inside `ranges`, which have an offset and a size.

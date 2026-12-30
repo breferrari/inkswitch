@@ -2,19 +2,17 @@
 
 mod words;
 
-use std::fs;
 use std::io::{self, BufRead, Write};
 
-use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
-use inkswitch_core::install::{firmwares, plan, Built, Plan};
+use inkswitch_core::backup::{CheckedBackup, Description};
+use inkswitch_core::install::{firmwares, plan, Built};
 use inkswitch_core::lead::{Job, Lead, Why, Work};
 use inkswitch_core::{Inkswitch, Refusal};
 
 use crate::backup::{load, Place};
-use crate::files::{there, with_ending, write_whole};
 use crate::write::steps::{say, Ended, Hands};
 use crate::write::words::way_back;
-use crate::write::{build, note, typed, Outcome, Reader, FIRMWARES};
+use crate::write::{build, note, originals, typed, Outcome, Reader, FIRMWARES};
 use crate::{ask, say};
 
 /// The ending of the note beside the backup that an install began from.
@@ -103,11 +101,14 @@ pub(super) fn run(
         return Ok(Outcome::Done);
     }
     let mut last = |out: &mut dyn Write| {
-        let saved = save_originals(ready, &plan).and_then(|()| note(&ready.place, NOTE, "an install begins"));
-        if let Err(e) = &saved {
-            writeln!(out, "The original loader and table cannot be saved beside the backup: {e}.")?;
+        if !originals::save(&ready.place, &ready.description, &plan.originals, out)? {
+            return Ok(false);
         }
-        Ok(saved.is_ok())
+        let noted = note(&ready.place, NOTE, "an install begins");
+        if let Err(e) = &noted {
+            writeln!(out, "The note beside the backup cannot be written: {e}.")?;
+        }
+        Ok(noted.is_ok())
     };
     // The notes are a help for later. Without them the install is as good.
     let noted = |step: &str| drop(note(&ready.place, NOTE, step));
@@ -142,20 +143,4 @@ fn nothing(why: &Why, out: &mut dyn Write) -> io::Result<()> {
         }
         why => writeln!(out, "inkswitch cannot be installed: {why}."),
     }
-}
-
-/// The original loader and table, with a description like that of a backup. An earlier run may have saved them already.
-fn save_originals(ready: &Ready, plan: &Plan) -> io::Result<()> {
-    let file = with_ending(&ready.place.file, ".originals");
-    let description = Description { hashes: Hashes::of(&plan.originals), ..ready.description.clone() };
-    let files = [(with_ending(&file, ".toml"), description.to_text().into_bytes()), (file, plan.originals.clone())];
-    for (path, bytes) in files {
-        if !there(&path) {
-            write_whole(&path, |file| file.write_all(&bytes))?;
-        } else if fs::symlink_metadata(&path)?.is_symlink() || fs::read(&path)? != bytes {
-            let name = path.display();
-            return Err(io::Error::other(format!("{name} is there, and is not from this backup")));
-        }
-    }
-    Ok(())
 }
