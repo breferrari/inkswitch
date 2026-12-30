@@ -241,7 +241,14 @@ fn two_firmwares_are_marked() {
     it.has_build(&built());
     let (end, out, log) = it.update(YES);
     assert_eq!((end, count(&log, "write-flash")), (End::Success, 1), "{out}");
-    has(&out, &["Both slots are marked as read-only", "as the last step"]);
+    has(
+        &out,
+        &[
+            "Both slots are marked as read-only",
+            "That was tried on an emulated reader, and not on a real one",
+            "as the last step",
+        ],
+    );
     assert!(it.flash() == it.before, "more than the table differs from a reader that was marked at once");
 
     for (number, how) in [(1, "middle"), (2, "middle"), (3, "before"), (3, "middle"), (3, "wrong")] {

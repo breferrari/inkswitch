@@ -399,7 +399,13 @@ fn the_slots_are_marked_at_the_end() {
     assert!(want[0x8000..0x8C00] == support::marked_table()[..]);
     has(
         &out[..out.find("Type yes").unwrap()],
-        &["Both slots are marked as read-only", "use inkswitch add", "as the last step", "it needs USB"],
+        &[
+            "Both slots are marked as read-only",
+            "use inkswitch add",
+            "That was tried on an emulated reader, and not on a real one",
+            "as the last step",
+            "it needs USB",
+        ],
     );
     assert!(!out.contains("The loader, the partition table and the card stay"), "{out}");
     for how in ["before", "middle", "after", "wrong"] {

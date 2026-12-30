@@ -105,6 +105,7 @@ pub(super) fn same_places(out: &mut dyn Write) -> io::Result<()> {
 pub(super) fn kept_apart(two: [(&str, Keeps); 2], out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "  Both slots are marked as read-only, so that no firmware puts its own update over the other one.")?;
     writeln!(out, "  A firmware refuses its own updates then. To update one, use inkswitch add with the new file.")?;
+    writeln!(out, "  That was tried on an emulated reader, and not on a real one yet.")?;
     for (name, keeps) in two {
         match keeps {
             Keeps::Yes => {}
