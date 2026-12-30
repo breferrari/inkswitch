@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = fileURLToPath(new URL(".", import.meta.url));
-const PARTS = ["style.css", "fonts", "soon/main.js", "page/drawn-reader.js", "page/menu.js", "page/element.js"];
+const PARTS = ["style.css", "fonts", "icons", "soon/main.js", "page/drawn-reader.js", "page/menu.js", "page/element.js"];
 const read = (path) => readFileSync(join(WEB, path), "utf8");
 
 /** The entries of a file in profiles/, each with its plain values. The rules check the files as a whole. */
@@ -17,7 +17,10 @@ const firmwares = entries("releases.toml", "firmware").filter((value) => value("
 const names = firmwares.map((value) => value("name"));
 const rows = firmwares.slice(0, 2).map((value) => ({ name: value("name"), version: value("version") }));
 const escaped = (text) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
+const ADDRESS = "https://inkswitch.brennoferrari.com/";
 const fill = {
+  address: ADDRESS,
+  about: escaped(`Keep two firmwares on one e-ink reader, custom or original, and pick one in a menu when it starts. Works with ${new Intl.ListFormat("en").format(names)}.`),
   logo: /<svg [^>]*class="logo".*?<\/svg>/s.exec(read("index.html"))[0],
   rows: escaped(JSON.stringify(rows)),
   model: escaped(`${model("brand")} ${model("name")}`),
@@ -29,4 +32,6 @@ rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 for (const part of PARTS) cpSync(join(WEB, part), join(to, part), { recursive: true });
 writeFileSync(join(to, "index.html"), read("soon/index.html").replace(/\{\{(\w+)\}\}/g, (_, name) => fill[name]));
+writeFileSync(join(to, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ADDRESS}sitemap.xml\n`);
+writeFileSync(join(to, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ADDRESS}</loc></url></urlset>\n`);
 console.log(to);
