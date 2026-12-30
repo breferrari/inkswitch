@@ -185,7 +185,8 @@ impl Lists {
         };
         let found = files.map(|files| firmware.by_version(&self.model, files)).unwrap_or_default();
         let current = one(if nightly { "nightly" } else { "current" }, found.first().copied());
-        std::iter::once(current).chain(found.get(1).map(|file| one("previous", Some(file)))).collect()
+        let before = found.get(1).filter(|_| !nightly); // the card of the release has one previous version
+        std::iter::once(current).chain(before.map(|file| one("previous", Some(file)))).collect()
     }
 
     fn of(&self, name: &str) -> Option<&(Firmware, Option<Vec<Offered>>)> {

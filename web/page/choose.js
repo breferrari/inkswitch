@@ -103,7 +103,7 @@ export function choose(session) {
     }
   }
 
-  /** The pick for what a checksum said, whether it can be chosen here or not. Without a version there is only one. */
+  /** The pick for what a checksum said, whether it can be chosen here or not. Only a project without a list gives no version, and it has one. */
   function pickOf({ firmware, version }) {
     const found = [...offers].find(([, offer]) => offer.firmware === firmware && (!version || offer.version === version));
     return found?.[0] ?? `${firmware} ${version}`;
