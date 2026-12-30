@@ -9,7 +9,8 @@ use crate::steps::Part;
 /// What a reader does that is started now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
-    /// This run wrote nothing. The reader is as it was found.
+    /// This run wrote nothing, and the reader is as it was found. That does not say that it starts: an earlier run may
+    /// have been cut off, and then [`Found::begin`](super::Found) is not 0.
     Untouched,
     /// It starts a whole firmware, or the boot menu.
     Starts,

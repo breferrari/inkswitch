@@ -240,9 +240,12 @@ fn a_profile_with_a_fault_is_refused() {
 
 #[test]
 fn the_core_reaches_nothing_outside() {
-    let mut files = 0;
-    for file in fs::read_dir(repository().join("installer/core/src")).unwrap() {
-        let path = file.unwrap().path();
+    let (mut files, mut open) = (0, vec![repository().join("installer/core/src")]);
+    while let Some(path) = open.pop() {
+        if path.is_dir() {
+            open.extend(fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path()));
+            continue;
+        }
         let text = fs::read_to_string(&path).unwrap();
         for word in [
             "std::fs",

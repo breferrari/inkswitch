@@ -1,5 +1,7 @@
 //! Leads through the writes, after the typed yes.
 
+use sha2::{Digest, Sha256};
+
 use super::stop::state;
 use super::{Answer, Ask, Found, Job, Look, Looked, Place, State, Stopped, Why, Work};
 use crate::steps::{is_yes, Part, Piece};
@@ -22,12 +24,15 @@ enum At {
     Needs(usize),
     Write(usize),
     Compare(usize),
-    End,
+    /// How it ended: `None` if all is written.
+    End(Option<Stopped>),
 }
 
 /// Goes through the writes. There is none without the yes.
 pub struct Lead {
     begin: usize,
+    /// The SHA-256 of what the look found. The flash itself would be there twice.
+    seen: [u8; 32],
     at: At,
 }
 
@@ -35,7 +40,7 @@ impl Lead {
     /// `typed` is what the owner typed after they saw what is written. `None` if it is no yes.
     #[must_use]
     pub fn new(found: &Found, typed: &str) -> Option<Self> {
-        is_yes(typed).then(|| Self { begin: found.begin, at: At::Look(Look::default()) })
+        is_yes(typed).then(|| Self { begin: found.begin, seen: seen(found), at: At::Look(Look::default()) })
     }
 
     /// The write that the last question belongs to. `None` before the first one and after the end.
@@ -45,21 +50,23 @@ impl Lead {
         place(job, i)
     }
 
-    /// Takes the answer to the last question, and gives the next one or the end.
+    /// Takes the answer to the last question, and gives the next one or the end. Called after the end, it gives the same
+    /// end again.
     pub fn next<'a>(&mut self, job: &Job<'a>, answer: Answer) -> Led<'a> {
         let place = self.place(job);
-        match self.take(job, answer) {
-            Ok(Some(ask)) => Led::Ask(ask),
-            Ok(None) => {
-                self.at = At::End;
-                Led::Done
-            }
-            Err(why) => {
-                self.at = At::End;
-                let state = place.map_or(State::Untouched, |at| state(at.part, job.loader_is_damaged()));
-                Led::Stopped(Stopped { at: place, why, state })
-            }
-        }
+        let end = match &self.at {
+            At::End(end) => end.clone(),
+            _ => match self.take(job, answer) {
+                Ok(Some(ask)) => return Led::Ask(ask),
+                Ok(None) => None,
+                Err(why) => {
+                    let state = place.map_or(State::Untouched, |at| state(at.part, job.loader_is_damaged()));
+                    Some(Stopped { at: place, why, state })
+                }
+            },
+        };
+        self.at = At::End(end.clone());
+        end.map_or(Led::Done, Led::Stopped)
     }
 
     fn take<'a>(&mut self, job: &Job<'a>, answer: Answer) -> Result<Option<Ask<'a>>, Why> {
@@ -67,7 +74,7 @@ impl Lead {
             // The question may have stood there for hours, and the reader may have run or be another one since.
             (At::Look(look), answer) => match look.next(job, answer) {
                 Looked::Ask(ask) => Ok(Some(ask)),
-                Looked::Found(found) if found.begin == self.begin => {
+                Looked::Found(found) if found.begin == self.begin && seen(&found) == self.seen => {
                     self.at = At::Ready;
                     Ok(Some(Ask::Ready))
                 }
@@ -141,6 +148,10 @@ impl<'a> Job<'a> {
     fn loader_is_damaged(&self) -> bool {
         matches!(self.work, Work::List(_, steps) if steps.loader_is_damaged())
     }
+}
+
+fn seen(found: &Found) -> [u8; 32] {
+    Sha256::digest(&found.flash).into()
 }
 
 fn place(job: &Job, i: usize) -> Option<Place> {

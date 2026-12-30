@@ -98,10 +98,15 @@ fn lead(job: &Job, chip: &mut Chip, found: &Found, instead: impl Fn(usize) -> Op
                 let given = chip.answer(ask);
                 answer = instead(number).unwrap_or(given);
             }
-            Led::Done => return Ok(()),
+            Led::Done => {
+                assert_eq!(lead.next(job, failed()), Led::Done);
+                return Ok(());
+            }
             Led::Stopped(stopped) => {
-                // The end stays the end, and nothing more is asked.
-                assert!(matches!(lead.next(job, Answer::Done), Led::Stopped(_)));
+                // The end stays the end, and nothing more is asked. It still says what the reader does.
+                for late in [Answer::Done, Answer::Begin, Answer::Holds(true), failed()] {
+                    assert_eq!(lead.next(job, late), Led::Stopped(stopped.clone()));
+                }
                 assert_eq!(lead.place(job), None);
                 return Err(stopped);
             }
@@ -226,6 +231,24 @@ fn a_reader_that_changed_while_the_question_was_open_gets_nothing() {
         assert_eq!(stopped, Stopped { at: None, why, state: State::Untouched });
         assert!(chip.writes() == 0 && !chip.asked.contains(&"ready".to_owned()));
     }
+}
+
+/// Both would begin with the same write. What is there now is still not what the owner said yes to.
+#[test]
+fn another_change_in_the_same_write_is_a_change_too() {
+    let made = Made::new();
+    let menu = made.steps.writes("yes").unwrap()[0].range();
+    let cut = |upto: usize| {
+        let mut flash = made.before.clone();
+        flash[menu.start..menu.start + upto].fill(0xA5);
+        flash
+    };
+    let found = look(&made.job(), &mut Chip::new(&cut(0x1000))).unwrap();
+    let mut chip = Chip::new(&cut(0x2000));
+    let stopped = lead(&made.job(), &mut chip, &found, |_| None).unwrap_err();
+    assert_eq!((found.begin, stopped.why, stopped.state), (0, Why::Changed, State::Untouched));
+    assert_eq!(chip.writes(), 0);
+    lead(&made.job(), &mut Chip::new(&cut(0x1000)), &found, |_| None).unwrap();
 }
 
 /// Only what differs is read, in parts of 1 MB, and a list that is done has nothing left.
