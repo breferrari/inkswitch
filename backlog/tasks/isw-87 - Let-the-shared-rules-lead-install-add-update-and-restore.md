@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:12Z'
-updated_date: '2026-12-29T23:45:25Z'
+updated_date: '2026-12-30T00:01:44Z'
 field_updated_at:
   status: '2026-12-29T23:41:24.511Z'
   assignee: '2026-12-29T23:41:24.511Z'
-  content: '2026-12-29T23:45:25.336Z'
+  content: '2026-12-30T00:01:44.247Z'
 labels:
   - phase-2
 milestone: 002-web-installer
@@ -54,4 +54,8 @@ installer/core/src/lead.rs asks for one compare, read or write at a time. instal
 chip.py holds restore too, with cuts.
 
 remove and restore --other-reader go through the same loop and move with it. Both are in the record. The lead asks two things that contracts/rules-for-the-page.md does not name: the address of the reader, and whether what comes before the first write is ready. The contract is that of the page, so its rows are changed with ISW-91, after the maintainer's yes.
+
+What #7 holds: the scripts check that the lead names "may not start" for the loader and the table and for nothing else, and then start every other cut. So "starts" is seen. "May not start" is the rule that the commands had before, and no script starts those cuts. A loader that was damaged before the list is in the tests of the lead alone.
+
+New with the lead: a read that gives fewer bytes than were asked for ends the look. Before, the rules found a difference then. And after the yes, any difference from what the first look found ends it, also one after which the list would begin with the same write.
 <!-- SECTION:NOTES:END -->

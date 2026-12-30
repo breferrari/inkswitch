@@ -8,7 +8,7 @@ use std::fs;
 use inkswitch_core::models::{models, Model, Support};
 use inkswitch_core::releases::{releases, Firmware, Known, Place, Source};
 use inkswitch_core::Profile;
-use support::repository;
+use support::{repository, sources};
 
 fn file(name: &str) -> String {
     fs::read_to_string(repository().join("profiles").join(name)).unwrap()
@@ -207,9 +207,7 @@ fn a_firmware_that_does_not_fit_is_refused() {
 fn no_source_file_names_a_brand_or_a_firmware() {
     let mut names: Vec<String> = read_models(&file("models.toml")).unwrap().into_iter().map(|m| m.brand).collect();
     names.extend(read_releases(&file("releases.toml")).unwrap().into_iter().map(|f| f.name));
-    let folder = repository().join("installer/core/src");
-    for path in fs::read_dir(folder).unwrap().map(|e| e.unwrap().path()) {
-        let text = fs::read_to_string(&path).unwrap();
+    for (path, text) in sources() {
         for name in &names {
             assert!(!text.contains(name.as_str()), "{} names {name}", path.display());
         }

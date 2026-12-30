@@ -11,7 +11,7 @@ use inkswitch_core::{
     check, Answers, FlashRange, Inkswitch, Layout, Loader, Lock, Missing, Note, Operation, Profile, Refusal, Report,
     Step,
 };
-use support::{profile, profile_texts, repository, Reader, FUSES};
+use support::{profile, profile_texts, repository, sources, Reader, FUSES};
 
 fn report(change: impl FnOnce(&mut Reader)) -> Report {
     let mut reader = Reader::as_sold();
@@ -240,13 +240,8 @@ fn a_profile_with_a_fault_is_refused() {
 
 #[test]
 fn the_core_reaches_nothing_outside() {
-    let (mut files, mut open) = (0, vec![repository().join("installer/core/src")]);
-    while let Some(path) = open.pop() {
-        if path.is_dir() {
-            open.extend(fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path()));
-            continue;
-        }
-        let text = fs::read_to_string(&path).unwrap();
+    let all = sources();
+    for (path, text) in &all {
         for word in [
             "std::fs",
             "std::net",
@@ -260,7 +255,7 @@ fn the_core_reaches_nothing_outside() {
         ] {
             assert!(!text.contains(word), "{} has {word}", path.display());
         }
-        files += 1;
     }
-    assert!(files >= 12);
+    assert!(all.len() >= 12);
+    assert!(all.iter().any(|(path, _)| path.ends_with("lead/look.rs")), "the folders are not looked into");
 }
