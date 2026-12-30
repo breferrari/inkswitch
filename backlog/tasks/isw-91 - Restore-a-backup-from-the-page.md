@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T16:49:23Z'
+updated_date: '2026-12-30T16:50:32Z'
 field_updated_at:
   status: '2026-12-30T16:48:29.078Z'
   assignee: '2026-12-30T16:48:29.078Z'
-  content: '2026-12-30T16:49:23.531Z'
+  content: '2026-12-30T16:50:32.171Z'
 labels:
   - phase-4
   - US2
@@ -83,4 +83,11 @@ What a stop tells an owner:
 Ask in the same question for a row for `Lists`: the releases of the projects, given by the page, and which file a slot holds if it was made for another model. The page has it since ISW-88.
 
 Ask with it: whether "made for another model" is a refusal of the rules, in `Found`, or a finding of the page, as it is since ISW-88.
+
+Changed in the plan after its review:
+- The page skips nothing by itself. The rules ask for it piece by piece: compare a piece of 0x10000 bytes, and write that piece only if it differs. So each write that is asked for erases its own range first, as the contract says, and the contract stays as it is. This is in installer/core/src/lead/, beside the one write of a whole backup that the command line keeps, with its record of calls unchanged. At the end the rules compare the whole flash.
+- States of a restore. Before the first write: this run wrote nothing, the page restarts the reader, and it says that the restore has to be run again if an earlier one was cut off, because then the reader may not start. From the first write to the last comparison: it may not start. The page then offers no restart and does none. It says to leave the reader on the cable and to open the page again with the same two files. After the end: it is as the backup has it, and the page restarts it. There is no state between, because the beginning of the backup may lie over slots of today, and nobody knows what such a reader starts.
+- If the owner resets it in between all the same, a firmware may start and write its settings or otadata. The next run compares every piece, so it puts that right too. Tests: a cut in the first piece, in the table and in a late one, and a flash that was changed between two runs.
+- The model. The address decides, as in the command line. A backup of this very reader is taken also if its description names another model than the picked one, and the page says so. One of another reader is refused also if the model is the same. A test for each.
+- The note about a loader that is not of its tree is for the install, ISW-97. A restore writes the bytes of the backup and no loader of ours.
 <!-- SECTION:NOTES:END -->
