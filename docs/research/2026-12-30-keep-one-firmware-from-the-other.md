@@ -12,6 +12,7 @@ On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader. The 
 | The chip's own flash regions, set and locked by the loader | by the manual, every firmware | a few registers at each start | **not proven.** Needs an ESP32-S3 to try |
 | Single block locks of the flash chip | every firmware that does not send the unlock itself | a setting in the flash chip that a backup does not hold | puts the way back over USB at risk |
 | Block protection of the flash chip by halves and quarters | does not fit | | no |
+| A tripwire with the debug registers | nothing: it turns a write into a crash | | no |
 | A copy of each firmware on the card, and the menu puts the overwritten one back | updates, not fonts | room on the card | built behind a switch: [proof](../proofs/put-back-in-the-emulator.md) |
 | Send the writes to the card while they happen | | | no way found |
 
@@ -75,6 +76,17 @@ The reader that was read has a flash chip with the ID 0B 40 18. Three parts of X
 - **Single blocks** of 64 KB can be locked until power-off. That would fit. But the setting that turns this on makes the whole chip locked after each power-on until somebody unlocks it. A start that does not go through our loader, and most of all a restore over USB, might find a chip that takes no write. Whether esptool unlocks it was not read.
 - Some bits beside these can be set only once and never undone.
 - ESP-IDF gives "done" for a write that the chip ignored. So a firmware would believe that it wrote.
+
+## A tripwire with the debug registers
+
+Read in ESP-IDF 5.5.7 and in a public copy of the Xtensa manual from 2010. Each core has two data breakpoints, which could watch the register that starts a write of the flash. The loader could set one on the first core, and nothing that was read in an app's start clears it. It is no protection all the same:
+
+- the trap goes to the firmware's own handler, which prints an error and restarts. A write becomes a crash, and maybe a loop of them;
+- the second core is reset when the firmware starts it, so it is not watched;
+- it fires at every command to the flash and does not know the address;
+- the firmware can clear it.
+
+The chip can also fix where its handlers lie. Then the loader would own all of them, those included that the firmware needs to run at all. Looked at and set aside.
 
 ## The card
 
