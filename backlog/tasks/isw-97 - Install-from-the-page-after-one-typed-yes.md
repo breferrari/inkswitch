@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T20:02:35Z'
+updated_date: '2026-12-30T20:48:50Z'
 field_updated_at:
   status: '2026-12-30T20:00:01.785Z'
   assignee: '2026-12-30T20:00:01.785Z'
-  content: '2026-12-30T20:02:35.903Z'
+  content: '2026-12-30T20:48:50.097Z'
 labels:
   - phase-5
   - US3
@@ -29,6 +29,8 @@ workflow_history:
   - at: '2026-12-30T20:00:01Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T20:48:50Z'
+    checked: {ac: [1, 2, 3, 4, 5, 7, 8, 9, 10]}
 ---
 
 ## Description
@@ -39,16 +41,16 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The list shows the flash as it will be, what changes, goes and stays, and names the files of the backup (FR-008)
-- [ ] #2 It says what was seen in an emulator only, never seen, or is newer than what was seen (FR-020)
-- [ ] #3 Nothing is written before the typed yes, and that yes covers the whole list
-- [ ] #4 Each write is compared with the chip's checksum (FR-010)
-- [ ] #5 The page and `inkswitch setup` leave the same flash (SC-003)
+- [x] #1 The list shows the flash as it will be, what changes, goes and stays, and names the files of the backup (FR-008)
+- [x] #2 It says what was seen in an emulator only, never seen, or is newer than what was seen (FR-020)
+- [x] #3 Nothing is written before the typed yes, and that yes covers the whole list
+- [x] #4 Each write is compared with the chip's checksum (FR-010)
+- [x] #5 The page and `inkswitch setup` leave the same flash (SC-003)
 - [ ] #6 It passes in Chromium and in Firefox, for each starting point of the draft
-- [ ] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
-- [ ] #8 What the rules say of the anchor stands in the list before the yes
-- [ ] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
-- [ ] #10 A previous version that nobody saw under inkswitch is said to be that before the yes (FR-020), and also that an older version may not read what a newer one saved, unless a try showed that it does
+- [x] #7 Before the yes the page says what is known of the settings that the chosen two share, or that it is not known (FR-013)
+- [x] #8 What the rules say of the anchor stands in the list before the yes
+- [x] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
+- [x] #10 A previous version that nobody saw under inkswitch is said to be that before the yes (FR-020), and also that an older version may not read what a newer one saved, unless a try showed that it does
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -108,4 +110,17 @@ Also added after the review:
 - The check of the loader holds for the normal build too, because that carries it as well.
 - writer.js or gate.js changes: the restore cases on the emulated chip run again, and the proof names the commit. ISW-92 says that the files changed.
 - The normal build restarts the reader after the backup, and a test of its own holds that.
+
+Evidence, at 1d09214:
+- 1: web/test/setup.test.mjs, first case: the slots now and afterwards, what changes, goes and stays, and the two files of the backup. installer/cli/tests/page_setup.rs, the_list_is_what_the_reader_gets: the list equals what the flash has afterwards.
+- 2, 7, 10: page_setup.rs, the_list_says_what_is_known_of_the_two, and installer/core/tests/known.rs. What each firmware's own update does is said as well.
+- 3: setup.test.mjs, without a yes nothing is written. The gate opens after the yes, with the ranges of the list alone.
+- 4: setup.test.mjs, a write that arrives wrong is written again, and after three times it ends.
+- 5: page_setup.rs, six starts with each choice, and the same six on the emulated chip in tests/browser/emulated_setup_test.mjs.
+- 8: page_setup.rs, a_cut_leaves_what_the_list_says, at the first and the last piece of each write.
+- 9: known.rs, and setup.test.mjs with two versions of one firmware.
+
+Other than in the plan:
+- Plan does not look at the reader before the list. The look after the yes compares it with the backup, and stops before the first write if it differs. A look before the list belongs to ISW-98.
+- On a reader without inkswitch the new firmware goes first to a place where no slot begins yet. After a cut there it starts as before, and the page treats it as a reader that nothing happened to. A new backup and a new list go on from there.
 <!-- SECTION:NOTES:END -->
