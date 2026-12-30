@@ -1,0 +1,82 @@
+# How to keep one firmware from writing over the other
+
+On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader. The research goes on: how other projects do it, and code put into memory at the start, are not in here yet.
+
+**The problem.** A firmware on this chip writes its own update into the slot that it does not run from. The stock firmware puts a system font there too. With two firmwares on a reader, that slot holds the other one: [seen in the emulator](../proofs/stock-update-in-the-emulator.md).
+
+## In short
+
+| Way | Holds | Needs | State |
+|---|---|---|---|
+| Slots marked read-only in the partition table | each firmware built with ESP-IDF 5.2 or later that writes through ESP-IDF | one flag for each slot | **seen in the emulator with three firmwares** |
+| The chip's own flash regions, set and locked by the loader | by the manual, every firmware | a few registers at each start | **not proven.** Needs an ESP32-S3 to try |
+| Single block locks of the flash chip | every firmware that does not send the unlock itself | a setting in the flash chip that a backup does not hold | puts the way back over USB at risk |
+| Block protection of the flash chip by halves and quarters | does not fit | | no |
+| A copy of each firmware on the card, and the menu puts the overwritten one back | updates, not fonts | room on the card | built behind a switch: [proof](../proofs/put-back-in-the-emulator.md) |
+| Send the writes to the card while they happen | | | no way found |
+
+## Read-only slots
+
+ESP-IDF has a flag `readonly` for a partition. With it on `app0` and `app1`, and nothing else changed, in eink-qemu 0.12.2 with the loader and the menu app of 0e1a105. One run each, with the same touches and keys with and without the flag. After each step the flash was compared with what it was before.
+
+| Firmware that runs | What it was asked | Without the flag | With the flag | What it says then |
+|---|---|---|---|---|
+| XT Licorice 26102901 | install a system font from the card | 0x10000 to 0x210000 written | nothing in the other slot | "Install failed" |
+| XT Licorice 26102901 | update from the card | the other firmware replaced | nothing | "Install failed. The current system was not changed" |
+| CrossPoint 2.1.0 | update from the card, in its recovery mode | the other firmware replaced, 0x7B0000 to 0xCC0000 | nothing | "Update failed. Firmware write failed" |
+| CrossInk 2.1.0 | the same | 0x7B0000 to 0xAD0000 written when the run ended | nothing | "Update failed. Firmware write failed. ERASE_FAIL" |
+
+CrossPoint's first screen and the boot menu were the same picture with and without the flag.
+
+By the sources:
+
+- The flag is there from ESP-IDF 5.2, and not in 5.1.6. `esp_partition_write` and `esp_partition_erase_range` refuse (`components/esp_partition/partition_target.c`, 5.5.5).
+- `esp_flash_write` and `esp_flash_erase_region` refuse too, for a range that touches such a partition (`components/spi_flash/esp_flash_api.c` and `spi_flash_os_func_app.c`, 5.5.5).
+- CrossPoint 2.1.0 and CrossInk 2.1.0 are built with 5.5.5, and the stock firmware 26102901 says 6.1. The app description of an image holds that version, so an installer can tell an image that is too old without a list of names.
+
+What it does not hold:
+
+- a firmware built before 5.2, such as with arduino-esp32 2.x or 3.0.x;
+- the flash functions in the chip's ROM, and a firmware that turns ESP-IDF's check off;
+- `otadata`: a firmware can still name the other slot for the next start.
+
+And what it costs: a firmware's own update is refused with the rest, over Wi-Fi too. The menu app is built on ESP-IDF, so it is refused as well when it writes a slot. Espressif documents the flag for data partitions. The table tool of 5.5.5 takes it for apps, and nobody promises that later versions will.
+
+## The chip's own flash regions
+
+The ESP32-S3 has four regions for the flash, each with an address, a size in units of 64 KB and its rights. One right is writing through SPI1, the controller that every write and erase of the flash goes through. One lock bit covers them all: ESP32-S3 technical reference manual 1.8, section 15.5; `SYSCON_FLASH_ACE0_ATTR_REG` to `ACE3` and `SYSCON_EXT_MEM_PMS_LOCK_REG` in ESP-IDF's `syscon_reg.h`.
+
+The borders of the slots are 0x10000, 0x7B0000 and 0xF50000, all on 64 KB, and four regions are just enough. So the loader could say "whoever starts now may not write the other slot", whatever that firmware was built with, and change none of them.
+
+An app built with ESP-IDF 5.5 or later sets the first region to the whole flash at its start (`components/esp_system/port/soc/esp32s3/cache_err_int.c`), so all depends on the lock.
+
+Not known, and only a chip can say:
+
+- whether a write and each kind of erase are really refused, and what the firmware sees then;
+- what the lock freezes, and which reset opens it. If a firmware's own restart does not, the loader finds the regions of the last start;
+- what happens at a wake before the loader runs;
+- whether ESP-IDF's own memory protection minds.
+
+It stops updates and fonts alike, as the flag does.
+
+## The flash chip
+
+The reader that was read has a flash chip with the ID 0B 40 18. Three parts of XTX have that ID (XT25F128B, XT25F128F, XT25F128F-W), and their status registers differ. From their datasheets:
+
+- **Halves and quarters** can be protected, counted from either end. That fits no slot, and `nvs`, `otadata` and the small partition would be shut with it.
+- **Single blocks** of 64 KB can be locked until power-off. That would fit. But the setting that turns this on makes the whole chip locked after each power-on until somebody unlocks it. A start that does not go through our loader, and most of all a restore over USB, might find a chip that takes no write. Whether esptool unlocks it was not read.
+- Some bits beside these can be set only once and never undone.
+- ESP-IDF gives "done" for a write that the chip ignored. So a firmware would believe that it wrote.
+
+## The card
+
+- **As a copy.** A checked copy of each firmware lies on the card. A firmware updates itself into the other slot, as it always does. At the next power-on the menu sees it, and writes the overwritten firmware into the slot that is free now. Both are there again, and updates over Wi-Fi work. A system font stays in the slot for good, so it does not fit.
+- **For updates alone.** The owner puts the new file on the card, and the menu writes it into the slot of that same firmware. That works with slots that are shut for the firmwares.
+- **In place of the slot, while a firmware writes.** The firmware brings its own code for the flash and for the card, and nothing of inkswitch runs beside it. While the chip writes its flash, code outside the internal memory stands still. And a font is read through the chip's memory map of the flash, which does not reach a card.
+
+## Not verified
+
+- Anything on a reader or on any other ESP32-S3.
+- What each firmware does at later starts after a refused write.
+- The update over Wi-Fi with the flag. By the source it uses the functions that refuse.
+- The menu app with the flag, when it writes a slot from the card.
