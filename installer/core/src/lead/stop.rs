@@ -25,7 +25,7 @@ pub enum Why {
     OtherReader,
     /// The reader is not as the backup has it, and not as a cut leaves it.
     Neither,
-    /// The reader changed between the look and the yes.
+    /// The reader changed between the look and the yes, or while it was written.
     Changed,
     /// A firmware that has to be whole before this write is not that of the backup.
     NotWhole,

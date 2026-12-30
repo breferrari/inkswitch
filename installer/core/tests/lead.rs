@@ -4,7 +4,7 @@
 mod support;
 
 use inkswitch_core::backup::CheckedBackup;
-use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, Look, Looked, Place, State, Stopped, Why, Work};
+use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, Look, Looked, Place, State, Stopped, Why, Work, PIECE};
 use inkswitch_core::steps::{Part, Steps};
 use inkswitch_core::update;
 use support::made::{after, backup, built, installed, newer};
@@ -333,4 +333,100 @@ fn a_whole_backup_is_one_write() {
     }
     let mut other = Chip { address: "another one", ..Chip::new(&chip.flash) };
     assert!(lead(&job, &mut other, &found, |_| None).is_err() && other.writes() == 0);
+}
+
+fn begin() -> Found {
+    Found { begin: 0, flash: Vec::new() }
+}
+
+/// A backup, and a reader that differs from it in these places.
+fn pieces(changed: &[usize]) -> (Vec<u8>, Chip) {
+    let flash = Made::new().before;
+    let mut chip = Chip::new(&flash);
+    for at in changed {
+        chip.flash[*at] ^= 1;
+    }
+    (flash, chip)
+}
+
+#[test]
+fn a_piece_is_written_only_if_it_differs() {
+    let (flash, mut chip) = pieces(&[0x8000, 3 * PIECE - 1, 0xFF_FFFF]);
+    let job = Job { address: OURS, work: Work::Pieces(&flash) };
+    lead(&job, &mut chip, &begin(), |_| None).unwrap();
+    assert_eq!(chip.flash, flash);
+    let writes: Vec<_> = chip.asked.iter().filter(|a| a.starts_with("write")).collect();
+    assert_eq!(writes, ["write 0x0 0x10000", "write 0x20000 0x10000", "write 0xff0000 0x10000"]);
+    assert_eq!(
+        chip.asked[..5],
+        ["address", "ready", "compare 0x0 0x10000 false", "write 0x0 0x10000", "compare 0x0 0x10000 true"]
+    );
+    assert_eq!(chip.asked.last().unwrap(), "compare 0x0 0x1000000 true");
+}
+
+/// Cut in the first piece, in a later one and in the last. The next run writes what is left, and what a firmware changed in between.
+#[test]
+fn a_cut_between_pieces_is_finished_by_the_next_run() {
+    let changed = [0x1000, 0x9000, 5 * PIECE, 0xFF_0000];
+    let (flash, _) = pieces(&[]);
+    let job = Job { address: OURS, work: Work::Pieces(&flash) };
+    for cut in 0..3 {
+        let mut chip = pieces(&changed).1;
+        let (mut lead_, mut answer, mut writes) = (Lead::new(&begin(), "yes").unwrap(), Answer::Begin, 0);
+        let stopped = loop {
+            match lead_.next(&job, answer) {
+                Led::Ask(Ask::Write { offset, bytes }) if writes == cut => {
+                    let at = offset as usize;
+                    chip.flash[at..at + bytes.len()].fill(0xFF);
+                    chip.flash[at..at + 0x4000].copy_from_slice(&bytes[..0x4000]);
+                    answer = failed();
+                }
+                Led::Ask(ask) => {
+                    writes += usize::from(matches!(ask, Ask::Write { .. }));
+                    answer = chip.answer(ask);
+                }
+                Led::Stopped(stopped) => break stopped,
+                Led::Done => panic!("it was cut"),
+            }
+        };
+        assert_eq!(stopped.state, State::MayNotStart);
+        chip.flash[0xE000] ^= 1;
+        lead(&job, &mut chip, &begin(), |_| None).unwrap();
+        assert_eq!(chip.flash, flash, "cut {cut}");
+    }
+}
+
+#[test]
+fn before_the_first_piece_is_written_nothing_happened() {
+    let (flash, mut chip) = pieces(&[9 * PIECE]);
+    let job = Job { address: OURS, work: Work::Pieces(&flash) };
+    let stopped = lead(&job, &mut chip, &begin(), |i| (i == 6).then(failed)).unwrap_err();
+    assert_eq!((stopped.state, chip.writes()), (State::Untouched, 0));
+
+    // One that is as the backup has it gets no write at all.
+    let (flash, mut chip) = pieces(&[]);
+    let job = Job { address: OURS, work: Work::Pieces(&flash) };
+    lead(&job, &mut chip, &begin(), |_| None).unwrap();
+    assert_eq!(chip.writes(), 0);
+
+    chip.address = "another one";
+    let stopped = lead(&job, &mut chip, &begin(), |_| None).unwrap_err();
+    assert_eq!((stopped.why, stopped.state, chip.writes()), (Why::OtherReader, State::Untouched, 0));
+}
+
+/// The one write of the command line and the pieces of the page leave the same flash.
+#[test]
+fn both_ways_to_restore_end_in_the_same_flash() {
+    let (flash, _) = pieces(&[]);
+    let erased = Chip::new(&vec![0xFF; flash.len()]).flash;
+    let mut no_loader = flash.clone();
+    no_loader[..0x9000].fill(0);
+    for before in [erased, no_loader, pieces(&[0xE000, 0xFC_E000]).1.flash] {
+        let ends = [Work::Whole(&flash), Work::Pieces(&flash)].map(|work| {
+            let mut chip = Chip::new(&before);
+            lead(&Job { address: OURS, work }, &mut chip, &begin(), |_| None).unwrap();
+            chip.flash
+        });
+        assert!(ends[0] == ends[1] && ends[0] == flash);
+    }
 }
