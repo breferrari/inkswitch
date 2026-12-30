@@ -2,6 +2,7 @@
 import { element } from "./element.js";
 import { UNSURE, answers, mayConnect, withAnswer, withBrand, withModel } from "./steps.js";
 
+const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const ISSUES = "https://github.com/breferrari/inkswitch/issues";
 const NOTHING_WRITTEN = "Nothing was written to your reader.";
 
@@ -16,6 +17,7 @@ export function drawPick(models, picked, turn, next) {
   return [
     element("h1", {}, "Two firmwares on one reader"),
     element("p", {}, "Add a second firmware next to the one you have, or install two new ones. You pick one in a menu when the reader starts."),
+    element("p", { className: "note" }, element("b", {}, "This is a preview."), " It shows what is on your reader and saves a backup. It can't install a firmware yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
     element("h2", { id: "brands" }, "Who makes your reader?"),
     element("div", { className: "tiles", role: "group", "aria-labelledby": "brands" }, brands.map((name) => tile(name, works(name), brand === name, () => turn(withBrand(picked, name))))),
     element("small", { className: "ask" }, "Have one of these? ", element("a", { href: ISSUES }, "Tell us on GitHub"), "."),

@@ -28,6 +28,13 @@ after(async () => {
   for (const server of servers) server.closeAllConnections(), server.close();
 });
 
+test("the first step says that it is a preview, and which way there is to install", async () => {
+  const page = await browser.open(await served());
+  assert.ok(await page.until(ready));
+  assert.match(await page.run(step), /This is a preview\..*can't install a firmware yet/);
+  assert.equal(await page.run("document.querySelector('#step .note a').textContent"), "command line");
+});
+
 test("it starts, and shows its version, its commit and the sums of the files that it carries", async () => {
   const page = await browser.open(await served());
   assert.ok(await page.until(ready), await page.run(step));

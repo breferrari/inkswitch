@@ -1,0 +1,45 @@
+# Puts the page online, when somebody starts it by hand. It builds nothing: it takes the page that ci built and tested for this commit of main.
+name: publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publish
+
+jobs:
+  page:
+    name: the tested page to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Find the run of ci on this commit, which has to have passed
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$GITHUB_SHA" --status success --json databaseId -q '.[0].databaseId')
+          [ -n "$run" ] || { echo "ci has not passed on $GITHUB_SHA."; exit 1; }
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: page
+          path: page
+          run-id: ${{ steps.ci.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Say what is served, to compare it with the address
+        run: cd page && find . -type f | sort | xargs sha256sum | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: page
+      - uses: actions/deploy-pages@v4
+        id: pages
