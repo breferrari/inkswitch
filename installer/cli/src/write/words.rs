@@ -80,6 +80,26 @@ pub(super) fn firmware(held: &Held) -> String {
     }
 }
 
+/// Of a new firmware without a hash.
+pub(super) fn no_hash(out: &mut dyn Write) -> io::Result<()> {
+    writeln!(
+        out,
+        "  The file carries no hash, only a checksum of one byte. That does not show every damage on its way."
+    )
+}
+
+/// What two firmwares on one reader do to each other.
+pub(super) fn same_places(out: &mut dyn Write) -> io::Result<()> {
+    writeln!(
+        out,
+        "Both firmwares keep what they save in the same places, on the reader and on the card. One may change"
+    )?;
+    writeln!(
+        out,
+        "what the other saved, such as passwords, settings or your page in a book. The books themselves stay."
+    )
+}
+
 /// The two ways back to a backup that a command made itself.
 pub(super) fn back(port: &Port, profile: &Profile, place: &Place, out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "  inkswitch restore {}", quoted(&place.file.to_string_lossy()))?;

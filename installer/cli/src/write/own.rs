@@ -12,7 +12,7 @@ use crate::backup::{load, make_now, Place};
 use crate::files::{there, with_ending};
 use crate::write::steps::{say, Ended, Hands};
 use crate::write::words::capital;
-use crate::write::{note, typed, Reader};
+use crate::write::{note, originals, typed, Reader};
 use crate::Asked;
 
 /// A backup that passed, with what it says of itself.
@@ -32,6 +32,15 @@ pub(super) struct Change {
     pub(super) already: &'static str,
     /// What else than a write may have changed since the backup.
     pub(super) since: &'static str,
+}
+
+/// What a change writes, and with what.
+pub(super) struct Writes<'a> {
+    pub(super) hands: Hands<'a>,
+    pub(super) job: &'a Job<'a>,
+    pub(super) steps: &'a Steps,
+    /// The original loader and table, to be saved before the first write, if inkswitch comes to the reader.
+    pub(super) originals: Option<&'a [u8]>,
 }
 
 /// How it went. What was written is told by whoever began it.
@@ -135,7 +144,7 @@ impl Own {
     /// inkswitch is whole on the reader now.
     pub(super) fn carry_out(
         &self,
-        (hands, job, steps): (Hands, &Job, &Steps),
+        &Writes { hands, job, steps, originals }: &Writes,
         change: &Change,
         whole: bool,
         explain: &dyn Fn(&Found, &mut dyn Write) -> io::Result<()>,
@@ -164,7 +173,15 @@ impl Own {
             return Ok(Went::Refused);
         };
         // The next run knows by this note that it may go on from the backup, so without it nothing begins.
-        let mut ready = |out: &mut dyn Write| self.note_begin(change, out);
+        let mut ready = |out: &mut dyn Write| {
+            let of = self.earlier.as_ref().or(self.made.get()).map(|(description, _)| description);
+            if let Some((originals, of)) = originals.zip(of) {
+                if !originals::save(&self.place, of, originals, out)? {
+                    return Ok(false);
+                }
+            }
+            self.note_begin(change, out)
+        };
         let noted = |step: &str| drop(note(&self.place, change.note, step));
         match hands.go(job, lead, &mut ready, &noted, out) {
             Ended::Done => {}

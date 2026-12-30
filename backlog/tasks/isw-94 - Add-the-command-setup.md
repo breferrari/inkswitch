@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-30T05:02:37Z'
+updated_date: '2026-12-30T05:04:13Z'
 field_updated_at:
-  content: '2026-12-30T05:02:37.267Z'
   status: '2026-12-30T05:02:37.267Z'
   assignee: '2026-12-30T05:02:37.267Z'
+  content: '2026-12-30T05:04:13.720Z'
 labels:
   - phase-5
   - US3
@@ -68,3 +68,13 @@ Also from ISW-93:
 
 Three things of ISW-93 wait for the maintainer, and not two: copy the firmware that runs or refuse, what an undone update means for install, and that the record names the second slot from its first write, which the code does and plan.md does not say.
 <!-- SECTION:NOTES:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-30T05:04:13Z
+
+> Which firmware starts after a set-up if --start is not given? The contract does not say. (a) The one that starts now, wherever it ends up, if it is kept. Else the other one if that is kept, else the first slot. The command says before the yes which one starts, and that nobody named it. (b) Refuse without --start when two firmwares are there afterwards. Recommended: (a). It is built like that behind untried meanwhile, and the contract stays as it is until the answer.
+<!-- SECTION:QUESTIONS:END -->
