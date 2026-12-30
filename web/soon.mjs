@@ -32,6 +32,9 @@ rmSync(to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 for (const part of PARTS) cpSync(join(WEB, part), join(to, part), { recursive: true });
 writeFileSync(join(to, "index.html"), read("soon/index.html").replace(/\{\{(\w+)\}\}/g, (_, name) => fill[name]));
+// Some browsers look for an icon at these two places and not at the ones that the page names.
+cpSync(join(WEB, "icons/favicon.ico"), join(to, "favicon.ico"));
+cpSync(join(WEB, "icons/touch.png"), join(to, "apple-touch-icon.png"));
 writeFileSync(join(to, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${ADDRESS}sitemap.xml\n`);
 writeFileSync(join(to, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${ADDRESS}</loc></url></urlset>\n`);
 console.log(to);
