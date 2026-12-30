@@ -4,6 +4,9 @@ title: Stop at a firmware that names another model
 status: To Do
 assignee: []
 created_date: '2026-12-30T03:47:51Z'
+updated_date: '2026-12-30T03:49:18Z'
+field_updated_at:
+  content: '2026-12-30T03:49:18.555Z'
 labels:
   - phase-3
   - US1
@@ -24,7 +27,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-For FR-004 and "Connect" in plan.md. The page finds a firmware for another model today by the checksum of a release on GitHub. Xteink's firmware, CrossPoint's nightly and its forks are not in that list, but carry a mark with the model they were built for. The marks are data in profiles/models.toml, the search is in installer/core, and no model is named elsewhere (principle V). The slots are read whole already. The question about the reader stays: a mark tells about the firmware and not about the reader. What the command line prints does not change without the maintainer's yes. Checked against the note in docs/research.
+For FR-004 and "Connect" in plan.md. Added after the maintainer approved the list of tasks, so it is not built before the answers to its questions. The page finds a firmware for another model today by the checksum of a release on GitHub. Xteink's firmware, CrossPoint's nightly and its forks are not in that list, but carry a mark with the model they were built for. The marks would be data in profiles/models.toml and the search in installer/core, with no model named elsewhere (principle V). The slots are read whole already. Whether the stop is a finding of the page or a refusal of the rules is row 6 of question 1 on ISW-90, and a new refusal in Check is a row of the contract. The question about the reader stays: a mark tells about the firmware and not about the reader. What the command line prints does not change without the maintainer's yes. Checked against the note in docs/research.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -33,4 +36,15 @@ For FR-004 and "Connect" in plan.md. The page finds a firmware for another model
 - [ ] #2 A firmware without a mark, or with the mark of the chosen model, changes nothing, and the page does not call it proof
 - [ ] #3 A mark that lies across two pieces of the read is found
 - [ ] #4 The marks are data, with where each was seen
+- [ ] #5 The task says what counts as a mark, and a test has a firmware with two marks, and one with a model's name only in a text
 <!-- AC:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-30T03:49:18Z
+
+> Is this wanted, and what does the stop shut? A reader with another model's firmware on it needs the way back most. (a) It stops only what would write because of the chosen model: install, add, update. A backup, and the restore of a backup of this same reader, stay. (b) It stops everything, as the stop by checksum does today. Recommended: yes, and (a) for both stops.
+<!-- SECTION:QUESTIONS:END -->
