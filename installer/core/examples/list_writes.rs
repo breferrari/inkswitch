@@ -117,7 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             let choice = |new, name| Option::map_or(new, Choice::Keep(Some(name)), |new| Choice::New(new, name));
             let choices = [choice(first.as_ref(), first_name), choice(second.as_ref(), second_name)];
             let known = releases::releases(&read("../releases.toml")?, std::slice::from_ref(&profile.model))?;
-            let wish = Wish { choices, start: start.parse()? };
+            let wish = Wish { choices, start: Some(start.parse()?) };
             let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &known, rules: "" })?;
             let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
             fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;

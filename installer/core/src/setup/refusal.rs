@@ -30,6 +30,10 @@ pub enum SetupRefusal {
     },
     /// The firmware in this slot, 0 or 1, does not say its name. The owner has to give one.
     NoName(u8),
+    /// Both firmwares are new, and nobody named one to start.
+    NoStart,
+    /// Only some of inkswitch is on the reader, and this is no run that goes on.
+    Partly,
     /// Both would have the same name.
     SameName,
 }
@@ -72,6 +76,11 @@ impl fmt::Display for SetupRefusal {
                 write!(f, "{it} {version} in the {} slot was not seen to work with the boot menu. {way}", place(slot))
             }
             Self::NoName(slot) => write!(f, "the firmware in the {} slot does not say its name. Give it one", place(slot)),
+            Self::NoStart => f.write_str("both firmwares are new, and none was named to start. Say which one"),
+            Self::Partly => f.write_str(
+                "inkswitch is only partly on this reader. Run the command that was cut off again, with the same backup, or \
+                 restore that backup",
+            ),
             Self::SameName => f.write_str("both firmwares have the same name. Choose another for one of them"),
         }
     }

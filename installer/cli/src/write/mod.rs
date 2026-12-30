@@ -3,9 +3,11 @@
 pub(crate) mod add;
 mod build;
 pub(crate) mod install;
+mod originals;
 mod own;
 pub(crate) mod remove;
 pub(crate) mod restore;
+pub(crate) mod setup;
 mod steps;
 pub(crate) mod update;
 mod words;
@@ -20,10 +22,8 @@ use inkswitch_core::Profile;
 use crate::backup::Place;
 use crate::esptool::Esptool;
 use crate::files::{create, date, there, with_ending};
+use crate::known::FIRMWARES;
 use crate::{say, End, Port};
-
-/// What is known of firmwares that inkswitch met.
-const FIRMWARES: &str = include_str!("../../../../profiles/firmwares.txt");
 
 /// A command, with all that it needs beside a reader.
 pub(crate) enum Task {
@@ -33,6 +33,8 @@ pub(crate) enum Task {
     Remove(Box<remove::Ready>),
     Add(Box<add::Ready>),
     Update(Box<update::Ready>),
+    #[cfg(feature = "untried")]
+    Setup(Box<setup::Ready>),
 }
 
 impl Task {
@@ -44,6 +46,8 @@ impl Task {
             Self::Remove(ready) => &ready.own.place,
             Self::Add(ready) => &ready.own.place,
             Self::Update(ready) => &ready.own.place,
+            #[cfg(feature = "untried")]
+            Self::Setup(ready) => &ready.own.place,
             Self::Restore(_) => return None,
         };
         Some(&place.file)
@@ -79,6 +83,8 @@ pub(crate) fn run(task: &Task, reader: Reader, input: &mut dyn BufRead, out: &mu
         Task::Remove(ready) => remove::run(reader, ready, input, out),
         Task::Add(ready) => add::run(reader, ready, input, out),
         Task::Update(ready) => update::run(reader, ready, input, out),
+        #[cfg(feature = "untried")]
+        Task::Setup(ready) => setup::run(reader, ready, input, out),
     };
     if let Ok(Outcome::Stopped) = outcome {
         // No restart: a firmware that runs now may change otadata, and then the list of an install cannot go on. And after
