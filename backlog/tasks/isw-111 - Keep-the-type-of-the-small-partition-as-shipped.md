@@ -1,12 +1,15 @@
 ---
 id: ISW-111
 title: Keep the type of the small partition as shipped
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-30T06:41:21Z'
-updated_date: '2026-12-30T06:41:24Z'
+updated_date: '2026-12-30T10:29:09Z'
 field_updated_at:
-  content: '2026-12-30T06:41:24.772Z'
+  status: '2026-12-30T10:29:07.839Z'
+  assignee: '2026-12-30T10:29:07.839Z'
+  content: '2026-12-30T10:29:09.152Z'
 labels: []
 dependencies: []
 references:
@@ -15,6 +18,9 @@ ordinal: 97000
 workflow_history:
   - at: '2026-12-30T06:41:23Z'
     status: To Do
+  - at: '2026-12-30T10:29:07Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -42,4 +48,8 @@ A new table is not all of it. A reader that has inkswitch already has the old ty
 Asked 2026-12-30T06:41:24Z
 
 > inkswitch's table gives the small partition of the stock firmware another type than the reader had: 0x82 in place of 0x83. The firmwares can see that. May it go back to 0x83? (a) Yes, for each new install. A reader that has inkswitch already keeps 0x82 and works as before, and the commands know both. (b) Yes, and update writes the new table there too, which is one more write that a cut can hit. (c) Leave it as it is: nothing is known to go wrong today. Recommended: (a), before the page goes online, because each new install makes one more reader with the other type.
+
+Answered 2026-12-30T10:29:09Z
+
+> The maintainer asked on 2026-12-30 to get the table right from the sources and the emulator. So (a): 0x83 for each new install, and the commands know both.
 <!-- SECTION:QUESTIONS:END -->

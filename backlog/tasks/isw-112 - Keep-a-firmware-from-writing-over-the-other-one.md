@@ -1,0 +1,58 @@
+---
+id: ISW-112
+title: Keep a firmware from writing over the other one
+status: To Do
+assignee: []
+created_date: '2026-12-30T10:29:09Z'
+updated_date: '2026-12-30T10:29:22Z'
+field_updated_at:
+  content: '2026-12-30T10:29:22.129Z'
+labels:
+  - phase-5
+milestone: 002-web-installer
+dependencies:
+  - ISW-111
+references:
+  - specs/001-boot-menu/spec.md
+  - specs/002-web-installer/spec.md
+  - docs/proofs/stock-update-in-the-emulator.md
+ordinal: 98000
+workflow_history:
+  - at: '2026-12-30T10:29:12Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+ESP-IDF has a flag readonly for a partition (bit 1 of the flags, PART_FLAG_READONLY). esp_partition_write and esp_partition_erase_range then answer ESP_ERR_NOT_ALLOWED. With it on app0 and app1 in our table, a firmware's own library refuses to write either slot, and no firmware is changed.
+
+Tried on 2026-12-30 in eink-qemu 0.12.2 with XT Licorice 26102901 in slot 2 and CrossPoint 2.1.0 in slot 1, one run each, with the same taps:
+- System font from the card: without the flag 0x10000 to 0x210000 was written. With it nothing in that slot, and the screen says 'Install failed'.
+- Update from the card: without the flag CrossPoint was replaced. With it nothing changed, and the screen says 'Install failed. The current system was not changed'.
+
+The cost: an update from inside a firmware is refused too, over Wi-Fi as well. It would have replaced the other firmware. An owner updates with inkswitch add.
+
+Read, not tried: CrossPoint 2.1.0 and CrossInk 2.1.0 write a slot with the same functions, or with esp_ota_begin. Code that calls esp_flash_write itself would pass. A firmware built with an ESP-IDF that does not know the flag would pass too.
+
+The menu app writes a slot when it puts a firmware back from the card (behind a build switch), so that needs another way.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The maintainer's answer to question 1 is recorded, and the spec says it
+- [ ] #2 In the emulator neither the stock firmware, CrossPoint nor CrossInk changes the other slot, with a font or an update, and each starts and sleeps as before
+- [ ] #3 install, add, remove, update, restore and check work with the flag, also on a reader with the table from before
+- [ ] #4 A cut at each write leaves a reader that starts
+- [ ] #5 The guide says how a firmware is updated then
+<!-- AC:END -->
+
+## Questions & answers
+
+<!-- SECTION:QUESTIONS:BEGIN -->
+### Q1
+
+Asked 2026-12-30T10:29:22Z
+
+> When should the two slots be read-only for the firmwares? (a) Once two firmwares are on the reader. With one firmware and an empty slot, its own update works as before, into the empty slot. (b) Always. (c) Never, and only a warning. Recommended: (a). With (a) and (b) an update from inside a firmware is refused, and the owner updates with inkswitch add. With (a), add sets the flag and remove takes it away, so both write the table.
+<!-- SECTION:QUESTIONS:END -->
