@@ -48,5 +48,5 @@ profiles/models.toml and profiles/releases.toml hold where each logo came from a
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-The page shows no logo of a brand, so none is shown without a yes: docs/research/2026-12-30-logos.md. The two firmware logos that may be used come with ISW-96, where firmwares are chosen. The page says that names and logos belong to their owners.
+The page shows no logo of a brand, so none is shown without a yes: docs/research/2026-12-30-logos.md. No firmware's logo has a clear yes either. CrossPoint's comes nearest, and ISW-96 has what it takes. The page says that names and logos belong to their owners.
 <!-- SECTION:NOTES:END -->

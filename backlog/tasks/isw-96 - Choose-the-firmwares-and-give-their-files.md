@@ -44,5 +44,5 @@ web/page/ and web/releases.js, with the object File in installer/web.
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Logos: docs/research/2026-12-30-logos.md. CrossInk's may be used under MIT, with its notice. CrossPoint gives a black and a white mark, not to be recolored or redrawn, for "articles, videos, and partner pages": whether this page is one is for the maintainer to say. XT Licorice stands as text.
+Logos: docs/research/2026-12-30-logos.md. CrossInk's is not clear, so it stands as text. CrossPoint gives a black and a white mark, not to be recolored or redrawn, for "articles, videos, and partner pages": whether this page is one is for the maintainer to say. XT Licorice stands as text.
 <!-- SECTION:NOTES:END -->
