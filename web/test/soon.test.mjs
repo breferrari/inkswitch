@@ -38,6 +38,8 @@ test("its icons are there where the page links to them", () => {
   const links = [...readFileSync(join(folder, "inkswitch/index.html"), "utf8").matchAll(/icon" href="([^"]+)"/g)].map((found) => found[1]);
   assert.equal(links.length, 3);
   for (const link of links) assert.match(readFileSync(join(folder, "inkswitch", link), "latin1"), link.endsWith(".svg") ? /^<svg / : /^\x89PNG/);
+  assert.match(readFileSync(join(folder, "inkswitch/favicon.ico"), "latin1"), /^\0\0\x01\0/);
+  assert.match(readFileSync(join(folder, "inkswitch/apple-touch-icon.png"), "latin1"), /^\x89PNG/);
 });
 
 test("a search engine and a shared link get a title, a description, the address and a picture that is there", () => {
