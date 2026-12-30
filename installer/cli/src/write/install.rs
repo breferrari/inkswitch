@@ -7,11 +7,12 @@ use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{firmwares, plan, Built, Plan};
+use inkswitch_core::lead::{Job, Lead, Why, Work};
 use inkswitch_core::{Inkswitch, Refusal};
 
 use crate::backup::{load, Place};
 use crate::files::{there, with_ending, write_whole};
-use crate::write::steps::Job;
+use crate::write::steps::{say, Ended, Hands};
 use crate::write::words::way_back;
 use crate::write::{build, note, typed, Outcome, Reader, FIRMWARES};
 use crate::{ask, say};
@@ -78,40 +79,52 @@ pub(super) fn run(
             return Ok(Outcome::Refused);
         }
     };
-    let (mac, flash_bytes) = (ready.description.mac.as_str(), profile.flash_bytes);
-    let job = Job { esptool, mac, backup: &ready.backup, steps: &plan.steps, flash_bytes };
-    let Some(begin) = begin(&job, out)? else {
-        // The menu app writes the record at its first start, so a reader with all of it is seldom as the list left it.
-        if report.inkswitch == Some(Inkswitch::Whole) {
-            writeln!(out, "But inkswitch is on this reader, and there is nothing to go on with.")?;
-            writeln!(out, "To start the other firmware, press Reset, then Power, and choose it in the boot menu.")?;
+    let hands = Hands { esptool, file: None };
+    let job = Job { address: &ready.description.mac, work: Work::List(&ready.backup, &plan.steps) };
+    let found = match hands.look(&job, out) {
+        Ok(found) => found,
+        Err(why) => {
+            nothing(&why, out)?;
+            // The menu app writes the record at its first start, so a reader with all of it is seldom as the list left it.
+            if report.inkswitch == Some(Inkswitch::Whole) {
+                writeln!(out, "But inkswitch is on this reader, and there is nothing to go on with.")?;
+                writeln!(out, "To start the other firmware, press Reset, then Power, and choose it in the boot menu.")?;
+            }
+            return Ok(Outcome::Refused);
         }
-        return Ok(Outcome::Refused);
     };
 
-    words::explain(&plan, begin, port, profile, ready, out)?;
-    let Some(writes) = plan.steps.writes(&typed(input, out)?) else {
+    words::explain(&plan, found.begin, port, profile, ready, out)?;
+    let Some(lead) = Lead::new(&found, &typed(input, out)?) else {
         return Ok(Outcome::Refused);
     };
-    if begin == writes.len() {
+    if found.begin == plan.steps.count() {
         writeln!(out, "inkswitch is installed already, from this backup and with these names.")?;
         return Ok(Outcome::Done);
     }
-    // The question may have stood there for hours, and the reader may have run or be another one since.
-    if self::begin(&job, out)? != Some(begin) {
-        writeln!(out, "The reader changed while the question was open. Run it again.")?;
-        return Ok(Outcome::Refused);
-    }
-    if let Err(e) = save_originals(ready, &plan).and_then(|()| note(&ready.place, NOTE, "an install begins")) {
-        writeln!(out, "The original loader and table cannot be saved beside the backup: {e}.")?;
-        return Ok(Outcome::Refused);
-    }
+    let mut last = |out: &mut dyn Write| {
+        let saved = save_originals(ready, &plan).and_then(|()| note(&ready.place, NOTE, "an install begins"));
+        if let Err(e) = &saved {
+            writeln!(out, "The original loader and table cannot be saved beside the backup: {e}.")?;
+        }
+        Ok(saved.is_ok())
+    };
     // The notes are a help for later. Without them the install is as good.
     let noted = |step: &str| drop(note(&ready.place, NOTE, step));
-    if let Err(stopped) = job.go(writes, begin, noted, out) {
-        let _ = stopped.say(out);
-        let _ = words::go_on(stopped.part, port, profile, ready, &names, out);
-        return Ok(Outcome::Stopped);
+    match hands.go(&job, lead, &mut last, &noted, out) {
+        Ended::Done => {}
+        Ended::Nothing(why) => {
+            if let Some(why) = why {
+                nothing(&why, out)?;
+                writeln!(out, "The reader changed while the question was open. Run it again.")?;
+            }
+            return Ok(Outcome::Refused);
+        }
+        Ended::Stopped(stopped) => {
+            let _ = say(&stopped, out);
+            let _ = words::go_on(stopped.state, port, profile, ready, &names, out);
+            return Ok(Outcome::Stopped);
+        }
     }
     noted("installed");
     let _ = writeln!(out, "inkswitch is on the reader, and the chip has what was written.");
@@ -119,17 +132,16 @@ pub(super) fn run(
     Ok(Outcome::Done)
 }
 
-/// With which write to begin. `None` if it was told why there is none.
-fn begin(job: &Job, out: &mut dyn Write) -> io::Result<Option<usize>> {
-    match job.begin(out) {
-        Ok(Some(found)) => return Ok(Some(found.begin)),
-        Ok(None) => {
+/// Says why nothing is written.
+fn nothing(why: &Why, out: &mut dyn Write) -> io::Result<()> {
+    match why {
+        Why::Changed => Ok(()),
+        Why::Neither => {
             writeln!(out, "The reader is not as the backup has it, and not as an install that was cut off leaves it.")?;
-            writeln!(out, "Something was written to it since, or the names are not those of the first run.")?;
+            writeln!(out, "Something was written to it since, or the names are not those of the first run.")
         }
-        Err(problem) => writeln!(out, "inkswitch cannot be installed: {problem}.")?,
+        why => writeln!(out, "inkswitch cannot be installed: {why}."),
     }
-    Ok(None)
 }
 
 /// The original loader and table, with a description like that of a backup. An earlier run may have saved them already.

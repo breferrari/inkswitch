@@ -2,6 +2,7 @@
 
 use std::io::{self, BufRead, Write};
 
+use inkswitch_core::lead::Place as At;
 use inkswitch_core::remove::Held;
 use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
@@ -46,6 +47,15 @@ pub(super) fn what(part: Part) -> String {
         Part::Table => "the partition table".to_owned(),
         Part::Old => "the place of the second slot, emptied".to_owned(),
         Part::Rest => "the places of the menu app and the names, emptied".to_owned(),
+    }
+}
+
+/// The step that the work is at. A whole backup has two: the write, and the comparison after it.
+pub(super) fn step(at: &At, writes: bool) -> String {
+    match at.part {
+        Some(part) => format!("{} of {}, {}", at.number, at.of, what(part)),
+        None if writes => "Writing the whole flash.".to_owned(),
+        None => "Comparing it with the backup.".to_owned(),
     }
 }
 

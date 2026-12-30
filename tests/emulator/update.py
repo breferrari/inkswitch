@@ -73,6 +73,7 @@ def states(case, program, folder, builds):
     steps = install.list_writes(program, "update", folder / "update", content, flash.BUILT["loader"], flash.BUILT["menu"])
     if [part for part, *_ in steps] != ["Menu", "Loader"]:
         sys.exit(f"{case}: the list is {[part for part, *_ in steps]}")
+    starts = install.starts_after_a_stop(folder / "update")
 
     def state(name, content, menu):
         # Every byte outside of the two parts is the owner's.
@@ -85,7 +86,7 @@ def states(case, program, folder, builds):
 
     yield state("before", content, True)
     for i, (part, offset, data) in enumerate(steps):
-        if part == "Menu":
+        if starts[i]:
             for quarter in range(4):
                 yield state(f"{i} {part}, cut at {quarter} of 4", install.applied(content, offset, data, len(data) * quarter // 4), False)
         else:

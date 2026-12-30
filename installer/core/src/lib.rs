@@ -19,6 +19,7 @@ mod held;
 pub mod image;
 /// The list of writes that installs inkswitch.
 pub mod install;
+pub mod lead;
 mod list;
 mod locks;
 /// The readers that an owner can pick from.

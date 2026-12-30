@@ -3,7 +3,7 @@
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::install::{Kept, Plan};
-use inkswitch_core::steps::Part;
+use inkswitch_core::lead::State;
 use inkswitch_core::Profile;
 
 use super::Ready;
@@ -62,7 +62,7 @@ pub(super) fn explain(
 }
 
 pub(super) fn go_on(
-    part: Part,
+    state: State,
     port: &Port,
     profile: &Profile,
     ready: &Ready,
@@ -75,7 +75,7 @@ pub(super) fn go_on(
     write!(out, "  inkswitch install --backup {file} --build {}", quoted(&ready.build))?;
     names.iter().try_for_each(|n| write!(out, " --name {}", quoted(n)))?;
     writeln!(out, "\nIf you cannot do that now: it stays awake like this, and uses its battery.")?;
-    if matches!(part, Part::Loader | Part::Table) {
+    if state == State::MayNotStart {
         writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
     } else {
         writeln!(out, "You may reset it: that starts a firmware, or the boot menu, and you can still run this again later. But if")?;

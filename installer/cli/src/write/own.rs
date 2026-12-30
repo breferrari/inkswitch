@@ -5,10 +5,12 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 
 use inkswitch_core::backup::{BackupFault, CheckedBackup, Description};
+use inkswitch_core::lead::{Found, Job, Lead, Stopped, Why};
+use inkswitch_core::steps::Steps;
 
 use crate::backup::{load, make_now, Place};
 use crate::files::{there, with_ending};
-use crate::write::steps::{Found, Job, Stopped};
+use crate::write::steps::{say, Ended, Hands};
 use crate::write::words::capital;
 use crate::write::{note, typed, Reader};
 use crate::Asked;
@@ -133,16 +135,21 @@ impl Own {
     /// inkswitch is whole on the reader now.
     pub(super) fn carry_out(
         &self,
-        job: &Job,
+        (hands, job, steps): (Hands, &Job, &Steps),
         change: &Change,
         whole: bool,
         explain: &dyn Fn(&Found, &mut dyn Write) -> io::Result<()>,
         input: &mut dyn BufRead,
         out: &mut dyn Write,
     ) -> io::Result<Went> {
-        let Some(found) = begin(job, change, whole, out)? else { return Ok(Went::Refused) };
-        let begin = found.begin;
-        if begin == job.steps.count() {
+        let found = match hands.look(job, out) {
+            Ok(found) => found,
+            Err(why) => {
+                nothing(&why, change, whole, out)?;
+                return Ok(Went::Refused);
+            }
+        };
+        if found.begin == steps.count() {
             writeln!(out, "{}. There is nothing to write.", change.already)?;
             return Ok(Went::Already);
         }
@@ -152,23 +159,26 @@ impl Own {
             return Ok(Went::Refused);
         }
         explain(&found, out)?;
-        let Some(writes) = job.steps.writes(&typed(input, out)?) else {
+        let Some(lead) = Lead::new(&found, &typed(input, out)?) else {
             self.stays(out)?;
             return Ok(Went::Refused);
         };
-        // The question may have stood there for hours, and the reader may have run or be another one since.
-        if self::begin(job, change, whole, out)?.map(|f| f.begin) != Some(begin) {
-            writeln!(out, "The reader changed while the question was open. Run it again.")?;
-            return Ok(Went::Refused);
-        }
         // The next run knows by this note that it may go on from the backup, so without it nothing begins.
-        if !self.note_begin(change, out)? {
-            return Ok(Went::Refused);
-        }
+        let mut ready = |out: &mut dyn Write| self.note_begin(change, out);
         let noted = |step: &str| drop(note(&self.place, change.note, step));
-        if let Err(stopped) = job.go(writes, begin, noted, out) {
-            let _ = stopped.say(out);
-            return Ok(Went::Stopped(stopped));
+        match hands.go(job, lead, &mut ready, &noted, out) {
+            Ended::Done => {}
+            Ended::Nothing(why) => {
+                if let Some(why) = why {
+                    nothing(&why, change, whole, out)?;
+                    writeln!(out, "The reader changed while the question was open. Run it again.")?;
+                }
+                return Ok(Went::Refused);
+            }
+            Ended::Stopped(stopped) => {
+                let _ = say(&stopped, out);
+                return Ok(Went::Stopped(stopped));
+            }
         }
         noted(change.done);
         Ok(Went::Done)
@@ -179,11 +189,11 @@ fn begins(change: &Change) -> String {
     format!("{} begins", change.a)
 }
 
-/// What is there, and with which write to begin. `None` if it was told why there is none.
-fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Result<Option<Found>> {
-    match job.begin(out) {
-        Ok(Some(found)) => return Ok(Some(found)),
-        Ok(None) => {
+/// Says why nothing is written.
+fn nothing(why: &Why, change: &Change, whole: bool, out: &mut dyn Write) -> io::Result<()> {
+    match why {
+        Why::Changed => {}
+        Why::Neither => {
             writeln!(
                 out,
                 "The reader is not as the backup has it, and not as {} that was cut off leaves it.",
@@ -194,7 +204,7 @@ fn begin(job: &Job, change: &Change, whole: bool, out: &mut dyn Write) -> io::Re
                 writeln!(out, "inkswitch is whole on it. Begin again, with a new name for the backup.")?;
             }
         }
-        Err(problem) => writeln!(out, "{}: {problem}.", change.cannot)?,
+        why => writeln!(out, "{}: {why}.", change.cannot)?,
     }
-    Ok(None)
+    Ok(())
 }

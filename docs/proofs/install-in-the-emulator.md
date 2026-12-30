@@ -11,7 +11,7 @@ eink-qemu 0.12.2, as in [P6](p6-emulator.md), and ESP-IDF v5.5.5. The list of wr
 [`install.py`](../../tests/emulator/install.py) starts the emulated reader 106 times, each time from the flash that a step of the install leaves. Each start came up with the firmware that the plan names, and the menu opened exactly when the new table was there.
 
 - **Seven readers:** one firmware in the first slot or in the second, or two, with each one chosen, and with an otadata that is empty or names an empty slot.
-- **Three flashes for each write:** its place erased, half of it written, and all of it. The loader and the table have only the last one: a cut inside them needs the backup.
+- **Three flashes for each write:** its place erased, half of it written, and all of it. The loader and the table have only the last one: a cut inside them needs the backup. Since ISW-87 the script asks the core's lead what the reader does after a stop at each write, and starts a cut wherever it says that the reader starts. So does each of the scripts for an addition, an update and a removal.
 - **The other order, table before loader,** starts the right firmware too, with ESP-IDF's own loader.
 - **A wrong order is noticed:** with the second firmware moved before otadata names the first, 5 of 22 starts were wrong.
 

@@ -92,5 +92,6 @@ pub fn plan(profile: &Profile, backup: &CheckedBackup, built: &Built) -> Result<
     let compared: Option<Vec<FlashRange>> =
         ranges.into_iter().map(|(at, size)| FlashRange::new(at, size, profile.flash_bytes)).collect();
     let steps = compared.and_then(|compared| Steps::new(writes, compared, 0..0)).ok_or(UpdateRefusal::Profile)?;
-    Ok(Update { steps, damaged: list::damaged(profile, backup.flash(), &places) })
+    let damaged = list::damaged(profile, backup.flash(), &places);
+    Ok(Update { steps: steps.with_damaged_loader(damaged.contains(&Part::Loader)), damaged })
 }
