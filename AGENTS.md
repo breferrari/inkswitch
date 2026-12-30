@@ -105,6 +105,7 @@ tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to 
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page
 node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
+node web/soon.mjs                                      # the page that says that the installer is coming, into web/build-soon. The workflow `publish` puts it online
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 # tests/browser/reader is a link to web/reader. On Windows git has to be told to make links

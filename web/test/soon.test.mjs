@@ -1,0 +1,43 @@
+// The first page, which says that the installer is coming.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { serve } from "../serve.mjs";
+import { openBrowser } from "./browser.mjs";
+
+const folder = mkdtempSync(join(tmpdir(), "soon-"));
+let browser, server, asked;
+before(async () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL("../soon.mjs", import.meta.url)), join(folder, "inkswitch")]);
+  asked = [];
+  server = await serve(folder, 0, undefined, ({ url }) => void asked.push(url));
+  browser = await openBrowser();
+});
+after(async () => {
+  await browser?.close();
+  server?.closeAllConnections();
+  server?.close();
+  rmSync(folder, { recursive: true });
+});
+
+test("it draws the reader under a path of another site, and its menu can be tried", async () => {
+  const page = await browser.open(`http://127.0.0.1:${server.address().port}/inkswitch/`);
+  assert.ok(await page.until("document.querySelectorAll('.screen .row').length === 2", 10000));
+  assert.match(await page.run("document.body.textContent"), /Coming soon: the installer.*command line does it today/s);
+  await page.run("[...document.querySelectorAll('.keys button')].at(-1).click()");
+  assert.ok(await page.until("document.querySelector('.caption').textContent.includes('Reset')", 10000));
+  assert.deepEqual(asked.filter((url) => !url.startsWith("/inkswitch/") && url !== "/favicon.ico"), []);
+  assert.equal(await page.run("document.fonts.ready.then(() => [...document.fonts].some((font) => font.status === 'loaded'))"), true);
+});
+
+test("nothing is left to fill in, and it can ask for no port and no other place", () => {
+  const files = readdirSync(join(folder, "inkswitch"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+  for (const file of files.filter((name) => /\.(js|html|css)$/.test(name))) {
+    const text = readFileSync(file, "utf8");
+    assert.doesNotMatch(text, /\{\{|undefined|navigator\.|\bfetch\(|https?:\/\/(?!github\.com\/breferrari\/inkswitch)/, file);
+  }
+});

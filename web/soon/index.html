@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>inkswitch: two firmwares on one e-ink reader</title>
+<meta name="description" content="Dual boot for e-ink readers. Put a second firmware on yours, and pick one in a menu when it starts. The installer is coming soon.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+{{logo}}
+<nav><a href="https://github.com/breferrari/inkswitch">GitHub</a></nav>
+</header>
+<main>
+<div class="reader" id="reader" data-rows="{{rows}}"></div>
+<section class="steps">
+<h1>Two firmwares on one reader</h1>
+<p>Keep the firmware you have and add a second one next to it. You pick one in a menu when the reader starts, and sleep still brings you back to your book.</p>
+<h2>Coming soon: the installer</h2>
+<p>It runs in your browser. Plug in your reader, choose two firmwares, and it does the rest. It starts with the {{model}}.</p>
+<h2>Don't want to wait?</h2>
+<p>The command line does it today.</p>
+<div class="actions"><a class="go button" href="https://github.com/breferrari/inkswitch#readme">See it on GitHub</a></div>
+</section>
+</main>
+</div>
+<div class="facts"><div class="wrap">
+<div><h2>Your reader is saved first</h2><p>Everything on it is copied to your computer before anything is written. You can restore that copy later.</p></div>
+<div><h2>Firmwares as released</h2><p>You download each firmware from the people who make it. inkswitch doesn't modify it.</p></div>
+<div><h2>Free and open</h2><p>The whole source is on GitHub, with the notes on how it was tried.</p></div>
+</div></div>
+<footer class="wrap foot"><p>{{names}} are separate projects, not part of inkswitch. Their names belong to their owners.</p></footer>
+<script type="module" src="soon/main.js"></script>
+</body>
+</html>
