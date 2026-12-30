@@ -82,7 +82,7 @@ Use `tools/backlog` to change tasks, not an editor. It runs a pinned Backlog.md 
 
 ## Checks
 
-Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but those with an emulator.
+Before a commit that changes code, the checks of what it touched must pass. CI runs all of them but those with an emulator. In a pull request it leaves out a check that reads none of the changed files: `tools/ci-skips` has the lists. When a check starts to read a new place, change its list. On `main` it runs everything.
 
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer; and after a change to bootloader/ or menu/: no reader or firmware is named there (principle V). It needs a git clone
@@ -103,8 +103,10 @@ tests/emulator/put_back.py --qemu <file>               # after a change to what 
 tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove, setup or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
+node --test tools/ci-skips.test.mjs                    # after a change to tools/ci-skips or to .github/workflows/ci.yml
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page
 node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
+node web/soon.mjs                                      # the page that says that the installer is coming, into web/build-soon. The workflow `publish` puts it online
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 # tests/browser/reader is a link to web/reader. On Windows git has to be told to make links

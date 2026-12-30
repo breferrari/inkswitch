@@ -9,8 +9,32 @@ permissions:
   contents: read
 
 jobs:
+  # Which checks this pull request does not need. A push to main needs all of them. The others wait for this one, and run also when it fails:
+  # a job that is left out counts as passed.
+  skips:
+    name: what can be left out
+    runs-on: ubuntu-latest
+    outputs:
+      installer: ${{ steps.told.outputs.installer }}
+      page: ${{ steps.told.outputs.page }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: told
+        if: github.event_name == 'pull_request'
+        shell: bash   # so that a script that breaks is seen
+        run: |   # as main has it, so that a pull request does not change the lists it is held against
+          git show HEAD^1:tools/ci-skips > "$RUNNER_TEMP/ci-skips.mjs" || { echo "::warning::main has no tools/ci-skips, so every check runs"; exit 0; }
+          node "$RUNNER_TEMP/ci-skips.mjs" | tee -a "$GITHUB_OUTPUT"
+
   firmware:
     name: loader and menu app
+    needs: skips
+    if: ${{ !cancelled() && needs.skips.outputs.page != 'skip' }}
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.5
     steps:
@@ -85,8 +109,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: make -C common test
 
+  # Its steps are left out and not the job, which would lose the names that main requires.
   installer:
     name: installer
+    needs: skips
+    if: ${{ !cancelled() }}
+    env:
+      RUN: ${{ needs.skips.outputs.installer != 'skip' }}
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -95,22 +124,32 @@ jobs:
       run:
         working-directory: installer
     steps:
-      - uses: actions/checkout@v4
-      - run: rustup show
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
-      - run: cargo test --workspace
+      - if: env.RUN == 'true'
+        uses: actions/checkout@v4
+      - if: env.RUN == 'true'
+        run: rustup show
+      - if: env.RUN == 'true'
+        run: cargo fmt --all --check
+      - if: env.RUN == 'true'
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - if: env.RUN == 'true'
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - if: env.RUN == 'true'
+        run: cargo test --workspace
       - name: With the commands that the default build leaves out
+        if: env.RUN == 'true'
         run: cargo test -p inkswitch --all-features
       - name: The rules build for a browser
+        if: env.RUN == 'true'
         run: cargo build -p inkswitch-core --target wasm32-unknown-unknown
       - name: The rules depend on nothing that reaches a port or a file
+        if: env.RUN == 'true'
         run: |
           cargo tree -p inkswitch-core -e normal --target wasm32-unknown-unknown --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/have"
           printf '%s\n' block-buffer cfg-if crypto-common digest hybrid-array inkswitch-core md-5 serde_core serde_spanned sha2 toml toml_datetime toml_parser toml_writer typenum winnow | sort -u > "$RUNNER_TEMP/want"
           diff "$RUNNER_TEMP/want" "$RUNNER_TEMP/have"
       - name: What gives them to the page adds the interface to JavaScript and nothing else
+        if: env.RUN == 'true'
         run: |
           cargo tree -p inkswitch-web -e normal --target wasm32-unknown-unknown --prefix none --format '{p}' --locked | cut -d' ' -f1 | sort -u > "$RUNNER_TEMP/page"
           printf '%s\n' bumpalo inkswitch-web proc-macro2 quote syn unicode-ident wasm-bindgen wasm-bindgen-macro wasm-bindgen-macro-support wasm-bindgen-shared | sort -u > "$RUNNER_TEMP/added"
@@ -121,7 +160,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: node tools/clean-up.test.mjs
+      - run: node --test tools/ci-skips.test.mjs
       - run: python3 tests/emulator/built_test.py
       - run: python3 tests/emulator/emulator_test.py
       - run: npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs
@@ -129,7 +172,8 @@ jobs:
 
   page:
     name: web page
-    needs: firmware
+    needs: [skips, firmware]
+    if: ${{ !cancelled() && needs.firmware.result == 'success' && needs.skips.outputs.page != 'skip' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
