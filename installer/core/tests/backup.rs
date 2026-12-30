@@ -71,3 +71,12 @@ fn what_is_in_a_backup() {
     assert_eq!(inside(&profiles, &chip, vec![0xFF; 4096]).chip, None);
     assert!(!sold.refusals.contains(&Refusal::FlashUnreadable));
 }
+
+/// Files that the page wrote lie on people's computers. A later version still has to read them.
+#[test]
+fn a_description_that_the_page_made_is_still_read() {
+    let text = std::fs::read_to_string(support::repository().join("common/testdata/backup-of-the-page.toml")).unwrap();
+    let read = Description::parse(&text).unwrap();
+    assert_eq!((read.mac.as_str(), read.esptool.as_str()), ("02:00:00:00:00:ab", "esptool-js 0.8.1"));
+    assert_eq!((read.hashes.bytes, read.to_text()), (16_777_216, text));
+}

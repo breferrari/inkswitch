@@ -92,13 +92,16 @@ pub(crate) struct Chip {
     /// Words 1 to 4 of block 0.
     pub(crate) data: [FuseRegister; 4],
     pub(crate) revisions: Words,
+    /// The four lower bytes of the MAC address, and the two above them.
+    pub(crate) address: [FuseRegister; 2],
 }
 
 /// The words are block 0 as it is read back. Addresses: esptool 5.7, `targets/esp32s3.py`. Bits, in `locks.rs`:
 /// `espefuse/efuse_defs/esp32s3.yaml`, where word 0 is `WR_DIS` at 0x6000702C and words 1 to 4 are `data` here.
 /// The words with the revisions are named in ESP-IDF v5.5.5, `soc/esp32s3/register/soc/efuse_reg.h`: `RD_REPEAT_DATA4`,
-/// `RD_MAC_SPI_SYS_3`, `RD_MAC_SPI_SYS_5` and `RD_SYS_PART1_DATA4`. Never read: the MAC address, at 0x60007044 and 0x60007048, the optional
-/// unique id, from 0x6000705C to 0x60007068, and the keys behind them.
+/// `RD_MAC_SPI_SYS_3`, `RD_MAC_SPI_SYS_5` and `RD_SYS_PART1_DATA4`. `address` holds the MAC
+/// address, by which networks know a reader. It is read for the description of a backup, and for nothing else. Never read: the
+/// optional unique id, from 0x6000705C to 0x60007068, and the keys behind them.
 pub(crate) const CHIPS: [Chip; 1] = [Chip {
     id: 9,
     name: "ESP32-S3",
@@ -110,6 +113,7 @@ pub(crate) const CHIPS: [Chip; 1] = [Chip {
         high: FuseRegister(0x6000_7058),
         major: FuseRegister(0x6000_706C),
     },
+    address: [FuseRegister(0x6000_7044), FuseRegister(0x6000_7048)],
 }];
 
 /// The number that an image for this chip carries. `None` for a chip that this crate does not know. Then no

@@ -37,7 +37,8 @@ export async function lookCloser(reader, check, progress) {
   return check.overview();
 }
 
-async function ask(reader, check, before, progress = () => {}) {
+/** Asks the reader all that an object of the rules wants to know. */
+export async function ask(reader, check, before = () => {}, progress = () => {}) {
   for (let question = check.next(); question; question = check.next()) {
     const { slot } = question;
     let bytes;
@@ -49,13 +50,4 @@ async function ask(reader, check, before, progress = () => {}) {
     }
     check.answer(bytes);
   }
-}
-
-/** The name of the file that is in a slot, if it was released for another model. */
-export function madeForAnother(slots, lists) {
-  for (const { sha256 } of slots) {
-    const name = sha256 && lists.for_another(sha256);
-    if (name) return name;
-  }
-  return null;
 }

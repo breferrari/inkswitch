@@ -48,18 +48,25 @@ function steps(page) {
   /** Connects, and gives what the page says at the end. */
   const end = async () => {
     await connect();
-    assert.ok(await page.until(`${buttons}.some((b) => b.textContent === 'Start again')`, 30000), await page.run(text));
+    assert.ok(await page.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 30000), await page.run(text));
     return page.run(text);
   };
-  return { press, pick, connect, end };
+  /** Lets go of a reader that nothing stands against, and gives what the page says then. */
+  const leave = async () => {
+    await press("(b) => b.textContent === 'Not now'");
+    assert.ok(await page.until(`${buttons}.some((b) => b.textContent === 'Start again')`, 10000));
+    return page.run(text);
+  };
+  return { press, pick, connect, end, leave };
 }
 
-/** Nothing that writes the flash went out, no register but those named, and no question for what is the owner's, or for the reader's address. */
-export function harmless(chip) {
+/** Nothing that writes the flash went out, no register but those named, and no question for what is the owner's, or for the reader's address. A backup asks for both. */
+export function harmless(chip, { backup = false } = {}) {
   const word = (data, at) => data.readUInt32LE(at);
   for (const { op, data } of chip.commands) {
-    assert.ok([0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0d, 0x14, 0xd2].includes(op), `command ${op.toString(16)}`);
+    assert.ok([0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0d, 0x14, 0xd2, ...(backup ? [0x13] : [])].includes(op), `command ${op.toString(16)}`);
     if (op === 0x09) assert.ok([0x60008098, 0x6000809c, 0x600080b0, 0x600080b4, 0x600080b8, 0x60002000, 0x60002018, 0x60002020, 0x60002028, 0x60002058].includes(word(data, 0)), word(data, 0).toString(16));
+    if (backup) continue;
     if (op === 0x0a) assert.ok(![0x60007044, 0x60007048].includes(word(data, 0)), "the reader's address");
     // The settings, and all behind the slots, the menu and the record: files, and what a crash left.
     if (op === 0xd2) assert.ok(word(data, 0) + word(data, 4) <= 0x9000 || (word(data, 0) >= 0xe000 && word(data, 0) + word(data, 4) <= 0xfd0000), "what is the owner's");
