@@ -153,7 +153,7 @@ test("without folders the backup counts only once both downloads came back", asy
   assert.match(await page.run(text), /downloads folder.*give them back once/);
   await click(page, "Read my reader");
   await has(page, "Not saved yet");
-  await click(page, "Download the flash");
+  await click(page, "Download the backup");
   await click(page, "Download its description");
   const names = await page.run("Object.keys(window.taken)");
   assert.equal(names.length, 2);

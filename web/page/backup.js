@@ -4,7 +4,7 @@ import { sentence } from "./sentence.js";
 
 const button = (text, onclick, className = "alt") => element("button", { type: "button", className, onclick }, text);
 const actions = (...all) => element("div", { className: "actions" }, all);
-const names = (all) => element("ul", { className: "reasons" }, all.map((name) => element("li", {}, element("code", {}, name))));
+const names = (all) => element("ul", { className: "reasons names" }, all.map((name) => element("li", {}, element("code", {}, name))));
 
 const PRIVATE = "The backup is private. It holds everything on your reader, with your Wi-Fi networks and their passwords. This page has no way to send it. Some folders are copied to an online service by your computer, often Documents or the desktop, so choose one that isn't.";
 const BOTH = "It is two files, and a restore needs both.";
@@ -82,7 +82,7 @@ export function drawDownloads(files, give, take, leave, said) {
   return [
     element("h1", {}, "Not saved yet"),
     element("p", {}, "Download both files. Then give them back once, so that the page can check what your computer saved."),
-    actions(button("Download the flash", () => give(0), "go"), button("Download its description", () => give(1), "go")),
+    actions(button("Download the backup", () => give(0), "go"), button("Download its description", () => give(1), "go")),
     names(files),
     element("p", {}, "They are most likely in your downloads folder. Your browser may have changed a name, and that's fine."),
     said ? element("p", { className: "note", role: "status" }, said) : null,
