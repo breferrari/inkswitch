@@ -1,6 +1,7 @@
 //! What is in the slots and below them, as the page shows it.
 
 use inkswitch_core::overview::{self, Holds, Purpose, Update};
+use inkswitch_core::picked::for_another;
 use inkswitch_core::releases::Firmware;
 use inkswitch_core::setup;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -37,6 +38,8 @@ pub struct Holding {
     pub sha256: Option<Vec<u8>>,
     /// Why it cannot be kept, if it cannot.
     pub cannot_stay: Option<String>,
+    /// That it was built for another model, if a mark in it says so.
+    pub for_another: Option<String>,
 }
 
 /// A part of the flash.
@@ -79,6 +82,13 @@ impl Holding {
             starts: from.starts,
             sha256: from.sha256.map(Vec::from),
             cannot_stay: setup::against_keeping(from, number, model, known).map(|why| why.to_string()),
+            for_another: from.for_another.as_ref().map(|mark| {
+                for_another(
+                    &format!("the firmware in the {} slot", if number == 0 { "first" } else { "second" }),
+                    mark,
+                    model,
+                )
+            }),
         }
     }
 }

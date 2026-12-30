@@ -11,6 +11,7 @@ use crate::chip::{id_of, Operation};
 use crate::held::latest;
 use crate::image::{self, Content, Image};
 use crate::install::shown;
+use crate::marks::{of_another, Mark};
 use crate::names;
 use crate::otadata::Otadata;
 use crate::profile::Profile;
@@ -58,6 +59,8 @@ pub struct Slot {
     pub sha256: Option<[u8; 32]>,
     /// What the firmware says of itself: the project's name, and the version. Not made for being shown.
     pub own: Option<(String, String)>,
+    /// The mark in a whole firmware that was built for another model than the profile's.
+    pub for_another: Option<Mark>,
 }
 
 /// What is in a slot.
@@ -133,17 +136,17 @@ pub enum Purpose {
 }
 
 /// Decides from what a reader has answered so far, `check`'s answers included. `rules` is the text of
-/// `profiles/firmwares.txt`.
+/// `profiles/firmwares.txt`, and `marks` is what `profiles/models.toml` has.
 #[must_use]
-pub fn overview(profile: &Profile, answers: &Answers, rules: &str) -> Next {
-    match look(profile, answers, rules) {
+pub fn overview(profile: &Profile, answers: &Answers, rules: &str, marks: &[Mark]) -> Next {
+    match look(profile, answers, rules, marks) {
         Ok(overview) => Next::Done(overview),
         Err((Stop::Ask(operation), slot)) => Next::Ask { operation, slot },
         Err((Stop::Unreadable, _)) => Next::Done(Overview::default()),
     }
 }
 
-fn look(profile: &Profile, answers: &Answers, rules: &str) -> Result<Overview, (Stop, Option<u8>)> {
+fn look(profile: &Profile, answers: &Answers, rules: &str, marks: &[Mark]) -> Result<Overview, (Stop, Option<u8>)> {
     let size = profile.flash_bytes;
     let quick = |stop| (stop, None);
     let start = answers.bytes(0, START_BYTES, size).map_err(quick)?;
@@ -160,7 +163,9 @@ fn look(profile: &Profile, answers: &Answers, rules: &str) -> Result<Overview, (
     let mut slots = Vec::new();
     for p in table.partitions.iter().filter(|p| purpose(p) == Purpose::Slot) {
         let number = u8::try_from(slots.len()).unwrap_or(u8::MAX);
-        let slot = slot(profile, answers, p, number, record.as_ref(), rules).map_err(|stop| (stop, Some(number)))?;
+        let (mut slot, bytes) =
+            slot(profile, answers, p, number, record.as_ref(), rules).map_err(|stop| (stop, Some(number)))?;
+        slot.for_another = of_another(bytes, marks, &profile.model).cloned();
         slots.push(slot);
     }
     if let Some(otadata) = otadata {
@@ -172,38 +177,47 @@ fn look(profile: &Profile, answers: &Answers, rules: &str) -> Result<Overview, (
     Ok(Overview { slots, places: table.partitions.iter().map(place).collect() })
 }
 
-fn slot(
+/// What is in a slot, and the bytes of a whole firmware, to its own end.
+fn slot<'a>(
     profile: &Profile,
-    answers: &Answers,
+    answers: &'a Answers,
     place: &Partition,
     number: u8,
     record: Option<&Record>,
     rules: &str,
-) -> Result<Slot, Stop> {
-    let mut slot =
-        Slot { holds: Holds::Unread, name: None, version: None, update: None, starts: false, sha256: None, own: None };
+) -> Result<(Slot, &'a [u8]), Stop> {
+    let mut slot = Slot {
+        holds: Holds::Unread,
+        name: None,
+        version: None,
+        update: None,
+        starts: false,
+        sha256: None,
+        own: None,
+        for_another: None,
+    };
     let read = |at, length| answers.bytes(place.offset + at, length, profile.flash_bytes);
     let content = match image::read(place.size, |at, length| read(at, length).map(<[u8]>::to_vec)) {
-        Err(Stop::Unreadable) => return Ok(slot),
+        Err(Stop::Unreadable) => return Ok((slot, &[])),
         other => other?,
     };
     let Content::Image(image) = content else {
         slot.holds = if content == Content::None { Holds::Nothing } else { Holds::Damaged };
-        return Ok(slot);
+        return Ok((slot, &[]));
     };
     let bytes = match read(0, image.length) {
-        Err(Stop::Unreadable) => return Ok(slot),
+        Err(Stop::Unreadable) => return Ok((slot, &[])),
         other => other?,
     };
     if !image.starts(bytes, id_of(&profile.chip)) {
         slot.holds = Holds::Damaged;
-        return Ok(slot);
+        return Ok((slot, &[]));
     }
     slot.holds = Holds::Whole;
     slot.sha256 = Some(Sha256::digest(bytes).into());
     slot.own = image.details.as_ref().map(|d| (d.name.clone(), d.version.clone()));
     (slot.name, slot.version) = called(&image, bytes, number, record, rules);
-    Ok(slot)
+    Ok((slot, bytes))
 }
 
 /// The name and the version. The record's count for the very image that it was written for.

@@ -5,8 +5,8 @@ mod support;
 
 use inkswitch_core::overview::{Holds, Overview, Purpose, Slot, Update};
 use sha2::{Digest, Sha256};
-use support::made::{entry, firmware, images, installed, seal, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
-use support::Reader;
+use support::made::{entry, firmware, holding, images, installed, seal, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
+use support::{mark_of_another, marks, profile, Reader};
 
 const UNDEFINED: u32 = u32::MAX;
 const RULES: &str = "library \"a_library\"\nversion \"Known\" \"Known version: \"\n";
@@ -39,8 +39,16 @@ fn one_firmware_two_and_none() {
     assert_eq!(texts(&one.slots[0]), (Some("Known"), Some("2.1")));
     assert_eq!((one.slots[0].holds, one.slots[0].starts), (Holds::Whole, true));
     assert_eq!(one.slots[0].sha256, Some(Sha256::digest(&known).into()));
-    let nothing =
-        Slot { holds: Holds::Nothing, name: None, version: None, update: None, starts: false, sha256: None, own: None };
+    let nothing = Slot {
+        holds: Holds::Nothing,
+        name: None,
+        version: None,
+        update: None,
+        starts: false,
+        sha256: None,
+        own: None,
+        for_another: None,
+    };
     assert_eq!(one.slots[1], nothing);
 
     let two = seen(&sold([Some(&known), Some(&own)], [None, Some((2, UNDEFINED))]));
@@ -149,4 +157,24 @@ fn every_part_has_its_purpose() {
     let purposes = |reader: &Reader| reader.overview(RULES).0.places.iter().map(|p| p.purpose).collect::<Vec<_>>();
     assert_eq!(purposes(&Reader::as_sold()), [Settings, Choice, Slot, Slot, Files, Crash]);
     assert_eq!(purposes(&Reader::installed()), [Settings, Choice, Slot, Slot, Menu, Record, Files, Crash]);
+}
+
+/// Only the firmware itself counts. Behind its end the slot can still hold the rest of a longer one that was there before.
+#[test]
+fn a_firmware_that_was_built_for_another_model_is_told_by_its_mark() {
+    let (other, own) = (mark_of_another(), marks().into_iter().find(|mark| mark.model == profile().model).unwrap());
+    let plain = holding(&[]);
+    let mut behind = plain.clone();
+    behind.extend_from_slice(format!("\0{}\0", other.text).as_bytes());
+    for (image, says) in [
+        (holding(&[&other.text]), Some(&other)),
+        (holding(&[&other.text, &own.text]), None),
+        (holding(&[&own.text]), None),
+        (behind, None),
+        (plain, None),
+    ] {
+        let seen = seen(&sold([None, Some(&image)], [None, None]));
+        assert_eq!(seen.slots[1].holds, Holds::Whole);
+        assert_eq!((seen.slots[0].for_another.as_ref(), seen.slots[1].for_another.as_ref()), (None, says));
+    }
 }

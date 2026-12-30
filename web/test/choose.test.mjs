@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { described, holding, image, packed } from "./made.mjs";
+import { MARKS, described, holding, image, packed } from "./made.mjs";
 import { FOLDER, buttons, give, harmless, made, opener, text, toChoice } from "./opened.mjs";
 
 const pages = opener();
@@ -184,6 +184,18 @@ test("a file has the name that its checksum gives, and one that takes the place 
   await says(page, /one\.binGitHub has the same/);
   await give(page, [["new.bin", NEW[0]]]);
   await says(page, /one\.bin.*It gave its place to new\.bin, which is .* 9\.1/);
+});
+
+test("a file with the mark of another model is refused, whether GitHub answered or not", async () => {
+  for (const more of [{}, { answers: {} }]) {
+    const { page } = await atChoice([ONE, null], more);
+    await count(page, 1);
+    await card(page, "A file of your own");
+    await page.press("(b) => b.textContent === 'Go on'");
+    await give(page, [["other.bin", described("other", "1", 0x9000, MARKS.other)]]);
+    await says(page, new RegExp(`other\\.bin.*says that it was made for the ${MARKS.otherModel}, and you picked the ${MARKS.model}`));
+    assert.equal(await page.run(`${go}.disabled`), true);
+  }
 });
 
 test("one that was not seen to work is refused under any name, and as one's own too", async () => {
