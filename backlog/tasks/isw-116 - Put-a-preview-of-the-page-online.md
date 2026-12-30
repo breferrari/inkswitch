@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T12:54:13Z'
-updated_date: '2026-12-30T12:59:47Z'
+updated_date: '2026-12-30T13:00:34Z'
 field_updated_at:
   status: '2026-12-30T12:54:34.008Z'
   assignee: '2026-12-30T12:54:34.008Z'
-  content: '2026-12-30T12:59:47.034Z'
+  content: '2026-12-30T13:00:34.616Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -47,6 +47,7 @@ The maintainer verifies the address for the account and switches Pages on. The D
 - [ ] #4 The maintainer said yes to a preview before the page can install
 - [ ] #5 The address is verified for the maintainer's account and set in the repository before the DNS entry is made
 - [ ] #6 The page opens over https, and each served file has the hash of the tested one
+- [ ] #7 The workflow gives out a page that asks for a port only at an address of its own, never under a path of another site (decision-25), and stops without it
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -62,4 +63,6 @@ The maintainer verifies the address for the account and switches Pages on. The D
 
 <!-- SECTION:NOTES:BEGIN -->
 To do here: name the actions of publish.yml by their full commit, because this job is the one that can publish. And web/soon.mjs names the first model with a profile; a second one needs a choice there, or that page is gone by then.
+
+The versions in the drawn menu of web/soon.mjs are the ones that were tried, not the newest: say so there.
 <!-- SECTION:NOTES:END -->
