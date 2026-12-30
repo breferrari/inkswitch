@@ -1,15 +1,15 @@
 ---
 id: ISW-109
 title: Stop at a firmware that names another model
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T16:45:42Z'
+updated_date: '2026-12-30T19:24:01Z'
 field_updated_at:
-  status: '2026-12-30T16:25:41.182Z'
+  status: '2026-12-30T19:24:01.699Z'
   assignee: '2026-12-30T16:25:41.182Z'
-  content: '2026-12-30T16:45:42.578Z'
+  content: '2026-12-30T19:24:01.699Z'
 labels:
   - phase-3
   - US1
@@ -30,6 +30,9 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T16:41:20Z'
     checked: {ac: [1, 2, 3, 4, 5, 6]}
+  - at: '2026-12-30T19:24:01Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -84,6 +87,9 @@ Evidence. 1 and 3: connect.test.mjs, 'a firmware with the mark of another model 
 Open before the end: the three proposed texts, which the maintainer has to approve.
 
 Proposed for the maintainer with the three texts, the words on the page if the pick was right: 'If it is, that firmware is the wrong one for it. This page can't replace it. Put the right one on with its maker's installer, then come back.' Nobody tried the command line on such a reader, so the page does not name it.
+
+The maintainer approved the three texts and the words on the page on 2026-12-30. The texts are in contracts/rules-for-the-page.md and plan.md. This changes what the page did before: the backup stays open also after a stop by checksum.
+Still open, and for ISW-91 or later: a maker's installer may leave the other slot as it is. Then the page stops again, and names that slot. Proposed for the maintainer: whether the page may later replace exactly that slot.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
