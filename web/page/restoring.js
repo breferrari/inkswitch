@@ -71,7 +71,7 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
       element("h1", {}, "Nothing was restored"),
       element("p", {}, element("b", {}, "This time nothing was written to your reader.")),
       reasons,
-      element("p", {}, "Was an earlier restore cut off? Then your reader may not start until one has ended."),
+      element("p", {}, "Was an earlier restore cut off? Then don't use your reader yet: start again, and give the same two files."),
       failed ? element("p", {}, "If it stops here again, the ", element("a", { href: COMMAND_LINE }, "command line"), " can restore the same two files.") : null,
       ...rest(told, again),
     ];

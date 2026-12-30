@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T17:38:26Z'
+updated_date: '2026-12-30T17:43:40Z'
 field_updated_at:
   status: '2026-12-30T17:38:26.032Z'
   assignee: '2026-12-30T16:48:29.078Z'
-  content: '2026-12-30T17:38:26.032Z'
+  content: '2026-12-30T17:43:40.147Z'
 labels:
   - phase-4
   - US2
@@ -109,4 +109,6 @@ Evidence, by criterion:
 - 4: installer/core/tests/lead.rs cuts at each piece. The emulated chip is cut at three places, in two ways.
 - 9: the page opened anew in both files, with a chip that goes on. The way without USB is in the text after a cut, and nobody tried it on a reader: ISW-92.
 The normal build has no gate, no writer and no Work: a test holds that.
+
+Changed after its review: only a restore that ended restarts the reader. After "Not now", another word than yes, or a refusal, nobody can see whether an earlier restore was cut off, so the page lets the reader go without a restart and says how to start it by hand. The stop at a damaged reader does the same in the build that can write. Left as it is: "Not now" at a reader that looks whole restarts it, also if a late part of an earlier restore is missing.
 <!-- SECTION:NOTES:END -->

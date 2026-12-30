@@ -50,7 +50,8 @@ const stop = (why) => {
 const { values: asked } = parseArgs({ options: { trial: { type: "boolean" }, untried: { type: "boolean" }, public: { type: "boolean" }, to: { type: "string", default: join(WEB, "build") } } });
 const commit = run("git", ["rev-parse", "HEAD"]).trim();
 const changed = run("git", ["status", "--porcelain"]).trim() !== "";
-if (asked.public && (changed || asked.trial || asked.untried)) stop("A page for the public has no changes that are not committed, is no trial, and has nothing that was not tried on a reader.");
+if (asked.public && asked.untried) stop("A page for the public has nothing that was not tried on a reader.");
+if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
 for (const folder of ["page", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n) && (asked.untried || !WRITES.includes(`${folder}/${n}`)))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));

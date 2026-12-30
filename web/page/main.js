@@ -94,7 +94,7 @@ async function connect(model, again) {
     await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check);
     const canRestore = writing && check.can_restore(), restore = (saveFirst) => (canRestore ? () => writing.restore(session, saveFirst) : null);
-    if (found.stop && canRestore) return show(drawRepair(model.name, found, { restore: restore(null), leave: async () => show(drawStop(model.name, found, await leave(), again)) }));
+    if (found.stop && canRestore) return show(drawRepair(model.name, found, { restore: restore(null), leave: async () => (await reader.close().catch(() => {}), show(drawStop(model.name, found, false, again))) }));
     if (found.stop) result = (told) => drawStop(model.name, found, told, again);
     else {
       const progress = (...how) => {

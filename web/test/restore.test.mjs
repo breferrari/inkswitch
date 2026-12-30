@@ -1,9 +1,11 @@
 // The restore from the built page that can write: what it takes, what it writes, and how a cut ends. The reader is a made chip.
 // Build it first: `node web/build.mjs --untried --to web/build-untried`.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { MARKS, another, described, holding } from "./made.mjs";
 import { UNTRIED, buttons, harmless, made, opener, text } from "./opened.mjs";
@@ -46,6 +48,8 @@ const type = async (page, words) => {
   await click(page, "Restore");
 };
 const written = (chip) => chip.commands.filter(({ op }) => op === BEGIN).map(({ data }) => data.readUInt32LE(12));
+/** The restart switches the watchdog on. Connecting only switches it off. */
+const restarted = (chip) => chip.commands.some(({ op, data }) => op === 0x09 && data.readUInt32LE(0) === 0x60008098 && data.readUInt32LE(4) >>> 31 === 1);
 const isWriting = ({ op }) => op === BEGIN || op === DATA;
 
 async function atFiles(chip) {
@@ -69,6 +73,7 @@ test("a backup is shown, and after the typed yes the reader has all of it", asyn
   await type(page, "yes");
   await has(page, "Your backup is back");
   assert.match(await page.run(text), /take the cable off and press Power.*also told it to restart/);
+  assert.ok(restarted(chip));
   assert.ok(chip.flash.equals(WAS), "the flash is not that of the backup");
   const differ = [];
   for (let at = 0; at < WAS.length; at += PIECE) if (!WAS.subarray(at, at + PIECE).equals(NOW.subarray(at, at + PIECE))) differ.push(at);
@@ -87,6 +92,7 @@ test("a cut is finished by the page opened anew, on a chip that goes on and on o
     const said = await page.run(text);
     assert.match(said, /may not start now.*same two files.*Don't use your reader.*Only if the page then says.*take the cable off, press Power.*Don't use what starts/);
     assert.doesNotMatch(said, /told it to restart/);
+    assert.ok(!restarted(chip));
     assert.ok(!chip.flash.equals(WAS));
     // A firmware ran in between, and wrote its settings. Or nobody touched it, and the stub still waits for the next block.
     Object.assign(chip, { gone: false, silent: () => false });
@@ -107,6 +113,8 @@ test("a backup of another reader is not written, and nobody is told an address",
   await has(page, "This is what your reader gets");
   await type(page, "yes");
   await has(page, "Nothing was restored");
+  assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.ok(!restarted(chip));
   const said = await page.run(text);
   assert.match(said, /nothing was written to your reader.*This backup is from another reader/i);
   assert.doesNotMatch(said, /02:00/);
@@ -120,6 +128,8 @@ test("a reader that does not give its address gets nothing, and the page names t
   chip.refuses = (op, data) => op === 0x0a && data.readUInt32LE(0) in ADDRESS;
   await type(page, "yes");
   await has(page, "Nothing was restored");
+  assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.ok(!restarted(chip));
   assert.match(await page.run(text), /nothing was written to your reader.*command line can restore the same two files/);
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
@@ -139,6 +149,8 @@ test("what is no backup for it is refused, and so is any other word than yes", a
   await says(page, /didn't type yes, so nothing was written/);
   await click(page, "Not now");
   await has(page, "Nothing was restored");
+  assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.ok(!restarted(chip));
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
 
@@ -178,6 +190,20 @@ test("a locked reader is offered none", async () => {
   const page = await pages.opened(chipWith(NOW, { flags: 1 }));
   await page.end();
   assert.equal(await page.run(`${buttons}.some((b) => b.textContent === 'Restore a backup')`), false);
+});
+
+test("a damaged reader is let go without a restart", async () => {
+  const chip = chipWith(another()), page = await pages.opened(chip);
+  await page.end();
+  await click(page, "Not now");
+  await says(page, /take the cable off and press Power/);
+  assert.ok(!restarted(chip));
+});
+
+test("a page for the public can't have the writes", () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("../build.mjs", import.meta.url)), "--public", "--untried"], { encoding: "utf8" });
+  assert.notEqual(status, 0);
+  assert.match(stdout + stderr, /nothing that was not tried on a reader/);
 });
 
 test("the other build has nothing that writes", async () => {

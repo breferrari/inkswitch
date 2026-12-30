@@ -17,9 +17,11 @@ export const settled = () => new Promise((done) => setTimeout(done, 1500));
 /** `session` is that of the backup, with the `gate` of the reader. `saveFirst` begins a backup, or is null if there can be none. */
 export function restore(session, saveFirst) {
   const { reader, check, gate, model, show, again, leave } = session;
+  // An earlier restore may have been cut off, and nobody can see that. So only a restore that ended restarts the reader.
+  const letGo = async () => (await reader.close().catch(() => {}), false);
 
   const give = (said) => show(drawGive(model, { take, leave: stop }, said), said === undefined);
-  const stop = async () => show(drawEnd({ state: "untouched" }, await leave(), again));
+  const stop = async () => show(drawEnd({ state: "untouched" }, await letGo(), again));
 
   async function take(files) {
     const { flash, description } = await given(files);
@@ -50,10 +52,7 @@ export function restore(session, saveFirst) {
     } finally {
       window.removeEventListener("beforeunload", warn);
     }
-    // A reader that may not start is not told to: it waits in download mode for the next visit.
-    const isSafe = end.kind === "done" || end.state === "untouched";
-    const told = isSafe ? await leave() : (await reader.close().catch(() => {}), false);
-    return show(drawEnd(end, told, again));
+    return show(drawEnd(end, await (end.kind === "done" ? leave() : letGo()), again));
   }
 
   return give();
