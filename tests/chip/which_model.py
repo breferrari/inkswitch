@@ -1,5 +1,8 @@
 """Asks an ESP32-S3 reader in download mode which parts are on its sensor bus: the X4C has a motion sensor there, and the X4 Pro a touch chip.
 
+It is for a reader whose owner says that it is one of these two. On any other it drives the two pins of the bus, open drain, and stops when
+the clock or the gauge is silent.
+
 It writes registers of the chip and nothing else. Each command goes through `allowed`, which knows no write and no erase of the flash,
 and no register but those named here. python tests/chip/which_model.py <port> [--socket]"""
 import struct, sys, time
@@ -24,8 +27,9 @@ real = ESP32S3ROM.command
 def allowed(self, op=None, data=b"", *rest, **more):
     if op == WRITE:
         for i in range(0, len(data), 16):
-            at = struct.unpack_from("<I", data, i)[0]
+            at, value = struct.unpack_from("<II", data, i)
             if at not in OURS | OF_ESPTOOL: raise SystemExit(f"refused: a write to {at:#x}")
+            if at in (HIGH, LOW, ON, OFF) and value & ~(1 << RAIL | 1 << TOUCH): raise SystemExit("refused: another pin")
     elif op not in (None, SYNC, READ, SECURITY): raise SystemExit(f"refused: command {op:#x}")
     return real(self, op, data, *rest, **more)
 
@@ -69,7 +73,8 @@ chip = detect_chip(sys.argv[1], connect_mode="no-reset" if socket else "default-
 assert isinstance(chip, ESP32S3ROM), "another chip"
 began = time.time()
 
-def drive(pin, high):
+def drive(pin, high, why):
+    print(f"  now GPIO{pin} goes {'high' if high else 'low'}: {why}", flush=True)
     chip.write_reg(HIGH if high else LOW, 1 << pin); chip.write_reg(out(pin), 256); chip.write_reg(mux(pin), 1 << 12 | 1 << 9 | 1 << 10); chip.write_reg(ON, 1 << pin)
     time.sleep(0.3)
 
@@ -82,17 +87,20 @@ def verdict():
     shared = {name: bus.there(at) for name, at in (("clock 0x51", 0x51), ("battery gauge 0x63", 0x63))}
     print(" ", ", ".join(f"{name}: {what}" for name, what in shared.items()))
     if set(shared.values()) != {"answers"}: return "neither an X4C nor an X4 Pro, or their bus has no power. No power pin was touched"
-    if sensor(): return "X4C, by its motion sensor"
-    drive(RAIL, True); print("  with the rail of the parts on:")
-    if sensor(): return "X4C, by its motion sensor"
-    drive(TOUCH, False)
+    if sensor(): return "of these two the X4C, by its motion sensor"
+    drive(RAIL, True, "power of the parts. The screen may flash"); print("  with the rail of the parts on:")
+    if sensor(): return "of these two the X4C, by its motion sensor"
+    drive(TOUCH, False, "power of the touch chip")
     name = bus.read(0x5D, [0x81, 0x40], 4) or bus.read(0x14, [0x81, 0x40], 4)
     print(f"  touch chip, with its power on: {name or 'silent'}")
-    return "X4 Pro, by its touch chip" if name and name.startswith(b"911") else "not told apart"
+    return "of these two the X4 Pro, by its touch chip" if name and name.startswith(b"911") else "not told apart"
 
 try:
     bus = Bus(chip)
     print("=>", verdict(), f"({time.time() - began:.1f} s)")
 finally:
-    chip.write_reg(OFF, 1 << RAIL | 1 << TOUCH)
-    if not socket: chip.hard_reset()
+    try:
+        chip.write_reg(OFF, 1 << RAIL | 1 << TOUCH)
+        if not socket: chip.hard_reset()
+    except BaseException as why:
+        print(f"The reset did not go through: {why!r}. Press Reset, or turn the power off and on. That ends all of it. Nothing in the flash was changed.")
