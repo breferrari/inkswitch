@@ -80,15 +80,16 @@ export function save(session) {
   }
 
   const stop = () => end(drawStopped(told, again));
-  const notSaved = (error) => show(drawNotSaved(error, held.folder?.name, { pick: another, download: () => offer(), leave: stop }));
+  const notSaved = (error) => show(drawNotSaved(error, held.folder?.name, { pick: () => another(error.left), download: () => offer(), leave: stop }));
 
-  async function another() {
+  /** `left` is what the last try left in its folder. It stays on the page until another folder is chosen. */
+  async function another(left) {
     try {
       const folder = await pickFolder();
-      if (!folder) return notSaved({ kind: "closed" });
+      if (!folder) return notSaved({ kind: "closed", left });
       held.folder = folder;
     } catch (error) {
-      return notSaved(error);
+      return notSaved({ kind: error.kind, message: error.message, left });
     }
     return put();
   }

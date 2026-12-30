@@ -26,7 +26,7 @@ export function drawWhere({ pick, download, lost, leave }, wrong) {
     wrong ? element("p", { className: "note", role: "status" }, `${WRONG[wrong]} Nothing was read yet.`) : null,
     element("p", {}, `The page reads all of your reader and keeps it on your computer. That takes a few minutes. ${BOTH}`),
     element("p", {}, PRIVATE),
-    pick ? null : element("p", {}, "Your browser saves the two files as downloads. They will most likely be in your downloads folder. The page then asks you to give them back once, so that it can check them."),
+    pick ? element("p", {}, "Once you chose a folder, your browser asks whether this page may edit files there. The page needs that to save the two files and to read them again.") : element("p", {}, "Your browser saves the two files as downloads. They will most likely be in your downloads folder. The page then asks you to give them back once, so that it can check them."),
     element("p", { className: "soft" }, AWAKE),
     actions(pick ? button("Choose a folder", pick, "go") : null, button(pick ? "Download instead" : "Read my reader", download, pick ? "alt" : "go"), button("Not now", leave)),
     element("details", {}, element("summary", {}, "I have a backup without its description"), drawLostFile(lost)),

@@ -130,6 +130,11 @@ test("each failure of a folder says what to do, and needs no second read", async
     assert.match(words, says);
     assert.match(words, /There is no backup yet/);
     assert.equal(/Delete what was left/.test(words), left, words);
+    // A window that is closed hides nothing of what the first try left.
+    await page.run(`window.showDirectoryPicker = async () => { ${thrown("AbortError")}; }`);
+    await click(page, "Choose another folder");
+    assert.ok(await page.until(`/No folder was chosen/.test(${text})`), await page.run(text));
+    assert.equal(/Delete what was left/.test(await page.run(text)), left);
     await page.run("window.showDirectoryPicker = window.made");
     await click(page, "Choose another folder");
     await has(page, "Your backup is saved");
