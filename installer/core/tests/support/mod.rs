@@ -9,6 +9,20 @@ use std::path::PathBuf;
 use inkswitch_core::{Answers, FlashId, Operation, Profile, Report, Revisions, SecurityInfo, Step};
 use md5::{Digest, Md5};
 
+/// Each source file of the core and its text, those in folders too.
+pub fn sources() -> Vec<(PathBuf, String)> {
+    let (mut found, mut open) = (Vec::new(), vec![repository().join("installer/core/src")]);
+    while let Some(path) = open.pop() {
+        if path.is_dir() {
+            open.extend(fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path()));
+        } else {
+            let text = fs::read_to_string(&path).unwrap();
+            found.push((path, text));
+        }
+    }
+    found
+}
+
 pub fn repository() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }

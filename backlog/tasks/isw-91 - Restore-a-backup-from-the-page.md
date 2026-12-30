@@ -4,9 +4,9 @@ title: Restore a backup from the page
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-29T23:26:35Z'
+updated_date: '2026-12-30T00:01:45Z'
 field_updated_at:
-  content: '2026-12-29T23:26:35.862Z'
+  content: '2026-12-30T00:01:45.392Z'
 labels:
   - phase-4
   - US2
@@ -48,4 +48,13 @@ The objects Plan and Work in installer/web for restore, web/reader/ for the writ
 
 <!-- SECTION:NOTES:BEGIN -->
 Before it is built, ask the maintainer about contracts/rules-for-the-page.md: a row for the address of the reader and one for ready before the first write, so that the page cannot leave out either check. A row should also say what the page may do before it answers done: how often it tries a piece again, and that the chip's own sum of the whole range was right. And whether an ask carries bytes or names a source and a range in it. The same bytes in #6 are those of the flash afterwards: the command line writes all 16 MB in one call, and the page in pieces.
+
+The loader does not say of which commit it is. Before the page writes it, a build on a computer has to refuse a loader that is not of its tree. tests/emulator/built.py knows how to see that.
+
+What a stop tells an owner:
+- A stop at the comparison before a write takes the state of that write. Before the table of a first install that is "may not start", of a reader that this run has not touched. Safe, but a wrong sentence to an owner: the page says it better.
+- "Untouched" says nothing about whether the reader starts, if an earlier run was cut off. The page has to look at where the list begins.
+- The words in Why::Failed come from whoever answers. The code in web/reader/ keeps the reader's address out of them, with a test.
+- One object in installer/web owns the Job and its Lead, so the page cannot give another list between two questions.
+- The address is compared as text. One function in installer/core makes that text from the chip's bytes, for the backup of the page and for the lead, so that a capital letter is never another reader.
 <!-- SECTION:NOTES:END -->

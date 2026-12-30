@@ -1,5 +1,5 @@
 //! Writes the list of an install, an addition, an update or a removal to files, for the scripts in `tests/emulator`. It
-//! opens no port and knows no reader.
+//! opens no port and knows no reader. Beside each write is what the lead says that the reader does after a stop there.
 //!
 //! `list_writes install <profile folder> <folder for the writes> <flash> <loader> <menu app> <name>...`
 //! `list_writes remove <profile folder> <folder for the writes> <flash> <flash before the install> <slot to keep, 0 or 1>`
@@ -12,6 +12,8 @@ use std::{env, fs, path::Path};
 use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
+use inkswitch_core::lead::{Answer, Ask, Job, Lead, Led, Look, Looked, State, Work};
+use inkswitch_core::steps::Steps;
 use inkswitch_core::{inside, remove, update, Profile, Revisions};
 
 /// The flash is made and not read, so it stands for the backup and for the reader.
@@ -29,6 +31,46 @@ fn backup(profile: &Profile, flash: Vec<u8>) -> Result<CheckedBackup, Box<dyn Er
     Ok(CheckedBackup::new(&description, flash).map_err(|fault| fault.to_string())?)
 }
 
+/// Answers for a reader whose flash is this one.
+fn answer(flash: &mut [u8], ask: Ask) -> Answer {
+    let place = |offset: u32, length: usize| offset as usize..offset as usize + length;
+    match ask {
+        Ask::Address => Answer::Address(String::new()),
+        Ask::Compare { offset, bytes } => Answer::Holds(flash.get(place(offset, bytes.len())) == Some(bytes)),
+        Ask::Read(range) => Answer::Bytes(flash[place(range.offset(), range.length() as usize)].to_vec()),
+        Ask::Ready => Answer::Done,
+        Ask::Write { offset, bytes } => {
+            flash[place(offset, bytes.len())].copy_from_slice(bytes);
+            Answer::Done
+        }
+    }
+}
+
+/// What the lead says of the reader when the write with this number, from 1 on, fails. `None` if it leaves that write out.
+fn state(steps: &Steps, backup: &CheckedBackup, flash: &[u8], number: usize) -> Result<Option<State>, Box<dyn Error>> {
+    let job = Job { address: "", work: Work::List(backup, steps) };
+    let mut flash = flash.to_vec();
+    let (mut look, mut given) = (Look::default(), Answer::Begin);
+    let found = loop {
+        match look.next(&job, given) {
+            Looked::Ask(ask) => given = answer(&mut flash, ask),
+            Looked::Found(found) => break found,
+            Looked::No(why) => return Err(why.to_string().into()),
+        }
+    };
+    let (mut lead, mut given) = (Lead::new(&found, "yes").ok_or("no lead")?, Answer::Begin);
+    loop {
+        given = match lead.next(&job, given) {
+            Led::Ask(Ask::Write { .. }) if lead.place(&job).is_some_and(|at| at.number == number) => {
+                Answer::Failed("cut".to_owned())
+            }
+            Led::Ask(ask) => answer(&mut flash, ask),
+            Led::Stopped(stopped) => return Ok(Some(stopped.state)),
+            Led::Done => return Ok(None),
+        };
+    }
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
     let [what, profile, out, flash, rest @ ..] = args.as_slice() else {
@@ -37,31 +79,37 @@ fn main() -> Result<(), Box<dyn Error>> {
     let read = |file: &str| fs::read_to_string(Path::new(profile).join(file));
     let profile = Profile::parse(&read("reader.toml")?, &read("partitions.csv")?)?;
     let flash = fs::read(flash)?;
+    let now = backup(&profile, flash.clone())?;
     let steps = match (what.as_str(), rest) {
         ("install", [loader, menu, names @ ..]) => {
             let reader = inside(std::slice::from_ref(&profile), &profile.chip, flash.clone());
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            install::plan(&profile, &reader, &backup(&profile, flash)?, &built, names)?.steps
+            install::plan(&profile, &reader, &now, &built, names)?.steps
         }
         ("remove", [sold, keep]) => {
             let sold = backup(&profile, fs::read(sold)?)?;
-            remove::plan(&profile, &backup(&profile, flash)?, &sold, keep.parse()?, "")?.steps
+            remove::plan(&profile, &now, &sold, keep.parse()?, "")?.steps
         }
         ("add", [image, name, slot @ ..]) => {
             let released = Released::new(&profile, Revisions::new("v0.2", [0; 3]), &fs::read(image)?)?;
             let slot = slot.first().map(|s| s.parse()).transpose()?;
-            add::plan(&profile, &backup(&profile, flash)?, &released, name, slot, "")?.steps
+            add::plan(&profile, &now, &released, name, slot, "")?.steps
         }
         ("update", [loader, menu]) => {
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            update::plan(&profile, &backup(&profile, flash)?, &built)?.steps
+            update::plan(&profile, &now, &built)?.steps
         }
         _ => return Err("see the head of this file".into()),
     };
     let mut list = String::new();
     for (i, write) in steps.writes("yes").unwrap_or_default().iter().enumerate() {
         fs::write(Path::new(out).join(format!("{i}.bin")), &write.bytes)?;
-        writeln!(list, "{i} {:#x} {:?}", write.offset, write.part)?;
+        let state = match state(&steps, &now, &flash, i + 1)? {
+            Some(state) => format!("{state:?}"),
+            None if flash.get(write.range()) == Some(write.bytes.as_slice()) => "Skipped".to_owned(),
+            None => return Err(format!("the lead leaves out write {i}, and the flash does not hold it").into()),
+        };
+        writeln!(list, "{i} {:#x} {state} {:?}", write.offset, write.part)?;
     }
     fs::write(Path::new(out).join("list.txt"), list)?;
     Ok(())

@@ -52,6 +52,8 @@ def states(case, program, folder):
     """Each flash that a cut can leave: a name, the content, the firmware that has to start, and that the menu opens."""
     slots, chosen, _ = CASES[case]
     content, slot, steps = lists(case, program, folder)
+    if not all(install.starts_after_a_stop(folder / "add")):
+        sys.exit(f"{case}: the lead says that the reader may not start")
     now, stays = slots[chosen], slots[1 - slot]
     yield f"{case}: before", content, now, True
     skipped = None

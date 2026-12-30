@@ -2,8 +2,8 @@
 
 use std::io::{self, Write};
 
+use inkswitch_core::lead::State;
 use inkswitch_core::remove::Removal;
-use inkswitch_core::steps::Part;
 use inkswitch_core::Profile;
 
 use super::Ready;
@@ -46,7 +46,13 @@ pub(super) fn explain(
     writeln!(out)
 }
 
-pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, out: &mut dyn Write) -> io::Result<()> {
+pub(super) fn go_on(
+    state: State,
+    port: &Port,
+    profile: &Profile,
+    ready: &Ready,
+    out: &mut dyn Write,
+) -> io::Result<()> {
     still_in_download_mode(out)?;
     writeln!(out, "Do not reset it. Leave it on the cable, and run this again:")?;
     let path = |place: &Place| quoted(&place.file.to_string_lossy());
@@ -58,7 +64,7 @@ pub(super) fn go_on(part: Part, port: &Port, profile: &Profile, ready: &Ready, o
         path(&ready.originals.0)
     )?;
     writeln!(out, "If you cannot do that now: it stays awake like this, and uses its battery.")?;
-    if matches!(part, Part::Loader | Part::Table) {
+    if state == State::MayNotStart {
         writeln!(out, "Reset does not help: it may not start before this was run again or the backup is back.")?;
     } else {
         writeln!(
