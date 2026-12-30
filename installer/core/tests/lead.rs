@@ -238,17 +238,17 @@ fn a_reader_that_changed_while_the_question_was_open_gets_nothing() {
 fn another_change_in_the_same_write_is_a_change_too() {
     let made = Made::new();
     let menu = made.steps.writes("yes").unwrap()[0].range();
-    let cut = |upto: usize| {
+    let cut = |left: u8| {
         let mut flash = made.before.clone();
-        flash[menu.start..menu.start + upto].fill(0xA5);
+        flash[menu.clone()].fill(left);
         flash
     };
-    let found = look(&made.job(), &mut Chip::new(&cut(0x1000))).unwrap();
-    let mut chip = Chip::new(&cut(0x2000));
+    let found = look(&made.job(), &mut Chip::new(&cut(0xFF))).unwrap();
+    let mut chip = Chip::new(&cut(0xA5));
     let stopped = lead(&made.job(), &mut chip, &found, |_| None).unwrap_err();
     assert_eq!((found.begin, stopped.why, stopped.state), (0, Why::Changed, State::Untouched));
     assert_eq!(chip.writes(), 0);
-    lead(&made.job(), &mut Chip::new(&cut(0x1000)), &found, |_| None).unwrap();
+    lead(&made.job(), &mut Chip::new(&cut(0xFF)), &found, |_| None).unwrap();
 }
 
 /// Only what differs is read, in parts of 1 MB, and a list that is done has nothing left.
