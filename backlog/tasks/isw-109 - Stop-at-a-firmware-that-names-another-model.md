@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T16:25:41Z'
+updated_date: '2026-12-30T16:27:10Z'
 field_updated_at:
-  content: '2026-12-30T11:19:45.653Z'
   status: '2026-12-30T16:25:41.182Z'
   assignee: '2026-12-30T16:25:41.182Z'
+  content: '2026-12-30T16:27:10.775Z'
 labels:
   - phase-3
   - US1
@@ -46,10 +46,31 @@ For FR-004 and "Connect" in plan.md. Added after the maintainer approved the lis
 - [ ] #6 A file that an owner gives is refused if it has the mark of another known model, also when GitHub did not answer
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. What is a mark: a text that the data gives, in the app of a slot or of a file, with no letter, digit, _ or - right before or behind it. ESP32S3_X4_CLA_Licorice is therefore none, and neither is a model's name in a sentence.
+2. profiles/models.toml: [[model.marks]] with the text and the file it was seen in. Only what was seen in a file: Xteink's two, and CrossPoint's for the X4 Pro, X4C, A4, Sticky, PaperMono, E-INK4, ePaper 3.97 and Picco. Not the X4, X3 and OnePage: their chip is refused before. The Picco is never shown, and its mark counts all the same.
+3. installer/core/src/marks.rs: marks(text) reads them, and refuses one text for two models. made_for(image, marks) gives the models whose marks are there. another(image, marks, model) gives another model only if the mark of the chosen one is not there too: a firmware for both is none for another.
+4. overview.rs has the bytes of each slot whole, however they were read, so a mark over two pieces is found. Slot gets for_another. picked.rs refuses a file with it, before the list of GitHub is asked.
+5. installer/web: Check has the refusal other-model from the mark as well as from the checksum. The reason names the slot and the model.
+6. What the stop shuts, by the answer to question 1: choosing and installing. The backup stays open for both ways of finding it. The page shows the stop with a button for the backup, and after it no way to the choice.
+7. The command line prints and refuses nothing new.
+8. Tests: marks.rs on made images (two marks, a mark behind a letter, a longer name, a name in a sentence, a text for two models), page.rs over the pieces that the page reads, the page in the browser. The data against the 18 real files by a script that is not kept.
+Proposed for the maintainer, because the contract does not say it: the rows Check and File, and the sentence under Connect in plan.md.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Looked at on 2026-12-30: dsn device of dessen-cli tells readers apart by chip and, for one model, by the partition table. It cannot tell the X4C from the X4 Pro, so the mark in the firmware stays the best that is known. The same mark can be looked for in a file that an owner gives: a file with the mark of another model could be stopped even if it is in no list. That is a proposal, for the maintainer.
+
+Looked for on 2026-12-30 in the ten files of CrossPoint 2.1.0 and the six of CrossInk 2.1.0, by GitHub's checksums, and in Xteink's two packages: each CrossPoint and CrossInk file has one mark, CROSSPOINT-BOARD-V1:<board>;, of its own board. Each package of Xteink has its own model's and not the other's. Xteink's X4C app has a list of short names of other models (X4TL, x4_pro) too, so a short name is no mark.
+
+Proposed:
+- contracts/rules-for-the-page.md, Check: 'With `Lists`, also the refusal of a reader that holds a firmware made for another model' becomes 'Also the refusal of a reader that holds a firmware made for another model, by a mark in it, and with `Lists` by its checksum. The backup stays open then'.
+- File: behind 'Also refused is a version that was not seen to work': ', and a firmware with the mark of another model'.
+- plan.md, Connect: 'Then the page stops.' becomes 'Or it has the mark of another model in it. Then nothing can be chosen, and the backup stays open.'
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
