@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-30T17:40:26Z'
+updated_date: '2026-12-30T17:41:24Z'
 field_updated_at:
-  content: '2026-12-30T17:40:26.691Z'
+  content: '2026-12-30T17:41:24.995Z'
 labels:
   - phase-4
   - US2
@@ -55,4 +55,6 @@ To see in this try, from the build of the restore:
 - If it does not: whether Power alone brings the reader back into reach, or Reset is needed. The page names Power now.
 - What starts in between, if anything does.
 - How long the comparison of all 16 MB at the end takes. The page calls it a moment.
+
+If connecting after a cut fails because the wait of 1.5 seconds is too short: look whether the library can send one sync and wait some seconds for its answer, in place of a longer wait.
 <!-- SECTION:NOTES:END -->

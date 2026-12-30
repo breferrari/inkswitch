@@ -26,6 +26,8 @@ A case takes 35 to 64 seconds with three chips at once. That says nothing about 
 
 The page never tells the stub that the writes are over. The sum of all 16 MB at the end was right in that state.
 
+Behind the connection the page sends one command and waits for its answer. So the overflow that [P8](p8-browser-write.md) saw, where many questions met a stub that still wrote, can only come up while it connects.
+
 ## Seen elsewhere
 
 - The rules are cut at each single piece in `installer/core/tests/lead.rs`.
