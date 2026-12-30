@@ -4,9 +4,9 @@ title: Add the command setup
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-29T22:11:06Z'
+updated_date: '2026-12-30T01:49:20Z'
 field_updated_at:
-  content: '2026-12-29T22:11:06.779Z'
+  content: '2026-12-30T01:49:20.795Z'
 labels:
   - phase-5
   - US3
@@ -37,3 +37,9 @@ installer/cli, by specs/002-web-installer/contracts/setup-command.md. Behind `un
 - [ ] #4 chip.py runs it against the emulated chip
 - [ ] #5 The documents name the command where it is offered
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From ISW-93: show the slot that gets a copy of the firmware that runs, with that word, before the yes. Leave the difference about an undone update as it is until the maintainer decided.
+<!-- SECTION:NOTES:END -->
