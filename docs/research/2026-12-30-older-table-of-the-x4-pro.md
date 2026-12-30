@@ -6,19 +6,21 @@ On 2026-12-30. A note of facts, for ISW-100. Whether `install` takes this table 
 |---|---|
 | `F` | [Free-Ink's SDK, commit 96fae03, its page on the X4 Pro](https://github.com/Free-Ink/freeink-sdk/blob/96fae03e97cc4cab26de6927b12d3d61acacb62c/docs/xteink-x4pro-support.md), "Partitions" |
 | `T` | [CrossPoint's tools, commit a329bca](https://github.com/crosspoint-reader/crosspoint-tools/tree/a329bca0ec20a8fa352ffd8090397b5314f6622d): `unlocker-tool/README.md` and `src/lib/flasher.js` |
-| `C` | [CrossPoint 2.1.0, commit ee57070](https://github.com/crosspoint-reader/crosspoint-reader/tree/ee57070) |
+| `C` | [CrossPoint 2.1.0, commit 67cd59b](https://github.com/crosspoint-reader/crosspoint-reader/tree/67cd59b8ee37008f0d766fd36ee4be4cebf0fb50) |
+| `E` | The emulator project x4pro-emu, commit 7df1a46, from the dumps of one reader: [the table](https://github.com/kycube/x4pro-emu/blob/7df1a46360e16ab9b1165f883572020dbf84b7c9/docs/device/partitions.md) and [the stock firmware Licorice](https://github.com/kycube/x4pro-emu/blob/7df1a46360e16ab9b1165f883572020dbf84b7c9/docs/stock-licorice.md) |
 | `P` | The maker's full package for the X4 Pro, version 26102901, SHA-256 `25510670…bf66d0` |
 
 ## In short
 
 - **One partition has another name and another type. Nothing is moved.** Offsets and sizes are the same in all sources.
 - The stock firmware 26102901 takes either name. In the emulator it kept its data when the table under it changed from the older one to inkswitch's.
+- Stock versions before Licorice are reported to keep nothing there but one `README.md` (`E`).
 - `install` refuses the older table because it compares the names too.
-- Not known: how many readers have it, and what the stock versions before 26102901 do when the name changes.
+- Not known: how many readers have it. And no older stock version was tried under inkswitch's table with something of its own in that partition.
 
 ## The two tables
 
-| Partition | Offset | Size | Older (`F`, `T`) | Newer (`P`, and one reader) | inkswitch's |
+| Partition | Offset | Size | Older (`F`, `T`, `E`) | Newer (`P`, and one reader) | inkswitch's |
 |---|---|---|---|---|---|
 | `nvs` | 0x9000 | 0x5000 | same | same | same |
 | `otadata` | 0xE000 | 0x2000 | same | same | same |
@@ -27,16 +29,16 @@ On 2026-12-30. A note of facts, for ISW-100. Whether `install` takes this table 
 | the small one | 0xFD0000 | 0x14000 | `spiffs`, type `spiffs` (0x82) | `littlefs`, type `littlefs` (0x83) | `littlefs`, type `spiffs` (0x82) |
 | `coredump` | 0xFE4000 | 0x1C000 | same | same | same |
 
-- `F` has the older table from a dump of a reader. `T` names it "Factory X4 Pro layout, verified against a 16 MB full-flash dump". Both may come from the same reader.
-- An update of the firmware writes a slot and `otadata`, and not the table. So a reader that was sold with the older table keeps it.
-- inkswitch's table gives the small partition the type 0x82, also on a reader that had 0x83. Its name stays.
+- `F` has the older table from a dump of a reader. `T` names it "Factory X4 Pro layout, verified against a 16 MB full-flash dump". `E` has it from a dump too. All three may come from the same reader.
+- An update of the firmware writes a slot and `otadata`, and not the table. So a reader that was sold with the older table keeps it. `E` saw that: after the update from 7.6.8 to Licorice the table was unchanged, and Licorice made its own file system in the partition called `spiffs`.
+- inkswitch's table gives the small partition the type 0x82, also on a reader that had 0x83. Nobody decided that: the [plan](../../specs/001-boot-menu/plan.md) says "as shipped". ISW-111 asks about it.
 
 ## Who looks for the small partition, and how
 
 | Firmware | Looks for | Older table | inkswitch's table |
 |---|---|---|---|
 | Stock, 26102901 | the name `littlefs`, and `spiffs` if there is none (the two names lie side by side in the app, and the runs below fit) | found | found |
-| CrossPoint 2.1.0 | the type 0x82, by any name (`C`, `lib/EpdFont/FlashBlobCache.cpp`). It needs 384 KB there, and there are 80 | found, too small | found, too small |
+| CrossPoint 2.1.0 | the type 0x82, by any name (`C`, `lib/EpdFont/FlashBlobCache.cpp`). It needs 384 KB there, and there are 80 | found, and not used: with too little room it erases and writes nothing | the same. With the newer table as shipped it does not find it at all |
 | CrossInk 2.1.0 | the name `spiffs`: [see the proof](../proofs/two-firmwares-one-card.md) | found | not found, as on every reader with inkswitch today |
 
 ## The stock firmware with each name, in the emulator
@@ -65,7 +67,7 @@ The first screen was drawn with the older table and under inkswitch's.
 ## Not verified
 
 - How many readers have the older table.
-- What a stock version before 26102901 keeps in the small partition, and in what form. If it is another file system, 26102901 writes a new one over it with either name, as the runs with something foreign show.
-- Whether a stock version before 26102901 finds the partition by the name `littlefs`. 7.6.8 [drew its first screen as shipped with both names](../../specs/002-web-installer/research.md#the-stock-firmware-under-inkswitch-in-the-emulator), and a [set-up of both slots](../../backlog/tasks/isw-93%20-%20Set-up-both-slots-with-one-list-of-writes.md) refuses to keep that version.
+- What a stock version before Licorice does with its own `README.md` there when the name changes. `E` names nothing else in it. Licorice writes a new file system over what is foreign with either name, as the runs show.
+- Whether such a version finds the partition by the name `littlefs`. 7.6.8 [drew its first screen as shipped with both names](../../specs/002-web-installer/research.md#the-stock-firmware-under-inkswitch-in-the-emulator), and a [set-up of both slots](../../backlog/tasks/isw-93%20-%20Set-up-both-slots-with-one-list-of-writes.md) refuses to keep that version.
 - The loader of such a reader. `install` compares its flash settings with ours, and refuses if they differ.
 - Anything on a reader.
