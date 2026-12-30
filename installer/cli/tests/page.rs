@@ -13,7 +13,8 @@ use bench::{has, port, Bench};
 use inkswitch::End;
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::crc32;
-use inkswitch_web::{Backup, Check, Found, Question};
+use inkswitch_web::{Backup, Check, Found, Lists, Question};
+use support::made::{firmware, sold};
 use support::{earlier_table, repository, table, Reader, FUSES};
 
 fn made(mut reader: Reader, change: impl Fn(&mut Reader)) -> Reader {
@@ -193,10 +194,64 @@ fn checked(reader: &Reader) -> Check {
     check
 }
 
+/// Checked, looked at closer, and compared with lists that did not come.
+fn compared(reader: &Reader) -> Check {
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let mut check = checked(reader);
+    check.look_closer();
+    while let Some(question) = check.next() {
+        check.answer(sent(reader, &question));
+    }
+    assert!(check.backup(TOOL, "2027-01-31").is_none(), "not before it was compared");
+    check.compare(&Lists::new(&model.brand, &model.name).unwrap());
+    check
+}
+
+#[test]
+fn a_firmware_that_was_released_for_another_model_stops_the_rules_too() {
+    let image = firmware("a firmware", 5000);
+    let reader = made(sold([None, Some(&image)], [None, None]), |_| {});
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let mut check = checked(&reader);
+    let lists = |digest: &str| {
+        let mut lists = Lists::new(&model.brand, &model.name).unwrap();
+        let repository = lists.wanted().remove(0);
+        lists.came(&repository);
+        // A file counts as another model's only beside one for this model. The pattern is from the data.
+        let data = fs::read_to_string(support::repository().join("profiles/releases.toml")).unwrap();
+        let line = data.lines().skip_while(|l| !l.contains(&repository)).find(|l| l.starts_with("files")).unwrap();
+        let ours = line.split('"').nth(3).unwrap().replace('*', "9");
+        lists.add(&repository, "9", &ours, 1000.0, &format!("sha256:{}", "a".repeat(64)));
+        lists.add(&repository, "9", "other-9.bin", 5000.0, digest);
+        lists
+    };
+    let released = lists(&format!("sha256:{}", Hashes::of(&image).sha256));
+    check.compare(&released);
+    assert_eq!(check.found().unwrap().stop, None, "nothing is known of the slots yet");
+    check.look_closer();
+    while let Some(question) = check.next() {
+        check.answer(sent(&reader, &question));
+    }
+    check.compare(&lists(&format!("sha256:{}", "0".repeat(64))));
+    assert_eq!(check.found().unwrap().stop, None);
+    assert!(check.backup(TOOL, "2027-01-31").is_some());
+
+    check.compare(&released);
+    let found = check.found().unwrap();
+    assert_eq!(
+        (found.stop.as_deref(), found.reasons),
+        (
+            Some("other-model"),
+            vec!["a slot holds the file other-9.bin, which was released for another model".to_owned()]
+        )
+    );
+    assert!(check.backup(TOOL, "2027-01-31").is_none(), "nothing follows on this reader");
+}
+
 #[test]
 fn the_command_line_takes_the_backup_of_the_page_and_the_page_that_of_the_command_line() {
     let reader = made(Reader::as_sold(), |_| {});
-    let mut backup = checked(&reader).backup(TOOL, "2027-01-31").unwrap();
+    let mut backup = compared(&reader).backup(TOOL, "2027-01-31").unwrap();
     let md5 = Hashes::of(&reader.flash).md5;
     assert_eq!(backup.size() as usize, reader.flash.len());
     assert!(backup.description(&reader.flash, &md5).unwrap_err().contains("address"));
@@ -219,7 +274,7 @@ fn the_command_line_takes_the_backup_of_the_page_and_the_page_that_of_the_comman
 #[test]
 fn what_the_chip_does_not_have_is_no_backup() {
     let reader = made(Reader::as_sold(), |_| {});
-    let mut backup = checked(&reader).backup(TOOL, "2027-01-31").unwrap();
+    let mut backup = compared(&reader).backup(TOOL, "2027-01-31").unwrap();
     while let Some(question) = backup.next() {
         backup.answer(sent(&reader, &question));
     }
@@ -235,13 +290,13 @@ fn what_the_chip_does_not_have_is_no_backup() {
     // One word of the fuses not read: a backup only with a revision.
     for unread in 0..FUSES.len() {
         let reader = made(Reader::as_sold(), |r| r.fuses[unread] = None);
-        let Some(mut backup) = checked(&reader).backup(TOOL, "2027-01-31") else { continue };
+        let Some(mut backup) = compared(&reader).backup(TOOL, "2027-01-31") else { continue };
         while let Some(question) = backup.next() {
             backup.answer(sent(&reader, &question));
         }
         assert!(!Description::parse(&backup.description(&reader.flash, &md5).unwrap()).unwrap().revision.is_empty());
     }
     // A locked reader, and one whose chip did not say who it is.
-    assert!(checked(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))).backup(TOOL, "").is_none());
-    assert!(checked(&made(Reader::as_sold(), |r| r.security = None)).backup(TOOL, "").is_none());
+    assert!(compared(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))).backup(TOOL, "").is_none());
+    assert!(compared(&made(Reader::as_sold(), |r| r.security = None)).backup(TOOL, "").is_none());
 }

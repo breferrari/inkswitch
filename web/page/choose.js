@@ -1,5 +1,4 @@
 // Leads through the choice: how many new firmwares, which ones, and their files. The reader is not needed for it, and nothing is written.
-import { madeForAnother } from "../reader/look.js";
 import { asOwn, into, isChosen, nothing, place } from "./choice.js";
 import { drawStop } from "./connect.js";
 import { drawChoose, drawFiles, drawNoChoice, drawReady, fileTitle } from "./firmwares.js";
@@ -27,8 +26,9 @@ export function choose(session) {
   /** GitHub is asked for what it did not give before. A list that comes late can still say that the reader is another model. */
   async function ask(draw) {
     await fill(lists);
-    const other = madeForAnother(slots, lists);
-    if (other) return show(drawStop(model, { stop: "other-model", reasons: [`it is the file ${other}`] }, session.told, again));
+    check.compare(lists);
+    const found = check.found();
+    if (found.stop) return show(drawStop(model, found, session.told, again));
     look();
     settleAll();
     draw(false);

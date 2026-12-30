@@ -11,6 +11,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 use crate::backup::Backup;
 use crate::data;
 use crate::file::File;
+use crate::lists::Lists;
 use crate::overview::Overview;
 
 pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
@@ -54,6 +55,10 @@ pub struct Check {
     closer: bool,
     slot: Option<u8>,
     overview: Option<Overview>,
+    /// Whether the slots were compared with the releases.
+    is_compared: bool,
+    /// The file in a slot that was released for another model.
+    for_another: Option<String>,
 }
 
 #[wasm_bindgen]
@@ -78,6 +83,8 @@ impl Check {
             closer: false,
             slot: None,
             overview: None,
+            is_compared: false,
+            for_another: None,
         })
     }
 
@@ -136,7 +143,20 @@ impl Check {
     /// What was found. `None` while there is a question.
     #[must_use]
     pub fn found(&self) -> Option<Found> {
-        self.report.as_ref().map(Found::of)
+        let found = Found::of(self.report.as_ref()?);
+        Some(match &self.for_another {
+            Some(file) => found.against(file),
+            None => found,
+        })
+    }
+
+    /// Compares what is in the slots with the releases. A firmware that was made for another model then stands against this reader, in
+    /// [`Check::found`]. Lists that did not come say nothing. Without this call there is no
+    /// [`Check::backup`].
+    pub fn compare(&mut self, lists: &Lists) {
+        self.is_compared = self.overview.is_some();
+        let slots = self.overview.iter().flat_map(|overview| &overview.slots);
+        self.for_another = slots.filter_map(|slot| slot.sha256.as_deref()).find_map(|sum| lists.for_another(sum));
     }
 
     /// Goes on to what is in the slots: there are questions again, and at the end an [`Check::overview`]. Nothing follows if
@@ -145,11 +165,11 @@ impl Check {
         self.closer = self.found().is_some_and(|found| found.stop.is_none());
     }
 
-    /// Begins a backup of this reader, once nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
+    /// Begins a backup of this reader, once its slots were compared with the releases, nothing stands against it and its revision is known. `tool` is what reads it and compares it with the chip, with its
     /// version, and `date` the day as `2027-01-31`.
     #[must_use]
     pub fn backup(&self, tool: &str, date: &str) -> Option<Backup> {
-        let is_sound = self.found().is_some_and(|found| found.stop.is_none());
+        let is_sound = self.is_compared && self.found().is_some_and(|found| found.stop.is_none());
         let (report, chip) = (self.report.as_ref().filter(|_| is_sound)?, self.chip?);
         let revision = self.answers.revision()?.to_owned();
         Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
@@ -216,8 +236,8 @@ impl Check {
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
-    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader` or
-    /// `damaged`.
+    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader`,
+    /// `damaged` or `other-model`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
     pub reasons: Vec<String>,
@@ -228,6 +248,13 @@ pub struct Found {
 }
 
 impl Found {
+    /// With a firmware of another model in a slot. What stood against the reader before comes first.
+    fn against(mut self, file: &str) -> Self {
+        self.stop.get_or_insert_with(|| "other-model".to_owned());
+        self.reasons.push(format!("a slot holds the file {file}, which was released for another model"));
+        self
+    }
+
     fn of(report: &Report) -> Self {
         let later = report.notes.contains(&Note::RecordLater);
         let first = [

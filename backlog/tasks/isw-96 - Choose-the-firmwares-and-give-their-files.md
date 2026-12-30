@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T06:17:51Z'
+updated_date: '2026-12-30T10:37:39Z'
 field_updated_at:
   status: '2026-12-30T05:36:54.313Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T06:17:51.793Z'
+  content: '2026-12-30T10:37:39.572Z'
 labels:
   - phase-5
   - US3
@@ -93,4 +93,8 @@ Asked 2026-12-30T05:36:55Z
 Asked 2026-12-30T06:17:50Z
 
 > May contracts/rules-for-the-page.md get these rows too? They are what this task gives the page beside the rows in question 1 on ISW-90. None of them gives a write. (1) `Check` looks at a file of the owner, and gives the `File`. It refuses one that is too long by its length, before it is read. (2) `File` also says: the version, whether the firmware was taken out of a full package, and whether it has a hash. A refusal of it includes a version that was not seen to work. (3) The report's slots also say why nothing can be chosen now, `against`, and why the firmware in a slot cannot be kept, `cannot_stay`. Both are refusals that install and set-up have already, said earlier. (4) `Lists` also says: which lists did not come, the newest file with its version, size and address, the page of a project, whose file one is by its checksum, what the list says of a file, and whether a file calls itself another known firmware. Recommended: yes to all, because the page would have to know these rules itself otherwise.
+
+Answered 2026-12-30T10:37:39Z
+
+> Yes to all four, by the maintainer on 2026-12-30.
 <!-- SECTION:QUESTIONS:END -->

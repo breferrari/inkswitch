@@ -74,7 +74,7 @@ function missing({ count, picks }, room) {
 function told(pick, { whose, release, name, version, fromPackage, hasHash }) {
   const calls = name ? `It calls itself ${[name, version].filter(Boolean).join(" ")}. ` : "It doesn't say its name. ";
   return [
-    whose ? (release ? "GitHub has the same checksum for it. " : "It has the checksum of a file that is known here. ") : `${isOwn(pick) ? calls : ""}Nothing was compared, only that the file is whole. `,
+    whose ? (release ? "GitHub has the same checksum for it. " : "It is a file that was tried with inkswitch. ") : `${isOwn(pick) ? calls : ""}Nothing was compared, only that the file is whole. `,
     fromPackage ? "Only the firmware in it is used, and not the loader and the partition table that it has too. " : "",
     hasHash ? "" : "It has no hash in it, so some damage would not be noticed. ",
   ].join("").trim();

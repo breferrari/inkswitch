@@ -1,15 +1,15 @@
 ---
 id: ISW-90
 title: Save the backup from the page
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:36Z'
-updated_date: '2026-12-30T03:32:57Z'
+updated_date: '2026-12-30T10:11:41Z'
 field_updated_at:
-  status: '2026-12-30T02:39:35.853Z'
+  status: '2026-12-30T10:11:41.994Z'
   assignee: '2026-12-30T02:39:35.853Z'
-  content: '2026-12-30T03:32:57.046Z'
+  content: '2026-12-30T10:11:41.994Z'
 labels:
   - phase-3
   - US1
@@ -31,6 +31,9 @@ workflow_history:
     checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
   - at: '2026-12-30T03:32:57Z'
     unchecked: {ac: [4]}
+  - at: '2026-12-30T10:11:41Z'
+    from: In Progress
+    status: To verify
 ---
 
 ## Description
@@ -74,6 +77,10 @@ Keep a description made by the page in the test data of the command line, with a
 Evidence: 1, 3, 5 and 6 in web/test/backup.test.mjs and boundaries.test.mjs. 2 there and in docs/proofs/p9-browser-backup.md. 4: the full disk and the refused folder in Chromium, by hand. The close that did not come back was made up in the page's tests in a browser, because no disk was found that does it. 7: installer/cli/tests/page.rs, and tests/browser/emulated_page_test.mjs with the emulated chip. Question 1 is still open, and the merge waits for it.
 
 Criterion 4 is open again: two of its three were tried, and the close that does not come back is made up in the tests. The maintainer says whether that counts.
+
+Question 1 is answered, and the rows are in the contract. A firmware that was made for another model is now a refusal of the rules in Found: Check compares the slots with Lists, and gives no backup after that (installer/cli/tests/page.rs, web/test/connect.test.mjs).
+
+To try for criterion 4: serve the page, save the backup onto a USB stick, and pull the stick while the page writes the file. The page has to say that this is no backup, and what to do. The other two of the criterion were tried in Chromium.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
@@ -84,4 +91,8 @@ Criterion 4 is open again: two of its three were tried, and the close that does 
 Asked 2026-12-30T02:50:07Z
 
 > May the contract specs/002-web-installer/contracts/rules-for-the-page.md get these rows? (1) Backup: for a new one it asks the chip for the two words of the reader's address, and puts them into the description. Nothing else reads them, and the page never shows them. (2) Work: it compares that address before the first write, and says ready. (3) Work: how often the page tries a piece again, and that the chip's own sum of the whole range was right before it answers done. (4) Work: a write names a source and a range in it, and carries no bytes. (5) Lists: the releases that the page got, and which file a slot holds if it was made for another model. (6) That finding is one of the page, or a refusal in Found. Recommended: yes to 1 to 5, and a refusal in Found for 6.
+
+Answered 2026-12-30T10:11:40Z
+
+> Yes to 1 to 5, and a refusal in Found for 6. Given by the maintainer on 2026-12-30.
 <!-- SECTION:QUESTIONS:END -->
