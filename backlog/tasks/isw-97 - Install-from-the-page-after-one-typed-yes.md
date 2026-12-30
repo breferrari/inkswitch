@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T20:00:25Z'
+updated_date: '2026-12-30T20:01:55Z'
 field_updated_at:
   status: '2026-12-30T20:00:01.785Z'
   assignee: '2026-12-30T20:00:01.785Z'
-  content: '2026-12-30T20:00:25.844Z'
+  content: '2026-12-30T20:01:55.805Z'
 labels:
   - phase-5
   - US3
@@ -87,4 +87,14 @@ From ISW-96: what the list says before the yes of a firmware's own update, and o
 Two versions of one firmware that the owner puts into both slots are there to stay: both slots get the mark of ISW-112, and each refuses its own update then.
 
 CrossPoint's nightly has only a link: no list that the page may read has its checksum. The page cannot say whose file it is, so it comes in as one the owner vouches for. What FR-020 says before the yes matters most there.
+
+Added to the plan after its review:
+- To 1: every file is given and checked before the yes, and after the first write the page needs nothing from the network. If the port is lost or the tab is closed during the choice, the reader seems frozen: the page says so before, with how to start it by hand. For the first run on a reader: how long it stays answerable while idle, and whether it charges then.
+- To 6: at 32 characters the name is cut, and never the part that tells the two apart. The same name twice, or an empty one, is said at the field before the yes.
+- To 7, corrected: the menu begins on what setup::plan takes without a start, which is the kept firmware that starts now, or else the other kept one, also if it never started. Only with two new ones the rules want one named, and the page names the first slot. The tests hold it against inkswitch setup, with --start 1 in that case.
+- To 5, shared settings: the entry says how it was seen. Tests: both orders of the pair, and a version beside it is not known.
+- To 4: the joined ranges are a union, and a test tries an address between two of them. The last piece of a write is short where the write is, and the test says how the emulated chip erases. No piece is tried again after the next one began.
+- To 9: --trial and --public stay apart. The file of the CI counts only with the commit that is built.
+- To 8, a new visit after a cut: a test connects anew after a cut in each write. With a part of inkswitch on the reader the page offers the restore and no set-up. With inkswitch whole and a slot damaged the rules cannot tell a cut from a slot that was damaged before: then the page says that a cut looks like this, and leads to the restore with the backup from before first. A backup made now is named so that it is not taken for that one.
+- Before the yes the page says to keep the computer awake and the page in front. A wake lock is used if both browsers give it under the page's policy.
 <!-- SECTION:NOTES:END -->
