@@ -142,10 +142,7 @@ impl Firmware {
     /// own release has a file for this model, and no file for this model has the same sum. Else it is not known.
     #[must_use]
     pub fn for_another<'a>(&self, model: &str, list: &'a [Offered], sha256: &[u8; 32]) -> Option<&'a Offered> {
-        let pattern = self.files.iter().find_map(|(of, source)| match source {
-            Source::Pattern(pattern) if of == model => Some(pattern),
-            _ => None,
-        })?;
+        let pattern = self.pattern(model)?;
         let ours = |file: &&Offered| fits(pattern, &file.name);
         if list.iter().filter(ours).any(|file| file.sha256 == *sha256) {
             return None;
@@ -153,6 +150,35 @@ impl Firmware {
         let known = |release: &str| list.iter().filter(ours).any(|file| file.release == release);
         list.iter().find(|file| file.sha256 == *sha256 && known(&file.release))
     }
+
+    /// The file with this SHA-256, if the project released it for this model.
+    #[must_use]
+    pub fn released<'a>(&self, model: &str, list: &'a [Offered], sha256: &[u8; 32]) -> Option<&'a Offered> {
+        let pattern = self.pattern(model)?;
+        list.iter().find(|file| file.sha256 == *sha256 && fits(pattern, &file.name))
+    }
+
+    /// The file for this model with the highest version. One from before a release, such as `2.1.0rc`, is never it.
+    #[must_use]
+    pub fn newest<'a>(&self, model: &str, list: &'a [Offered]) -> Option<&'a Offered> {
+        let pattern = self.pattern(model)?;
+        let ours = list.iter().filter(|file| fits(pattern, &file.name));
+        // Of two with the same version the first one counts, and `max_by_key` takes the last.
+        ours.rev().filter_map(|file| Some((file, numbers(file.version())?))).max_by(|a, b| a.1.cmp(&b.1)).map(|of| of.0)
+    }
+
+    fn pattern(&self, model: &str) -> Option<&str> {
+        self.files.iter().find_map(|(of, source)| match source {
+            Source::Pattern(pattern) if of == model => Some(pattern.as_str()),
+            _ => None,
+        })
+    }
+}
+
+/// `2.1.0` as numbers. `None` if there is anything else in it.
+fn numbers(version: &str) -> Option<Vec<u32>> {
+    let part = |text: &str| text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok())?;
+    version.split('.').map(part).collect()
 }
 
 /// A file in the project's list, with the SHA-256 that the list gives.
@@ -166,6 +192,30 @@ pub struct Offered {
     pub size: u64,
     /// Its checksum.
     pub sha256: [u8; 32],
+}
+
+impl Offered {
+    /// The version, as the release is called.
+    #[must_use]
+    pub fn version(&self) -> &str {
+        self.release.strip_prefix('v').unwrap_or(&self.release)
+    }
+
+    /// Where the file is. The release and the name came over the network, so there is no address if anything else than letters,
+    /// digits and `. _ + -` is in them.
+    #[must_use]
+    pub fn address(&self, repository: &str) -> Option<String> {
+        let plain = |text: &str| {
+            !text.is_empty()
+                && !text.starts_with('.')
+                && text.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+        };
+        let (release, name) = (&self.release, &self.name);
+        (plain(release) && plain(name)).then(|| {
+            let part = |text: &str| text.replace('+', "%2B");
+            format!("https://github.com/{repository}/releases/download/{}/{}", part(release), part(name))
+        })
+    }
 }
 
 /// Whether a name fits a pattern, where `*` stands for anything.

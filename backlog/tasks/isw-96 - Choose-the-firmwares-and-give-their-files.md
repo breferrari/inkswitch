@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T05:45:45Z'
+updated_date: '2026-12-30T06:06:09Z'
 field_updated_at:
   status: '2026-12-30T05:36:54.313Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T05:45:45.451Z'
+  content: '2026-12-30T06:06:09.826Z'
 labels:
   - phase-5
   - US3
@@ -29,6 +29,8 @@ workflow_history:
   - at: '2026-12-30T05:36:54Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T06:06:09Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6]}
 ---
 
 ## Description
@@ -39,12 +41,12 @@ web/page/ and web/releases.js, with the object File in installer/web.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One or two new firmwares can be chosen, and nothing is chosen beforehand (FR-015)
-- [ ] #2 The newest version is read from api.github.com alone. The others have a link to their project (FR-016)
-- [ ] #3 Several files at once are told apart by the page, and each is compared with the project's checksum where there is one (FR-017)
-- [ ] #4 A file for another model, one too long, and one that is no firmware are refused with the reason
-- [ ] #5 The page works without an answer from GitHub
-- [ ] #6 No firmware of a project is served by the page (FR-018)
+- [x] #1 One or two new firmwares can be chosen, and nothing is chosen beforehand (FR-015)
+- [x] #2 The newest version is read from api.github.com alone. The others have a link to their project (FR-016)
+- [x] #3 Several files at once are told apart by the page, and each is compared with the project's checksum where there is one (FR-017)
+- [x] #4 A file for another model, one too long, and one that is no firmware are refused with the reason
+- [x] #5 The page works without an answer from GitHub
+- [x] #6 No firmware of a project is served by the page (FR-018)
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -68,6 +70,10 @@ On top of the branch of ISW-90, because the choice follows the backup. The pull 
 
 <!-- SECTION:NOTES:BEGIN -->
 Logos: docs/research/2026-12-30-logos.md. CrossInk's is not clear, so it stands as text. CrossPoint gives a black and a white mark, not to be recolored or redrawn, for "articles, videos, and partner pages": whether this page is one is for the maintainer to say. XT Licorice stands as text.
+
+Evidence, on a made chip in the built page: web/test/choose.test.mjs (1 to 6), web/test/choice.test.mjs (1, 3), installer/core/tests/picked.rs (2, 3, 4), web/test/boundaries.test.mjs (6).
+Not checked: a real browser with a real file of each project, and a reader.
+The task stays In Progress until question 1 here and question 1 on ISW-90 are answered: Lists gives the page more than the contract says.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

@@ -39,7 +39,8 @@ fn one_firmware_two_and_none() {
     assert_eq!(texts(&one.slots[0]), (Some("Known"), Some("2.1")));
     assert_eq!((one.slots[0].holds, one.slots[0].starts), (Holds::Whole, true));
     assert_eq!(one.slots[0].sha256, Some(Sha256::digest(&known).into()));
-    let nothing = Slot { holds: Holds::Nothing, name: None, version: None, update: None, starts: false, sha256: None };
+    let nothing =
+        Slot { holds: Holds::Nothing, name: None, version: None, update: None, starts: false, sha256: None, own: None };
     assert_eq!(one.slots[1], nothing);
 
     let two = seen(&sold([Some(&known), Some(&own)], [None, Some((2, UNDEFINED))]));

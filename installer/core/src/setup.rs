@@ -1,6 +1,7 @@
 //! What both slots hold afterwards, chosen at once: for each one to keep what is there, or a new firmware.
 //!
 //! The order is in `order.rs`. `install` and `add` are cases of it, with refusals of their own.
+mod early;
 mod names;
 mod order;
 mod refusal;
@@ -25,6 +26,7 @@ use crate::steps::{Part, Piece, Steps, Write};
 use names::names_of;
 use there::{sold, with_inkswitch, Now, There};
 
+pub use early::{against, against_keeping};
 pub(crate) use order::{blank, on_sold, New, Order, Sold, Stuck, Whole};
 pub use order::{Anchor, Standing};
 pub use refusal::SetupRefusal;

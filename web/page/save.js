@@ -9,10 +9,10 @@ import { drawLost, drawStopped } from "./connect.js";
 
 /**
  * `session` has the reader, the `check` that passed, the name of the model, the name and version of the library as `tool`, `show`,
- * `rest(told)` for what follows any end, `again`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
+ * `rest(told)` for what follows any end, `onward(told)` for what follows a backup, `again`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
  */
 export function save(session) {
-  const { reader, check, model, tool, show, rest, again, leave } = session;
+  const { reader, check, model, tool, show, rest, onward, again, leave } = session;
   const day = new Date().toISOString().slice(0, 10); // in UTC, as the command line has it
   const held = { flash: null, description: null, folder: null, name: `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${day}` };
   /** What tries left in folders, by place, and what was handed out as downloads: each with what takes its bytes back from the browser. */
@@ -79,7 +79,7 @@ export function save(session) {
     const { folder } = held;
     try {
       const files = await saveInto(folder, held.name, held.flash, held.description);
-      end(drawSaved(files, folder.name, rest(told), { left }));
+      end(drawSaved(files, folder.name, onward(told), { left }));
     } catch (error) {
       notSaved(error);
     }
@@ -124,7 +124,7 @@ export function save(session) {
     }
     if (description !== held.description) return offer("That is another backup, and a whole one. The one that the page just made isn't back yet.");
     const [large, small] = [...files].sort((one, other) => other.size - one.size).map((file) => file.name);
-    return end(drawSaved([large, small], null, rest(told), { left, rename: small === `${large}.toml` ? null : `${large}.toml` }));
+    return end(drawSaved([large, small], null, onward(told), { left, rename: small === `${large}.toml` ? null : `${large}.toml` }));
   }
 
   /** The small file of a backup again, if the reader still has what is in the large one. */
