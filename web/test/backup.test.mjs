@@ -170,12 +170,27 @@ test("without folders the backup counts only once both downloads came back", asy
     assert.equal(await page.run("document.querySelector('#step h1').textContent"), "Not saved yet");
   };
   await back('[new File([flash], "a.bin")]', /Give both files at once/);
+  await back('[new File([flash], "a.bin"), new File([text], "a.toml"), new File([text], "b.toml")]', /only these two/);
   await back('[new File([flash.slice(1)], "a.bin"), new File([text], "a.toml")]', /not the backup that the page made.*two newest files/);
   await back('[new File([flash], "a.bin"), new File([new TextDecoder().decode(text).replace("esptool-js", "older")], "a.toml")]', /another backup, and a whole one/);
   await back('[new File([text], "renamed (1).toml"), new File([flash], "renamed (1).bin")]');
   await has(page, "Your backup is saved");
   assert.match(await page.run(text), /Rename the small file to renamed \(1\)\.bin\.toml/);
   harmless(chip, { backup: true });
+});
+
+test("a stop names what this run left on the computer", async () => {
+  const chip = await reader(), page = await atBackup(chip, folder('const get = real.getFileHandle.bind(real); real.getFileHandle = async (name, how) => { const handle = await get(name, how); return how?.create ? { createWritable: async () => { throw new DOMException("made up", "QuotaExceededError"); } } : handle; };'));
+  await click(page, "Choose a folder");
+  await has(page, "Not saved yet");
+  await page.run("(HTMLAnchorElement.prototype.click = function () {}, window.revoked = 0, URL.revokeObjectURL = () => window.revoked++, 0)");
+  await click(page, "Download instead");
+  assert.ok(await page.until(`${buttons}.some((b) => b.textContent === "Download the backup")`));
+  await click(page, "Download the backup");
+  await click(page, "Stop without a backup");
+  await has(page, "You stopped it");
+  assert.match(await page.run(text), /Delete what was left in the folder backups.*[-0-9]+\.bin.*Delete what was left in your downloads folder.*[-0-9]+\.bin/);
+  assert.equal(await page.run("window.revoked"), 1, "the browser still holds the bytes for a download");
 });
 
 test("bytes that the chip does not have make no file", async () => {

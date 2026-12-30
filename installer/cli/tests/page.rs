@@ -23,6 +23,9 @@ fn made(mut reader: Reader, change: impl Fn(&mut Reader)) -> Reader {
     reader
 }
 
+/// Where a chip has the address of the reader. Only a backup asks there.
+const ADDRESS: [u32; 2] = [0x6000_7044, 0x6000_7048];
+
 /// What a chip sends for a question.
 fn sent(reader: &Reader, asked: &Question) -> Option<Vec<u8>> {
     let from = asked.offset as usize;
@@ -39,9 +42,9 @@ fn sent(reader: &Reader, asked: &Question) -> Option<Vec<u8>> {
             let [high, low] = id.device.to_be_bytes();
             vec![id.manufacturer, high, low]
         }),
-        // Made up. Only a backup asks for these.
-        "word" if asked.offset == 0x6000_7044 => Some(0xAB_u32.to_le_bytes().to_vec()),
-        "word" if asked.offset == 0x6000_7048 => Some(0x0200_u32.to_le_bytes().to_vec()),
+        // Made up.
+        "word" if asked.offset == ADDRESS[0] => Some(0xAB_u32.to_le_bytes().to_vec()),
+        "word" if asked.offset == ADDRESS[1] => Some(0x0200_u32.to_le_bytes().to_vec()),
         "word" => {
             let word = FUSES.iter().position(|f| *f == asked.offset).map_or(Some(0), |i| reader.fuses[i]);
             word.map(|w| w.to_le_bytes().to_vec())
@@ -62,7 +65,7 @@ fn looked(reader: &Reader) -> Found {
     while let Some(question) = check.next() {
         assert!(check.found().is_none() && !asked.contains(&question), "{question:?}");
         assert_eq!(check.next(), Some(question.clone()), "the same one until it is answered");
-        assert!(![0x6000_7044, 0x6000_7048].contains(&question.offset), "it asks for the reader's address");
+        assert!(!ADDRESS.contains(&question.offset), "it asks for the reader's address");
         check.answer(sent(reader, &question));
         asked.push(question);
     }
@@ -161,11 +164,13 @@ fn what_is_in_the_slots_comes_after_the_check() {
         check.look_closer();
         while let Some(question) = check.next() {
             assert_eq!(question.slot, None, "nothing long before the check is through");
+            assert!(!ADDRESS.contains(&question.offset), "it asks for the reader's address");
             check.answer(sent(reader, &question));
         }
         assert_eq!(check.overview(), None);
         check.look_closer();
         while let Some(question) = check.next() {
+            assert!(!ADDRESS.contains(&question.offset), "it asks for the reader's address");
             check.answer(sent(reader, &question));
         }
         check.overview()
@@ -226,6 +231,15 @@ fn what_the_chip_does_not_have_is_no_backup() {
     let text = backup.description(&reader.flash, &md5).unwrap();
     for (flash, text) in [(&other[..], &text[..]), (&reader.flash[1..], &text), (&reader.flash, "nothing")] {
         assert!(Backup::whole(flash, text).is_err());
+    }
+    // One word of the fuses not read: a backup only with a revision.
+    for unread in 0..FUSES.len() {
+        let reader = made(Reader::as_sold(), |r| r.fuses[unread] = None);
+        let Some(mut backup) = checked(&reader).backup(TOOL, "2027-01-31") else { continue };
+        while let Some(question) = backup.next() {
+            backup.answer(sent(&reader, &question));
+        }
+        assert!(!Description::parse(&backup.description(&reader.flash, &md5).unwrap()).unwrap().revision.is_empty());
     }
     // A locked reader, and one whose chip did not say who it is.
     assert!(checked(&made(Reader::as_sold(), |r| r.fuses[2] = Some(1 << 20))).backup(TOOL, "").is_none());

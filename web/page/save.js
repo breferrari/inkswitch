@@ -4,7 +4,7 @@ import { Backup } from "../rules/rules.js";
 import { download, given } from "../files/download.js";
 import { canPick, pickFolder, saveInto } from "../files/folder.js";
 import { ask } from "../reader/look.js";
-import { drawComparing, drawDescription, drawDownloads, drawNoBackup, drawNotSaved, drawReading, drawSaved, drawWhere, drawWriting } from "./backup.js";
+import { drawComparing, drawDescription, drawDownloads, drawLeft, drawNoBackup, drawNotSaved, drawReading, drawSaved, drawWhere, drawWriting } from "./backup.js";
 import { drawLost, drawStopped } from "./connect.js";
 
 /**
@@ -15,9 +15,14 @@ export function save(session) {
   const { reader, check, model, tool, show, rest, again, leave } = session;
   const day = new Date().toISOString().slice(0, 10); // in UTC, as the command line has it
   const held = { flash: null, description: null, folder: null, name: `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${day}` };
+  /** What tries left in folders, by place, and what was handed out as downloads: each with what takes its bytes back from the browser. */
+  const left = [], handed = [];
   let told = false;
 
-  const drop = () => Object.assign(held, { flash: null, description: null, folder: null });
+  const drop = () => {
+    Object.assign(held, { flash: null, description: null, folder: null });
+    for (const { release } of handed) release();
+  };
   /** Any end. The bytes go, and then it is drawn. */
   const end = (drawn) => {
     drop();
@@ -64,6 +69,7 @@ export function save(session) {
   /** The rules' object, with the reader's address. */
   async function begun() {
     const backup = check.backup(tool, day);
+    if (!backup) throw new NoBackup("the page doesn't know enough about this reader");
     await ask(reader, backup);
     return backup;
   }
@@ -73,36 +79,44 @@ export function save(session) {
     const { folder } = held;
     try {
       const files = await saveInto(folder, held.name, held.flash, held.description);
-      end(drawSaved(files, folder.name, rest(told)));
+      end(drawSaved(files, folder.name, rest(told), { left }));
     } catch (error) {
       notSaved(error);
     }
   }
 
-  const stop = () => end(drawStopped(told, again));
-  const notSaved = (error) => show(drawNotSaved(error, held.folder?.name, { pick: () => another(error.left), download: () => offer(), leave: stop }));
+  /** Ends it after the read. What this run left on the computer is named once more. */
+  function stop() {
+    const downloads = handed.length ? [{ where: "your downloads folder, or where your browser puts downloads", files: [...new Set(handed.map(({ file }) => file))] }] : [];
+    const [title, nothing, ...after] = drawStopped(told, again);
+    end([title, nothing, ...drawLeft([...left, ...downloads]), ...after]);
+  }
 
-  /** `left` is what the last try left in its folder. It stays on the page until another folder is chosen. */
-  async function another(left) {
+  function notSaved(error) {
+    if (error.left?.length) left.push({ where: `the folder ${held.folder.name}`, files: error.left });
+    show(drawNotSaved(error, left, { pick: another, download: () => offer(), leave: stop }));
+  }
+
+  async function another() {
     try {
       const folder = await pickFolder();
-      if (!folder) return notSaved({ kind: "closed", left });
+      if (!folder) return notSaved({ kind: "closed" });
       held.folder = folder;
     } catch (error) {
-      return notSaved({ kind: error.kind, message: error.message, left });
+      return notSaved(error);
     }
     return put();
   }
 
   function offer(said) {
     const files = [`${held.name}.bin`, `${held.name}.bin.toml`];
-    const give = (i) => download(files[i], [held.flash, held.description][i]);
+    const give = (i) => handed.push({ file: files[i], release: download(files[i], [held.flash, held.description][i]) });
     show(drawDownloads(files, give, back, stop, said), said === undefined);
   }
 
   async function back(files) {
     const { flash, description } = await given(files);
-    if (!flash || !description) return offer("Give both files at once: the large one and the small one.");
+    if (!flash || !description) return offer("Give both files at once, and only these two: the large one and the small one.");
     try {
       Backup.whole(flash, description);
     } catch (why) {
@@ -110,7 +124,7 @@ export function save(session) {
     }
     if (description !== held.description) return offer("That is another backup, and a whole one. The one that the page just made isn't back yet.");
     const [large, small] = [...files].sort((one, other) => other.size - one.size).map((file) => file.name);
-    return end(drawSaved([large, small], null, rest(told), small === `${large}.toml` ? null : `${large}.toml`));
+    return end(drawSaved([large, small], null, rest(told), { left, rename: small === `${large}.toml` ? null : `${large}.toml` }));
   }
 
   /** The small file of a backup again, if the reader still has what is in the large one. */

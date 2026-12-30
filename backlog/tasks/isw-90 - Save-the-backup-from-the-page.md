@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:36Z'
-updated_date: '2026-12-30T03:20:55Z'
+updated_date: '2026-12-30T03:32:57Z'
 field_updated_at:
   status: '2026-12-30T02:39:35.853Z'
   assignee: '2026-12-30T02:39:35.853Z'
-  content: '2026-12-30T03:20:55.517Z'
+  content: '2026-12-30T03:32:57.046Z'
 labels:
   - phase-3
   - US1
@@ -29,6 +29,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-30T03:20:55Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7]}
+  - at: '2026-12-30T03:32:57Z'
+    unchecked: {ac: [4]}
 ---
 
 ## Description
@@ -42,7 +44,7 @@ web/page/ and the object Backup in installer/web. The flash and its description 
 - [x] #1 The page compares the bytes with the chip's checksum in memory, and makes no file before they are equal (FR-007, principle III)
 - [x] #2 With showDirectoryPicker both files go into the picked folder, are read again and compared. An older file is never written over
 - [x] #3 Without it both are downloads that the owner gives back once
-- [x] #4 A close that did not come back, a full disk, and a folder that the browser refuses were tried in a browser, and each says what to do
+- [ ] #4 A close that did not come back, a full disk, and a folder that the browser refuses were tried in a browser, and each says what to do
 - [x] #5 A lost description is made again only if the flash file equals the connected reader (FR-030)
 - [x] #6 The page says that the files are private and that a restore needs both (FR-023), and has no way to send them (FR-022)
 - [x] #7 `inkswitch check --backup` takes the page's backup, and the page takes that of the command line
@@ -70,6 +72,8 @@ The bytes leave the page's memory when the step ends, and go into no storage of 
 Keep a description made by the page in the test data of the command line, with an address that is plainly made up. The folder windows of macOS and Windows are for ISW-92.
 
 Evidence: 1, 3, 5 and 6 in web/test/backup.test.mjs and boundaries.test.mjs. 2 there and in docs/proofs/p9-browser-backup.md. 4: the full disk and the refused folder in Chromium, by hand. The close that did not come back was made up in the page's tests in a browser, because no disk was found that does it. 7: installer/cli/tests/page.rs, and tests/browser/emulated_page_test.mjs with the emulated chip. Question 1 is still open, and the merge waits for it.
+
+Criterion 4 is open again: two of its three were tried, and the close that does not come back is made up in the tests. The maintainer says whether that counts.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

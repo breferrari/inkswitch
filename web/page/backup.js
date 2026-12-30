@@ -12,7 +12,7 @@ const COPIED = {
   downloads: "If your computer copies that folder to an online service, move them out of it afterwards.",
 };
 const BOTH = "It is two files, and a restore needs both.";
-const AWAKE = "Your reader stays awake while it waits, and that uses its battery.";
+const AWAKE = "Your reader stays awake while it waits, and that uses its battery. It restarts once all of it is read, before the files are written. Not now restarts it too.";
 
 /** What went wrong with a folder, and what to do. */
 const WRONG = {
@@ -69,14 +69,16 @@ export function drawWriting() {
   return [element("h1", {}, "Saving a backup"), element("p", { role: "status" }, "Writing the two files, and reading them again.")];
 }
 
+/** `left` has `{ where, files }` for each place in which this run put something that is no backup. */
+export const drawLeft = (left) => left.flatMap(({ where, files }) => [element("p", {}, `Delete what was left in ${where}. It is no backup, and it may hold everything on your reader, passwords too:`), names(files)]);
+
 /** The read is done and the bytes are still in the page, so the reader is not needed for another try. */
-export function drawNotSaved({ kind, left, message }, folder, { pick, download, leave }) {
+export function drawNotSaved({ kind, message }, left, { pick, download, leave }) {
   return [
     element("h1", {}, "Not saved yet"),
     element("p", {}, `${WRONG[kind]} There is no backup yet. The page still has what it read, so you can try again without the reader.`),
     message ? element("ul", { className: "reasons" }, element("li", {}, sentence(message))) : null,
-    left?.length ? element("p", {}, `Delete what was left in the folder ${folder}. It is no backup, and it may hold everything on your reader, passwords too:`) : null,
-    left?.length ? names(left) : null,
+    ...drawLeft(left),
     actions(button("Choose another folder", pick, "go"), button("Download instead", download), button("Stop without a backup", leave)),
   ];
 }
@@ -96,13 +98,14 @@ export function drawDownloads(files, give, take, leave, said) {
 }
 
 /** `rename` is the name that the small file needs to be found beside the large one, if a browser gave one of them another. */
-export function drawSaved(files, folder, rest, rename) {
+export function drawSaved(files, folder, rest, { left, rename }) {
   return [
     element("h1", {}, "Your backup is saved"),
     element("p", {}, folder ? `Both files are in the folder ${folder}. The page read them again, and they are the same as on your reader.` : "The page checked both files, and they are the same as on your reader."),
     names(files),
     rename ? element("p", { className: "note" }, "Your browser changed a name. Rename the small file to ", element("code", {}, rename), ", so that inkswitch on the command line finds it beside the large one.") : null,
     element("p", {}, "Keep both. They bring your reader back to how it is today. Share neither: they hold your Wi-Fi passwords."),
+    ...drawLeft(left),
     element("p", {}, element("b", {}, "Nothing was written to your reader.")),
     ...rest,
   ];
