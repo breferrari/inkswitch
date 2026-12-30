@@ -159,6 +159,19 @@ fn into_an_empty_slot() {
     assert_eq!(addition(&now, Some(0)), Err(AddRefusal::OtherNotWhole(1)));
 }
 
+/// The stock firmware writes a font over the start of the other slot.
+#[test]
+fn over_something_that_is_no_firmware() {
+    for (chosen, slot) in [(0, 1), (1, 0)] {
+        let (_, mut now) = installed([true, true], chosen);
+        now[SLOTS[slot]..SLOTS[slot] + 0x1_0000].fill(b'F');
+        let got = addition(&now, None).unwrap();
+        assert_eq!(usize::from(got.slot), slot);
+        starts_after_each_cut(&now, &got);
+        assert!(after(&now, writes(&got))[SLOTS[slot]..].starts_with(&new()));
+    }
+}
+
 /// With no entry that counts the loader opens the menu at each start. After an addition the firmware that stays starts.
 #[test]
 fn otadata_that_names_no_slot() {

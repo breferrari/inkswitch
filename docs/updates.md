@@ -2,16 +2,17 @@
 
 A firmware that updates itself writes the new version into the slot it does not run from. Under inkswitch the other firmware is in that slot. So **an update replaces your other firmware**, and `inkswitch add` with its file brings it back. The boot menu names it when it opens next.
 
-Everything below was **read in the source of each project, at the version named, and not tried on a reader**. Read on 2026-12-29. Each project may change it.
+Everything below on CrossPoint, CrossInk and HA Paper was **read in the source of each project, at the version named, and not tried on a reader**. Read on 2026-12-29. The stock firmware was **tried in the emulator** on 2026-12-30. Each project may change it.
 
 ## In short
 
-| Way | CrossPoint 2.1.0 | CrossInk 2.1.0 | HA Paper 0.3.1 |
-|---|---|---|---|
-| Over Wi-Fi, on the reader | the other slot | the other slot | the other slot |
-| From a file on the card | the other slot | the other slot | none |
-| Its installer in a browser | the other slot. inkswitch stays | the other slot. inkswitch stays | **takes inkswitch off** |
-| With esptool, as the project describes it | the first slot, whichever is in use. inkswitch stays | not described | **takes inkswitch off** |
+| Way | CrossPoint 2.1.0 | CrossInk 2.1.0 | HA Paper 0.3.1 | XT Licorice 26102901 |
+|---|---|---|---|---|
+| Over Wi-Fi, on the reader | the other slot | the other slot | the other slot | not tried |
+| From a file on the card | the other slot | the other slot | none | the other slot |
+| Its installer in a browser | the other slot. inkswitch stays | the other slot. inkswitch stays | **takes inkswitch off** | not looked at |
+| With esptool, as the project describes it | the first slot, whichever is in use. inkswitch stays | not described | **takes inkswitch off** | not described |
+| A system font | not looked at | not looked at | not looked at | the other slot, without `otadata` |
 
 "The other slot" means: that slot, and the 8 KB that say which slot starts (`otadata`). The loader, the partition table, the boot menu and the settings stay.
 
@@ -35,6 +36,14 @@ Everything below was **read in the source of each project, at the version named,
 - **Over Wi-Fi, or a file sent to its web page.** The next slot, through Arduino's `Update` ([ota.cpp](https://github.com/daangeijs/ha-paper/blob/v0.3.1/firmware/src/net/ota.cpp)). The new version counts only after 60 seconds of running with a network ([ota.h](https://github.com/daangeijs/ha-paper/blob/v0.3.1/firmware/src/net/ota.h)). If it restarts before that, or finds no network in 10 minutes, the version before it starts again.
 - **Its web console** has a partition of its own, `www` ([www_ota.cpp](https://github.com/daangeijs/ha-paper/blob/v0.3.1/firmware/src/net/www_ota.cpp)). inkswitch's table has none, so that part is not written.
 - **In a browser or with its script.** Both write a loader, a partition table, `otadata`, the app, and the web console at 0xC90000 ([FLASHING.md](https://github.com/daangeijs/ha-paper/blob/v0.3.1/docs/FLASHING.md)). That takes inkswitch off, and the last part lies inside inkswitch's second slot. For HA Paper beside another firmware, use `inkswitch add`.
+
+## XT Licorice 26102901, the stock firmware
+
+- **From the card.** The other slot, and the new version is on trial until it reached its home screen.
+- **A system font that you install** is written into the other slot too, over the firmware that is there. The menu then shows that slot as empty. `inkswitch add` brings the firmware back.
+- **Over Wi-Fi.** Not tried, because it needs the maker's server.
+
+What was done and seen is in [the proof](proofs/stock-update-in-the-emulator.md).
 
 ## When the menu opens after an update
 

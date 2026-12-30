@@ -4,7 +4,7 @@
 # Without "slept_and_woke" nobody tried it.
 # "not_seen_to_work" is found by "app_sha256", or else by "app_name" and "version" as the app itself gives them.
 # A row says that it worked in the slot that its proof names, and not in both.
-# "update" is from docs/updates.md, which links the source of each project at its version.
+# "update" is from docs/updates.md, which links the source of each project at its version, or the proof.
 
 [[firmware]]
 name = "CrossPoint"
@@ -60,7 +60,8 @@ project = "https://www.xteink.com/pages/firmware"
 channel = "release"
 files = { "Xteink X4 Pro" = "https://www.xteink.com/pages/firmware" }
 package = true
-update = "not known"
+# docs/proofs/stock-update-in-the-emulator.md
+update = "It replaces the other firmware. Seen in the emulator with a file from the card, and not tried over Wi-Fi. A system font that you install in it takes the place of the other firmware too."
 [[firmware.seen]]
 model = "Xteink X4 Pro"
 version = "26102901"
