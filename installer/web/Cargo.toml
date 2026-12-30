@@ -11,6 +11,10 @@ build = "../cli/build.rs"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+# What was not tried on a reader. The page for the public is built without it.
+[features]
+untried = []
+
 [dependencies]
 inkswitch-core = { path = "../core" }
 # web/build.mjs wants the tool of exactly this version.

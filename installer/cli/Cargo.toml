@@ -9,7 +9,7 @@ repository.workspace = true
 [features]
 # Offers `remove`, `restore --other-reader` and `setup` too. A write is in the default build once it worked on a
 # reader and the maintainer said yes (principle II). `offered` in lib.rs decides.
-untried = []
+untried = ["inkswitch-web/untried"]
 
 [dependencies]
 inkswitch-core = { path = "../core" }

@@ -6,6 +6,9 @@ mod data;
 mod file;
 mod lists;
 mod overview;
+mod plan;
+#[cfg(feature = "untried")]
+mod work;
 
 pub use backup::Backup;
 pub use check::{Check, Found, Question};
@@ -13,3 +16,6 @@ pub use data::{models, releases, Doubt, Firmware, Model};
 pub use file::File;
 pub use lists::{Lists, Offer, Whose};
 pub use overview::{Holding, Overview, Place};
+pub use plan::Plan;
+#[cfg(feature = "untried")]
+pub use work::{Next, Work};
