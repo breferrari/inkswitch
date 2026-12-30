@@ -119,7 +119,7 @@ One rule makes the order: **something whole starts after every write but those o
 
 On a reader without inkswitch:
 
-1. The first slot, if it is not the one that runs: the new firmware chosen for it is written, or, if it has none and none is chosen, the one of the second slot. It begins at the same place in both tables.
+1. The first slot, if it is not the one that runs: the new firmware chosen for it is written, or, if it has none and none is chosen, the one of the second slot. That one stays there. The result shows it before the yes, as the firmware that starts now, copied. The first slot begins at the same place in both tables.
 2. otadata names the first slot, if it does not yet.
 3. The second slot's firmware goes to its new place: the new one, or the one that was there.
 4. The menu app and the record. The loader, then the table.
@@ -133,7 +133,7 @@ On a reader with inkswitch only 5 and 6 are left, beginning with the slot that i
 - **An anchor that never started on this reader** is whole by its checksum, and that is all that is known of it. This is so for a file of the owner's, and for a new firmware in the first slot. The list says from which write on the reader depends on it. A new firmware is taken as the anchor only where the one that runs has to move or go anyway.
 - **An update that was undone** is no anchor and cannot be kept: otadata marks its slot as invalid or aborted. A slot that otadata never named is kept only with the word that nothing says it ever ran.
 - **otadata is written without a state,** as `install` does it today (`installer/core/src/otadata.rs`): what the owner chose is not on trial, so no loader goes back from it to a slot that is half written.
-- **The record never names a firmware to start that is in `not_seen_to_work`,** also not in between.
+- **The record never names a firmware to start that is in `not_seen_to_work`,** also not in between. If such a firmware runs in the first slot and goes, the record names the second from its first write on. otadata still names the first until the table is there, so it is the anchor.
 - **Tables:** `install` takes the maker's table as in the profile, and no other. CrossPoint's own table for other models has slots of 0x640000 and a large data partition, which this list would write over. It stays refused. The maker's older table, where the small partition is called `spiffs`, is refused today too. A reader that shipped with it and updated itself keeps it, so this may be many readers. Nobody counted. The refusal says so in an owner's words. Taking that table is a task of its own, before the page goes public.
 - **Between the loader and the table** our loader meets the old table and starts what otadata names. So only a cut inside one of the two needs USB, not one between them. `install.py` has that case, and the new list gets it too.
 - **Refused:** a slot left empty beside a new firmware when there is no anchor, a firmware that is too long, one on trial, and what `install` and `add` refuse today.

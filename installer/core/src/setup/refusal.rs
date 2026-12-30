@@ -20,6 +20,8 @@ pub enum SetupRefusal {
     NotSeenToWork {
         /// The slot, 0 or 1.
         slot: u8,
+        /// Whether it is the very file that was tried. Else it calls itself by the same name and version.
+        is_that_file: bool,
         /// Its version.
         version: String,
         /// What was seen, and the way there is.
@@ -67,8 +69,9 @@ impl fmt::Display for SetupRefusal {
                  kept. Choose a firmware for that slot",
                 place(slot)
             ),
-            Self::NotSeenToWork { slot, version, way } => {
-                write!(f, "the firmware {version} in the {} slot was not seen to work with the boot menu. {way}", place(slot))
+            Self::NotSeenToWork { slot, is_that_file, version, way } => {
+                let it = if *is_that_file { "the firmware" } else { "a firmware that calls itself like the one" };
+                write!(f, "{it} {version} in the {} slot was not seen to work with the boot menu. {way}", place(slot))
             }
             Self::NoName(slot) => write!(f, "the firmware in the {} slot does not say its name. Give it one", place(slot)),
             Self::SameName => f.write_str("both firmwares have the same name. Choose another for one of them"),

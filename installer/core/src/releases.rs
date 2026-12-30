@@ -105,17 +105,19 @@ pub struct NotSeen {
     pub way: String,
 }
 
-/// The entry of `not_seen_to_work` for the app with this SHA-256, or else for one that calls itself by this name and version.
+/// The entry of `not_seen_to_work` for the app with this SHA-256, or else for one that calls itself by this name and
+/// version. Also whether it is that very app.
 pub(crate) fn not_seen<'a>(
     all: &'a [Firmware],
     model: &str,
     sha256: &[u8; 32],
     own: Option<(&str, &str)>,
-) -> Option<&'a NotSeen> {
+) -> Option<(&'a NotSeen, bool)> {
     let of_it = || all.iter().flat_map(|f| &f.not_seen_to_work).filter(|n| n.model == model);
     let same =
         |n: &&NotSeen| own.is_some_and(|(name, version)| n.app_name.as_deref() == Some(name) && n.version == version);
-    of_it().find(|n| n.app_sha256.as_ref() == Some(sha256)).or_else(|| of_it().find(same))
+    let this = of_it().find(|n| n.app_sha256.as_ref() == Some(sha256)).map(|n| (n, true));
+    this.or_else(|| of_it().find(same).map(|n| (n, false)))
 }
 
 /// The firmware of which this very app was seen on the model.

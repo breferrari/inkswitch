@@ -2,6 +2,7 @@
 # "seen" is under inkswitch, and says whether on a reader or in the emulator (principle VI). "proof" is the document that has it.
 # "sha256" is that of the file as it is offered. "app_sha256" is that of the app alone, as it lies in a slot, where the file has more in it.
 # Without "slept_and_woke" nobody tried it.
+# "not_seen_to_work" is found by "app_sha256", or else by "app_name" and "version" as the app itself gives them.
 # A row says that it worked in the slot that its proof names, and not in both.
 # "update" is from docs/updates.md, which links the source of each project at its version.
 

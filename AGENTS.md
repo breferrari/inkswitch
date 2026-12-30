@@ -95,6 +95,7 @@ tests/emulator/run.py --qemu <file>                    # after a change to the l
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader
 tests/emulator/add.py --qemu <file>                    # after a change to the list of an addition, or to the loader
+tests/emulator/setup.py --qemu <file>                  # after a change to the list for both slots, or to the loader; takes some minutes
 tests/emulator/remove.py --qemu <file>                 # after a change to the list of a removal, or to the loader
 tests/emulator/update.py --qemu <file>                 # after a change to the list of an update, or to the loader
 tests/emulator/back.py --qemu <file>                   # after a change to what writes a slot from the card, or to the loader; its head says what else to build; takes some minutes

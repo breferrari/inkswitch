@@ -16,7 +16,7 @@ use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
 use inkswitch_core::lead::{Answer, Ask, Job, Lead, Led, Look, Looked, State, Work};
-use inkswitch_core::setup::{self, Choice};
+use inkswitch_core::setup::{self, Choice, Data, Wish};
 use inkswitch_core::steps::Steps;
 use inkswitch_core::{inside, remove, update, Profile, Revisions};
 
@@ -115,7 +115,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             let [first, second] = &new;
             let choice = |new, name| Option::map_or(new, Choice::Keep(Some(name)), |new| Choice::New(new, name));
             let choices = [choice(first.as_ref(), first_name), choice(second.as_ref(), second_name)];
-            let setup = setup::plan(&profile, &reader, &now, &built, choices, start.parse()?, &[], "")?;
+            let wish = Wish { choices, start: start.parse()? };
+            let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &[], rules: "" })?;
             let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
             fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;
             setup.steps

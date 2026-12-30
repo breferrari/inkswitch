@@ -11,7 +11,7 @@ use inkswitch_core::backup::CheckedBackup;
 use inkswitch_core::install::InstallRefusal;
 use inkswitch_core::record::{decode, Record, Sector};
 use inkswitch_core::releases::Firmware as Known;
-use inkswitch_core::setup::{plan, Choice, Setup, SetupRefusal, Standing};
+use inkswitch_core::setup::{plan, Choice, Data, Setup, SetupRefusal, Standing, Wish};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Report};
 use support::made::{backup, built, entry, firmware, installed, named, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
@@ -153,7 +153,7 @@ const PAIRS: [[bool; 2]; 4] = [[false, false], [true, false], [false, true], [tr
 fn planned(case: &Case, new: [Option<&Released>; 2], start: u8) -> Result<Setup, SetupRefusal> {
     let choice = |slot: usize, kept, came| new[slot].map_or(Choice::Keep(Some(kept)), |r| Choice::New(r, came));
     let choices = [choice(0, "One", "Three"), choice(1, "Two", "Four")];
-    plan(&profile(), &case.report, &case.backup, &built(), choices, start, &[], "")
+    plan(&profile(), &case.report, &case.backup, &built(), Wish { choices, start }, Data { known: &[], rules: "" })
 }
 
 /// Runs the list, with cuts inside each write, and holds every claim of the plan against the flash.
@@ -307,8 +307,10 @@ fn the_name_goes_with_the_firmware_that_is_copied() {
     let images = Images::new();
     let case = case(&images, false, "otadata names slot 2; slot 1 empty; slot 2 whole");
     let rules = "library \"a_library\"\n";
-    let with =
-        |choices| plan(&profile(), &case.report, &case.backup, &built(), choices, 0, &[], rules).map(|s| s.after);
+    let with = |choices| {
+        plan(&profile(), &case.report, &case.backup, &built(), Wish { choices, start: 0 }, Data { known: &[], rules })
+            .map(|s| s.after)
+    };
     let after = with([Choice::Keep(None), Choice::Keep(Some("Mine"))]).unwrap();
     let first = after[0].as_ref().unwrap();
     assert_eq!((first.name.as_str(), first.standing), ("Mine", Standing::Copied));
@@ -323,7 +325,16 @@ fn names_are_checked_and_differ() {
     let new = released(&images.0[2]);
     for is_there in [false, true] {
         let case = case(&images, is_there, "otadata names slot 1; slot 1 whole; slot 2 whole");
-        let with = |choices| plan(&profile(), &case.report, &case.backup, &built(), choices, 0, &[], "");
+        let with = |choices| {
+            plan(
+                &profile(),
+                &case.report,
+                &case.backup,
+                &built(),
+                Wish { choices, start: 0 },
+                Data { known: &[], rules: "" },
+            )
+        };
         let same = with([Choice::Keep(Some("One")), Choice::New(&new, "One")]);
         assert_eq!(same.unwrap_err(), SetupRefusal::SameName);
         for bad in ["", " a space", "a name that is longer than the 32 bytes", "two\nlines"] {
@@ -345,7 +356,15 @@ fn what_is_there_already_is_not_written_again() {
     let (one, two) = (released(&images.0[0]), released(&images.0[1]));
     let case = case(&images, true, "otadata names slot 1; slot 1 whole; slot 2 whole");
     let choices = [Choice::New(&one, "One"), Choice::New(&two, "Two")];
-    let got = plan(&profile(), &case.report, &case.backup, &built(), choices, 0, &[], "").unwrap();
+    let got = plan(
+        &profile(),
+        &case.report,
+        &case.backup,
+        &built(),
+        Wish { choices, start: 0 },
+        Data { known: &[], rules: "" },
+    )
+    .unwrap();
     assert!(writes(&got).iter().all(|w| w.part == Part::Record), "{:?}", got.anchors);
     assert_eq!(got.after[0].as_ref().unwrap().standing, Standing::Runs);
     assert_eq!(got.after[1].as_ref().unwrap().standing, Standing::Unnamed);
@@ -360,7 +379,15 @@ fn both_slots_can_get_the_same_file() {
         for otadata in ["names slot 1", "names slot 2"] {
             let case = case(&images, is_there, &format!("otadata {otadata}; slot 1 whole; slot 2 whole"));
             let choices = [Choice::New(&file, "Here"), Choice::New(&file, "There")];
-            let got = plan(&profile(), &case.report, &case.backup, &built(), choices, 1, &[], "").unwrap();
+            let got = plan(
+                &profile(),
+                &case.report,
+                &case.backup,
+                &built(),
+                Wish { choices, start: 1 },
+                Data { known: &[], rules: "" },
+            )
+            .unwrap();
             let mut flash = case.flash.clone();
             for write in writes(&got) {
                 flash[write.range()].fill(0xFF);
@@ -381,7 +408,14 @@ fn an_update_on_trial_is_refused() {
     for state in [0, 1] {
         let reader = sold([Some(one), Some(two)], [Some((1, 2)), Some((2, state))]);
         let choices = [Choice::New(&new[0], "Three"), Choice::New(&new[1], "Four")];
-        let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), choices, 0, &[], "");
+        let got = plan(
+            &profile(),
+            &reader.check().0,
+            &backup(&reader.flash),
+            &built(),
+            Wish { choices, start: 0 },
+            Data { known: &[], rules: "" },
+        );
         assert_eq!(got.unwrap_err(), SetupRefusal::Install(InstallRefusal::OnTrial(1)));
     }
 }
@@ -405,14 +439,22 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
 
     let (other, three, four) = (firmware("two", 9000), firmware("three", 9000), firmware("four", 9000));
     let (three, four) = (released(&three), released(&four));
-    for (bad, known) in [(&image, &all), (&plain, &by_sum)] {
+    for (bad, known, by_file) in [(&image, &all, false), (&plain, &by_sum, true)] {
         let with = |slots: [&[u8]; 2], first: bool, choices: [Choice; 2]| {
             let entries = if first { [Some((1, UNDEFINED)), None] } else { [None, Some((2, UNDEFINED))] };
             let reader = sold(slots.map(Some), entries);
-            plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), choices, 1, known, "")
+            plan(
+                &profile(),
+                &reader.check().0,
+                &backup(&reader.flash),
+                &built(),
+                Wish { choices, start: 1 },
+                Data { known, rules: "" },
+            )
         };
         let is_refused = |got: Result<Setup, SetupRefusal>, at: u8| match got {
-            Err(SetupRefusal::NotSeenToWork { slot, version, way }) => {
+            Err(SetupRefusal::NotSeenToWork { slot, is_that_file, version, way }) => {
+                assert_eq!(is_that_file, by_file);
                 assert_eq!((slot, version, way), (at, why.version.clone(), why.way.clone()));
             }
             other => panic!("{other:?}"),
@@ -445,7 +487,15 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
         there[FIRST..FIRST + bad.len()].copy_from_slice(bad);
         there[RECORD..RECORD + 0x2000].fill(0xFF);
         let report = inside(&[profile()], "ESP32-S3", there.clone());
-        let got = plan(&profile(), &report, &backup(&there), &built(), both, 0, known, "").unwrap();
+        let got = plan(
+            &profile(),
+            &report,
+            &backup(&there),
+            &built(),
+            Wish { choices: both, start: 0 },
+            Data { known, rules: "" },
+        )
+        .unwrap();
         for write in writes(&got) {
             write.apply(&mut there);
             let names_it = record(&there).is_some_and(|r| r.chosen == 0) && there[FIRST..].starts_with(bad);
