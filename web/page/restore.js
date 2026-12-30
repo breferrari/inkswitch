@@ -1,18 +1,7 @@
 // Leads through a restore: the two files, what they bring, the typed yes, and the writes. Only the build that can write has it.
 import { given } from "../files/download.js";
-import { Gate } from "../reader/gate.js";
-import { md5 } from "../reader/md5.js";
-import { follow } from "../reader/writer.js";
 import { drawEnd, drawGive, drawPlan, drawRestoring } from "./restoring.js";
-
-/** One for each connection. It opens after the yes, and once. */
-export const closedGate = () => new Gate();
-
-/**
- * After a cut the chip may still write its last block, and what arrives meanwhile it could lose. The time is no promise: a chip that is not
- * done by then ends in a failed connection before anything is written, and the owner starts again.
- */
-export const settled = () => new Promise((done) => setTimeout(done, 1500));
+import { write as writeAll } from "./writing.js";
 
 /** `session` is that of the backup, with the `gate` of the reader. `saveFirst` begins a backup, or is null if there can be none. */
 export function restore(session, saveFirst) {
@@ -37,7 +26,7 @@ export function restore(session, saveFirst) {
 
   /** The plan is gone with the answer. After another word than yes nothing happened. */
   function ask(plan, flash) {
-    const { date, other_model: otherModel, overview, inkswitch, doubts } = plan;
+    const { date, other_model: otherModel, overview, inkswitch, doubts } = plan.restored;
     show(drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave: stop, go: (typed) => write(plan.begin(typed), flash) }));
   }
 
@@ -45,17 +34,9 @@ export function restore(session, saveFirst) {
     if (!work) return give("You didn't type yes, so nothing was written. Give the files again if you want to go on.");
     const { drawn, tell } = drawRestoring();
     show(drawn);
-    window.addEventListener("beforeunload", warn);
-    let end;
-    try {
-      end = await follow(work, { reader, gate, sources: { backup: flash }, md5, tell });
-    } finally {
-      window.removeEventListener("beforeunload", warn);
-    }
+    const end = await writeAll(work, { reader, gate }, { backup: flash }, tell);
     return show(drawEnd(end, await (end.kind === "done" ? leave() : letGo()), again));
   }
 
   return give();
 }
-
-const warn = (event) => event.preventDefault();

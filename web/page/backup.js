@@ -12,7 +12,9 @@ const COPIED = {
   downloads: "If your computer copies that folder to an online service, move them out of it afterwards.",
 };
 const BOTH = "It is two files, and a restore needs both.";
-const AWAKE = "Your reader stays awake while it waits, and that uses its battery. It restarts once all of it is read, before the files are written. Not now restarts it too.";
+const AWAKE = "Your reader stays awake while it waits, and that uses its battery.";
+const RESTARTS = "It restarts once all of it is read, before the files are written. Not now restarts it too.";
+const STAYS = "It stays connected afterwards, for the set-up, and seems frozen meanwhile. Not now restarts it at any time. If you close this page, take the cable off and press Power. If its screen stays as it is, press Reset and then Power.";
 
 /** What went wrong with a folder, and what to do. */
 const WRONG = {
@@ -24,14 +26,14 @@ const WRONG = {
 };
 
 /** Before the read. `pick` is null in a browser that gives no folder. */
-export function drawWhere({ pick, download, lost, leave }, wrong) {
+export function drawWhere({ pick, download, lost, leave, stays }, wrong) {
   return [
     element("h1", {}, "Save a backup"),
     wrong ? element("p", { className: "note", role: "status" }, `${WRONG[wrong]} Nothing was read yet.`) : null,
     element("p", {}, `The page reads all of your reader and keeps it on your computer. That takes a few minutes. ${BOTH}`),
     element("p", {}, pick ? `${PRIVATE} ${COPIED.folder}` : PRIVATE),
     pick ? element("p", {}, "Once you chose a folder, your browser asks whether this page may edit files there. The page needs that to save the two files and to read them again.") : element("p", {}, `Your browser saves the two files as downloads. They will most likely be in your downloads folder. ${COPIED.downloads} The page then asks you to give them back once, so that it can check them.`),
-    element("p", { className: "soft" }, AWAKE),
+    element("p", { className: "soft" }, `${AWAKE} ${stays ? STAYS : RESTARTS}`),
     actions(pick ? button("Choose a folder", pick, "go") : null, button(pick ? "Download instead" : "Read my reader", download, pick ? "alt" : "go"), button("Not now", leave)),
     element("details", {}, element("summary", {}, "I have a backup without its description"), drawLostFile(lost)),
   ];

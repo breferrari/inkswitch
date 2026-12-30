@@ -80,8 +80,9 @@ export function drawFound(name, found, overview, checked, { save, restore, leave
     element("p", {}, `${with_ ?? ""} Nothing was written to your reader.`),
     ...drawOverview(overview, found.inkswitch),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
+    overview.slots.some(({ holds }) => holds === "damaged") ? element("p", { className: "note" }, "One slot has a damaged firmware. A set-up that was cut off looks like this. If you began one, restore the backup from before it first. A backup that you save now has the damage in it.") : null,
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
-    element("p", { className: "note" }, `This page can save a backup and help you choose, and ${restore ? "restore a backup. It can't install inkswitch" : "can't change a reader"} yet. The `, element("a", { href: COMMAND_LINE }, "command line"), " can."),
+    element("p", { className: "note" }, ...(restore ? ["This page can set up your reader and restore a backup. Neither was tried from a page on a real reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " was."] : ["This page can save a backup and help you choose, and can't change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."])),
     element("p", { className: "soft" }, "Your reader stays awake while it waits, and that uses its battery. Not now restarts it."),
     element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), back(restore), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
   ];
@@ -92,6 +93,13 @@ export const rest = (told, start) => [byHand(told), again(start)];
 
 /** After the backup: the way on. */
 export const drawOnward = (next) => element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: next }, "Choose the firmwares"));
+
+/** The same if the reader is still connected. `leave` restarts it. */
+export const drawStays = (next, leave) => [
+  element("p", { className: "soft" }, "Your reader is still connected, so its screen stays as it is and its keys do nothing. Not now restarts it."),
+  element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: next }, "Choose the firmwares"), notNow(leave)),
+];
+export const notNow = (leave) => element("button", { type: "button", className: "alt", onclick: leave }, "Not now");
 
 /** With a part of inkswitch there is something to end first. */
 export const drawPart = () => element("p", { className: "note" }, "A part of inkswitch is on your reader. Run the command that was cut off again, or restore the backup from before it. Then come back.");

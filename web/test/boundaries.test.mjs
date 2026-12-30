@@ -23,6 +23,6 @@ test("only the step of the backup writes files, and asks a folder for no list of
 
 test("the page asks one other place, in one module, and nothing else leaves it", () => {
   assert.deepEqual(having(/https:\/\/api\./), ["page/releases.js"]);
-  assert.deepEqual(having(/\bfetch\(/), ["page/main.js", "page/releases.js"]);
+  assert.deepEqual(having(/\bfetch\(/), ["page/main.js", "page/releases.js", "page/setup.js"]);
   assert.deepEqual(having(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|localStorage|sessionStorage|indexedDB|caches\b|navigator\.storage|document\.cookie|innerHTML/), []);
 });

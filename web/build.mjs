@@ -39,7 +39,7 @@ const policy = (scripts) =>
 
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
 /** What writes to a reader, and the steps that lead there. */
-const WRITES = ["page/restore.js", "page/restoring.js", "reader/gate.js", "reader/writer.js"];
+const WRITES = ["page/restore.js", "page/restoring.js", "page/setting.js", "page/setup.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
 const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
 const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
 const stop = (why) => {
@@ -118,7 +118,7 @@ function image({ title, from }) {
   const version = app ? bytes.subarray(48, 80).toString("latin1").split("\0")[0] : null;
   const other = app && !(version.length >= 7 && commit.startsWith(version));
   if (other && !asked.trial) stop(`${from} is of ${version}, and this is ${commit.slice(0, 7)}. Build it again, or give --trial.`);
-  return { title, file, sha256: sum(bytes, "hex"), other };
+  return { title, file, sha256: sum(bytes, "hex"), integrity: integrity(bytes), other };
 }
 
 /** The shared rules as WebAssembly, with the JavaScript that calls them. Gives what cargo knows of the crate. */
