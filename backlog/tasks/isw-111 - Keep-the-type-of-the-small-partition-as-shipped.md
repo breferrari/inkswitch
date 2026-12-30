@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T06:41:21Z'
-updated_date: '2026-12-30T10:29:09Z'
+updated_date: '2026-12-30T11:53:39Z'
 field_updated_at:
   status: '2026-12-30T10:29:07.839Z'
   assignee: '2026-12-30T10:29:07.839Z'
-  content: '2026-12-30T10:29:09.152Z'
+  content: '2026-12-30T11:53:39.245Z'
 labels: []
 dependencies: []
 references:
@@ -39,6 +39,16 @@ A new table is not all of it. A reader that has inkswitch already has the old ty
 - [ ] #2 If it is changed: install writes 0x83, check still knows a reader with 0x82 as ours, and each command works on both, tested
 - [ ] #3 If it is changed: the stock firmware, CrossPoint and CrossInk start under the new table in the emulator
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Which commands write the table: install and setup on a reader as sold, from the profile, and remove, from the saved original. add, update and setup on a reader with inkswitch have no such write, and restore writes back what the backup has. installer/core/tests/earlier_type.rs holds that from a reader with 0x82, with a run that goes on after a cut in each write. A reader with 0x82 keeps it.
+
+The whole flags word of a partition is read now. A table with a flag that inkswitch did not set is not known as its own.
+
+That the stock firmware keeps its known Wi-Fi networks in the small partition: x4pro-emu at 7df1a46, docs/stock-licorice.md.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
