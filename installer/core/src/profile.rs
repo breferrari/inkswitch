@@ -34,6 +34,8 @@ pub struct Profile {
     pub shipped: Vec<(String, u32, u32)>,
     /// The table that inkswitch writes.
     pub installed: Vec<Partition>,
+    /// The types that partitions of that table had before, by name. A reader keeps them until it is installed anew.
+    pub installed_before: Vec<(String, u8)>,
 }
 
 /// What is wrong with a profile.
@@ -83,6 +85,11 @@ impl Profile {
             shipped.push((name.clone(), number(place, "offset")?, number(place, "size")?));
         }
         shipped.sort_by_key(|p| p.1);
+        let mut before = Vec::new();
+        for (name, subtype) in section(&all, "types_installed_before")? {
+            let subtype = subtype.as_integer().and_then(|n| n.try_into().ok()).ok_or_else(|| wrong(name))?;
+            before.push((name.clone(), subtype));
+        }
         let loader = string(section(&all, "loader_as_shipped")?, "sha256")?;
         Ok(Self {
             model: string(&all, "model")?,
@@ -94,7 +101,23 @@ impl Profile {
             loader_sha256: if loader.is_empty() { None } else { Some(hash(&loader)?) },
             shipped,
             installed: csv(installed)?,
+            installed_before: before,
         })
+    }
+
+    /// Whether inkswitch wrote this table: the one of this profile, or one with a type from before. Either may have both
+    /// slots read-only, and never one alone.
+    #[must_use]
+    pub fn wrote(&self, table: &[Partition]) -> bool {
+        let slot = |p: &Partition| p.kind == 0 && matches!(p.subtype, 0x10 | 0x11);
+        let apart = table.iter().any(|p| p.readonly);
+        table.len() == self.installed.len()
+            && table.iter().zip(&self.installed).all(|(p, ours)| {
+                let before =
+                    self.installed_before.iter().any(|(name, subtype)| (name, subtype) == (&p.label, &p.subtype));
+                let subtype = if before { p.subtype } else { ours.subtype };
+                *p == Partition { subtype, readonly: apart && slot(ours), ..ours.clone() }
+            })
     }
 }
 
@@ -129,6 +152,7 @@ fn csv(text: &str) -> Result<Vec<Partition>, ProfileError> {
             "nvs" => Some(2),
             "coredump" => Some(3),
             "spiffs" => Some(0x82),
+            "littlefs" => Some(0x83),
             other => match other.strip_prefix("ota_") {
                 Some(n) => n.parse::<u32>().ok().filter(|n| *n < 16).map(|n| 0x10 + n),
                 None => int(other),
@@ -141,6 +165,7 @@ fn csv(text: &str) -> Result<Vec<Partition>, ProfileError> {
             offset: int(offset).ok_or_else(|| wrong(line))?,
             size: int(size).ok_or_else(|| wrong(line))?,
             label: label.to_owned(),
+            readonly: false,
         });
     }
     Ok(partitions)

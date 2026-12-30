@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:55:43Z'
+updated_date: '2026-12-30T11:11:50Z'
 field_updated_at:
-  content: '2026-12-30T10:55:43.404Z'
+  content: '2026-12-30T11:11:50.678Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -99,6 +99,8 @@ The plan is made more exact by this:
 - The ESP-IDF version of an image gives three answers: 5.2 or later, older, not readable. The last one is told as not known.
 - A test for one firmware whose own update filled the empty slot: two versions of it, without the mark.
 - For each of the three firmwares also a deep sleep and the wake with the mark.
+
+Steps 1 and 2 are built: the rules read and write the mark, and know the four tables. An installation writes 0x83. No command writes the mark yet, and what check prints is unchanged.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

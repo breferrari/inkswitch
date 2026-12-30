@@ -7,6 +7,8 @@ pub const TABLE_BYTES: usize = 0xC00;
 const ENTRY: usize = 32;
 const MAX_ENTRIES: usize = 95;
 const SECTOR: u32 = 4096;
+/// In the flags of an entry. A firmware on ESP-IDF 5.2 or later does not write such a partition.
+const READONLY: u32 = 1 << 1;
 
 /// One entry of the table.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +23,8 @@ pub struct Partition {
     pub size: u32,
     /// Its name.
     pub label: String,
+    /// Whether a firmware is told not to write it.
+    pub readonly: bool,
 }
 
 /// The first thing that is wrong with a table.
@@ -75,7 +79,8 @@ pub fn build(partitions: &[Partition]) -> Option<Vec<u8>> {
         out.extend(p.offset.to_le_bytes());
         out.extend(p.size.to_le_bytes());
         out.extend(p.label.as_bytes());
-        (p.label.len() <= 16).then(|| out.resize(out.len().next_multiple_of(ENTRY), 0))?;
+        (p.label.len() <= 16).then(|| out.resize(out.len().next_multiple_of(ENTRY) - 4, 0))?;
+        out.extend(if p.readonly { READONLY } else { 0 }.to_le_bytes());
     }
     let sum = Md5::digest(&out);
     out.extend([0xEB, 0xEB]);
@@ -110,6 +115,7 @@ pub fn parse(bytes: &[u8], flash_size: u32) -> Table {
         else {
             break;
         };
+        let readonly = u32_at(entry, 28).is_some_and(|flags| flags & READONLY != 0);
         if size == 0 || offset % SECTOR != 0 || offset > flash_size || size > flash_size - offset {
             fault = fault.or(Some(Fault::Outside));
             continue;
@@ -117,7 +123,7 @@ pub fn parse(bytes: &[u8], flash_size: u32) -> Table {
         if table.partitions.iter().any(|o| offset < o.offset + o.size && o.offset < offset + size) {
             fault = fault.or(Some(Fault::Overlap));
         }
-        table.partitions.push(Partition { kind, subtype, offset, size, label: text(label) });
+        table.partitions.push(Partition { kind, subtype, offset, size, label: text(label), readonly });
     }
     table.fault = Some(Fault::Damaged);
     table

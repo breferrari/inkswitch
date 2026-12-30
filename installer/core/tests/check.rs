@@ -177,6 +177,38 @@ fn a_table_that_is_not_known() {
     assert_eq!(report(|r| r.flash[0x8000] = 0).refusals, [Refusal::TableFault(Fault::Damaged)]);
 }
 
+/// The table that inkswitch writes, with another type for the small partition, or with the flag on these partitions.
+fn ours(small: u8, readonly: &[&str]) -> Vec<u8> {
+    let mut parts = support::profile().installed;
+    for p in &mut parts {
+        p.readonly = readonly.contains(&p.label.as_str());
+        if p.label == "littlefs" {
+            p.subtype = small;
+        }
+    }
+    inkswitch_core::table::build(&parts).unwrap()
+}
+
+#[test]
+fn every_table_of_inkswitch_is_known() {
+    for small in [0x83, 0x82] {
+        for readonly in [&[][..], &["app0", "app1"]] {
+            let report = installed(|r| r.put(0x8000, &ours(small, readonly)));
+            assert_eq!(
+                (&report.refusals[..], report.inkswitch),
+                (&[][..], Some(Inkswitch::Whole)),
+                "{small:#x} {readonly:?}"
+            );
+        }
+    }
+    // Anything else was not written by inkswitch.
+    for (small, readonly) in [(0x81, &[][..]), (0x83, &["app0"]), (0x82, &["app1"]), (0x83, &["app0", "app1", "menu"])]
+    {
+        let report = installed(|r| r.put(0x8000, &ours(small, readonly)));
+        assert_eq!(report.refusals, [Refusal::OtherInkswitch], "{small:#x} {readonly:?}");
+    }
+}
+
 #[test]
 fn inkswitch_half_there() {
     let partial = |missing: &[Missing]| Some(Inkswitch::Partial(missing.to_vec()));
