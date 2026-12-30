@@ -1,12 +1,15 @@
 ---
 id: ISW-109
 title: Stop at a firmware that names another model
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T11:19:45Z'
+updated_date: '2026-12-30T16:25:41Z'
 field_updated_at:
   content: '2026-12-30T11:19:45.653Z'
+  status: '2026-12-30T16:25:41.182Z'
+  assignee: '2026-12-30T16:25:41.182Z'
 labels:
   - phase-3
   - US1
@@ -22,6 +25,9 @@ ordinal: 95000
 workflow_history:
   - at: '2026-12-30T03:47:54Z'
     status: To Do
+  - at: '2026-12-30T16:25:41Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
