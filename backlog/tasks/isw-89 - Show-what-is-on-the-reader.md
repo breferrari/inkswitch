@@ -1,12 +1,15 @@
 ---
 id: ISW-89
 title: Show what is on the reader
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:33Z'
-updated_date: '2026-12-29T22:11:05Z'
+updated_date: '2026-12-30T01:54:15Z'
 field_updated_at:
   content: '2026-12-29T22:11:05.160Z'
+  status: '2026-12-30T01:54:15.088Z'
+  assignee: '2026-12-30T01:54:15.088Z'
 labels:
   - phase-3
   - US1
@@ -21,6 +24,9 @@ ordinal: 75000
 workflow_history:
   - at: '2026-12-29T22:09:36Z'
     status: To Do
+  - at: '2026-12-30T01:54:15Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
