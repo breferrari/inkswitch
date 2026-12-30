@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:29:22Z'
+updated_date: '2026-12-30T10:30:41Z'
 field_updated_at:
-  content: '2026-12-30T10:29:22.129Z'
+  content: '2026-12-30T10:30:41.578Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -46,6 +46,18 @@ The menu app writes a slot when it puts a firmware back from the card (behind a 
 - [ ] #4 A cut at each write leaves a reader that starts
 - [ ] #5 The guide says how a firmware is updated then
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+To settle before anything promises it:
+- The flag holds a firmware only if its ESP-IDF knows it, and only through the partition functions. Try each firmware and version, and say no more than was seen.
+- back.py and put_back.py with the flag: the menu app writes a slot too.
+- Whether the loader and the table tool of ESP-IDF accept the flag on an app slot, with the line that says it.
+- What a firmware does after the refusal: otadata, the next starts, and the stock firmware's note that its font has to come back.
+- One new table for this and ISW-111, and one answer on readers that have inkswitch already.
+- Principle IV of the constitution, and the promise about updates in the spec: a firmware could no longer update itself.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
