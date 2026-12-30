@@ -1,12 +1,15 @@
 ---
 id: ISW-100
 title: Decide about the older table of the maker
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:10:08Z'
-updated_date: '2026-12-29T22:11:08Z'
+updated_date: '2026-12-30T06:31:01Z'
 field_updated_at:
   content: '2026-12-29T22:11:08.709Z'
+  status: '2026-12-30T06:31:01.686Z'
+  assignee: '2026-12-30T06:31:01.686Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -20,6 +23,9 @@ ordinal: 86000
 workflow_history:
   - at: '2026-12-29T22:10:10Z'
     status: To Do
+  - at: '2026-12-30T06:31:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
