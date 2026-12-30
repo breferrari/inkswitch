@@ -1,0 +1,91 @@
+//! What is in the slots and below them, as the page shows it.
+
+use inkswitch_core::overview::{self, Holds, Purpose, Update};
+use wasm_bindgen::prelude::wasm_bindgen;
+
+/// What is on a reader.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Overview {
+    /// The slots, in the order of the table.
+    pub slots: Vec<Holding>,
+    /// All parts of the flash, in the same order, the slots too.
+    pub places: Vec<Place>,
+}
+
+/// What is in one slot.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holding {
+    /// `nothing`, `whole`, `damaged` or `unread`.
+    pub holds: String,
+    /// What the firmware is called, if it says so. Somebody else wrote it.
+    pub name: Option<String>,
+    /// Its version, in the same way.
+    pub version: Option<String>,
+    /// What there is to say of an update in it.
+    pub update: Option<String>,
+    /// Whether that update is on trial, so that a restart may undo it.
+    pub on_trial: bool,
+    /// Whether it starts, or stands first in the boot menu.
+    pub starts: bool,
+    /// The SHA-256 of a whole firmware. It stays in the page.
+    pub sha256: Option<Vec<u8>>,
+}
+
+/// A part of the flash.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    /// Its name in the table.
+    pub label: String,
+    /// Where it begins.
+    pub offset: u32,
+    /// How long it is.
+    pub size: u32,
+    /// `settings`, `choice`, `slot`, `menu`, `record`, `files`, `crash` or `other`.
+    pub purpose: String,
+}
+
+impl Overview {
+    pub(crate) fn of(from: &overview::Overview) -> Self {
+        let slots = (0..).zip(&from.slots).map(|(number, slot)| Holding::of(number, slot));
+        Self { slots: slots.collect(), places: from.places.iter().map(Place::of).collect() }
+    }
+}
+
+impl Holding {
+    fn of(number: u8, from: &overview::Slot) -> Self {
+        let holds = match from.holds {
+            Holds::Nothing => "nothing",
+            Holds::Whole => "whole",
+            Holds::Damaged => "damaged",
+            Holds::Unread => "unread",
+        };
+        Self {
+            holds: holds.to_owned(),
+            name: from.name.clone(),
+            version: from.version.clone(),
+            update: from.update.map(|update| update.says(number)),
+            on_trial: from.update == Some(Update::OnTrial),
+            starts: from.starts,
+            sha256: from.sha256.map(Vec::from),
+        }
+    }
+}
+
+impl Place {
+    fn of(from: &overview::Place) -> Self {
+        let purpose = match from.purpose {
+            Purpose::Settings => "settings",
+            Purpose::Choice => "choice",
+            Purpose::Slot => "slot",
+            Purpose::Menu => "menu",
+            Purpose::Record => "record",
+            Purpose::Files => "files",
+            Purpose::Crash => "crash",
+            Purpose::Other => "other",
+        };
+        Self { label: from.label.clone(), offset: from.offset, size: from.size, purpose: purpose.to_owned() }
+    }
+}

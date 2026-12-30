@@ -1,5 +1,7 @@
 // Draws what the page does with the connected reader, and what it found.
 import { element } from "./element.js";
+import { sentence } from "./sentence.js";
+import { drawOverview, slotName } from "./overview.js";
 
 const GUIDE = "https://github.com/breferrari/inkswitch/blob/main/docs/install-and-ways-back.md";
 const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
@@ -20,10 +22,24 @@ const STOPS = {
 const byHand = (told) => element("p", { className: "soft" }, `To use your reader again, take the cable off and press Power. ${told ? "The page also told it to restart. " : ""}If its screen stays as it is, press Reset and then Power. `, element("a", { href: GUIDE }, "More ways"), ".");
 const again = (start) => element("div", { className: "actions" }, element("button", { type: "button", className: "alt", onclick: start }, "Start again"));
 
-/** Gives the elements, and `tell(text)` for what happens meanwhile. */
-export function drawLooking(name) {
+/** Gives the elements, `tell(text)` for what happens meanwhile, and `read(slot, done, all)` once the long part begins. `stop` ends that. */
+export function drawLooking(name, stop) {
   const now = element("p", { role: "status" }, "Restarting it, so that it answers the page.");
-  return { drawn: [element("h1", {}, `Looking at your ${name}`), now, element("p", { className: "soft" }, "Keep the cable plugged in. The reader's screen doesn't change, and that's normal.")], tell: (text) => (now.textContent = text) };
+  const say = (text) => now.textContent === text || (now.textContent = text); // A screen reader says it again at each change.
+  const bar = element("progress", { max: 1, value: 0, "aria-label": "How much of this firmware is read" });
+  const button = element("button", { type: "button", className: "alt", onclick: () => ((button.disabled = true), stop()) }, "Stop");
+  const long = element("div", { hidden: true }, bar, element("p", { className: "soft" }, "This takes about half a minute for each firmware, and longer on a slow connection. The page only reads. Nothing is written to your reader."), element("div", { className: "actions" }, button));
+  const read = (slot, done, all) => {
+    long.hidden = false;
+    bar.value = done / all;
+    say(`Reading the firmware in the ${slotName(slot)} slot.`);
+  };
+  const tell = (text) => {
+    long.hidden = true;
+    say(text);
+  };
+  const drawn = [element("h1", {}, `Looking at your ${name}`), now, element("p", { className: "soft" }, "Keep the cable plugged in. The reader's screen doesn't change, and that's normal."), long];
+  return { drawn, tell, read };
 }
 
 export function drawStop(name, { stop, reasons }, told, start) {
@@ -39,11 +55,12 @@ export function drawStop(name, { stop, reasons }, told, start) {
 }
 
 /** `checked` is false if GitHub gave no list. */
-export function drawFound(name, found, checked, told, start) {
+export function drawFound(name, found, overview, checked, told, start) {
   const with_ = { absent: "inkswitch isn't on it yet.", whole: "inkswitch is on it.", partial: "A part of inkswitch is on it. An install that was cut off looks like this." }[found.inkswitch];
   return [
     element("h1", {}, `This fits the ${name}`),
     element("p", {}, `${with_ ?? ""} Nothing was written to your reader.`),
+    ...drawOverview(overview, found.inkswitch),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
     element("p", { className: "note" }, "This page can't save or change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
@@ -51,6 +68,9 @@ export function drawFound(name, found, checked, told, start) {
     again(start),
   ];
 }
+
+/** The owner ended it. */
+export const drawStopped = (told, start) => [element("h1", {}, "You stopped it"), element("p", {}, element("b", {}, "Nothing was written to your reader.")), byHand(told), again(start)];
 
 /** The connection ended before the page knew enough. */
 export function drawLost(why, told, start) {
@@ -64,5 +84,3 @@ export function drawLost(why, told, start) {
   ];
 }
 
-/** The rules say a reason without a capital letter, for the command line. */
-const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1).replace(/\.+$/, "")}.`;

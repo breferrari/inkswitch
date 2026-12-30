@@ -3,62 +3,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { serve } from "../serve.mjs";
-import { openBrowser } from "./browser.mjs";
-import { Chip } from "./chip.mjs";
-import { FIRMWARE, FUSES, another, asSold, later } from "./made.mjs";
-import { standIn, wired } from "./port.mjs";
+import { FIRMWARE, FUSES, another, later } from "./made.mjs";
+import { buttons, harmless, made, opener, text } from "./opened.mjs";
 
-const folder = process.env.PAGE ?? fileURLToPath(new URL("../build", import.meta.url));
-const servers = [];
-let browser;
-before(async () => (browser = await openBrowser()));
-after(async () => {
-  await browser?.close();
-  for (const server of servers) server.closeAllConnections(), server.close();
-});
-
-const text = "document.getElementById('step').textContent";
-const buttons = "[...document.querySelectorAll('#step button')]";
-
-async function opened(chip, { releases = {}, more = "" } = {}) {
-  const server = await serve(folder, 0, undefined, wired(chip));
-  servers.push(server);
-  const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
-  assert.ok(await page.until("document.documentElement.dataset.ready"));
-  const press = async (which) => assert.ok(await page.run(`(() => { const b = ${buttons}.find(${which}); b?.click(); return Boolean(b) && !b.disabled; })()`), which);
-  const pick = async () => {
-    await press("(b) => !b.disabled"); // the brand
-    await press("(b) => !b.disabled && b.closest('[aria-labelledby=models]')");
-    await press("(b) => b.textContent === 'Go on'");
-  };
-  const connect = async () => {
-    await pick();
-    await press("(b) => b.classList.contains('alt')"); // the first answer is the picked model
-    await press("(b) => b.textContent === 'Connect the reader'");
-  };
-  /** Connects, and gives what the page says at the end. */
-  const end = async () => {
-    await connect();
-    assert.ok(await page.until(`${buttons}.some((b) => b.textContent === 'Start again')`, 30000), await page.run(text));
-    return page.run(text);
-  };
-  return { ...page, press, pick, connect, end };
-}
-
-const made = (more = {}) => new Chip({ flash: asSold(), registers: FUSES, ...more });
-
-/** Nothing that writes the flash went out, no register but those named, and no question for the owner's settings or the reader's address. */
-function harmless(chip) {
-  const word = (data, at) => data.readUInt32LE(at);
-  for (const { op, data } of chip.commands) {
-    assert.ok([0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0d, 0x14, 0xd2].includes(op), `command ${op.toString(16)}`);
-    if (op === 0x09) assert.ok([0x60008098, 0x6000809c, 0x600080b0, 0x600080b4, 0x600080b8, 0x60002000, 0x60002018, 0x60002020, 0x60002028, 0x60002058].includes(word(data, 0)), word(data, 0).toString(16));
-    if (op === 0x0a) assert.ok(![0x60007044, 0x60007048].includes(word(data, 0)), "the reader's address");
-    if (op === 0xd2) assert.ok(word(data, 0) + word(data, 4) <= 0x9000 || word(data, 0) >= 0xe000, "the owner's settings");
-  }
-}
+const pages = opener();
+const { opened } = pages;
+before(pages.begin);
+after(pages.end);
 
 test("a model that is not supported can be seen and not picked", async () => {
   const page = await opened(made());

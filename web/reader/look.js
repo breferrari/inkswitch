@@ -2,9 +2,9 @@
 import { OtherChip } from "./reader.js";
 
 /** The answer to one question of the rules, as bytes. */
-async function answer(reader, { kind, offset, length }) {
+async function answer(reader, { kind, offset, length }, progress) {
   if (kind === "security") return reader.securityInfo();
-  if (kind === "flash") return reader.read(length, undefined, offset);
+  if (kind === "flash") return reader.read(length, progress, offset);
   const word = kind === "flash-id" ? await reader.flashId() : await reader.word(offset);
   return Uint8Array.from({ length }, (_, i) => (word >>> (8 * i)) & 0xff);
 }
@@ -17,33 +17,44 @@ export async function look(reader, check) {
   try {
     await reader.detect();
   } catch (error) {
-    if (error instanceof OtherChip) return { stop: "other-reader", reasons: [error.message], notes: [], slots: [] };
+    if (error instanceof OtherChip) return { stop: "other-reader", reasons: [error.message], notes: [] };
     throw error;
   }
   let stub = false;
+  await ask(reader, check, async ({ kind }) => {
+    // The locks come first, from the chip's own ROM. A locked chip may not take the stub.
+    if (kind === "security" || stub) return;
+    await reader.startStub();
+    stub = true;
+  });
+  return check.found();
+}
+
+/** Goes on after `look`, to what is in the slots. `progress(slot, done, all)` hears of each piece of a firmware, and may throw to end it. */
+export async function lookCloser(reader, check, progress) {
+  check.look_closer();
+  await ask(reader, check, ({ slot, length }) => slot != null && progress(slot, 0, length), progress);
+  return check.overview();
+}
+
+async function ask(reader, check, before, progress = () => {}) {
   for (let question = check.next(); question; question = check.next()) {
+    const { slot } = question;
     let bytes;
     try {
-      // The locks come first, from the chip's own ROM. A locked chip may not take the stub.
-      if (question.kind !== "security" && !stub) {
-        await reader.startStub();
-        stub = true;
-      }
-      bytes = await answer(reader, question);
+      await before(question);
+      bytes = await answer(reader, question, (done, all) => slot != null && progress(slot, done, all));
     } catch (error) {
       if (!reader.refused(error)) throw error;
     }
     check.answer(bytes);
   }
-  return check.found();
 }
 
-/** The name of the file that is in a slot, if it was released for another model. The slots are read only if a file has their length. */
-export async function madeForAnother(reader, slots, lists) {
-  for (const { offset, length } of slots) {
-    if (!length || !lists.has_length(length)) continue;
-    const sum = await crypto.subtle.digest("SHA-256", await reader.read(length, undefined, offset));
-    const name = lists.for_another(new Uint8Array(sum));
+/** The name of the file that is in a slot, if it was released for another model. */
+export function madeForAnother(slots, lists) {
+  for (const { sha256 } of slots) {
+    const name = sha256 && lists.for_another(sha256);
     if (name) return name;
   }
   return null;

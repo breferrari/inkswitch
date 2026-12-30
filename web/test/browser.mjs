@@ -28,13 +28,13 @@ export async function openBrowser() {
   if (firefox) await send("session.new", { capabilities: {} });
   return {
     async open(url, before) {
-      const run = await (firefox ? openInFirefox : openInChromium)(send, url, before);
+      const { run, heard } = await (firefox ? openInFirefox : openInChromium)(send, url, before);
       /** Waits until the expression is true. Gives false if that takes too long. */
       const until = async (expression, ms = 5000) => {
         for (const end = Date.now() + ms; Date.now() < end; await new Promise((later) => setTimeout(later, 50))) if (await run(`Boolean(${expression})`).catch(() => false)) return true;
         return false;
       };
-      return { run, until };
+      return { run, until, heard };
     },
     async close() {
       const ended = new Promise((end) => child.once("exit", end));
@@ -78,11 +78,19 @@ async function openInChromium(send, url, before) {
   await send("Page.enable", {}, { sessionId });
   if (before) await send("Page.addScriptToEvaluateOnNewDocument", { source: before }, { sessionId });
   await send("Page.navigate", { url }, { sessionId });
-  return async (expression) => {
+  /** What a screen reader gets of the page, in its order: a role and a text for each. */
+  const heard = async () => {
+    const { nodes } = await send("Accessibility.getFullAXTree", {}, { sessionId });
+    const all = new Map(nodes.map((node) => [node.nodeId, node])); // they come level by level
+    const from = (id) => [id, ...(all.get(id)?.childIds ?? []).flatMap(from)];
+    return from(nodes[0].nodeId).map((id) => all.get(id)).filter((node) => node && !node.ignored).map((node) => [node.role.value, node.name?.value ?? ""]);
+  };
+  const run = async (expression) => {
     const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, { sessionId });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
     return result.value;
   };
+  return { run, heard };
 }
 
 // WebDriver BiDi
@@ -90,11 +98,12 @@ async function openInFirefox(send, url, before) {
   const { context } = await send("browsingContext.create", { type: "tab" });
   if (before) await send("script.addPreloadScript", { functionDeclaration: `() => { ${before} }`, contexts: [context] });
   await send("browsingContext.navigate", { context, url, wait: "none" });
-  return async (expression) => {
+  const run = async (expression) => {
     // The protocol gives lists and objects in a form of its own, so they come as text.
     const asked = `(async () => JSON.stringify(await (${expression})))()`;
     const { result, exceptionDetails } = await send("script.evaluate", { expression: asked, target: { context }, awaitPromise: true, resultOwnership: "none" });
     if (exceptionDetails) throw new Error(exceptionDetails.text);
     return result.value === undefined ? undefined : JSON.parse(result.value);
   };
+  return { run, heard: null }; // The protocol does not give it.
 }

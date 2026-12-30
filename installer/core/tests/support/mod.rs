@@ -6,7 +6,8 @@ pub mod made;
 use std::fs;
 use std::path::PathBuf;
 
-use inkswitch_core::{Answers, FlashId, Operation, Profile, Report, Revisions, SecurityInfo, Step};
+use inkswitch_core::overview::{overview, Next, Overview};
+use inkswitch_core::{Answers, FlashId, FlashRange, Operation, Profile, Report, Revisions, SecurityInfo, Step};
 use md5::{Digest, Md5};
 
 /// Each source file of the core and its text, those in folders too.
@@ -154,6 +155,8 @@ pub struct Reader {
     pub flash: Vec<u8>,
     /// Reading fails from here on.
     pub readable: usize,
+    /// Nor can these be read, once `check` is through.
+    pub gaps: Vec<std::ops::Range<usize>>,
 }
 
 pub const FUSES: [u32; 8] =
@@ -172,6 +175,7 @@ impl Reader {
             fuses: [Some(0), Some(0x0000_D1F5), Some(0), Some(0x0000_0100), Some(0), Some(0), Some(2 << 24), Some(1)],
             flash: vec![0xFF; 16 << 20],
             readable: usize::MAX,
+            gaps: Vec::new(),
         };
         reader.put(0, &image(None, "a loader"));
         reader.put(0x8000, &shipped_table(&profile()));
@@ -210,6 +214,24 @@ impl Reader {
     pub fn check(&self) -> (Report, Vec<Operation>) {
         let (report, _, asked) = self.asked();
         (report, asked)
+    }
+
+    /// What an owner sees, and every question for it after those of `check`.
+    pub fn overview(&self, rules: &str) -> (Overview, Vec<(FlashRange, Option<u8>)>) {
+        let (mut answers, mut asked) = (self.answers().1, Vec::new());
+        loop {
+            match overview(&profile(), &answers, rules) {
+                Next::Done(overview) => return (overview, asked),
+                Next::Ask { operation: Operation::ReadFlash(range), slot } => {
+                    assert!(!asked.iter().any(|(r, _)| *r == range), "asked twice: {range:?}");
+                    asked.push((range, slot));
+                    let (from, to) = (range.offset() as usize, (range.offset() + range.length()) as usize);
+                    let is_readable = to <= self.readable && !self.gaps.iter().any(|g| from < g.end && g.start < to);
+                    answers.flash(range, is_readable.then(|| self.flash[from..to].to_vec()));
+                }
+                Next::Ask { operation, .. } => panic!("{operation:?}"),
+            }
+        }
     }
 
     fn answers(&self) -> (Report, Answers) {
