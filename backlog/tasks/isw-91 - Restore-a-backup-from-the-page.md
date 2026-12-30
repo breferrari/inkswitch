@@ -1,15 +1,15 @@
 ---
 id: ISW-91
 title: Restore a backup from the page
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T16:50:48Z'
+updated_date: '2026-12-30T17:38:26Z'
 field_updated_at:
-  status: '2026-12-30T16:48:29.078Z'
+  status: '2026-12-30T17:38:26.032Z'
   assignee: '2026-12-30T16:48:29.078Z'
-  content: '2026-12-30T16:50:48.758Z'
+  content: '2026-12-30T17:38:26.032Z'
 labels:
   - phase-4
   - US2
@@ -28,6 +28,10 @@ workflow_history:
   - at: '2026-12-30T16:48:29Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T17:38:26Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
 ---
 
 ## Description
@@ -38,16 +42,16 @@ The objects Plan and Work in installer/web for restore, web/reader/ for the writ
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A backup of the page or the command line is restored, and the flash equals it
-- [ ] #2 A backup of another reader is refused, and so is one that holds a half install
-- [ ] #3 A loader that is damaged is written again through the download mode
-- [ ] #4 A cut at each write is finished by the same page opened anew (FR-012)
-- [ ] #5 The guard opens once, after the typed yes, for the ranges of the list (FR-008)
-- [ ] #6 The page and the command line write the same bytes (SC-003)
-- [ ] #7 At the end the page says how to restart by hand (FR-014)
-- [ ] #8 It passes in Chromium and in Firefox against the emulated chip
-- [ ] #9 After a cut the page joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again
-- [ ] #10 What the page tells an owner whose reader it refused, or left in download mode, says how to get it going again
+- [x] #1 A backup of the page or the command line is restored, and the flash equals it
+- [x] #2 A backup of another reader is refused, and so is one that holds a half install
+- [x] #3 A loader that is damaged is written again through the download mode
+- [x] #4 A cut at each write is finished by the same page opened anew (FR-012)
+- [x] #5 The guard opens once, after the typed yes, for the ranges of the list (FR-008)
+- [x] #6 The page and the command line write the same bytes (SC-003)
+- [x] #7 At the end the page says how to restart by hand (FR-014)
+- [x] #8 It passes in Chromium and in Firefox against the emulated chip
+- [x] #9 After a cut the page joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again
+- [x] #10 What the page tells an owner whose reader it refused, or left in download mode, says how to get it going again
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -98,4 +102,11 @@ Taken into the plan from its second review:
 - If the reader's address cannot be read, the restore is refused, and the page names the command line.
 - The guard opens for the whole flash, because that is what a restore writes. What keeps the normal build from writing is that it has no writer.
 - Cases to try after a cut: half a frame, a block that was answered and not written, a begin while a write is open, a cable that is off while the stub waits to send, a sum while a write is open. A piece counts by the chip's sum and never by an answer.
+
+Evidence, by criterion:
+- 1, 3, 6, 8: docs/proofs/p10-browser-restore.md, in Chromium and in Firefox.
+- 2, 5, 7, 10: web/test/restore.test.mjs and tests/browser/gate_test.mjs.
+- 4: installer/core/tests/lead.rs cuts at each piece. The emulated chip is cut at three places, in two ways.
+- 9: the page opened anew in both files, with a chip that goes on. The way without USB is in the text after a cut, and nobody tried it on a reader: ISW-92.
+The normal build has no gate, no writer and no Work: a test holds that.
 <!-- SECTION:NOTES:END -->
