@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T16:50:32Z'
+updated_date: '2026-12-30T16:50:48Z'
 field_updated_at:
   status: '2026-12-30T16:48:29.078Z'
   assignee: '2026-12-30T16:48:29.078Z'
-  content: '2026-12-30T16:50:32.171Z'
+  content: '2026-12-30T16:50:48.758Z'
 labels:
   - phase-4
   - US2
@@ -90,4 +90,12 @@ Changed in the plan after its review:
 - If the owner resets it in between all the same, a firmware may start and write its settings or otadata. The next run compares every piece, so it puts that right too. Tests: a cut in the first piece, in the table and in a late one, and a flash that was changed between two runs.
 - The model. The address decides, as in the command line. A backup of this very reader is taken also if its description names another model than the picked one, and the page says so. One of another reader is refused also if the model is the same. A test for each.
 - The note about a loader that is not of its tree is for the install, ISW-97. A restore writes the bytes of the backup and no loader of ours.
+
+Taken into the plan from its second review:
+- Order: from the beginning, as esptool. The loader, the table and otadata are in the first piece, so a cut leaves no loader only there.
+- After a later cut the loader may start a firmware that was not reached yet, on the settings of the backup, and it would write to the card, which no backup has. So the page says before the yes and after a cut not to use the reader until the restore has ended.
+- What is on the reader now goes. Before the yes the page says so and offers a new backup first. It does not ask for one, as the command line does not.
+- If the reader's address cannot be read, the restore is refused, and the page names the command line.
+- The guard opens for the whole flash, because that is what a restore writes. What keeps the normal build from writing is that it has no writer.
+- Cases to try after a cut: half a frame, a block that was answered and not written, a begin while a write is open, a cable that is off while the stub waits to send, a sum while a write is open. A piece counts by the chip's sum and never by an answer.
 <!-- SECTION:NOTES:END -->
