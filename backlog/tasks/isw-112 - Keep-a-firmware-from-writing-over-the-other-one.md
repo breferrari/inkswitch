@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:32:07Z'
+updated_date: '2026-12-30T10:41:35Z'
 field_updated_at:
-  content: '2026-12-30T10:32:07.898Z'
+  content: '2026-12-30T10:41:35.668Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -59,6 +59,8 @@ To settle before anything promises it:
 - Principle IV of the constitution, and the promise about updates in the spec: a firmware could no longer update itself.
 
 Way around for updates, to be worked out: the owner puts the new file on the card, and the menu app writes it into the slot of the same firmware, never into the other one. The menu app has the writing from the card already, behind a build switch (ISW-17). To find out: how it knows that the file is a newer version of that firmware, what a cut leaves, since the old version is overwritten, and what an owner does without a computer. A download over Wi-Fi goes straight into the slot, so it stays refused.
+
+Second way around, from the maintainer's idea to use the card in place of the other slot. A live relay of the writes is not possible as far as is known (being checked): the firmware writes the flash with its own code, and reads a font through the flash's memory map. Turned around it may work: a checked copy of each firmware lies on the card. A firmware updates itself into the other slot as usual, and at the next power-on the menu writes the displaced one from the card into the slot that was left. The menu app has that already, behind a build switch (ISW-17, docs/proofs/put-back-in-the-emulator.md). Then the slots stay writable only while such a copy is known to be good, and are read-only otherwise. Open: the stock firmware's system font stays in the other slot for good, so it does not fit this way.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
