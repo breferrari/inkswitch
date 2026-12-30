@@ -1,10 +1,13 @@
-//! Writes the list of an install, an addition, an update or a removal to files, for the scripts in `tests/emulator`. It
+//! Writes the list of an install, an addition, a set-up, an update or a removal to files, for the scripts in `tests/emulator`. It
 //! opens no port and knows no reader. Beside each write is what the lead says that the reader does after a stop there.
 //!
 //! `list_writes install <profile folder> <folder for the writes> <flash> <loader> <menu app> <name>...`
 //! `list_writes remove <profile folder> <folder for the writes> <flash> <flash before the install> <slot to keep, 0 or 1>`
 //! `list_writes add <profile folder> <folder for the writes> <flash> <image> <name> [<slot, 0 or 1>]`
 //! `list_writes update <profile folder> <folder for the writes> <flash> <loader> <menu app>`
+//! `list_writes setup <profile folder> <folder for the writes> <flash> <loader> <menu app> <first> <its name> <second>
+//! <its name> <slot to start, 0 or 1>`, where `<first>` is an image, or `keep`. It writes `anchors.txt` too: what the plan
+//! says that starts after a cut in each write.
 use std::error::Error;
 use std::fmt::Write as _;
 use std::{env, fs, path::Path};
@@ -13,6 +16,7 @@ use inkswitch_core::add::{self, Released};
 use inkswitch_core::backup::{CheckedBackup, Description, Hashes};
 use inkswitch_core::install::{self, Built};
 use inkswitch_core::lead::{Answer, Ask, Job, Lead, Led, Look, Looked, State, Work};
+use inkswitch_core::setup::{self, Choice};
 use inkswitch_core::steps::Steps;
 use inkswitch_core::{inside, remove, update, Profile, Revisions};
 
@@ -94,6 +98,27 @@ fn main() -> Result<(), Box<dyn Error>> {
             let released = Released::new(&profile, Revisions::new("v0.2", [0; 3]), &fs::read(image)?)?;
             let slot = slot.first().map(|s| s.parse()).transpose()?;
             add::plan(&profile, &now, &released, name, slot, "")?.steps
+        }
+        ("setup", [loader, menu, first, first_name, second, second_name, start]) => {
+            let reader = inside(std::slice::from_ref(&profile), &profile.chip, flash.clone());
+            let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
+            let released = |file: &String| -> Result<Option<Released>, Box<dyn Error>> {
+                let is_kept = file == "keep";
+                let new = || Ok(Released::new(&profile, Revisions::new("v0.2", [0; 3]), &fs::read(file)?)?);
+                if is_kept {
+                    Ok(None)
+                } else {
+                    new().map(Some)
+                }
+            };
+            let new = [released(first)?, released(second)?];
+            let [first, second] = &new;
+            let choice = |new, name| Option::map_or(new, Choice::Keep(Some(name)), |new| Choice::New(new, name));
+            let choices = [choice(first.as_ref(), first_name), choice(second.as_ref(), second_name)];
+            let setup = setup::plan(&profile, &reader, &now, &built, choices, start.parse()?, &[], "")?;
+            let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
+            fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;
+            setup.steps
         }
         ("update", [loader, menu]) => {
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };

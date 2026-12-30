@@ -81,4 +81,6 @@ slept_and_woke = true # with its Power button set to a short press. After a long
 [[firmware.not_seen_to_work]]
 model = "Xteink X4 Pro"
 version = "7.6.8"
+app_sha256 = "f68533a8c55c55144303605e6497a0178215d477ec2642375814e00612afe087"
+app_name = "xteink_app"
 way = "It runs after the boot menu, and no picture of it was seen in the emulator. Take the newest one."

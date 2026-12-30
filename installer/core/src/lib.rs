@@ -37,6 +37,7 @@ mod report;
 pub mod restore;
 mod revisions;
 mod settings;
+pub mod setup;
 pub mod steps;
 /// Partition tables, as ESP-IDF writes them.
 pub mod table;

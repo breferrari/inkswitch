@@ -25,9 +25,9 @@ CASES = {
 }
 
 
-def third():
-    """The second test app under another name, with its checksum and its hash made to fit."""
-    image, old, new = bytearray(flash.BUILT["two"].read_bytes()), b"isw_test_two", b"isw_test_new"
+def third(name="new"):
+    """The second test app under another name of three letters, with its checksum and its hash made to fit."""
+    image, old, new = bytearray(flash.BUILT["two"].read_bytes()), b"isw_test_two", f"isw_test_{name}".encode()
     at = image.index(old)
     image[at:at + len(old)] = new
     for a, b in zip(old, new):

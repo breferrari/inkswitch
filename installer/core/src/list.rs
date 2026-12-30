@@ -1,19 +1,16 @@
-//! The writes of an install, and their order.
+//! The places that the writes go to, and inkswitch's own parts.
 
 use std::ops::Range;
 
-use crate::bytes::padded;
 use crate::check::{is_menu, is_our_loader, START_BYTES, TABLE_AT};
 use crate::chip::{id_of, FlashRange};
 use crate::image::{self, Content};
-use crate::install::{Built, InstallRefusal, Kept};
+use crate::install::{Built, InstallRefusal};
 use crate::otadata::Otadata;
 use crate::profile::Profile;
-use crate::record::{self, Identity, Record};
-use crate::steps::{Part, Piece, Write};
-use crate::table::{self, Partition};
+use crate::steps::{Part, Write};
+use crate::table::Partition;
 
-const SECTOR: usize = 4096;
 const SECTOR_BYTES: u32 = 4096;
 
 /// The parts of the flash that install reads or writes. nvs, littlefs and coredump are the firmwares' own.
@@ -59,98 +56,14 @@ pub(crate) struct Firmware<'a> {
     pub(crate) sha256: [u8; 32],
     /// The project's name in its app description.
     pub(crate) name: Option<String>,
-}
-
-/// The order is the point: after each write there is a firmware that starts. plan.md has the reasons.
-pub(crate) fn of(
-    profile: &Profile,
-    places: &Places,
-    otadata: Otadata,
-    built: &Built,
-    firmwares: &[Firmware],
-    kept: &[Kept],
-    chosen: u8,
-) -> Result<Vec<Write>, InstallRefusal> {
-    let table = table::build(&profile.installed).ok_or(InstallRefusal::Profile)?;
-    let mut slots = [Identity::default(), Identity::default()];
-    for ((slot, firmware), kept) in slots.iter_mut().zip(firmwares).zip(kept) {
-        // The menu app finds the version by itself, with the rules in profiles/firmwares.txt.
-        *slot = Identity { name: kept.name.clone(), version: String::new(), sha256: firmware.sha256 };
-    }
-    let mut list = List { places, otadata, slots, writes: Vec::new() };
-
-    if let [only] = firmwares {
-        if only.from != 0 {
-            list.add(Part::Firmware(0), places.slots[0].offset, only.bytes.to_vec());
-        }
-    }
-    if list.otadata.slot() != Some(0) {
-        list.choose(0)?;
-    }
-    // The second slot's new place runs through the start of its old one. From here on only the first firmware starts.
-    if let [first, moved] = firmwares {
-        let needs = Some(Piece { offset: places.slots[0].offset, bytes: first.bytes.to_vec() });
-        let write = Write::new(Part::Firmware(1), places.slots[1].offset, moved.bytes.to_vec());
-        list.writes.push(Write { needs, ..write });
-    }
-
-    list.add(Part::Menu, places.menu.offset, menu(profile, built, places)?);
-    list.record(0, 0)?;
-
-    // In between, our loader meets the shipped table, which it starts like any other loader. The other way round, the
-    // shipped loader would meet our table, and nobody saw that.
-    list.add(Part::Loader, 0, loader(profile, built)?);
-    list.add(Part::Table, TABLE_AT, table);
-
-    if chosen != 0 {
-        list.choose(chosen)?;
-        list.record(chosen, 1)?;
-    }
-    Ok(list.writes)
+    /// The version there.
+    pub(crate) version: Option<String>,
 }
 
 /// Lets otadata name `slot`. `None` if it is at its end.
 pub(crate) fn choice(places: &Places, otadata: &mut Otadata, slot: u8) -> Option<Write> {
     let (sector, bytes) = otadata.name(slot)?;
     Some(Write::new(Part::Choice(slot), places.otadata.offset + if sector == 0 { 0 } else { SECTOR_BYTES }, bytes))
-}
-
-struct List<'a> {
-    places: &'a Places,
-    /// As it is after the writes so far.
-    otadata: Otadata,
-    slots: [Identity; 2],
-    writes: Vec<Write>,
-}
-
-impl List<'_> {
-    fn add(&mut self, part: Part, offset: u32, bytes: Vec<u8>) {
-        self.writes.push(Write::new(part, offset, bytes));
-    }
-
-    fn choose(&mut self, slot: u8) -> Result<(), InstallRefusal> {
-        self.writes.push(choice(self.places, &mut self.otadata, slot).ok_or(InstallRefusal::Profile)?);
-        Ok(())
-    }
-
-    /// The first one also clears the other sector, which holds a piece of the shipped second slot.
-    fn record(&mut self, chosen: u8, sector: u32) -> Result<(), InstallRefusal> {
-        let record = Record {
-            sequence: sector + 1,
-            chosen,
-            layout_changed: false,
-            otadata_seen: self.otadata.seen(),
-            slots: self.slots.clone(),
-            displaced: String::new(),
-            displaced_sha256: [0; 32],
-        };
-        let mut bytes = padded(record::encode(&record).ok_or(InstallRefusal::Profile)?, SECTOR);
-        if sector == 0 {
-            bytes.resize(2 * SECTOR, 0xFF);
-        }
-        self.add(Part::Record, self.places.record.offset + sector * SECTOR_BYTES, bytes);
-        Ok(())
-    }
 }
 
 /// The whole place before the table, so that nothing of the shipped loader stays.
