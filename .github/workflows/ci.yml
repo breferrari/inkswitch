@@ -27,7 +27,7 @@ jobs:
       - id: told
         if: github.event_name == 'pull_request'
         run: |   # as main has it, so that a pull request does not decide about its own checks
-          git show HEAD^1:tools/ci-skips > "$RUNNER_TEMP/ci-skips.mjs"
+          git show HEAD^1:tools/ci-skips > "$RUNNER_TEMP/ci-skips.mjs" || exit 0   # main has none: nothing is left out
           node "$RUNNER_TEMP/ci-skips.mjs" | tee -a "$GITHUB_OUTPUT"
 
   firmware:
