@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
-const files = ["page", "reader"].flatMap((folder) => readdirSync(new URL(`../${folder}`, import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => `${folder}/${name}`));
+const files = ["page", "reader", "files"].flatMap((folder) => readdirSync(new URL(`../${folder}`, import.meta.url)).filter((name) => name.endsWith(".js")).map((name) => `${folder}/${name}`));
 const having = (words) => files.filter((file) => words.test(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")));
 
 test("only the reader's own module opens the port, and only through the guard", () => {
@@ -14,8 +14,15 @@ test("only the reader's own module opens the port, and only through the guard", 
   assert.deepEqual(having(/\.getWriter|\.writable|setSignals/), []);
 });
 
+test("only the step of the backup writes files, and asks a folder for no list of what is in it", () => {
+  assert.deepEqual(having(/createWritable|showDirectoryPicker/), ["files/folder.js"]);
+  assert.deepEqual(having(/createObjectURL/), ["files/download.js"]);
+  assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), []);
+  assert.deepEqual(having(/console\./), []);
+});
+
 test("the page asks one other place, in one module, and nothing else leaves it", () => {
   assert.deepEqual(having(/https:\/\/api\./), ["page/releases.js"]);
   assert.deepEqual(having(/\bfetch\(/), ["page/main.js", "page/releases.js"]);
-  assert.deepEqual(having(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|localStorage|document\.cookie|innerHTML/), []);
+  assert.deepEqual(having(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|localStorage|sessionStorage|indexedDB|caches\b|navigator\.storage|document\.cookie|innerHTML/), []);
 });

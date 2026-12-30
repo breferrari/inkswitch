@@ -20,6 +20,21 @@ pub fn revision_words(chip_id: u32) -> Option<[FuseRegister; 3]> {
     Some([words.minor, words.high, words.major])
 }
 
+/// The fuse words that hold the reader's address, in the order that [`address`] wants them. For the description of a backup alone.
+#[must_use]
+pub fn address_words(chip_id: u32) -> Option<[FuseRegister; 2]> {
+    Some(CHIPS.iter().find(|c| u32::from(c.id) == chip_id)?.address)
+}
+
+/// The address as every description has it, so that a capital letter is never another reader. As in esptool 5.7,
+/// `targets/esp32s3.py`, `read_mac`.
+#[must_use]
+pub fn address([low, high]: [u32; 2]) -> String {
+    let [.., a, b] = high.to_be_bytes();
+    let [c, d, e, f] = low.to_be_bytes();
+    [a, b, c, d, e, f].map(|byte| format!("{byte:02x}")).join(":")
+}
+
 /// `id` is the answer of the flash chip as its controller holds it: the maker in the lowest byte, and then the two bytes
 /// of the device. `words` are those of [`revision_words`].
 #[must_use]

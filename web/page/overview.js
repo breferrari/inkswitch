@@ -51,6 +51,6 @@ function drawSlot({ holds, name, version, update, on_trial: onTrial, starts }, n
     damaged: () => ["A damaged firmware", "It is cut off or changed, or it is for another chip. Your reader may not start it."],
     unread: () => ["Couldn't be read", "The reader didn't give what is in it."],
   }[holds]();
-  const says = [...more, update && sentence(update), onTrial && "The restart that this page asks for is such a start. Your reader does this by itself.", starts && atStart];
+  const says = [...more, update && sentence(update), onTrial && "The restart that this page asks for is such a start. At that start your reader may go back to the other firmware by itself.", starts && atStart];
   return element("li", { className: "slot" }, element("span", {}, `${number ? "Second" : "First"} slot`), element("strong", {}, title), says.filter(Boolean).map((text) => element("small", {}, text)));
 }

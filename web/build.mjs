@@ -50,7 +50,7 @@ const changed = run("git", ["status", "--porcelain"]).trim() !== "";
 if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "reader", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
 for (const { as, from, sha256 } of LIBRARY) parts.set(as, library(from, sha256));
 parts.set("reader/LICENSES.txt", licences());
@@ -70,7 +70,7 @@ const fill = {
   policy: policy([integrity(modules), ...scripts.map((name) => integrity(parts.get(name)))]),
   style: integrity(parts.get("style.css")),
   main: integrity(parts.get("page/main.js")),
-  build: JSON.stringify({ version: metadata.version, commit, changed, trial: images.some((i) => i.other), rules: integrity(parts.get("rules/rules_bg.wasm")), images: images.map(({ other, ...told }) => told) }),
+  build: JSON.stringify({ version: metadata.version, library: `esptool-js ${JSON.parse(readFileSync(join(WEB, "node_modules/esptool-js/package.json"))).version}`, commit, changed, trial: images.some((i) => i.other), rules: integrity(parts.get("rules/rules_bg.wasm")), images: images.map(({ other, ...told }) => told) }),
 };
 const page = readFileSync(join(WEB, "index.html"), "utf8").replace(/\{\{(\w+)\}\}/g, (_, name) => fill[name] ?? stop(`index.html asks for ${name}, which is not known.`));
 
