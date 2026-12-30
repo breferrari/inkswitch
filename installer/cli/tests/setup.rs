@@ -185,6 +185,10 @@ fn without_a_yes_nothing_is_written() {
 #[test]
 fn what_moves_is_told_and_starts() {
     let reader = sold([None, Some(&firmware("two", 0x5_0000))], [None, Some((2, u32::MAX))]);
+    let mut it = Try::new(&reader, &["--first", "keep", "--second", "keep", "--start", "2"]);
+    let (end, out, log) = it.setup(YES);
+    assert_eq!((end, writes(&log)), (End::Refusal, 0), "{out}");
+    has(&out, &["the second slot is to start and would hold no firmware", "moves to the first", "Leave --start"]);
     let mut it = Try::new(&reader, &["--first", "keep", "--second", "keep"]);
     let (end, out, _) = it.setup(YES);
     assert_eq!(end, End::Success, "{out}");

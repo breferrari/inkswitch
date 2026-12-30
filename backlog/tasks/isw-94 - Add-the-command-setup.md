@@ -1,15 +1,15 @@
 ---
 id: ISW-94
 title: Add the command setup
-status: In Progress
+status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:49Z'
-updated_date: '2026-12-30T05:04:13Z'
+updated_date: '2026-12-30T05:25:21Z'
 field_updated_at:
-  status: '2026-12-30T05:02:37.267Z'
+  status: '2026-12-30T05:25:21.666Z'
   assignee: '2026-12-30T05:02:37.267Z'
-  content: '2026-12-30T05:04:13.720Z'
+  content: '2026-12-30T05:25:21.666Z'
 labels:
   - phase-5
   - US3
@@ -27,6 +27,10 @@ workflow_history:
   - at: '2026-12-30T05:02:37Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-30T05:25:21Z'
+    from: In Progress
+    status: To verify
+    checked: {ac: [1, 2, 3, 4]}
 ---
 
 ## Description
@@ -37,10 +41,10 @@ installer/cli, by specs/002-web-installer/contracts/setup-command.md. Behind `un
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One backup and one typed yes for both slots (FR-002)
-- [ ] #2 A second run with the same backup goes on after a cut
-- [ ] #3 Before the yes it says what goes and is then only in the backup
-- [ ] #4 chip.py runs it against the emulated chip
+- [x] #1 One backup and one typed yes for both slots (FR-002)
+- [x] #2 A second run with the same backup goes on after a cut
+- [x] #3 Before the yes it says what goes and is then only in the backup
+- [x] #4 chip.py runs it against the emulated chip
 - [ ] #5 The documents name the command where it is offered
 <!-- AC:END -->
 
@@ -67,6 +71,12 @@ Also from ISW-93:
 - Do not offer the command, also not behind untried in a release, before the maintainer answered the two open choices on ISW-93.
 
 Three things of ISW-93 wait for the maintainer, and not two: copy the firmware that runs or refuse, what an undone update means for install, and that the record names the second slot from its first write, which the code does and plan.md does not say.
+
+What is built for --start, and it differs from (a) in question 1 in one point: where both firmwares are new, the command refuses without --start, before the backup, and does not take the first slot. The page is to ask always, and not to use this.
+
+Evidence. 1 and 3: a_reader_as_sold and a_reader_with_inkswitch in installer/cli/tests/setup.rs. 2: a_run_after_a_cut, with a cut in each write. A cut in the partition table is not gone on from: the command names the way back, as install does. 4: chip.py, set_up and set_up_cut, 28 of 28, on a reader as sold and over inkswitch.
+
+Criterion 5 stays open: the command is in the usage text of a build with untried and in no guide, no README and no release, until the maintainer answered question 1 and the open choices of ISW-93. The next move is theirs, so the task goes to To verify. To try: tests/emulator/chip.py --only set_up.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

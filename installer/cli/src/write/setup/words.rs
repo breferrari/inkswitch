@@ -102,6 +102,15 @@ fn holds(number: u8, after: Option<&Slot>, comes: bool, out: &mut dyn Write) -> 
     }
 }
 
+/// To somebody who keeps the firmware in the second slot and wants that one to start, while the first slot is empty.
+pub(super) fn has_moved(out: &mut dyn Write) -> io::Result<()> {
+    writeln!(
+        out,
+        "The one that is in the second slot now moves to the first, because that one is empty. Leave --start"
+    )?;
+    writeln!(out, "out, and it starts from there.")
+}
+
 fn starts(told: &Told, out: &mut dyn Write) -> io::Result<()> {
     let start = told.setup.start;
     let Some((_, after)) = told.after().find(|(number, _)| *number == start) else { return Ok(()) };
