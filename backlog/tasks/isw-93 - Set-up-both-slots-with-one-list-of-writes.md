@@ -1,12 +1,15 @@
 ---
 id: ISW-93
 title: Set up both slots with one list of writes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:46Z'
-updated_date: '2026-12-29T22:18:18Z'
+updated_date: '2026-12-30T01:00:52Z'
 field_updated_at:
   content: '2026-12-29T22:18:18.393Z'
+  status: '2026-12-30T01:00:52.148Z'
+  assignee: '2026-12-30T01:00:52.148Z'
 labels:
   - phase-5
   - US3
@@ -22,6 +25,9 @@ ordinal: 79000
 workflow_history:
   - at: '2026-12-29T22:09:48Z'
     status: To Do
+  - at: '2026-12-30T01:00:52Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
