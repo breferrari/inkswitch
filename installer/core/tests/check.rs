@@ -6,7 +6,7 @@ mod support;
 use std::fs;
 
 use inkswitch_core::image::Content;
-use inkswitch_core::table::Fault;
+use inkswitch_core::table::{self, Fault};
 use inkswitch_core::{
     check, Answers, FlashRange, Inkswitch, Layout, Loader, Lock, Missing, Note, Operation, Profile, Refusal, Report,
     Step,
@@ -179,14 +179,20 @@ fn a_table_that_is_not_known() {
 
 /// The table that inkswitch writes, with another type for the small partition, or with the flag on these partitions.
 fn ours(small: u8, readonly: &[&str]) -> Vec<u8> {
+    let flags = |p: &str| if readonly.contains(&p) { table::READONLY } else { 0 };
+    ours_with(small, flags, "littlefs")
+}
+
+fn ours_with(small: u8, flags: impl Fn(&str) -> u32, name: &str) -> Vec<u8> {
     let mut parts = support::profile().installed;
     for p in &mut parts {
-        p.readonly = readonly.contains(&p.label.as_str());
+        p.flags = flags(&p.label);
         if p.label == "littlefs" {
             p.subtype = small;
+            name.clone_into(&mut p.label);
         }
     }
-    inkswitch_core::table::build(&parts).unwrap()
+    table::build(&parts).unwrap()
 }
 
 #[test]
@@ -202,10 +208,26 @@ fn every_table_of_inkswitch_is_known() {
         }
     }
     // Anything else was not written by inkswitch.
-    for (small, readonly) in [(0x81, &[][..]), (0x83, &["app0"]), (0x82, &["app1"]), (0x83, &["app0", "app1", "menu"])]
-    {
+    let refused = [
+        (0x81, &[][..]),
+        (0x83, &["app0"]),
+        (0x82, &["app1"]),
+        (0x83, &["app0", "app1", "menu"]),
+        (0x82, &["app0", "app1", "menu"]),
+    ];
+    for (small, readonly) in refused {
         let report = installed(|r| r.put(0x8000, &ours(small, readonly)));
         assert_eq!(report.refusals, [Refusal::OtherInkswitch], "{small:#x} {readonly:?}");
+    }
+    // Another name for the small partition, and flags that nobody here knows, such as the one for encryption.
+    let slots = |flags: u32| move |p: &str| if p.starts_with("app") { flags } else { 0 };
+    for (what, table) in [
+        ("name", ours_with(0x82, slots(table::READONLY), "spiffs")),
+        ("encrypted", ours_with(0x83, slots(1), "littlefs")),
+        ("both flags", ours_with(0x82, slots(3), "littlefs")),
+        ("one on otadata", ours_with(0x83, |p| u32::from(p == "otadata"), "littlefs")),
+    ] {
+        assert_eq!(installed(|r| r.put(0x8000, &table)).refusals, [Refusal::OtherInkswitch], "{what}");
     }
 }
 

@@ -73,7 +73,7 @@ fn every_table_case() {
             .partitions
             .iter()
             .map(|p| {
-                let flag = if p.readonly { " readonly" } else { "" };
+                let flag = if p.flags & table::READONLY != 0 { " readonly" } else { "" };
                 format!("{} {} {} {} {}{flag}", p.kind, p.subtype, p.offset, p.size, p.label)
             })
             .collect();

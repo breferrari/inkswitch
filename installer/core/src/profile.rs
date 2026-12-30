@@ -2,7 +2,7 @@ use std::fmt;
 
 use toml::{Table as Toml, Value};
 
-use crate::table::Partition;
+use crate::table::{Partition, READONLY};
 
 /// The numbers by which a computer knows a USB device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,13 +110,14 @@ impl Profile {
     #[must_use]
     pub fn wrote(&self, table: &[Partition]) -> bool {
         let slot = |p: &Partition| p.kind == 0 && matches!(p.subtype, 0x10 | 0x11);
-        let apart = table.iter().any(|p| p.readonly);
+        let apart = table.iter().any(|p| p.flags & READONLY != 0);
         table.len() == self.installed.len()
             && table.iter().zip(&self.installed).all(|(p, ours)| {
                 let before =
                     self.installed_before.iter().any(|(name, subtype)| (name, subtype) == (&p.label, &p.subtype));
                 let subtype = if before { p.subtype } else { ours.subtype };
-                *p == Partition { subtype, readonly: apart && slot(ours), ..ours.clone() }
+                let flags = if apart && slot(ours) { READONLY } else { 0 };
+                *p == Partition { subtype, flags, ..ours.clone() }
             })
     }
 }
@@ -165,7 +166,7 @@ fn csv(text: &str) -> Result<Vec<Partition>, ProfileError> {
             offset: int(offset).ok_or_else(|| wrong(line))?,
             size: int(size).ok_or_else(|| wrong(line))?,
             label: label.to_owned(),
-            readonly: false,
+            flags: 0,
         });
     }
     Ok(partitions)
