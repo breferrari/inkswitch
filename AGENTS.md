@@ -112,7 +112,7 @@ python3 tests/emulator/emulator_test.py                # after a change to how t
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to web/reader; takes some minutes
 node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, web/page or installer/web; its head says what to build
 node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js or gate.js, or to web/reader; takes some minutes. ONLY=<words> runs the cases with these words
-# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md and p8-browser-write.md say how it was used
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md and p9-browser-backup.md say how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
@@ -122,7 +122,7 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - Keep the code modular, organized and clean. One file does one job, and says at its top or in its header which. Files that belong together are in a folder of their own, once there are enough of them to group. Decisions are apart from what touches the hardware, so they can be tested on a computer. A new reader model, panel or firmware is added in one place, without a change to the rest. Build for what is needed now, and leave room for more only where a spec or a task names it.
 - `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. `common/` is the C of both that decides and touches no hardware, with a test that runs on a computer.
 - `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader. `installer/web` gives the rules to the page and adds none.
-- `web/` is the page: plain files, no framework, and one package, esptool-js, fixed by its version and by the hash of each file taken from it. Only `web/reader/reader.js` has the port, and each command goes through `web/reader/guard.js`. No model and no firmware is named there. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
+- `web/` is the page: plain files, no framework, and one package, esptool-js, fixed by its version and by the hash of each file taken from it. Only `web/reader/reader.js` has the port, and each command goes through `web/reader/guard.js`. Only `web/files` has folders and files of the owner's computer. No model and no firmware is named there. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
 - No reader model and no firmware is named outside `profiles/` and test data (principle V).
 - Rust: no `unwrap`, `expect` or `panic!` outside tests, no `unsafe`, a doc comment on every public item. C: warnings are errors.

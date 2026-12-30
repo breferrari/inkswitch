@@ -6,7 +6,11 @@ const button = (text, onclick, className = "alt") => element("button", { type: "
 const actions = (...all) => element("div", { className: "actions" }, all);
 const names = (all) => element("ul", { className: "reasons names" }, all.map((name) => element("li", {}, element("code", {}, name))));
 
-const PRIVATE = "The backup is private. It holds everything on your reader, with your Wi-Fi networks and their passwords. This page has no way to send it. Some folders are copied to an online service by your computer, often Documents or the desktop, so choose one that isn't.";
+const PRIVATE = "The backup is private. It holds everything on your reader, with your Wi-Fi networks and their passwords. This page has no way to send it.";
+const COPIED = {
+  folder: "Some folders are copied to an online service by your computer, often Documents or the desktop, so choose one that isn't.",
+  downloads: "If your computer copies that folder to an online service, move them out of it afterwards.",
+};
 const BOTH = "It is two files, and a restore needs both.";
 const AWAKE = "Your reader stays awake while it waits, and that uses its battery.";
 
@@ -25,8 +29,8 @@ export function drawWhere({ pick, download, lost, leave }, wrong) {
     element("h1", {}, "Save a backup"),
     wrong ? element("p", { className: "note", role: "status" }, `${WRONG[wrong]} Nothing was read yet.`) : null,
     element("p", {}, `The page reads all of your reader and keeps it on your computer. That takes a few minutes. ${BOTH}`),
-    element("p", {}, PRIVATE),
-    pick ? element("p", {}, "Once you chose a folder, your browser asks whether this page may edit files there. The page needs that to save the two files and to read them again.") : element("p", {}, "Your browser saves the two files as downloads. They will most likely be in your downloads folder. The page then asks you to give them back once, so that it can check them."),
+    element("p", {}, pick ? `${PRIVATE} ${COPIED.folder}` : PRIVATE),
+    pick ? element("p", {}, "Once you chose a folder, your browser asks whether this page may edit files there. The page needs that to save the two files and to read them again.") : element("p", {}, `Your browser saves the two files as downloads. They will most likely be in your downloads folder. ${COPIED.downloads} The page then asks you to give them back once, so that it can check them.`),
     element("p", { className: "soft" }, AWAKE),
     actions(pick ? button("Choose a folder", pick, "go") : null, button(pick ? "Download instead" : "Read my reader", download, pick ? "alt" : "go"), button("Not now", leave)),
     element("details", {}, element("summary", {}, "I have a backup without its description"), drawLostFile(lost)),
@@ -91,11 +95,13 @@ export function drawDownloads(files, give, take, leave, said) {
   ];
 }
 
-export function drawSaved(files, folder, rest) {
+/** `rename` is the name that the small file needs to be found beside the large one, if a browser gave one of them another. */
+export function drawSaved(files, folder, rest, rename) {
   return [
     element("h1", {}, "Your backup is saved"),
     element("p", {}, folder ? `Both files are in the folder ${folder}. The page read them again, and they are the same as on your reader.` : "The page checked both files, and they are the same as on your reader."),
     names(files),
+    rename ? element("p", { className: "note" }, "Your browser changed a name. Rename the small file to ", element("code", {}, rename), ", so that inkswitch on the command line finds it beside the large one.") : null,
     element("p", {}, "Keep both. They bring your reader back to how it is today. Share neither: they hold your Wi-Fi passwords."),
     element("p", {}, element("b", {}, "Nothing was written to your reader.")),
     ...rest,

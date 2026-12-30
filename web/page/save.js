@@ -106,10 +106,11 @@ export function save(session) {
     try {
       Backup.whole(flash, description);
     } catch (why) {
-      return offer(`These two don't belong together, or one came back changed (${why}). Download both again.`);
+      return offer(`These two are not the backup that the page made: ${why}. Give the two newest files, or download both again.`);
     }
     if (description !== held.description) return offer("That is another backup, and a whole one. The one that the page just made isn't back yet.");
-    return end(drawSaved([...files].map((file) => file.name), null, rest(told)));
+    const [large, small] = [...files].sort((one, other) => other.size - one.size).map((file) => file.name);
+    return end(drawSaved([large, small], null, rest(told), small === `${large}.toml` ? null : `${large}.toml`));
   }
 
   /** The small file of a backup again, if the reader still has what is in the large one. */

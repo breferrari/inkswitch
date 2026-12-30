@@ -155,7 +155,8 @@ test("a closed or refused window reads nothing, and leaves the download", async 
 
 test("without folders the backup counts only once both downloads came back", async () => {
   const chip = await reader(), page = await atBackup(chip, NO_FOLDER);
-  assert.match(await page.run(text), /downloads folder.*give them back once/);
+  assert.match(await page.run(text), /downloads folder.*online service.*give them back once/);
+  assert.doesNotMatch(await page.run(text), /choose one/);
   await click(page, "Read my reader");
   await has(page, "Not saved yet");
   await click(page, "Download the backup");
@@ -169,10 +170,11 @@ test("without folders the backup counts only once both downloads came back", asy
     assert.equal(await page.run("document.querySelector('#step h1').textContent"), "Not saved yet");
   };
   await back('[new File([flash], "a.bin")]', /Give both files at once/);
-  await back('[new File([flash.slice(1)], "a.bin"), new File([text], "a.toml")]', /don't belong together/);
+  await back('[new File([flash.slice(1)], "a.bin"), new File([text], "a.toml")]', /not the backup that the page made.*two newest files/);
   await back('[new File([flash], "a.bin"), new File([new TextDecoder().decode(text).replace("esptool-js", "older")], "a.toml")]', /another backup, and a whole one/);
   await back('[new File([text], "renamed (1).toml"), new File([flash], "renamed (1).bin")]');
   await has(page, "Your backup is saved");
+  assert.match(await page.run(text), /Rename the small file to renamed \(1\)\.bin\.toml/);
   harmless(chip, { backup: true });
 });
 
