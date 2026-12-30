@@ -94,7 +94,7 @@ This comes first of all that is built on the page, as a clickable draft with mad
 
 1. **Brand and model.** Data of `models.toml`. Only a model with a profile can be picked. One whose boot region must not be written is not in the picker. So its owner may pick a near one: a test gives the page the recorded table of the BOOX Picco as an X4 Pro, and it has to stop at connect and say that this is another reader.
 2. **Connect.** The rules ask for the chip, the locks, the table and the slots, as `check` does. The X4 Pro and the X4C pass the same checks. So do other models with that chip, if somebody gave them the same table. Three things stand against a wrong choice:
-   - A slot holds a release that was built for another model, by its checksum in the project's list. Then the page stops.
+   - A slot holds a release that was built for another model, by its checksum in the project's list. Or it has the mark of another model in it. Then nothing can be chosen, and the backup stays open.
    - Something else that can be read and differs. To be looked for: the maker's device type in the flash, or the levels of the chip's pins, which are a read.
    - A question about the reader itself, not about what its firmware does with a touch. Which one, is chosen with an X4 Pro in hand. Any other answer than X4 Pro stays on this step, says why, and offers no way on. "I do not know" is an answer, and stops.
 3. **Backup.** All of the flash, compared with the chip's checksum, saved, and read again from the saved file. The page has no way to send it anywhere.
