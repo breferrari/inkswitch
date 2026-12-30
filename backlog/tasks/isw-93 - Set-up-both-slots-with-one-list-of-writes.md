@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:46Z'
-updated_date: '2026-12-30T01:53:05Z'
+updated_date: '2026-12-30T01:54:41Z'
 field_updated_at:
   status: '2026-12-30T01:53:05.007Z'
   assignee: '2026-12-30T01:00:52.148Z'
-  content: '2026-12-30T01:53:05.007Z'
+  content: '2026-12-30T01:54:41.515Z'
 labels:
   - phase-5
   - US3
@@ -94,4 +94,13 @@ Where the plan left room:
 - With inkswitch there, an undone update that the record has as told is not refused: the record cannot say whether the firmware in the slot is still that one.
 
 chip.py on f782226: 138 of 138. With inkswitch there, an empty first slot that is kept beside a new second one is refused, and not filled with a copy: the plan has the copy only for a reader without inkswitch.
+
+Proposed for plan.md, for the maintainer's yes. The code does both, and the plan does not say them yet:
+
+- Step 1 of the list: the firmware that is copied into the empty first slot stays there, and the result shows it before the yes as a copy of the one that starts now. The other way is above.
+- Under the record: if a firmware that was not seen to work runs in the first slot and goes, the record names the second one from its first write on. otadata still names the first until the table is there, so it is the anchor. Without this, two new firmwares on a reader with the stock version 7.6.8 would be refused.
+
+A reader with the stock version 7.6.8 is refused to keep it. The refusal says to update it first, or to choose another firmware for that slot.
+
+Where the checksum of 7.6.8 is from: the stock firmware for the X4 Pro that CrossPoint's web installer offered on 2026-12-29. The file is not kept here. Whoever has it can compare it with app_sha256 in profiles/releases.toml.
 <!-- SECTION:NOTES:END -->
