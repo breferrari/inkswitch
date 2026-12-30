@@ -2,7 +2,7 @@
 
 It writes registers of the chip and nothing else. Each command to the chip goes through `allowed`, which knows no command that writes or
 erases the flash and none for a fuse. python step1.py <port> [--socket]"""
-import struct, sys
+import struct, sys, time
 from esptool.cmds import detect_chip
 from esptool.targets.esp32s3 import ESP32S3ROM
 
@@ -10,7 +10,8 @@ BASE = 0x60026000
 LOCK, ATTR, ADDR, SIZE = BASE + 0x20, BASE + 0x28, BASE + 0x38, BASE + 0x48  # the last three: one word for each of four regions
 CTRL, WHERE = BASE + 0x88, BASE + 0x8C
 OURS = {LOCK, CTRL, *(at + 4 * i for at in (ATTR, ADDR, SIZE) for i in range(4))}
-WATCHDOGS = {0x60008098, 0x600080B0, 0x600080B4, 0x6000809C}  # esptool's own, against a reset during the connection
+# What esptool 5.7.0 writes by itself: the watchdogs at each connection over USB, and those and the forced download mode at a reset.
+OF_ESPTOOL = {getattr(ESP32S3ROM, "RTC_CNTL_" + name + "_REG") for name in ("WDTWPROTECT", "WDTCONFIG0", "WDTCONFIG1", "SWD_WPROTECT", "SWD_CONF", "OPTION1")}
 SYNC, WRITE, READ, ATTACH, PARAMS, MD5, SECURITY = 0x08, 0x09, 0x0A, 0x0D, 0x0B, 0x13, 0x14
 FIRST, SECOND, END = 0x1, 0x7B, 0xF5  # the borders of the slots, in units of 64 KB
 RW, READ_ONLY, SHUT = 0xFF, 0x7F, 0x3F  # bit 7: write through SPI1, bit 6: read through SPI1
@@ -20,7 +21,7 @@ def allowed(self, op=None, data=b"", *rest, **more):
     if op == WRITE:
         for i in range(0, len(data), 16):
             at = struct.unpack_from("<I", data, i)[0]
-            if at not in OURS | WATCHDOGS: raise SystemExit(f"refused: a write to {at:#x}")
+            if at not in OURS | OF_ESPTOOL: raise SystemExit(f"refused: a write to {at:#x}")
     elif op not in (None, SYNC, READ, ATTACH, PARAMS, MD5, SECURITY): raise SystemExit(f"refused: command {op:#x}")
     return real(self, op, data, *rest, **more)
 
@@ -55,21 +56,35 @@ def regions(chip, second):
     for i, (start, units, rights) in enumerate(parts):
         chip.write_reg(SIZE + 4 * i, units); chip.write_reg(ADDR + 4 * i, start << 16); chip.write_reg(ATTR + 4 * i, rights)
 
+def steps(chip):
+    before = show(chip, "1. As the chip starts")
+    was = sums(chip, "")
+    regions(chip, SHUT); show(chip, "2. Slot 2 shut for reading")
+    now = sums(chip, "")
+    print(f"  reject {chip.read_reg(CTRL):#x} at {chip.read_reg(WHERE):#x}")
+    print("  slot 1:", "the same" if now[0] == was[0] else "ANOTHER", "| slot 2:", "the same, so the region does nothing" if now[1] == was[1] else "not read: the region works")
+    regions(chip, READ_ONLY); show(chip, "3. Slot 2 open for reading, shut for writing")
+    compare(chip, "   read again:", was)
+    chip.write_reg(LOCK, 1); locked = show(chip, "4. Locked")
+    for name, at, value in (("rights", ATTR + 4, RW), ("from", ADDR + 4, 0), ("size", SIZE + 4, 0), ("lock", LOCK, 0)):
+        old = chip.read_reg(at); chip.write_reg(at, value); new = chip.read_reg(at)
+        print(f"  {name}: {'HOLDS' if new == old else 'was changed'} ({old:#x}, asked for {value:#x}, now {new:#x})", flush=True)
+
+
+LEFT = "The chip may still have a region shut or locked. The Reset button, or power off and on, clears that. Nothing in its flash was changed."
 chip = connect()
-before = show(chip, "1. As the chip starts")
-was = sums(chip, "")
-regions(chip, SHUT); show(chip, "2. Slot 2 shut for reading")
-now = sums(chip, "")
-print("  slot 1:", "the same" if now[0] == was[0] else "ANOTHER", "| slot 2:", "the same, so the region does nothing" if now[1] == was[1] else "not read: the region works")
-print(f"  reject {chip.read_reg(CTRL):#x} at {chip.read_reg(WHERE):#x}")
-regions(chip, READ_ONLY); show(chip, "3. Slot 2 open for reading, shut for writing")
-compare(chip, "   read again:", was)
-chip.write_reg(LOCK, 1); locked = show(chip, "4. Locked")
-for name, at, value in (("rights", ATTR + 4, RW), ("from", ADDR + 4, 0), ("size", SIZE + 4, 0), ("lock", LOCK, 0)):
-    old = chip.read_reg(at); chip.write_reg(at, value); new = chip.read_reg(at)
-    print(f"  {name}: {'HOLDS' if new == old else 'was changed'} ({old:#x}, asked for {value:#x}, now {new:#x})", flush=True)
-if "--socket" not in sys.argv:
-    chip._port.close()
-    chip = connect(); show(chip, "5. After a reset over USB")
-    chip.hard_reset()
+over_usb = "--socket" not in sys.argv
+try:
+    steps(chip)
+    if over_usb:
+        # Over the chip's own USB this is a reset of the whole system by a watchdog. A firmware's own restart is another one, and is not tried here.
+        chip.hard_reset(); chip._port.close(); time.sleep(2)
+        chip = connect(); show(chip, "5. After a reset of the whole system, and not of the core alone")
+        chip.hard_reset()
+except BaseException as why:
+    print(f"It ended early: {why!r}\n{LEFT}", flush=True)
+    try:
+        if over_usb: chip.hard_reset()
+    except BaseException as again: print(f"The reset did not go through either: {again!r}. Press Reset.")
+    raise SystemExit(1)
 print("done. No write and no erase of the flash was sent.")
