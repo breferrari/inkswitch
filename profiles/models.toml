@@ -1,6 +1,7 @@
 # The readers for the picker of the web installer. installer/core/src/models.rs says what the fields mean and refuses what does not fit.
 # The order here means nothing: the page shows what works first, and then A to Z.
 # Facts are from specs/002-web-installer/research.md, read and not seen, but for the X4 Pro.
+# No brand has a "logo": docs/research/2026-12-30-logos.md found a clear yes from none of the owners.
 
 [[model]]
 brand = "Xteink"
