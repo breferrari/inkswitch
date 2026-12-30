@@ -20,7 +20,7 @@ const escaped = (text) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt
 const ADDRESS = "https://inkswitch.brennoferrari.com/";
 const fill = {
   address: ADDRESS,
-  about: escaped(`Keep two firmwares on one e-ink reader, and pick one in a menu when it starts. Works with ${new Intl.ListFormat("en").format(names)}.`),
+  about: escaped(`Keep two firmwares on one e-ink reader, custom or original, and pick one in a menu when it starts. Works with ${new Intl.ListFormat("en").format(names)}.`),
   logo: /<svg [^>]*class="logo".*?<\/svg>/s.exec(read("index.html"))[0],
   rows: escaped(JSON.stringify(rows)),
   model: escaped(`${model("brand")} ${model("name")}`),
