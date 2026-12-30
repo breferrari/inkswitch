@@ -2,6 +2,7 @@
 import { chooser } from "./backup.js";
 import { rest } from "./connect.js";
 import { element } from "./element.js";
+import { COMMAND_LINE } from "./links.js";
 import { drawOverview } from "./overview.js";
 import { sentence } from "./sentence.js";
 
@@ -62,7 +63,7 @@ export function drawRestoring() {
 }
 
 /** `end` is the end that the rules gave. */
-export function drawEnd({ kind, state, why }, told, again) {
+export function drawEnd({ kind, state, why, failed }, told, again) {
   const reasons = why ? element("ul", { className: "reasons" }, element("li", {}, sentence(why))) : null;
   if (kind === "done") return [element("h1", {}, "Your backup is back"), element("p", {}, "Your reader has everything that is in it. Its own chip compared all of it."), ...rest(told, again)];
   if (state === "untouched") {
@@ -71,6 +72,7 @@ export function drawEnd({ kind, state, why }, told, again) {
       element("p", {}, element("b", {}, "This time nothing was written to your reader.")),
       reasons,
       element("p", {}, "Was an earlier restore cut off? Then your reader may not start until one has ended."),
+      failed ? element("p", {}, "If it stops here again, the ", element("a", { href: COMMAND_LINE }, "command line"), " can restore the same two files.") : null,
       ...rest(told, again),
     ];
   }

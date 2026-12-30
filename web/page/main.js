@@ -11,10 +11,10 @@ import { element } from "./element.js";
 import { drawPick, drawQuestion } from "./pick.js";
 import { fill } from "./releases.js";
 import { choose } from "./choose.js";
+import { COMMAND_LINE } from "./links.js";
 import { save } from "./save.js";
 import { nothing } from "./steps.js";
 
-const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const ESPRESSIF = 0x303a; // the USB vendor of the chip
 const place = (id) => document.getElementById(id);
 const note = (...text) => element("p", { className: "note" }, ...text);

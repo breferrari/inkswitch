@@ -194,6 +194,7 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: web
       - run: node web/build.mjs --public
+      - run: node web/build.mjs --untried --to web/build-untried
       - name: Test the page in Chrome
         run: BROWSER=$(command -v google-chrome) node --test web/test/*.test.mjs
       - name: Test the page in Firefox

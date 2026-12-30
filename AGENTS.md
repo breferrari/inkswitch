@@ -105,14 +105,15 @@ tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to 
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 node --test tools/ci-skips.test.mjs                    # after a change to tools/ci-skips or to .github/workflows/ci.yml
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page
-node web/build.mjs && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page
+node web/build.mjs && node web/build.mjs --untried --to web/build-untried && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page. The second build can write to a reader, and is never public
 node web/soon.mjs                                      # the page that says that the installer is coming, into web/build-soon. The workflow `publish` puts it online
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 # tests/browser/reader is a link to web/reader. On Windows git has to be told to make links
-(cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to web/reader/guard.js or to tests/browser: what a page may send
+(cd tests/browser && npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs)   # after a change to web/reader/guard.js or gate.js, or to tests/browser: what a page may send
 node tests/browser/emulated_test.mjs --qemu <file>     # after a change to web/reader; takes some minutes
 node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, web/page or installer/web; its head says what to build
+node tests/browser/emulated_restore_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, to the restore in web/page, or to installer/web; its head says what to build; takes some minutes. ONLY=<words> as below
 node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js or gate.js, or to web/reader; takes some minutes. ONLY=<words> runs the cases with these words
 # tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md and p9-browser-backup.md say how it was used
 ```

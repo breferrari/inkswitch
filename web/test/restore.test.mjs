@@ -113,6 +113,17 @@ test("a backup of another reader is not written, and nobody is told an address",
   assert.ok(chip.flash.equals(NOW) && !chip.commands.some(isWriting));
 });
 
+test("a reader that does not give its address gets nothing, and the page names the command line", async () => {
+  const chip = chipWith(NOW), page = await atFiles(chip);
+  await give(page, WAS);
+  await has(page, "This is what your reader gets");
+  chip.refuses = (op, data) => op === 0x0a && data.readUInt32LE(0) in ADDRESS;
+  await type(page, "yes");
+  await has(page, "Nothing was restored");
+  assert.match(await page.run(text), /nothing was written to your reader.*command line can restore the same two files/);
+  assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
+});
+
 test("what is no backup for it is refused, and so is any other word than yes", async () => {
   const chip = chipWith(NOW), page = await atFiles(chip), half = Buffer.from(NOW), changed = Buffer.from(WAS);
   half.fill(0xff, 0xf50000, 0xf51000);

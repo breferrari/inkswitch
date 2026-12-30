@@ -1,10 +1,10 @@
 // Draws what the page does with the connected reader, and what it found.
 import { element } from "./element.js";
+import { COMMAND_LINE } from "./links.js";
 import { sentence } from "./sentence.js";
 import { drawOverview, slotName } from "./overview.js";
 
 const GUIDE = "https://github.com/breferrari/inkswitch/blob/main/docs/install-and-ways-back.md";
-const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const PAGE = "https://github.com/breferrari/inkswitch";
 
 /** For each kind of stop: what it is, and what the owner can do. The reasons themselves come from the rules. */
@@ -67,7 +67,7 @@ export const drawOtherModel = (name, { stop, reasons }, { save, restore, leave }
 /** A reader that the page can only put a backup on. */
 export const drawRepair = (name, found, { restore, leave }) => [
   ...drawReason(name, found),
-  element("p", {}, "Do you have a backup of this very reader? That can bring it back."),
+  element("p", {}, "Do you have a backup of this very reader? That can bring it back. If a restore was cut off, give the same two files again."),
   element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: restore }, "Restore a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
 ];
 
