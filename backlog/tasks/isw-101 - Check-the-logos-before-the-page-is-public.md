@@ -1,12 +1,15 @@
 ---
 id: ISW-101
 title: Check the logos before the page is public
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:10:11Z'
-updated_date: '2026-12-29T22:11:09Z'
+updated_date: '2026-12-30T04:52:57Z'
 field_updated_at:
   content: '2026-12-29T22:11:09.041Z'
+  status: '2026-12-30T04:52:57.456Z'
+  assignee: '2026-12-30T04:52:57.456Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -20,6 +23,9 @@ ordinal: 87000
 workflow_history:
   - at: '2026-12-29T22:10:13Z'
     status: To Do
+  - at: '2026-12-30T04:52:57Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
