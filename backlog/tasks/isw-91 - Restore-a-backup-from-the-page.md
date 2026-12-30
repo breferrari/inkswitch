@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:40Z'
-updated_date: '2026-12-30T16:48:29Z'
+updated_date: '2026-12-30T16:49:23Z'
 field_updated_at:
-  content: '2026-12-30T01:02:10.654Z'
   status: '2026-12-30T16:48:29.078Z'
   assignee: '2026-12-30T16:48:29.078Z'
+  content: '2026-12-30T16:49:23.531Z'
 labels:
   - phase-4
   - US2
@@ -49,6 +49,22 @@ The objects Plan and Work in installer/web for restore, web/reader/ for the writ
 - [ ] #9 After a cut the page joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again
 - [ ] #10 What the page tells an owner whose reader it refused, or left in download mode, says how to get it going again
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+What the notes below ask the maintainer about is in contracts/rules-for-the-page.md since they approved it: the address, ready, the tries, the sum of the whole range, the source of a write, and Lists. So nothing there is open.
+1. What it does: restore of a backup to the reader that it is from. Not to another reader: that stays with the command line. It is only in a build with untried.
+2. installer/web/src/plan.rs: Plan from Check, the large file and its description. It takes range() and beyond_the_table() of the core, so a damaged loader or table, or a table of another model, does not stop it. A lock, another chip, another length and a file that is not whole do. It refuses a backup that holds a half install. It gives what is in the backup, its day, whether inkswitch is in it, and that all that came since goes.
+3. installer/web/src/work.rs: Work from the Plan and the typed yes. It owns the bytes, the Job and the Lead, so the page cannot change the list between two questions. next(answer) gives what the contract has, ranges() the one range, the whole flash. The address goes in as two words, and one function of the core makes its text, for the backup and for this. No error text has the address: a test.
+4. web/reader/gate.js: the ranges, once, after the yes, whole sectors, blocks in order. The gate of tests/browser becomes this one with the mark of a test around it. web/reader/writer.js: pieces of 0x10000. Each is compared by the chip's MD5 first and written only if it differs, up to three times, and at the end the chip's MD5 of the whole range has to be right. So a second run after a cut writes what is left. The command line writes all of it: the same bytes are those of the flash afterwards.
+5. web/page/restore.js and its drawing: give both files, see what is in them and what goes, type yes, progress, end. Offered where the backup is offered, and at the stops for a damaged reader and another table. After ISW-109 also at the stop for another model.
+6. After a cut: the page is opened anew and given the same files. It joins a stub that still runs, waits before its first question, and names the way without USB: cable off, press Power, connect again. What a stop says comes from the state that the rules give, and before the first write it is that nothing was written.
+7. web/build.mjs --untried builds installer/web with the feature, and is refused together with --public. The page shows it at its foot. A test shows that the normal build has no write: no Work in the rules, and no gate and no writer among its files.
+8. Tests, first: Plan and Work in installer/web against a made reader, with a cut at each piece. The gate. The page with a made chip in Chromium and Firefox. The emulated chip: a backup of the page and one of the command line, a damaged loader, a cut and the page opened anew, and the flash equals the backup each time.
+Order of the commits: the gate and the writer, the rules, the page, the emulated chip. One pull request.
+Not in it: a write to a reader. That is ISW-92, and each run has the maintainer's own yes.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
