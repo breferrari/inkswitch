@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:46:46Z'
+updated_date: '2026-12-30T10:52:26Z'
 field_updated_at:
-  content: '2026-12-30T10:46:46.345Z'
+  content: '2026-12-30T10:52:26.331Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -47,6 +47,23 @@ The menu app writes a slot when it puts a firmware back from the card (behind a 
 - [ ] #4 A cut at each write leaves a reader that starts
 - [ ] #5 The guide says how a firmware is updated then
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+One table change for ISW-111 and this, in one pull request, because both change the same bytes.
+
+1. installer/core: Partition gets the flag readonly. table::parse reads it, table::build writes it. The table of the profile gives littlefs the type 0x83.
+2. layout() knows as ours: the table of the profile, and that with 0x82, each with and without the flag on both slots. Any other mix is not ours.
+3. Which table is written follows from how many firmwares there are after the command: two, then with the flag; one, then without. install, add, setup and remove go through the one place that builds it. add writes the table last, after the new firmware is whole, so a cut before it leaves two firmwares that start and are not kept apart yet.
+4. The table is one sector, so a cut at its write leaves none. That is so at each install already. Before this is built: see in the emulator what the loader does then, and whether it can start from what the record holds. If a cut there needs USB, the command says so before its yes.
+5. A reader that has inkswitch keeps its table until its owner runs a command that writes one. check says plainly whether the slots are kept apart. What it prints needs the maintainer's yes.
+6. An image says with which ESP-IDF it was built. One from before 5.2 does not keep to the flag, and the list before the yes says so.
+7. menu/: putting a firmware back from the card has to write a slot with the flag on. Behind its switch, with back.py and put_back.py.
+8. Emulator: Licorice, CrossPoint and CrossInk, each in both slots, before and after a refused write, and two starts more.
+
+Updates from the card into the firmware's own slot are a task of their own after this.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
