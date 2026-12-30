@@ -34,10 +34,16 @@ test("it draws the reader under a path of another site, and its menu can be trie
   assert.equal(await page.run("document.fonts.ready.then(() => [...document.fonts].some((font) => font.status === 'loaded'))"), true);
 });
 
+test("the licences of its fonts are there where the page links to them", () => {
+  const links = [...readFileSync(join(folder, "inkswitch/index.html"), "utf8").matchAll(/href="(fonts\/[^"]+)"/g)].map((found) => found[1]);
+  assert.equal(links.length, 2);
+  for (const link of links) assert.match(readFileSync(join(folder, "inkswitch", link), "utf8"), /Copyright/);
+});
+
 test("nothing is left to fill in, and it can ask for no port and no other place", () => {
   const files = readdirSync(join(folder, "inkswitch"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
   for (const file of files.filter((name) => /\.(js|html|css)$/.test(name))) {
     const text = readFileSync(file, "utf8");
-    assert.doesNotMatch(text, /\{\{|undefined|navigator\.|\bfetch\(|https?:\/\/(?!github\.com\/breferrari\/inkswitch)/, file);
+    assert.doesNotMatch(text, /\{\{|undefined|navigator\.|\bfetch\(|https?:\/\/(?!github\.com\/breferrari["\/]|brennoferrari\.com")/, file);
   }
 });
