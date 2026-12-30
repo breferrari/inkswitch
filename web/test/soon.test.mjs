@@ -34,6 +34,12 @@ test("it draws the reader under a path of another site, and its menu can be trie
   assert.equal(await page.run("document.fonts.ready.then(() => [...document.fonts].some((font) => font.status === 'loaded'))"), true);
 });
 
+test("its icons are there where the page links to them", () => {
+  const links = [...readFileSync(join(folder, "inkswitch/index.html"), "utf8").matchAll(/icon" href="([^"]+)"/g)].map((found) => found[1]);
+  assert.equal(links.length, 3);
+  for (const link of links) assert.match(readFileSync(join(folder, "inkswitch", link), "latin1"), link.endsWith(".svg") ? /^<svg / : /^\x89PNG/);
+});
+
 test("the licences of its fonts are there where the page links to them", () => {
   const links = [...readFileSync(join(folder, "inkswitch/index.html"), "utf8").matchAll(/href="(fonts\/[^"]+)"/g)].map((found) => found[1]);
   assert.equal(links.length, 2);

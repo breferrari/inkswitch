@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = fileURLToPath(new URL(".", import.meta.url));
-const PARTS = ["style.css", "fonts", "soon/main.js", "page/drawn-reader.js", "page/menu.js", "page/element.js"];
+const PARTS = ["style.css", "fonts", "icons", "soon/main.js", "page/drawn-reader.js", "page/menu.js", "page/element.js"];
 const read = (path) => readFileSync(join(WEB, path), "utf8");
 
 /** The entries of a file in profiles/, each with its plain values. The rules check the files as a whole. */
