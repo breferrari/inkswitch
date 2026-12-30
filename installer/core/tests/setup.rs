@@ -11,7 +11,7 @@ use inkswitch_core::backup::CheckedBackup;
 use inkswitch_core::install::InstallRefusal;
 use inkswitch_core::record::{decode, Record, Sector};
 use inkswitch_core::releases::Firmware as Known;
-use inkswitch_core::setup::{plan, Choice, Data, Setup, SetupRefusal, Standing, Wish};
+use inkswitch_core::setup::{fits, plan, unsaved, Choice, Data, Setup, SetupRefusal, Standing, Wish};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Report};
 use support::made::{backup, built, entry, firmware, installed, named, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
@@ -153,7 +153,14 @@ const PAIRS: [[bool; 2]; 4] = [[false, false], [true, false], [false, true], [tr
 fn planned(case: &Case, new: [Option<&Released>; 2], start: u8) -> Result<Setup, SetupRefusal> {
     let choice = |slot: usize, kept, came| new[slot].map_or(Choice::Keep(Some(kept)), |r| Choice::New(r, came));
     let choices = [choice(0, "One", "Three"), choice(1, "Two", "Four")];
-    plan(&profile(), &case.report, &case.backup, &built(), Wish { choices, start }, Data { known: &[], rules: "" })
+    plan(
+        &profile(),
+        &case.report,
+        &case.backup,
+        &built(),
+        Wish { choices, start: Some(start) },
+        Data { known: &[], rules: "" },
+    )
 }
 
 /// Runs the list, with cuts inside each write, and holds every claim of the plan against the flash.
@@ -308,8 +315,15 @@ fn the_name_goes_with_the_firmware_that_is_copied() {
     let case = case(&images, false, "otadata names slot 2; slot 1 empty; slot 2 whole");
     let rules = "library \"a_library\"\n";
     let with = |choices| {
-        plan(&profile(), &case.report, &case.backup, &built(), Wish { choices, start: 0 }, Data { known: &[], rules })
-            .map(|s| s.after)
+        plan(
+            &profile(),
+            &case.report,
+            &case.backup,
+            &built(),
+            Wish { choices, start: Some(0) },
+            Data { known: &[], rules },
+        )
+        .map(|s| s.after)
     };
     let after = with([Choice::Keep(None), Choice::Keep(Some("Mine"))]).unwrap();
     let first = after[0].as_ref().unwrap();
@@ -331,7 +345,7 @@ fn names_are_checked_and_differ() {
                 &case.report,
                 &case.backup,
                 &built(),
-                Wish { choices, start: 0 },
+                Wish { choices, start: Some(0) },
                 Data { known: &[], rules: "" },
             )
         };
@@ -361,7 +375,7 @@ fn what_is_there_already_is_not_written_again() {
         &case.report,
         &case.backup,
         &built(),
-        Wish { choices, start: 0 },
+        Wish { choices, start: Some(0) },
         Data { known: &[], rules: "" },
     )
     .unwrap();
@@ -384,7 +398,7 @@ fn both_slots_can_get_the_same_file() {
                 &case.report,
                 &case.backup,
                 &built(),
-                Wish { choices, start: 1 },
+                Wish { choices, start: Some(1) },
                 Data { known: &[], rules: "" },
             )
             .unwrap();
@@ -413,7 +427,7 @@ fn an_update_on_trial_is_refused() {
             &reader.check().0,
             &backup(&reader.flash),
             &built(),
-            Wish { choices, start: 0 },
+            Wish { choices, start: Some(0) },
             Data { known: &[], rules: "" },
         );
         assert_eq!(got.unwrap_err(), SetupRefusal::Install(InstallRefusal::OnTrial(1)));
@@ -448,7 +462,7 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
                 &reader.check().0,
                 &backup(&reader.flash),
                 &built(),
-                Wish { choices, start: 1 },
+                Wish { choices, start: Some(1) },
                 Data { known, rules: "" },
             )
         };
@@ -494,7 +508,7 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
             &report,
             &backup(&there),
             &built(),
-            Wish { choices: both, start: 0 },
+            Wish { choices: both, start: Some(0) },
             Data { known, rules: "" },
         )
         .unwrap();
@@ -552,4 +566,119 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
             }
         }
     }
+}
+
+fn plan_without_start(case: &Case, choices: [Choice; 2]) -> Result<Setup, SetupRefusal> {
+    let wish = Wish { choices, start: None };
+    plan(&profile(), &case.report, &case.backup, &built(), wish, Data { known: &[], rules: "" })
+}
+
+/// The firmware that starts now still does, wherever it ends up.
+#[test]
+fn without_a_word_what_starts_now_starts_afterwards() {
+    let images = Images::new();
+    let (three, four) = (released(&images.0[2]), released(&images.0[3]));
+    let (one, two) = (Choice::Keep(Some("One")), Choice::Keep(Some("Two")));
+    let (first, second) = (Choice::New(&three, "Three"), Choice::New(&four, "Four"));
+    for is_there in [false, true] {
+        let all = cases(&images, is_there);
+        let case = |text: &str| all.iter().find(|c| c.text == text).unwrap();
+        for (text, choices, start) in [
+            ("otadata names slot 1; slot 1 whole; slot 2 whole", [one, two], 0),
+            ("otadata names slot 2; slot 1 whole; slot 2 whole", [one, two], 1),
+            ("otadata names slot 2; slot 1 whole; slot 2 whole", [first, two], 1),
+            // The one that starts goes, so the one that stays is taken, and not the new one.
+            ("otadata names slot 2; slot 1 whole; slot 2 whole", [one, second], 0),
+            ("otadata names slot 1; slot 1 whole; slot 2 whole", [first, two], 1),
+            // The slot that otadata names holds nothing that starts.
+            ("otadata names slot 1; slot 1 damaged; slot 2 whole", [first, two], 1),
+            // What starts is the version before, not the one that was undone.
+            ("otadata names slot 1, and slot 2 was undone; slot 1 whole; slot 2 whole", [one, second], 0),
+        ] {
+            let case = case(text);
+            let got = plan_without_start(case, choices).unwrap();
+            assert_eq!(got.start, start, "{text}, inkswitch there: {is_there}");
+            hold(case, &got, &images, text);
+        }
+        let case = case("otadata names slot 2; slot 1 whole; slot 2 whole");
+        assert_eq!(plan_without_start(case, [first, second]).unwrap_err(), SetupRefusal::NoStart);
+    }
+    // It moves, because the first slot is empty and has to start meanwhile.
+    let case = case(&images, false, "otadata names slot 2; slot 1 empty; slot 2 whole");
+    for choices in [[one, two], [one, second]] {
+        let got = plan_without_start(&case, choices).unwrap();
+        assert_eq!((got.start, got.after[0].as_ref().unwrap().standing), (0, Standing::Copied));
+        hold(&case, &got, &images, "it moves");
+    }
+}
+
+/// With one new firmware nobody has to say which one starts: either one that was there does, or there is no list at all.
+#[test]
+fn one_new_firmware_never_leaves_the_start_open() {
+    let images = Images::new();
+    let three = released(&images.0[2]);
+    let (new, keep) = (Choice::New(&three, "Three"), Choice::Keep(Some("Kept")));
+    for case in [false, true].iter().flat_map(|is_there| cases(&images, *is_there)) {
+        for choices in [[new, keep], [keep, new]] {
+            match plan_without_start(&case, choices) {
+                Ok(got) => {
+                    let standing = got.after.each_ref().map(|slot| slot.as_ref().map(|s| s.standing));
+                    assert_ne!(standing[usize::from(got.start)], Some(Standing::New), "{}", case.text);
+                    let at_once = [Standing::Runs, Standing::Copied].map(|s| standing.contains(&Some(s)));
+                    assert_ne!(at_once, [true, true], "{}", case.text);
+                }
+                Err(why) => assert_ne!(why, SetupRefusal::NoStart, "{}", case.text),
+            }
+        }
+    }
+}
+
+/// A run that was cut had other files. What it left whole is in no backup.
+#[test]
+fn what_no_backup_has_is_told() {
+    let images = Images::new();
+    let new = [released(&images.0[2]), released(&images.0[3])];
+    let other = [released(&firmware("five", 9000)), released(&firmware("six", 9000))];
+    let choices = [Choice::New(&new[0], "Three"), Choice::New(&new[1], "Four")];
+    for is_there in [false, true] {
+        let case = case(&images, is_there, "otadata names slot 1; slot 1 whole; slot 2 whole");
+        let got = plan(
+            &profile(),
+            &case.report,
+            &case.backup,
+            &built(),
+            Wish { choices, start: Some(0) },
+            Data { known: &[], rules: "" },
+        )
+        .unwrap();
+        let mut flash = case.flash.clone();
+        for write in writes(&got) {
+            let there = |files: [Option<&Released>; 2], flash: &[u8]| -> Vec<u8> {
+                unsaved(&profile(), &case.backup, files, flash, "").iter().map(|h| h.slot).collect()
+            };
+            write.apply(&mut flash);
+            assert_eq!(there([Some(&new[0]), Some(&new[1])], &flash), [0; 0], "these are at hand");
+            let left: Vec<u8> = (0..)
+                .zip([FIRST, NEW_SECOND].into_iter().zip(&images.0[2..]))
+                .filter(|(_, (at, image))| flash[*at..].starts_with(image))
+                .map(|(slot, _)| slot)
+                .collect();
+            assert_eq!(there([Some(&other[0]), Some(&other[1])], &flash), left);
+        }
+    }
+}
+
+#[test]
+fn a_reader_is_refused_before_its_backup() {
+    let mut reader = Reader::installed();
+    reader.flash[0..16].fill(0);
+    let cut = reader.check().0;
+    assert_eq!(fits(&cut, false), Err(SetupRefusal::Partly));
+    assert_eq!(fits(&cut, true), Ok(()));
+    let mut reader = Reader::as_sold();
+    assert_eq!(fits(&reader.check().0, false), Ok(()));
+    reader.flash[0..16].fill(0);
+    assert_eq!(fits(&reader.check().0, false), Err(SetupRefusal::Install(InstallRefusal::NoLoader)));
+    reader.flash[0x8000..0x8100].fill(0);
+    assert_eq!(fits(&reader.check().0, true), Err(SetupRefusal::Install(InstallRefusal::Checked)));
 }

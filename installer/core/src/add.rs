@@ -8,7 +8,7 @@ use crate::backup::CheckedBackup;
 use crate::check::{inside, is_menu};
 use crate::chip::id_of;
 pub use crate::held::Held;
-use crate::held::{latest, name, steps, whole, List};
+use crate::held::{self, latest, name, steps, whole, List};
 use crate::image::{self, Content};
 use crate::install::shown;
 use crate::list::Places;
@@ -251,18 +251,8 @@ impl Addition {
     #[must_use]
     pub fn unsaved(&self, backup: &CheckedBackup, released: &Released, reader: &[u8], rules: &str) -> Option<Held> {
         let now = reader.get(self.room.clone())?;
-        let read = |at: u32, n: u32| now.get(at as usize..)?.get(..n as usize).map(<[u8]>::to_vec);
-        let Ok(Content::Image(image)) = image::read(u32::try_from(now.len()).ok()?, |at, n| read(at, n).ok_or(()))
-        else {
-            return None;
-        };
-        let bytes = now.get(..image.length as usize).filter(|b| image.starts(b, id_of(&backup.chip)))?;
-        let same_start = |other: &[u8]| bytes.iter().zip(other).take(4096).all(|(a, b)| a == b);
-        let known = backup.flash().get(self.room.clone()).is_some_and(|b| b.starts_with(bytes))
-            || released.bytes == bytes
-            || (image.sha256.is_none() && same_start(&released.bytes));
-        let own_name = image.details.as_ref().map(|d| d.name.as_str());
-        (!known).then(|| Held { slot: self.slot, name: names::suggest(own_name, bytes, rules) })
+        let had = backup.flash().get(self.room.clone())?;
+        held::unsaved(self.slot, now, &backup.chip, &[had], &[&released.bytes], rules)
     }
 }
 

@@ -10,7 +10,7 @@ use inkswitch_core::{Inkswitch, Loader, Profile};
 
 use crate::ask;
 use crate::backup::Place;
-use crate::write::own::{checked, Backup, Change, Own, Went};
+use crate::write::own::{checked, Backup, Change, Own, Went, Writes};
 use crate::write::steps::Hands;
 use crate::write::{Outcome, Reader, FIRMWARES};
 
@@ -72,7 +72,8 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     let whole = asked.report.loader == Some(Loader::Ours) && asked.report.inkswitch == Some(Inkswitch::Whole);
     let explain =
         |found: &Found, out: &mut dyn Write| words::explain(&removal, found.begin, port, profile, &own.place, out);
-    match own.carry_out((hands, &job, &removal.steps), &CHANGE, whole, &explain, input, out)? {
+    let writes = Writes { hands, job: &job, steps: &removal.steps, originals: None };
+    match own.carry_out(&writes, &CHANGE, whole, &explain, input, out)? {
         Went::Refused => return Ok(Outcome::Refused),
         Went::Already => {}
         Went::Done => drop(words::done(&removal, &own.place, out)),

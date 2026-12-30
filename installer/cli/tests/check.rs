@@ -275,7 +275,11 @@ fn only_what_was_tried_on_a_reader_is_offered() {
         &usage,
         &["usage: ", "inkswitch install", "inkswitch add", "inkswitch update --build", "inkswitch restore <file>"],
     );
-    for other in ["inkswitch remove", "--other-reader"] {
+    // Nobody was told of this one, so it is like a word that is not known.
+    let both = ["--backup", "b", "--build", "c", "--first", "keep", "--second", "keep"];
+    let (end, out, log) = bench.run("setup", &ports, &both);
+    assert_eq!((end, log.len(), &out), (End::Failure, 0, &usage));
+    for other in ["inkswitch remove", "--other-reader", "inkswitch setup", "--first"] {
         assert!(!usage.contains(other), "{other}: {usage}");
     }
 }

@@ -5,6 +5,7 @@ mod names;
 mod order;
 mod refusal;
 mod there;
+mod unsaved;
 
 use sha2::{Digest, Sha256};
 
@@ -19,7 +20,7 @@ use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::record::Identity;
 use crate::releases::{self, Firmware as Known};
-use crate::report::{Inkswitch, Report};
+use crate::report::{Inkswitch, Loader, Report};
 use crate::steps::{Part, Piece, Steps, Write};
 
 use names::names_of;
@@ -28,6 +29,7 @@ use there::{sold, with_inkswitch, Now, There};
 pub(crate) use order::{blank, on_sold, New, Order, Sold, Stuck, Whole};
 pub use order::{Anchor, Standing};
 pub use refusal::SetupRefusal;
+pub use unsaved::unsaved;
 
 /// What a slot shall hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +45,9 @@ pub enum Choice<'a> {
 pub struct Wish<'a> {
     /// For each slot.
     pub choices: [Choice<'a>; 2],
-    /// The slot that starts in the end, 0 or 1.
-    pub start: u8,
+    /// The slot that starts in the end, 0 or 1. `None` takes the firmware that starts now, wherever it ends up, or else the
+    /// other one that is kept. Where both are new, one has to be named.
+    pub start: Option<u8>,
 }
 
 /// What the project knows of firmwares.
@@ -89,6 +92,23 @@ pub struct Setup {
     pub originals: Option<Vec<u8>>,
     /// What is written.
     pub steps: Steps,
+}
+
+/// Whether a set-up may begin on this reader, as far as that can be told without a backup. `goes_on` is for a run after a cut.
+///
+/// # Errors
+/// Says why not.
+pub fn fits(reader: &Report, goes_on: bool) -> Result<(), SetupRefusal> {
+    if !reader.refusals.is_empty() {
+        return Err(InstallRefusal::Checked.into());
+    }
+    match reader.inkswitch {
+        Some(Inkswitch::Partial(_)) if !goes_on => Err(SetupRefusal::Partly),
+        Some(Inkswitch::Absent) if !goes_on && reader.loader == Some(Loader::Broken) => {
+            Err(InstallRefusal::NoLoader.into())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Plans a set-up. `reader` is what `check` found on the reader.
@@ -159,7 +179,7 @@ pub fn plan(
     let model = profile.model.as_str();
     let unnamed = now.each_ref().map(|now| now.as_ref().is_some_and(|n| n.not_seen(model, data.known).is_some()));
     let firmwares;
-    let (order, originals) = if is_there {
+    let (order, originals, start) = if is_there {
         let whole = |slot: usize| {
             let (now, place) = (now.get(slot)?.as_ref()?, places.slots.get(slot)?);
             let piece = Piece { offset: place.offset, bytes: now.bytes.clone() };
@@ -190,8 +210,9 @@ pub fn plan(
                 renamed = false;
             }
         }
+        let start = start.or_else(|| still_there(&order)).ok_or(SetupRefusal::NoStart)?;
         order.finish(start, renamed).map_err(stuck)?;
-        (order, None)
+        (order, None, start)
     } else {
         firmwares = install::look(profile, reader, backup)?.1;
         let sold = Sold {
@@ -206,10 +227,11 @@ pub fn plan(
             runs,
         };
         let mut order = on_sold(&sold, [new(0), new(1)]).map_err(SetupRefusal::from)?;
+        let start = start.or_else(|| still_there(&order)).ok_or(SetupRefusal::NoStart)?;
         order.finish(start, false).map_err(stuck)?;
         let originals = backup.part(0, START_BYTES).ok_or_else(refused)?.to_vec();
         install::same_settings(profile, &originals, &built.loader)?;
-        (order, Some(originals))
+        (order, Some(originals), start)
     };
 
     may_run(&order, &now, runs, choices, model, data.known)?;
@@ -234,6 +256,15 @@ pub fn plan(
     let doubtful = (0..).zip(&anchors).filter(|(i, a)| *i >= ours_from && is_doubtful(a)).map(|(i, _)| i).collect();
     let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?;
     Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, steps })
+}
+
+/// The slot of the firmware that starts now, or else of another one that was there. `None` if both are new. A list never ends with the
+/// one that starts now both in its place and copied: it is copied only from the second slot, and that is empty or gets a new one then.
+fn still_there(order: &Order) -> Option<u8> {
+    let find = |is: fn(Standing) -> bool| {
+        (0u8..).zip(&order.slots).find(|(_, w)| w.as_ref().is_some_and(|w| is(w.standing))).map(|(slot, _)| slot)
+    };
+    find(|s| matches!(s, Standing::Runs | Standing::Copied)).or_else(|| find(|s| s != Standing::New))
 }
 
 /// Refuses what may not be kept, not start after a cut, or not come.

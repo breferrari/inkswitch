@@ -6,7 +6,7 @@ use inkswitch_core::add::{Addition, Held};
 use inkswitch_core::Profile;
 
 use crate::backup::Place;
-use crate::write::words::{back, firmware, quoted, slot, still_in_download_mode};
+use crate::write::words::{back, firmware, no_hash, quoted, same_places, slot, still_in_download_mode};
 use crate::Port;
 
 /// The firmware to add.
@@ -66,10 +66,7 @@ pub(super) fn explain(
         writeln!(out, "  The names that you gave could not be read, so these are what the firmwares call themselves.")?;
     }
     if !new.has_hash {
-        writeln!(
-            out,
-            "  The file carries no hash, only a checksum of one byte. That does not show every damage on its way."
-        )?;
+        no_hash(out)?;
     }
     writeln!(out, "  The loader, the partition table and the card stay as they are.")?;
     writeln!(
@@ -77,14 +74,7 @@ pub(super) fn explain(
         "\ninkswitch cannot tell whether the file was made for this reader. One for another device with the"
     )?;
     writeln!(out, "same chip may show nothing. Then press Reset, then Power, and choose the other one in the menu.")?;
-    writeln!(
-        out,
-        "Both firmwares keep what they save in the same places, on the reader and on the card. One may change"
-    )?;
-    writeln!(
-        out,
-        "what the other saved, such as passwords, settings or your page in a book. The books themselves stay."
-    )?;
+    same_places(out)?;
     if now.begin > 0 {
         writeln!(out, "\nAn addition was cut off here. This goes on where it stopped.")?;
     }

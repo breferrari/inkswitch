@@ -87,7 +87,7 @@ Before a commit that changes code, the checks of what it touched must pass. CI r
 ```sh
 make -C common test                                    # common/: the shared C code, on a computer; and after a change to bootloader/ or menu/: no reader or firmware is named there (principle V). It needs a git clone
 (cd installer && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
-(cd installer && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test -p inkswitch --all-features)   # with remove and restore --other-reader, which the default build does not offer
+(cd installer && cargo clippy --workspace --all-targets --all-features -- -D warnings && cargo test -p inkswitch --all-features)   # with the commands that the default build does not offer
 (cd installer && RECORD=1 cargo test -p inkswitch --all-features --test calls)   # no check: it writes the record of the calls to esptool anew. Only when a change of the calls, or of the made firmwares, is meant. The pull request says which lines changed and why
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
 idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
@@ -100,7 +100,7 @@ tests/emulator/remove.py --qemu <file>                 # after a change to the l
 tests/emulator/update.py --qemu <file>                 # after a change to the list of an update, or to the loader
 tests/emulator/back.py --qemu <file>                   # after a change to what writes a slot from the card, or to the loader; its head says what else to build; takes some minutes
 tests/emulator/put_back.py --qemu <file>               # after a change to what puts a firmware back from the menu, or to the loader; its head says what else to build; takes some minutes
-tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove or to how esptool is started; takes some minutes
+tests/emulator/chip.py --qemu <file> --esptool <file>  # after a change to install, add, update, restore, remove, setup or to how esptool is started; takes some minutes
 tests/emulator/released.py --qemu <file> --firmware <file>  # after a change to the loader or to when the menu opens; without the firmware it says "not run", which is no pass
 node tools/clean-up.test.mjs                           # after a change to tools/clean-up
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page

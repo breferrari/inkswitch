@@ -13,7 +13,8 @@ is restored: over inkswitch, over the table of another build, over a start that 
 of another reader is written, with a kill, and the reader's own brings it back. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image. And another build of inkswitch comes over an earlier one, with a kill
-inside the loader in one case, and inside the menu app in the other.
+inside the loader in one case, and inside the menu app in the other. Both slots are set up at once too, on a reader as sold
+and over inkswitch, with a kill inside the menu app in one case, and inside the firmware that stays in the other.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
 of another maker, so the id of the reader's is put into esptool's answer here. Everything else is what esptool says.
@@ -62,6 +63,8 @@ class Given:
     installed: bytes
     removed: bytes
     added: bytes
+    set_up: bytes
+    both_new: bytes
     build: list
     menu: int
     keep: str
@@ -121,6 +124,14 @@ def ready(args, name, tools, folder):
     added = want
     for _, offset, data in install.list_writes(writer, "add", folder / "add", want, folder / "third.bin", "New"):
         added = install.applied(added, offset, data)
+    (folder / "fourth.bin").write_bytes(add.third("add"))
+    built = flash.BUILT["loader"], flash.BUILT["menu"]
+    set_up, both_new = sold, want
+    # Both cases start the second slot, which stays in the first of these.
+    for _, offset, data in install.list_writes(writer, "setup", folder / "setup", sold, *built, folder / "third.bin", "New", "keep", "Stays", "1"):
+        set_up = install.applied(set_up, offset, data)
+    for _, offset, data in install.list_writes(writer, "setup", folder / "both", want, *built, folder / "third.bin", "New", folder / "fourth.bin", "Other", "1"):
+        both_new = install.applied(both_new, offset, data)
     build = folder / "build"
     build.mkdir()
     shutil.copy(flash.BUILT["loader"], build / "bootloader.bin")
@@ -130,7 +141,7 @@ def ready(args, name, tools, folder):
     made = code == 0 and (folder / "backup.bin").read_bytes() == sold
     line = ["--build", str(build), *(x for n in names for x in ("--name", n))]
     menu = next(offset for part, offset, _ in steps if part == "Menu")
-    return Given(sold, want, gone, added, line, menu, str(keep + 1), made, log)
+    return Given(sold, want, gone, added, set_up, both_new, line, menu, str(keep + 1), made, log)
 
 
 def own_copy(folder, name, sold):
@@ -420,8 +431,59 @@ def update_cut(args, name, tools, folder, given):
     yield "and in the same flash", chip_file.read_bytes() == given.installed, ""
 
 
+def setting_up(folder, name, given):
+    """A chip as sold, and the command that puts inkswitch and a third firmware beside the one in the second slot."""
+    (own := folder / name).mkdir()
+    (chip_file := own / "chip.bin").write_bytes(given.sold)
+    line = ["setup", "--backup", str(own / "new.bin"), *given.build[:2], "--first", str(folder / "third.bin"), "--first-name", "New",
+            "--second", "keep", "--second-name", "Stays"]
+    return own, chip_file, line
+
+
+def set_up(args, name, tools, folder, given):
+    """A set-up of a reader as sold that nobody cuts, and then one with two new firmwares. One backup and one yes each."""
+    program, _, esptool = tools
+    own, chip_file, line = setting_up(folder, "set-up", given)
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    got = chip_file.read_bytes()
+    yield "the set-up ends well", code == 0 and log.count("Type yes") == 1, log
+    yield "it made a backup of the reader as it was", (own / "new.bin").read_bytes() == given.sold, ""
+    yield "it saved the originals", (own / "new.bin.originals").read_bytes() == given.sold[:0x9000], ""
+    yield "the flash is what the core's list gives", got == given.set_up, ""
+    yield "the firmwares' own partitions stay", all(got[a:b] == given.sold[a:b] for a, b in OWN), ""
+    _, saw, planned, text = install.start(args.qemu, own, "start", got, "two", True, args.limit)
+    yield f"it starts: {saw}, and not {planned}", saw == planned, text
+
+    chip_file.write_bytes(given.installed)
+    line = ["setup", "--backup", str(own / "next.bin"), *given.build[:2], "--first", str(folder / "third.bin"), "--first-name", "New",
+            "--second", str(folder / "fourth.bin"), "--second-name", "Other", "--start", "2"]
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the one with two new firmwares ends well", code == 0, log
+    yield "and in the flash that the core's list gives", chip_file.read_bytes() == given.both_new, ""
+    _, saw, planned, text = install.start(args.qemu, own, "again", chip_file.read_bytes(), "add", True, args.limit)
+    yield f"it starts: {saw}, and not {planned}", saw == planned, text
+
+
+def set_up_cut(args, name, tools, folder, given):
+    """The emulator is killed inside the menu app, or inside the firmware that stays. The same command runs again."""
+    program, _, esptool = tools
+    _, chip_file, line = setting_up(folder, "set-up-cut", given)
+    step, at = ("the menu app", given.menu) if name == CASES[0] else ("a firmware into the second slot", flash.offsets()["app1"][0])
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), step, at)
+    left = chip_file.read_bytes()
+    yield "the cut set-up says so", code == 1 and "Stopped at" in log and "run this again" in log, log
+    yield "the cut was inside the set-up", left not in (given.sold, given.set_up), ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second set-up goes on, with the first backup", code == 0 and "goes on where it stopped" in log and "First, a full" not in log, log
+    yield "and ends in the same flash", chip_file.read_bytes() == given.set_up, ""
+
+
 PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, other_reader, removed, remove_cut, added,
-         add_by_revision, add_cut, updated, update_cut)
+         add_by_revision, add_cut, updated, update_cut, set_up, set_up_cut)
 
 
 def together(args, tools, folder):
