@@ -350,3 +350,34 @@ fn a_package_leaves_the_same_as_its_app() {
     });
     assert!(left[0] == left[1]);
 }
+
+/// By what the images say of themselves: how far a version was tried, whether a later one was seen, and what the two share.
+#[test]
+fn the_list_says_what_is_known_of_the_two() {
+    let of = |text: &str| firmware_of("arduino-lib-builder", &format!("{text}\0"), 0x2_0000);
+    let sets = |there: &str, new: &str| {
+        let reader = made(sold([Some(&of(there)), None], [Some((1, 2)), None]), |_| {});
+        let (plan, names) = planned(&reader, [None, Some(&of(new))]);
+        (plan.unwrap().sets().unwrap(), names)
+    };
+    let (known, names) = sets("CrossPoint version: 2.1.0", "CrossInk-ESP32-2.1.0");
+    assert_eq!(names, ["CrossPoint", "CrossInk"]);
+    assert!(known
+        .after
+        .iter()
+        .all(|a| a.tried.starts_with("version-") && a.older_than.is_none() && a.update.is_some()));
+    let shared = known.shared.unwrap();
+    assert_eq!((shared.flash_from.as_str(), shared.card_from.as_str()), ("source", "emulator"));
+    assert!(known.apart && known.pair.is_none());
+
+    // An older one beside a later one of the same firmware, which nobody saw under inkswitch.
+    let (older, names) = sets("CrossPoint version: 2.1.0", "CrossPoint version: 2.0.0");
+    assert_eq!(names, ["CrossPoint", "CrossPoint 2.0.0"]);
+    let new = &older.after[1];
+    assert_eq!((new.tried.as_str(), new.older_than.as_deref()), ("never", Some("2.1.0")));
+    assert!(older.shared.is_none());
+
+    // A later one on the reader counts, also if nobody saw that one either.
+    let (later, _) = sets("CrossPoint version: 9.2.0", "CrossPoint version: 9.1.0");
+    assert_eq!((later.after[1].tried.as_str(), later.after[1].older_than.as_deref()), ("newer", Some("9.2.0")));
+}

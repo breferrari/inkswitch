@@ -94,10 +94,15 @@ jobs:
           if grep -E '^(sdmmc_write_.*|f_write|card_trial)$' with; then echo "it could write a card, or has the trial"; exit 1; fi
           if grep -aq 'can be put back' menu/build/inkswitch_menu.bin; then echo "a reader would get the row"; exit 1; fi
           grep -aq 'can be put back' menu/build/back/inkswitch_menu.bin
+      - name: Say of which commit the two are
+        run: |
+          sums=$(sha256sum bootloader/build/bootloader/bootloader.bin menu/build/inkswitch_menu.bin | cut -d' ' -f1)
+          printf '%s\n' "$GITHUB_SHA" "$sums" > menu/build/built.txt
       - uses: actions/upload-artifact@v4
         with:
           name: loader-and-menu-app
           path: |
+            menu/build/built.txt
             bootloader/build/bootloader/bootloader.bin
             menu/build/inkswitch_menu.bin
           if-no-files-found: error

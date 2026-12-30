@@ -55,8 +55,8 @@ describe("the set-up", { concurrency: 4 }, () => {
   test("a reader with one firmware gets inkswitch and a second one, after the typed yes", async () => {
     const chip = alone(), was = Buffer.from(chip.flash), page = await atList(chip, [NEW]);
     const list = await page.run(text);
-    assert.match(list, /First slotone1\.0.*begins on this one.*Second slotthree3\.0/);
-    assert.match(list, /oneFirst slot\. It stays\..*threeSecond slot\. It is new\./);
+    assert.match(list, /Now.*First slotone1\.0.*Second slotEmpty.*Afterwards.*First slotone1\.0.*begins on this one.*Second slotthree3\.0/);
+    assert.match(list, /Nothing is written before you say yes.*What changes.*oneFirst slot\. It stays\..*threeSecond slot\. It is new\./);
     assert.match(list, /can't tell whether it was tried/);
     assert.match(list, /inkswitch comes with it.*The menu begins on one.*loader and the partition table are replaced.*marked as read-only/);
     assert.match(list, /Nobody looked at what these two versions do to each other/);
@@ -117,7 +117,7 @@ describe("the set-up", { concurrency: 4 }, () => {
       await yes(page);
       await has(page, "The set-up was cut off");
       const said = await page.run(text);
-      assert.match(said, /Your backup brings it back.*restore a backup, and give these two files.*\.bin.*\.toml/);
+      assert.match(said, /Your backup brings your reader back.*restore a backup, and give these two files.*\.bin.*\.toml/);
       assert.ok(!restarted(chip));
       assert.ok(!chip.flash.equals(was));
       // The page opened anew sees a damaged slot, and leads to the restore.

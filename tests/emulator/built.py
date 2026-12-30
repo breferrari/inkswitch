@@ -5,6 +5,7 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 
 DEFAULTS = "sdkconfig.defaults"
 
@@ -90,3 +91,10 @@ def line(images, root):
     open_files = [entry[3:] for entry in git("status", "--porcelain").splitlines()]
     sums = ", ".join(f"{name} {hashlib.sha256(file.read_bytes()).hexdigest()[:8]}" for name, file in images.items())
     return f"on {commit}{' with changes in ' + ', '.join(open_files) if open_files else ''}: {sums}"
+
+
+if __name__ == "__main__":
+    # python3 tests/emulator/built.py <image>...: says why one is not to be used, and fails then.
+    top = pathlib.Path(__file__).resolve().parents[2]
+    wrong = [f"{image}: {why}" for image in sys.argv[1:] if (why := why_not(pathlib.Path(image), top, wanted_idf(top)))]
+    sys.exit("\n".join(wrong) or None)

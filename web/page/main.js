@@ -108,7 +108,7 @@ async function connect(model, again) {
         const isDamaged = overview.slots.some(({ holds }) => holds === "damaged");
         const go = (told) => choose({ check, overview, lists, model: model.name, show, stop: (stop) => show(drawStop(model.name, stop, told, again)), rest: () => rest(told, again) });
         Object.assign(session, { stays: Boolean(writing) && !isPart, suffix: isPart || isDamaged ? "-damaged" : "" });
-        session.onward = (told, backup) => (backup ? drawStays(() => staying(session, { overview, lists, backup }), stopIt) : [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)]);
+        session.onward = (told, backup) => (backup ? drawStays(() => staying(session, { overview, lists, backup, inkswitch: found.inkswitch }), stopIt) : [isPart ? drawPart() : drawOnward(() => go(told)), ...rest(told, again)]);
         const next = { save: () => save(session), restore: restore(() => save(session)), leave: stopIt };
         return show(drawFound(model.name, found, overview, stop.checked, next));
       }
@@ -126,11 +126,11 @@ async function connect(model, again) {
 }
 
 /** The choice, and the set-up after it, with the reader still connected. So each step before the yes can let go of it. */
-function staying(session, { overview, lists, backup }) {
+function staying(session, { overview, lists, backup, inkswitch }) {
   const { check, gate, reader, model, again, leave: letGo } = session;
   const leave = async () => show(drawStopped(await letGo(), again));
   const stop = async (stop) => show(drawStop(model, stop, await letGo(), again));
-  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, images: build.images, show, letGo, leave, again }, chosen, back);
+  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images: build.images, show, letGo, leave, again }, chosen, back);
   const withLeave = (drawn, isNew) => show([...drawn, element("div", { className: "actions" }, notNow(leave))], isNew);
   choose({ check, overview, lists, model, show: withLeave, stop, setUp, rest: () => [] });
 }

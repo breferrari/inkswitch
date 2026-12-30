@@ -5,11 +5,11 @@ import { drawEnd, drawList, drawNames, drawNoList, drawSetting } from "./setting
 import { write } from "./writing.js";
 
 /**
- * `session` is that of the choice, with the `reader`, its `gate`, the `backup` that was just made and the `images` of inkswitch. `files` has a file
+ * `session` is that of the choice, with the `reader`, its `gate`, the `backup` that was just made, what is on it `now`, and the `images` of inkswitch. `files` has a file
  * for each slot, or null where the firmware stays, and `titles` what to call each slot. `back` leads to the files.
  */
 export function setUp(session, { files, titles }, back) {
-  const { reader, check, gate, backup, images, show, letGo, leave, again } = session;
+  const { reader, check, gate, backup, now, images, show, letGo, leave, again } = session;
   const choices = () => new Choices(...files.map((file) => file?.copy()));
   let names = choices().suggested(check);
 
@@ -26,7 +26,7 @@ export function setUp(session, { files, titles }, back) {
     } catch (why) {
       return show(drawNoList(String(why.message ?? why), { back, leave }));
     }
-    return show(drawList(plan.sets, backup.files, { go: (word) => begin(plan, word), back: () => ask(), leave }));
+    return show(drawList(now, plan.sets, backup.files, { go: (word) => begin(plan, word), back: () => ask(), leave }));
   }
 
   /** The plan is gone with the answer. After another word than yes nothing happened. */

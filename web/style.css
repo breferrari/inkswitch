@@ -142,6 +142,7 @@ progress::-moz-progress-bar { background: var(--ink) }
 .get strong { display: block; font: var(--big); overflow-wrap: anywhere }
 .drop { padding: 18px }
 .yes input { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--ink); padding: 6px 10px; margin: 6px 0; width: 8em; max-width: 100% }
+input.name { width: 20em }
 details + p, .actions + p, .actions + form { margin-top: 20px }
 .drop input { display: block; margin-top: 8px }
 .drop input::file-selector-button { margin-left: 0 }

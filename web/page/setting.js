@@ -1,7 +1,7 @@
 // Draws the set-up of both slots.
 import { rest } from "./connect.js";
 import { element } from "./element.js";
-import { drawOverview, slotName } from "./overview.js";
+import { drawOverview, drawSlots, slotName } from "./overview.js";
 import { sentence } from "./sentence.js";
 
 const button = (text, onclick, className = "alt") => element("button", { type: "button", className, onclick }, text);
@@ -15,7 +15,7 @@ const NOTHING = bold("Nothing was written to your reader.");
 const UNNAMED = "A firmware that doesn't say its name";
 
 export function drawNames(titles, names, { next, back, leave }, said) {
-  const fields = titles.map((title, i) => title && element("input", { type: "text", id: `name-${i}`, value: names[i], maxLength: 32, autocomplete: "off", spellcheck: false }));
+  const fields = titles.map((title, i) => title && element("input", { type: "text", className: "name", id: `name-${i}`, value: names[i], maxLength: 32, autocomplete: "off", spellcheck: false }));
   const form = element(
     "form",
     { className: "yes", onsubmit: (event) => (event.preventDefault(), next(fields.map((field) => field?.value.trim() ?? ""))) },
@@ -44,9 +44,9 @@ const TRIED = {
 };
 const COMES = { new: "It is new.", stays: "It stays.", moves: "It moves here from the other slot, so that something can start while the rest is written." };
 const KEEPS = {
-  yes: "It refuses its own updates from now on.",
-  no: "It doesn't know that mark, so its own update may still replace the other firmware. Don't use it.",
-  unknown: "The page can't tell whether it keeps to that mark. Don't let it update itself.",
+  yes: "It keeps to the read-only mark, so it refuses its own updates from now on.",
+  no: "It doesn't know the read-only mark, so its own update may still replace the other firmware. Don't use that update.",
+  unknown: "The page can't tell whether it keeps to the read-only mark. Don't let it update itself.",
 };
 const FROM = { reader: "seen on a reader", emulator: "seen in an emulator", source: "read in their source, and not tried" };
 
@@ -60,7 +60,8 @@ function drawFirmware(after, i, apart) {
         `${Slot(i)}. ${COMES[comes]}`,
         TRIED[tried],
         olderThan && `${version} is older than ${olderThan}. It may not read what the newer one saved, and no try showed that it does.`,
-        apart ? KEEPS[keeps] : update && `Its own update: ${update}`,
+        apart && KEEPS[keeps],
+        update && `Its own update: ${update}`,
         !hasHash && "The file has no hash in it, so some damage would not be noticed.",
       ].filter(Boolean),
     ),
@@ -83,8 +84,8 @@ function drawCut({ from, to, slot, name, standing, nothing, doubtful }) {
   return `${at}, ${called} starts from the ${slotName(slot)} slot: ${is}.${doubtful ? " It was not seen to work with inkswitch, so its screen may stay as it is." : ""}`;
 }
 
-/** `sets` is what the rules say of the list, and `files` are the names of the backup. */
-export function drawList(sets, files, { go, back, leave }) {
+/** `now` has the overview of the reader as it is, and whether inkswitch is on it. `sets` is what the rules say of the list, and `files` are the names of the backup. */
+export function drawList(now, sets, files, { go, back, leave }) {
   const { overview, after, start, goes, damaged, comes, table, apart, pair, shared, cuts } = sets;
   const typed = element("input", { type: "text", id: "yes", autocomplete: "off", autocapitalize: "none", spellcheck: false });
   const form = element(
@@ -98,9 +99,11 @@ export function drawList(sets, files, { go, back, leave }) {
   const two = after.every(({ name }) => name);
   return [
     element("h1", {}, "This is what your reader gets"),
+    element("h2", {}, "Now"),
+    drawSlots(now.overview, now.inkswitch),
+    element("h2", {}, "Afterwards"),
     ...drawOverview(overview, "whole", { read: false }),
     text(bold("Nothing is written before you say yes. "), "Then all of this is done in one go."),
-    ...after.flatMap((one, i) => drawFirmware(one, i, apart)).filter(Boolean),
     element("h2", {}, "What changes"),
     items(
       [
@@ -115,6 +118,7 @@ export function drawList(sets, files, { go, back, leave }) {
         "Your settings, Wi-Fi networks and the card stay as they are.",
       ].filter(Boolean),
     ),
+    ...after.flatMap((one, i) => drawFirmware(one, i, apart)).filter(Boolean),
     two ? element("h2", {}, "What the two share") : null,
     two
       ? shared
@@ -158,7 +162,7 @@ export function drawEnd({ kind, state, why }, { files, goes }, told, again) {
   if (state === "untouched") return [element("h1", {}, "Nothing was set up"), text(NOTHING), reasons, ...rest(told, again)];
   return [
     element("h1", {}, "The set-up was cut off"),
-    text(bold(state === "starts" ? "Not all of it is written. " : "Your reader may not start now. That can be mended. "), "Your backup brings it back to how it was."),
+    text(bold(state === "starts" ? "Not all of it is written. " : "Your reader may not start now. That can be mended. "), "Your backup brings your reader back to how it was."),
     reasons,
     text("Leave the reader on the cable, or plug it in again. Then start again, connect, choose to restore a backup, and give these two files:"),
     codes(files),
