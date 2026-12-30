@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:54Z'
-updated_date: '2026-12-30T05:36:55Z'
+updated_date: '2026-12-30T05:45:45Z'
 field_updated_at:
   status: '2026-12-30T05:36:54.313Z'
   assignee: '2026-12-30T05:36:54.313Z'
-  content: '2026-12-30T05:36:55.643Z'
+  content: '2026-12-30T05:45:45.451Z'
 labels:
   - phase-5
   - US3
@@ -55,13 +55,13 @@ On top of the branch of ISW-90, because the choice follows the backup. The pull 
 1. installer/core/src/picked.rs: what a picked file is. An app or a full package, whether it fits this reader, whether GitHub's list has its sum for this model or for another one, and whether it is one that was not seen to work. The refusals are those of add, package and releases::not_seen, in their words. They go by the bytes, the sum and the firmware's own name and version, never by the name that the owner gave. In releases.rs: the newest file for a model in a project's list. A version before a release is never the newest.
 2. installer/web: the object File of the contract, made by Check, which knows the chip's revisions. Lists gives the newest file of each project, and says of each project whether its list came. That is row 5 of question 1 on ISW-90: nothing of it merges before the answer, and contracts/ stays as it is.
 3. web/page: choice.js holds what was chosen and what may follow, and draws nothing. choose.js draws it, as in the approved draft: how many, which one goes, which ones. Nothing is chosen beforehand. files.js has the links to the projects and takes the files, dropped or picked, all at once.
-4. A file whose sum is in the list goes to the firmware that the sum names. The sum is GitHub's, of what the project put there, and the page calls it that. If the list came and does not have the sum, the file is refused under the project's name. If the list came and gives no sum for the file, such as a nightly, the page says that it was only checked for being whole.
+4. A file whose sum is in the list goes to the firmware that the sum names. The sum is GitHub's, of what the project put there, and the page calls it that. The approved research.md of 002 counts it as the published one: the column "Checksum published" says "SHA-256, in the API". What decides is the firmware that the owner picked, and nothing in the file: a project with a list has sums, and a file that none of them names is refused under its name. A firmware without a list, such as a nightly, has none, and takes the file that is left. A changed release that is given as a nightly passes there too. So the page says that nothing was compared, only that the file is whole.
 5. If GitHub did not answer, the page says that it could not compare, and never that there is no sum. The owner can ask again, or give the file as one of their own. The choice then has no versions, and the link goes to the project. GitHub answers 60 times an hour for one address, so this case is tested first.
 6. The page asks api.github.com alone, for the lists it asks for already (FR-022). The test of the boundaries holds it to that. The link to a file is built from the repository in the data, the tag and the name. A tag or a name with anything but letters, digits and . _ + - in it counts as no answer. The page fetches no firmware (FR-018).
 7. What may be kept is said by releases::not_seen and by the refusals of setup. The choice asks them, so a reason shows there at once with the way that there is (FR-021), and not later.
 8. The step ends where the list and the yes begin (ISW-97): until then the page says that it cannot write.
 9. No logos: docs/research/2026-12-30-logos.md.
-10. Tests first: the rules in installer/core/tests/picked.rs, with a file that was not seen to work and is given under another name; the choice under Node; the steps in both browsers.
+10. Tests first: the rules in installer/core/tests/picked.rs, with a file that was not seen to work and is given under another name and as the owner's own; the choice under Node; the steps in both browsers.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
