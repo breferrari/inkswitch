@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T13:42:14Z'
-updated_date: '2026-12-30T13:43:29Z'
+updated_date: '2026-12-30T14:26:05Z'
 field_updated_at:
   status: '2026-12-30T13:43:29.930Z'
   assignee: '2026-12-30T13:43:29.930Z'
-  content: '2026-12-30T13:43:29.930Z'
+  content: '2026-12-30T14:26:05.476Z'
 labels: []
 dependencies: []
 ordinal: 103000
@@ -20,6 +20,8 @@ workflow_history:
     from: To Do
     status: In Progress
     checked: {ac: [3]}
+  - at: '2026-12-30T14:26:05Z'
+    checked: {ac: [2]}
 ---
 
 ## Description
@@ -33,7 +35,7 @@ A push to main runs everything. In a pull request a check is skipped only when e
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A pull request that changes only the page or texts does not wait for the tests of the installer
-- [ ] #2 A push to main runs every check
+- [x] #2 A push to main runs every check
 - [x] #3 A file on no list, a moved file and a failure to find out run everything, and a test holds the first two
 - [ ] #4 The checks that main requires keep their names and still hold a merge back when one fails
 <!-- AC:END -->
@@ -48,4 +50,6 @@ tools/ci-skips has for each check the files that it does not read. A job at the 
 
 <!-- SECTION:NOTES:BEGIN -->
 Criterion 1 and the one on the names need a pull request after this one is on main: this one changes ci.yml, which is on no list. Criterion 2 is the run on main after the merge.
+
+The run on main at fe52b49, after the merge: every check ran, no step left out but the question itself, and all were green.
 <!-- SECTION:NOTES:END -->
