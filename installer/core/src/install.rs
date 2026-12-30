@@ -4,12 +4,13 @@ use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::{id_of, FlashRange};
 use crate::image::{self, Content};
-use crate::list::{self, Firmware, Places};
+use crate::list::{Firmware, Places};
 use crate::names;
 use crate::otadata::Otadata;
 use crate::profile::Profile;
 use crate::report::{Layout, Loader, Report};
 pub use crate::settings::Settings;
+use crate::setup::{on_sold, Sold, Standing};
 use crate::steps::{Part, Steps};
 
 /// What inkswitch's own build gives.
@@ -53,6 +54,8 @@ pub enum InstallRefusal {
     /// The loader of the backup and ours have other flash settings in their headers. The reader is known to start with
     /// those of the first one only.
     Settings(Settings, Settings),
+    /// Nothing else would start while this slot, 0 or 1, is written. An install brings no firmware, so only a set-up says it.
+    NothingElse(u8),
     /// The profile's two tables differ in a place that has to stay, or the flash is not as the profile says.
     Profile,
 }
@@ -87,6 +90,7 @@ impl fmt::Display for InstallRefusal {
                 "the reader's loader has the flash settings {shipped}, and this build's has {ours}. The reader is only \
                  known to start with its own"
             ),
+            Self::NothingElse(slot) => write!(f, "nothing else would start while the {} slot is written", place(slot)),
             Self::Profile => f.write_str("the profile does not fit the backup"),
         }
     }
@@ -140,10 +144,14 @@ pub(crate) fn shown(name: &str) -> bool {
     (1..=32).contains(&name.len()) && name.bytes().all(|b| (b' '..=b'~').contains(&b)) && name.trim() == name
 }
 
-type Look<'a> = (Places, Vec<Firmware<'a>>, Vec<u8>);
+pub(crate) type Look<'a> = (Places, Vec<Firmware<'a>>, Vec<u8>);
 
 /// What the backup holds, if an install may begin from it on this reader.
-fn look<'a>(profile: &Profile, reader: &Report, backup: &'a CheckedBackup) -> Result<Look<'a>, InstallRefusal> {
+pub(crate) fn look<'a>(
+    profile: &Profile,
+    reader: &Report,
+    backup: &'a CheckedBackup,
+) -> Result<Look<'a>, InstallRefusal> {
     let inside = inside(std::slice::from_ref(profile), &backup.chip, backup.flash().to_vec());
     if !reader.refusals.is_empty() || !inside.refusals.is_empty() {
         return Err(InstallRefusal::Checked);
@@ -204,7 +212,28 @@ pub fn plan(
         .collect();
     // What starts today still does. With no entry that counts, that is the first one that starts.
     let chosen = kept.iter().find(|k| Some(k.from) == otadata.slot()).map_or(0, |k| k.to);
-    let writes = list::of(profile, &places, otadata, built, &firmwares, &kept, chosen)?;
+    // A single firmware gets its name wherever it was.
+    let name = |to: u8| kept.iter().find(|k| k.to == to).map(|k| k.name.clone()).unwrap_or_default();
+    let is_there = |slot: &u8| firmwares.iter().any(|f| f.from == *slot);
+    let runs = otadata.slot().filter(is_there).unwrap_or(u8::from(!is_there(&0)));
+    let standing = [Standing::Runs; 2]; // an install does not tell
+    let names = [name(0), name(1)];
+    let sold = Sold {
+        profile,
+        places: &places,
+        otadata,
+        built,
+        firmwares: &firmwares,
+        names,
+        standing,
+        unnamed: [false; 2],
+        runs,
+    };
+    let mut order = on_sold(&sold, [None, None])?;
+    if chosen != 0 {
+        order.choose(chosen).map_err(|_| InstallRefusal::Profile)?;
+    }
+    let writes = order.list.writes;
     let originals = backup.part(0, START_BYTES).ok_or(InstallRefusal::Profile)?.to_vec();
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     let compared = compared.ok_or(InstallRefusal::Profile)?;
@@ -248,8 +277,9 @@ fn whole_firmwares<'a>(
             return Err(InstallRefusal::TooLong { from, bytes: image.length, room: slot.size });
         }
         let bytes = backup.part(place.0, image.length).ok_or(InstallRefusal::Profile)?;
-        let name = image.details.as_ref().map(|d| d.name.clone());
-        whole.push(Firmware { from, bytes, sha256: image.sha256.unwrap_or_default(), name });
+        let details = image.details.as_ref().map(|d| (d.name.clone(), d.version.clone()));
+        let (name, version) = details.unzip();
+        whole.push(Firmware { from, bytes, sha256: image.sha256.unwrap_or_default(), name, version });
     }
     if whole.is_empty() {
         return Err(InstallRefusal::NoFirmware);

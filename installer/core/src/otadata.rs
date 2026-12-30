@@ -46,6 +46,19 @@ impl Otadata {
         self.active().map(|(_, sequence, _)| u8::from(sequence % 2 == 0))
     }
 
+    /// The slot that the other entry names, if that one is whole and was not undone: the one that started before.
+    pub(crate) fn before(&self) -> Option<u8> {
+        let (sector, ..) = self.active()?;
+        let mut other = self.clone();
+        other.0.get_mut(sector)?.fill(0xFF);
+        other.slot()
+    }
+
+    /// The sequence of an update into `slot` that was undone.
+    pub(crate) fn undone(&self, slot: u8) -> Option<u32> {
+        self.seen().into_iter().find(|s| *s != u32::MAX && u8::from(s % 2 == 0) == slot)
+    }
+
     /// Whether the entry that counts is an update that has not said yet that it works.
     pub(crate) fn on_trial(&self) -> bool {
         self.active().is_some_and(|(_, _, state)| [NEW, PENDING_VERIFY].contains(&state))

@@ -80,6 +80,8 @@ pub struct Steps {
     compared: Vec<FlashRange>,
     /// What the menu app may change in the middle. It counts only once everything else is done.
     loose: Range<usize>,
+    /// The first write after which it may have.
+    loose_from: usize,
     loader_is_damaged: bool,
 }
 
@@ -94,12 +96,17 @@ impl Steps {
             };
             compared.iter().map(shared).sum::<usize>() == range.len()
         };
-        writes.iter().all(inside).then_some(Self { writes, compared, loose, loader_is_damaged: false })
+        writes.iter().all(inside).then_some(Self { writes, compared, loose, loose_from: 0, loader_is_damaged: false })
     }
 
     /// For a list that begins with a loader that is not whole: nothing starts before the list is done.
     pub(crate) fn with_damaged_loader(self, loader_is_damaged: bool) -> Self {
         Self { loader_is_damaged, ..self }
+    }
+
+    /// For a list that brings the menu app: only from this write on it may have changed anything.
+    pub(crate) fn loose_from(self, write: usize) -> Self {
+        Self { loose_from: write, ..self }
     }
 
     pub(crate) fn loader_is_damaged(&self) -> bool {
@@ -152,7 +159,8 @@ impl Steps {
         let mut found = None;
         for (i, write) in self.writes.iter().enumerate() {
             let but = write.range();
-            if firm.iter().flat_map(|r| without(r, &but)).all(|p| flash.get(p.clone()) == reader.get(p)) {
+            let ranges = if i < self.loose_from { &all } else { &firm };
+            if ranges.iter().flat_map(|r| without(r, &but)).all(|p| flash.get(p.clone()) == reader.get(p)) {
                 found = Some(i);
             }
             write.apply(&mut flash);

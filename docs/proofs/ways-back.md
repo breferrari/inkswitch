@@ -15,4 +15,6 @@ Task ISW-58, put together on 2026-12-29 from the runs that are linked here. Noth
 
 Since 2026-12-30 the rules that lead through the writes are shared with the page (ISW-87). The calls to esptool stayed the same, held by a record from before. No run on a reader is newer than that, so the next write on one is the first after the move.
 
+Since ISW-93 the lists of `install` and `add` are made by the code that also makes the list for both slots. Their bytes stayed the same, held by the lists written down before and by the emulator's scripts. That is a second move since the last write on a reader, so the next one is the first after both. Of the list for both slots, damaged slots, an update that was undone and the same file twice were tried in memory only, and not in the emulator.
+
 So these were never seen on a reader: a flash that really does not start, a write that was really cut off, `remove`, and `update` with an older build.

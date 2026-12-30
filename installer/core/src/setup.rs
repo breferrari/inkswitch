@@ -1,0 +1,297 @@
+//! What both slots hold afterwards, chosen at once: for each one to keep what is there, or a new firmware.
+//!
+//! The order is in `order.rs`. `install` and `add` are cases of it, with refusals of their own.
+mod names;
+mod order;
+mod refusal;
+mod there;
+
+use sha2::{Digest, Sha256};
+
+use crate::add::Released;
+use crate::backup::CheckedBackup;
+use crate::check::{inside, START_BYTES};
+use crate::chip::FlashRange;
+use crate::held::{self, List};
+use crate::install::{self, Built, InstallRefusal};
+use crate::list::Places;
+use crate::otadata::Otadata;
+use crate::profile::Profile;
+use crate::record::Identity;
+use crate::releases::{self, Firmware as Known};
+use crate::report::{Inkswitch, Report};
+use crate::steps::{Part, Piece, Steps, Write};
+
+use names::names_of;
+use there::{sold, with_inkswitch, Now, There};
+
+pub(crate) use order::{blank, on_sold, New, Order, Sold, Stuck, Whole};
+pub use order::{Anchor, Standing};
+pub use refusal::SetupRefusal;
+
+/// What a slot shall hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice<'a> {
+    /// What is there stays, under this name. `None` leaves it the name that it has.
+    Keep(Option<&'a str>),
+    /// This firmware, under this name.
+    New(&'a Released, &'a str),
+}
+
+/// What the owner wants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wish<'a> {
+    /// For each slot.
+    pub choices: [Choice<'a>; 2],
+    /// The slot that starts in the end, 0 or 1.
+    pub start: u8,
+}
+
+/// What the project knows of firmwares.
+#[derive(Debug, Clone, Copy)]
+pub struct Data<'a> {
+    /// The text of `profiles/firmwares.txt`.
+    pub rules: &'a str,
+    /// What `profiles/releases.toml` has.
+    pub known: &'a [Known],
+}
+
+/// What a slot holds afterwards.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Slot {
+    /// Its name in the menu.
+    pub name: String,
+    /// Where it comes from.
+    pub standing: Standing,
+    /// The SHA-256 of all its bytes, as that of a file.
+    pub sha256: [u8; 32],
+    /// The name of the known firmware that it is, by that sum, and what its own update does to the other slot. `None` where nobody saw it.
+    pub known: Option<(String, Option<String>)>,
+}
+
+/// What a set-up would do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Setup {
+    /// What each slot holds afterwards.
+    pub after: [Option<Slot>; 2],
+    /// The names of the firmwares that go, and are then only in the backup. `None` for one that cannot be told.
+    pub goes: Vec<Option<String>>,
+    /// The slots, 0 or 1, with something that is not whole. A write may go over it.
+    pub broken: Vec<u8>,
+    /// The slot that starts in the end, 0 or 1.
+    pub start: u8,
+    /// What starts if the write with the same number is cut. A cut in the loader or the table needs USB.
+    pub anchors: Vec<Anchor>,
+    /// The writes, by their number from 0 on, that leave a firmware to inkswitch's loader which was not seen to work there. It
+    /// is whole and it starts, but its owner may need the backup over USB.
+    pub doubtful: Vec<usize>,
+    /// The original loader and table, to be saved before the first write, on a reader without inkswitch.
+    pub originals: Option<Vec<u8>>,
+    /// What is written.
+    pub steps: Steps,
+}
+
+/// Plans a set-up. `reader` is what `check` found on the reader.
+///
+/// # Errors
+/// Says why nothing may be written.
+pub fn plan(
+    profile: &Profile,
+    reader: &Report,
+    backup: &CheckedBackup,
+    built: &Built,
+    wish: Wish,
+    data: Data,
+) -> Result<Setup, SetupRefusal> {
+    let refused = || SetupRefusal::Install(InstallRefusal::Profile);
+    let is_there = reader.inkswitch == Some(Inkswitch::Whole)
+        && inside(std::slice::from_ref(profile), &backup.chip, backup.flash().to_vec()).inkswitch
+            == Some(Inkswitch::Whole);
+    let at = |place: &(u32, u32)| backup.part(place.0, place.1);
+
+    let places = Places::of(profile).ok_or_else(refused)?;
+    let otadata =
+        Otadata::read(at(&(places.otadata.offset, places.otadata.size)).ok_or_else(refused)?).ok_or_else(refused)?;
+    let there = if is_there {
+        with_inkswitch(profile, reader, backup, &places, data.rules)?
+    } else {
+        sold(profile, reader, backup, data.rules)?
+    };
+    if let Some(slot) = otadata.slot().filter(|_| otadata.on_trial()) {
+        return Err(InstallRefusal::OnTrial(slot).into());
+    }
+    let There { now, broken, record } = there;
+    let is_whole = |slot: &u8| now.get(usize::from(*slot)).is_some_and(Option::is_some);
+    let runs = otadata
+        .slot()
+        .filter(is_whole)
+        .or_else(|| [0, 1].into_iter().find(is_whole))
+        .ok_or(InstallRefusal::NoFirmware)?;
+
+    // A new firmware that is there already is one to keep, under its new name.
+    let Wish { mut choices, start } = wish;
+    for (choice, now) in choices.iter_mut().zip(&now) {
+        if let Choice::New(released, name) = *choice {
+            if now.as_ref().is_some_and(|n| n.bytes == released.bytes()) {
+                *choice = Choice::Keep(Some(name));
+            }
+        }
+    }
+    let names = names_of(choices, &now, is_there)?;
+    let standing = [0, 1].map(|slot| match otadata.before() {
+        _ if slot == runs => Standing::Runs,
+        Some(before) if before == slot => Standing::Before,
+        _ => Standing::Unnamed,
+    });
+
+    let new = |slot: usize| match choices.get(slot) {
+        Some(Choice::New(released, name)) => {
+            let is = Identity { name: (*name).to_owned(), version: String::new(), sha256: released.carried() };
+            Some(New { bytes: released.bytes(), is })
+        }
+        _ => None,
+    };
+    let stuck = |stuck| match stuck {
+        Stuck::NothingElse(slot) => SetupRefusal::NothingElse(slot),
+        Stuck::NothingToStart(slot) => SetupRefusal::NothingToStart(slot),
+        Stuck::Profile => refused(),
+    };
+    let model = profile.model.as_str();
+    let unnamed = now.each_ref().map(|now| now.as_ref().is_some_and(|n| n.not_seen(model, data.known).is_some()));
+    let firmwares;
+    let (order, originals) = if is_there {
+        let whole = |slot: usize| {
+            let (now, place) = (now.get(slot)?.as_ref()?, places.slots.get(slot)?);
+            let piece = Piece { offset: place.offset, bytes: now.bytes.clone() };
+            Some(Whole { piece, standing: *standing.get(slot)? })
+        };
+        let identity = |slot: usize| match now.get(slot).and_then(Option::as_ref) {
+            Some(n) => Identity { name: names[slot].clone(), version: String::new(), sha256: n.carried },
+            None => Identity::default(),
+        };
+        let blank = blank(runs, [identity(0), identity(1)]);
+        let (sector, mut kept) = record.unwrap_or((1, blank));
+        let mut renamed = false;
+        for (slot, is) in kept.slots.iter_mut().enumerate() {
+            let is_kept =
+                now.get(slot).is_some_and(Option::is_some) && matches!(choices.get(slot), Some(Choice::Keep(Some(_))));
+            if is_kept && is.name != names[slot] {
+                *is = identity(slot);
+                renamed = true;
+            }
+        }
+        let list = List { places: &places, otadata, record: Some((sector, kept)), writes: Vec::new() };
+        let mut order = Order::new(list, [whole(0), whole(1)], runs);
+        order.unnamed = unnamed;
+        // The slot that does not start first: then what is new in it can be the anchor for the other one.
+        for slot in [1 - runs, runs] {
+            if let Some(new) = new(usize::from(slot)) {
+                order.put(slot, &new).map_err(stuck)?;
+                renamed = false;
+            }
+        }
+        order.finish(start, renamed).map_err(stuck)?;
+        (order, None)
+    } else {
+        firmwares = install::look(profile, reader, backup)?.1;
+        let sold = Sold {
+            profile,
+            places: &places,
+            otadata,
+            built,
+            firmwares: &firmwares,
+            names: names.clone(),
+            standing,
+            unnamed,
+            runs,
+        };
+        let mut order = on_sold(&sold, [new(0), new(1)]).map_err(SetupRefusal::from)?;
+        order.finish(start, false).map_err(stuck)?;
+        let originals = backup.part(0, START_BYTES).ok_or_else(refused)?.to_vec();
+        install::same_settings(profile, &originals, &built.loader)?;
+        (order, Some(originals))
+    };
+
+    may_run(&order, &now, runs, choices, model, data.known)?;
+
+    let after = [0usize, 1].map(|slot| {
+        let whole = order.slots.get(slot)?.as_ref()?;
+        let sha256: [u8; 32] = Sha256::digest(&whole.piece.bytes).into();
+        let known = releases::by_sum(data.known, model, &sha256).map(|k| (k.name.clone(), k.update.clone()));
+        let (_, record) = order.list.record.as_ref()?;
+        Some(Slot { name: record.slots.get(slot)?.name.clone(), standing: whole.standing, sha256, known })
+    });
+    let goes = now.iter().flatten().filter(|n| after.iter().flatten().all(|a| a.sha256 != n.sum()));
+    let goes = goes.map(|n| n.name.clone()).collect();
+
+    let anchors = order.anchors.clone();
+    // Until our loader is there, it starts as it always did.
+    let ours_from = order.list.writes.iter().position(|w| w.part == Part::Loader).map_or(0, |at| at + 1);
+    let is_doubtful = |a: &Anchor| {
+        a.standing != Standing::New
+            && unnamed.get(usize::from(if a.standing == Standing::Copied { runs } else { a.slot })) == Some(&true)
+    };
+    let doubtful = (0..).zip(&anchors).filter(|(i, a)| *i >= ours_from && is_doubtful(a)).map(|(i, _)| i).collect();
+    let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?;
+    Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, steps })
+}
+
+/// Refuses what may not be kept, not start after a cut, or not come.
+fn may_run(
+    order: &Order,
+    now: &[Option<Now>; 2],
+    runs: u8,
+    choices: [Choice; 2],
+    model: &str,
+    known: &[Known],
+) -> Result<(), SetupRefusal> {
+    // Which firmware of those that were there an anchor is, and the slot that it is in now.
+    let old = |anchor: Anchor| {
+        let slot = match anchor.standing {
+            Standing::New => return None,
+            Standing::Copied => runs,
+            _ => anchor.slot,
+        };
+        Some((slot, now.get(usize::from(slot))?.as_ref()?))
+    };
+    let kept = (0u8..).zip(&order.slots).filter_map(|(slot, w)| Some(Anchor { slot, standing: w.as_ref()?.standing }));
+    let kept: Vec<Anchor> = kept.collect();
+    if let Some((slot, _)) = kept.iter().chain(&order.anchors).filter_map(|a| old(*a)).find(|(_, n)| n.undone) {
+        return Err(SetupRefusal::Undone(slot));
+    }
+    for (slot, now) in kept.iter().chain(&order.recorded).filter_map(|a| old(*a)) {
+        if let Some((why, is_that_file)) = now.not_seen(model, known) {
+            return Err(SetupRefusal::NotSeenToWork {
+                slot,
+                is_that_file,
+                version: why.version.clone(),
+                way: why.way.clone(),
+            });
+        }
+    }
+    for (slot, choice) in (0u8..).zip(choices) {
+        if let Choice::New(released, _) = choice {
+            if let Some((why, is_that_file)) = releases::not_seen(known, model, &released.sum(), released.own()) {
+                return Err(SetupRefusal::NotSeenToWork {
+                    slot,
+                    is_that_file,
+                    version: why.version.clone(),
+                    way: why.way.clone(),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn steps(profile: &Profile, places: &Places, writes: Vec<Write>, is_there: bool) -> Option<Steps> {
+    if is_there {
+        let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
+        return held::steps(writes, &ranges, &places.record, profile.flash_bytes);
+    }
+    let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
+    // The menu opens once the table is there, and may write the record then.
+    let menu_opens = writes.iter().position(|w| w.part == Part::Table)? + 1;
+    let record = places.record.offset as usize..(places.record.offset + places.record.size) as usize;
+    Some(Steps::new(writes, compared?, record)?.loose_from(menu_opens))
+}
