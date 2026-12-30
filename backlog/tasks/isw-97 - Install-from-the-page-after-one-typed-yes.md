@@ -1,12 +1,15 @@
 ---
 id: ISW-97
 title: Install from the page after one typed yes
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T16:02:45Z'
+updated_date: '2026-12-30T20:00:01Z'
 field_updated_at:
   content: '2026-12-30T16:02:45.768Z'
+  status: '2026-12-30T20:00:01.785Z'
+  assignee: '2026-12-30T20:00:01.785Z'
 labels:
   - phase-5
   - US3
@@ -23,6 +26,9 @@ ordinal: 83000
 workflow_history:
   - at: '2026-12-29T22:10:01Z'
     status: To Do
+  - at: '2026-12-30T20:00:01Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
