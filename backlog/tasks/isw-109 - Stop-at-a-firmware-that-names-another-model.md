@@ -4,9 +4,9 @@ title: Stop at a firmware that names another model
 status: To Do
 assignee: []
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T03:49:18Z'
+updated_date: '2026-12-30T11:19:45Z'
 field_updated_at:
-  content: '2026-12-30T03:49:18.555Z'
+  content: '2026-12-30T11:19:45.653Z'
 labels:
   - phase-3
   - US1
@@ -37,7 +37,14 @@ For FR-004 and "Connect" in plan.md. Added after the maintainer approved the lis
 - [ ] #3 A mark that lies across two pieces of the read is found
 - [ ] #4 The marks are data, with where each was seen
 - [ ] #5 The task says what counts as a mark, and a test has a firmware with two marks, and one with a model's name only in a text
+- [ ] #6 A file that an owner gives is refused if it has the mark of another known model, also when GitHub did not answer
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Looked at on 2026-12-30: dsn device of dessen-cli tells readers apart by chip and, for one model, by the partition table. It cannot tell the X4C from the X4 Pro, so the mark in the firmware stays the best that is known. The same mark can be looked for in a file that an owner gives: a file with the mark of another model could be stopped even if it is in no list. That is a proposal, for the maintainer.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
@@ -47,4 +54,8 @@ For FR-004 and "Connect" in plan.md. Added after the maintainer approved the lis
 Asked 2026-12-30T03:49:18Z
 
 > Is this wanted, and what does the stop shut? A reader with another model's firmware on it needs the way back most. (a) It stops only what would write because of the chosen model: install, add, update. A backup, and the restore of a backup of this same reader, stay. (b) It stops everything, as the stop by checksum does today. Recommended: yes, and (a) for both stops.
+
+Answered 2026-12-30T11:19:43Z
+
+> Asked on 2026-12-30 whether to build both checks, the mark in a slot and the mark in a file that the owner gives, with backup and restore left open. The maintainer said that it is a start, and that it can be made better. Read as yes to (a), and they were told so.
 <!-- SECTION:QUESTIONS:END -->

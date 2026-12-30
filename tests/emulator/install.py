@@ -24,7 +24,7 @@ from emulator import FAILED, LIMIT, Emulator, ends, keep_log
 
 PROFILE = flash.TABLE.parent
 STOCK = flash.ROOT / "tests/emulator/app/build/one/bootloader/bootloader.bin"
-KINDS = {"nvs": (1, 2), "otadata": (1, 0), "app0": (0, 0x10), "app1": (0, 0x11), "littlefs": (1, 0x82), "coredump": (1, 3)}
+KINDS = {"nvs": (1, 2), "otadata": (1, 0), "app0": (0, 0x10), "app1": (0, 0x11), "littlefs": (1, 0x83), "coredump": (1, 3)}
 
 # name: the image in each slot as shipped, the sequences in otadata's two sectors, and which firmware starts before the
 # first write, while the list runs, and at its end. The app says which image it is.

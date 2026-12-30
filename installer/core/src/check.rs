@@ -160,7 +160,7 @@ fn contents(
 }
 
 pub(crate) fn layout(profile: &Profile, table: &Table) -> Option<Layout> {
-    if table.partitions == profile.installed {
+    if profile.wrote(&table.partitions) {
         return Some(Layout::Installed);
     }
     let same = table.partitions.len() == profile.shipped.len()
