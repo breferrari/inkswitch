@@ -1,9 +1,14 @@
 ---
 id: ISW-105
 title: Look for what tells an X4C from an X4 Pro
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:18:26Z'
+updated_date: '2026-12-30T03:30:40Z'
+field_updated_at:
+  status: '2026-12-30T03:30:40.757Z'
+  assignee: '2026-12-30T03:30:40.757Z'
 labels:
   - phase-3
   - US1
@@ -17,6 +22,9 @@ ordinal: 91000
 workflow_history:
   - at: '2026-12-29T22:18:28Z'
     status: To Do
+  - at: '2026-12-30T03:30:40Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
