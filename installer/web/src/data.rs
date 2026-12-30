@@ -2,6 +2,7 @@
 
 use inkswitch_core::models::{self, Support};
 use inkswitch_core::releases::{self, Channel};
+use inkswitch_core::Profile;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 const MODELS: &str = include_str!("../../../profiles/models.toml");
@@ -22,13 +23,13 @@ pub struct Model {
     /// Why not, if it does not.
     pub why_not: Option<String>,
     /// What the owner has to answer, because no check tells the readers apart.
-    pub questions: Vec<Question>,
+    pub questions: Vec<Doubt>,
 }
 
 /// A question that tells a reader from another one.
 #[wasm_bindgen(getter_with_clone)]
 #[derive(Debug, Clone)]
-pub struct Question {
+pub struct Doubt {
     /// The other model of the same brand.
     pub model: String,
     /// The question.
@@ -64,9 +65,22 @@ pub fn models() -> Result<Vec<Model>, String> {
 /// If the data does not fit. A test holds that it does.
 #[wasm_bindgen]
 pub fn releases() -> Result<Vec<Firmware>, String> {
+    Ok(firmwares()?.into_iter().map(firmware).collect())
+}
+
+pub(crate) fn firmwares() -> Result<Vec<releases::Firmware>, String> {
     let names: Vec<String> = checked()?.iter().map(models::Model::full_name).collect();
-    let all = releases::releases(RELEASES, &names).map_err(|e| e.to_string())?;
-    Ok(all.into_iter().map(firmware).collect())
+    releases::releases(RELEASES, &names).map_err(|e| e.to_string())
+}
+
+/// The profile of a model that works.
+pub(crate) fn profile(brand: &str, name: &str) -> Result<Profile, String> {
+    let model = checked()?.into_iter().find(|m| m.brand == brand && m.name == name);
+    let Some(Support::Profile { folder, .. }) = model.map(|m| m.support) else {
+        return Err(format!("inkswitch does not work on the {brand} {name}"));
+    };
+    let of = PROFILES.iter().find(|(name, ..)| *name == folder).ok_or("a profile is missing")?;
+    Profile::parse(of.1, of.2).map_err(|e| e.to_string())
 }
 
 fn checked() -> Result<Vec<models::Model>, String> {
@@ -78,7 +92,7 @@ fn model(from: models::Model) -> Model {
     let works = from.works();
     let (why_not, questions) = match from.support {
         Support::Profile { mixed_up_with, .. } => {
-            (None, mixed_up_with.into_iter().map(|m| Question { model: m.model, text: m.question }).collect())
+            (None, mixed_up_with.into_iter().map(|m| Doubt { model: m.model, text: m.question }).collect())
         }
         Support::NotYet(why) | Support::Never(why) => (Some(why), Vec::new()),
     };

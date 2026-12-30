@@ -133,7 +133,7 @@ fn contents(
         if matches!(&content, Content::Image(i) if i.chip != chip.id) {
             report.notes.push(Note::OtherChip(p.label.clone()));
         }
-        report.slots.push(Slot { label: p.label.clone(), content });
+        report.slots.push(Slot { label: p.label.clone(), offset: p.offset, content });
     }
 
     let mut missing = Vec::new();

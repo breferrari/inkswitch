@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as library from "esptool-js";
-import { guard } from "./reader.js";
+import { guard } from "../../web/reader/guard.js";
 import { md5 } from "./node_modules/esptool-js/lib/md5.js";
 import { Gate, MARK, MARK_AT, SECTOR } from "./gate.js";
 

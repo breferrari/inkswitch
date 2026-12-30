@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as library from "esptool-js";
 import { chip } from "./emulated.mjs";
-import { Reader } from "./reader.js";
+import { md5 } from "./node_modules/esptool-js/lib/md5.js";
+import { Reader } from "../../web/reader/reader.js";
 
 const SIZE = 0x1000000;
 
@@ -27,7 +28,7 @@ async function say(name, run) {
   const began = Date.now(), { port, end } = await chip(file);
   let reader;
   try {
-    const note = await run(port, options => (reader = new Reader(library, port, { reset: "no_reset", ...options })));
+    const note = await run(port, options => (reader = new Reader({ ...library, md5 }, port, { reset: "no_reset", ...options })));
     assert.ok(readFileSync(file).equals(flash), "the flash of the chip was changed");
     console.log(`ok   ${name}: ${note}, ${((Date.now() - began) / 1000).toFixed(0)} s`);
   } catch (error) { failed++; console.log(`FAIL ${name}: ${error.stack}`); }

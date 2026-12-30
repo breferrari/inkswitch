@@ -10,6 +10,7 @@ export function drawAbout(place, build, firmwares) {
   place.replaceChildren(
     element("p", {}, `${listed(firmwares)} are separate projects, not part of inkswitch. Names belong to their owners.`),
     element("p", {}, `inkswitch ${build.version}, commit `, commit, ...kind),
+    element("p", {}, "It talks to the reader through esptool-js by Espressif. ", element("a", { href: new URL("../reader/LICENSES.txt", import.meta.url).href }, "Licences"), "."),
     ...build.images.map(({ title, file, sha256 }) =>
       element("p", {}, element("a", { href: new URL(`../${file}`, import.meta.url).href, download: file }, title), ", SHA-256 ", element("code", {}, sha256))),
   );

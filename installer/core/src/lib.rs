@@ -28,6 +28,7 @@ mod names;
 mod otadata;
 pub mod package;
 mod profile;
+pub mod raw;
 /// inkswitch's record, as `common/include/isw_record.h` defines it.
 pub mod record;
 /// The firmwares that are known by name.

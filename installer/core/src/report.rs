@@ -52,6 +52,8 @@ pub enum Loader {
 pub struct Slot {
     /// Its name in the table.
     pub label: String,
+    /// Where it begins in the flash.
+    pub offset: u32,
     /// What is in it.
     pub content: Content,
 }
