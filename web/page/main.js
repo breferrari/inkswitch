@@ -78,15 +78,14 @@ async function connect(model, again) {
   const { drawn, tell } = drawLooking(model.name);
   show(drawn);
   const reader = new Reader({ ...library, md5 }, port);
-  let result;
+  let result; // how to draw it, once it is known whether the reader took its restart
   try {
     const found = await look(reader, new Check(model.brand, model.name));
-    result = found.stop ? drawStop(model.name, found, again) : await compare(reader, model, found, tell, again);
+    result = found.stop ? (told) => drawStop(model.name, found, told, again) : await compare(reader, model, found, tell, again);
   } catch (error) {
-    result = drawLost(error.message, again);
+    result = (told) => drawLost(error.message, told, again);
   }
-  await reader.leave();
-  show(result);
+  show(result(await reader.leave()));
 }
 
 async function compare(reader, model, found, tell, again) {
@@ -95,7 +94,7 @@ async function compare(reader, model, found, tell, again) {
   const checked = await fill(lists);
   tell("Comparing the firmware on it.");
   const other = await madeForAnother(reader, found.slots, lists);
-  return other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, again) : drawFound(model.name, found, checked, again);
+  return (told) => (other ? drawStop(model.name, { stop: "other-model", reasons: [`it is the file ${other}`] }, told, again) : drawFound(model.name, found, checked, told, again));
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));

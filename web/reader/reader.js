@@ -143,9 +143,10 @@ export class Reader {
 
   close() { return this.#transport.disconnect(); }
 
-  /** Restarts the reader if it is known to be of this chip, and lets go of the port. The restart takes the port away, so errors are expected. */
+  /** Restarts the reader if it is known to be of this chip, and lets go of the port. Gives whether the reader took the restart. */
   async leave() {
-    if (this.#known) await this.restart().catch(() => {});
-    await this.close().catch(() => {});
+    const told = this.#known && (await this.restart().then(() => true, () => false));
+    await this.close().catch(() => {}); // the restart takes the port away
+    return told;
   }
 }

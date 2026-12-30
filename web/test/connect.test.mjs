@@ -135,6 +135,8 @@ test("another reader, a lock, a later inkswitch and a silent flash stop it", asy
       assert.match(said, /Nothing was written to your reader/);
       assert.deepEqual(await page.run("window.did.asked"), [], "nobody else is asked");
       harmless(chip);
+      // Only what happened is said: an unknown chip, and one that refuses all, take no restart.
+      assert.equal(/told it to restart/.test(said), !more.chip && more.flags !== 4);
       if (more.chip) assert.ok(chip.commands.every(({ op }) => op !== 0x09), "a register of an unknown chip");
     }),
   );
@@ -161,7 +163,9 @@ test("a cable that comes out, a reader that falls silent and a closed list end w
   const chip = made();
   chip.silent = (op) => (chip.gone = op === 0xd2);
   const page = await opened(chip);
-  assert.match(await page.end(), /The connection ended.*Nothing was written/);
+  const said = await page.end();
+  assert.match(said, /The connection ended.*Nothing was written/);
+  assert.doesNotMatch(said, /told it to restart/);
   harmless(chip);
   await page.press("(b) => b.textContent === 'Start again'");
   assert.match(await page.run(text), /Who makes your reader/);

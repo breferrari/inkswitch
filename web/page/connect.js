@@ -15,7 +15,8 @@ const STOPS = {
   damaged: () => ["The page can't tell what is on it", "So it changes nothing."],
 };
 
-const byHand = () => element("p", { className: "soft" }, "To use your reader again, take the cable off and press Power. The page also told it to restart. If its screen stays as it is, press Reset and then Power. ", element("a", { href: GUIDE }, "More ways"), ".");
+/** `told`: whether the reader took the restart. */
+const byHand = (told) => element("p", { className: "soft" }, `To use your reader again, take the cable off and press Power. ${told ? "The page also told it to restart. " : ""}If its screen stays as it is, press Reset and then Power. `, element("a", { href: GUIDE }, "More ways"), ".");
 const again = (start) => element("div", { className: "actions" }, element("button", { type: "button", className: "alt", onclick: start }, "Start again"));
 
 /** Gives the elements, and `tell(text)` for what happens meanwhile. */
@@ -24,20 +25,20 @@ export function drawLooking(name) {
   return { drawn: [element("h1", {}, `Looking at your ${name}`), now, element("p", { className: "soft" }, "Keep the cable plugged in. The reader's screen doesn't change, and that's normal.")], tell: (text) => (now.textContent = text) };
 }
 
-export function drawStop(name, { stop, reasons }, start) {
+export function drawStop(name, { stop, reasons }, told, start) {
   const [title, what] = STOPS[stop](name);
   return [
     element("h1", {}, title),
     element("p", {}, element("b", {}, "Nothing was written to your reader.")),
     element("p", {}, what),
     reasons.length ? element("ul", { className: "reasons" }, reasons.map((reason) => element("li", {}, sentence(reason)))) : null,
-    byHand(),
+    byHand(told),
     again(start),
   ];
 }
 
 /** `checked` is false if GitHub gave no list. */
-export function drawFound(name, found, checked, start) {
+export function drawFound(name, found, checked, told, start) {
   const with_ = { absent: "inkswitch isn't on it yet.", whole: "inkswitch is on it.", partial: "A part of inkswitch is on it. An install that was cut off looks like this." }[found.inkswitch];
   return [
     element("h1", {}, `This fits an ${name}`),
@@ -45,19 +46,19 @@ export function drawFound(name, found, checked, start) {
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
     element("p", { className: "note" }, "This page can't save or change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
-    byHand(),
+    byHand(told),
     again(start),
   ];
 }
 
 /** The connection ended before the page knew enough. */
-export function drawLost(why, start) {
+export function drawLost(why, told, start) {
   return [
     element("h1", {}, "The connection ended"),
     element("p", {}, element("b", {}, "Nothing was written to your reader.")),
     element("p", {}, "Check that the cable sits well, and that no other program or window uses the reader. Then try again."),
     element("ul", { className: "reasons" }, element("li", {}, sentence(why))),
-    byHand(),
+    byHand(told),
     again(start),
   ];
 }
