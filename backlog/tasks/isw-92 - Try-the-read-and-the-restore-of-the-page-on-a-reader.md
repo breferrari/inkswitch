@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-30T02:40:55Z'
+updated_date: '2026-12-30T17:40:26Z'
 field_updated_at:
-  content: '2026-12-30T02:40:55.239Z'
+  content: '2026-12-30T17:40:26.691Z'
 labels:
   - phase-4
   - US2
@@ -49,4 +49,10 @@ The normal build changes only after the maintainer has seen the proof.
 The first try of the page on a reader is also the first time that its writes to the watchdogs' registers, and its question for the flash's id through the controller's registers, go from a browser to a real chip.
 
 Time how long the page takes to read each firmware after the check (ISW-89). It says about half a minute, reckoned from the read of a whole flash. Put the measured figure into web/page/connect.js.
+
+To see in this try, from the build of the restore:
+- After a cut, whether the page connects again with the cable left in, and with the cable pulled and plugged in.
+- If it does not: whether Power alone brings the reader back into reach, or Reset is needed. The page names Power now.
+- What starts in between, if anything does.
+- How long the comparison of all 16 MB at the end takes. The page calls it a moment.
 <!-- SECTION:NOTES:END -->

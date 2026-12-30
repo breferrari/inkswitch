@@ -80,9 +80,9 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
     element("h1", {}, "The restore was cut off"),
     element("p", {}, element("b", {}, "Your reader may not start now. That can be mended.")),
     reasons,
-    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again and give the same two files. The page writes what is still missing."),
-    element("p", {}, "If the page can't connect any more: take the cable off, press Power, plug it in again and connect."),
+    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again, connect, and give the same two files. The page writes what is still missing."),
     element("p", {}, DONT_USE),
+    element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and give the two files."),
     actions(button("Start again", again, "go")),
   ];
 }

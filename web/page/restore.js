@@ -8,7 +8,10 @@ import { drawEnd, drawGive, drawPlan, drawRestoring } from "./restoring.js";
 /** One for each connection. It opens after the yes, and once. */
 export const closedGate = () => new Gate();
 
-/** After a cut the chip may still write its last piece. What arrives meanwhile it could lose, so nothing is sent before that. */
+/**
+ * After a cut the chip may still write its last block, and what arrives meanwhile it could lose. The time is no promise: a chip that is not
+ * done by then ends in a failed connection before anything is written, and the owner starts again.
+ */
 export const settled = () => new Promise((done) => setTimeout(done, 1500));
 
 /** `session` is that of the backup, with the `gate` of the reader. `saveFirst` begins a backup, or is null if there can be none. */

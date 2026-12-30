@@ -85,7 +85,7 @@ test("a cut is finished by the page opened anew, on a chip that goes on and on o
     await type(page, "YES");
     await has(page, "The restore was cut off");
     const said = await page.run(text);
-    assert.match(said, /may not start now.*same two files.*take the cable off, press Power.*Don't use your reader/);
+    assert.match(said, /may not start now.*same two files.*Don't use your reader.*Only if the page then says.*take the cable off, press Power.*Don't use what starts/);
     assert.doesNotMatch(said, /told it to restart/);
     assert.ok(!chip.flash.equals(WAS));
     // A firmware ran in between, and wrote its settings. Or nobody touched it, and the stub still waits for the next block.
