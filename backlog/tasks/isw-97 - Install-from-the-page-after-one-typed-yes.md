@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T20:01:55Z'
+updated_date: '2026-12-30T20:02:35Z'
 field_updated_at:
   status: '2026-12-30T20:00:01.785Z'
   assignee: '2026-12-30T20:00:01.785Z'
-  content: '2026-12-30T20:01:55.805Z'
+  content: '2026-12-30T20:02:35.903Z'
 labels:
   - phase-5
   - US3
@@ -97,4 +97,15 @@ Added to the plan after its review:
 - To 9: --trial and --public stay apart. The file of the CI counts only with the commit that is built.
 - To 8, a new visit after a cut: a test connects anew after a cut in each write. With a part of inkswitch on the reader the page offers the restore and no set-up. With inkswitch whole and a slot damaged the rules cannot tell a cut from a slot that was damaged before: then the page says that a cut looks like this, and leads to the restore with the backup from before first. A backup made now is named so that it is not taken for that one.
 - Before the yes the page says to keep the computer awake and the page in front. A wake lock is used if both browsers give it under the page's policy.
+
+Also added after the review:
+- Names: a kept name stays as it is. Only the new one gets its version behind it, or both if both are new or both are kept. If the versions do not tell them apart, the slot does: (first) and (second). The check that they differ comes last, after the cut to 32 characters.
+- The one that starts now is the one that otadata names, and the boot menu writes its choice there. So it is the one that the owner chose last.
+- The look shows only the ranges that the list compares. Settings that a firmware wrote in between would not show. After a lost connection the page starts over and makes a new backup, and carries nothing over.
+- Not now can be reached at each step before the yes, also when a download fails.
+- A stop before the first write: the page says that nothing was written, offers no restore, and restarts the reader as Not now does, if it still answers.
+- Shared settings: the entry says apart what was seen in the flash and what on the card, and where.
+- The check of the loader holds for the normal build too, because that carries it as well.
+- writer.js or gate.js changes: the restore cases on the emulated chip run again, and the proof names the commit. ISW-92 says that the files changed.
+- The normal build restarts the reader after the backup, and a test of its own holds that.
 <!-- SECTION:NOTES:END -->
