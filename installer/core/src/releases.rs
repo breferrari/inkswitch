@@ -195,7 +195,7 @@ impl Firmware {
 }
 
 /// `2.1.0` as numbers. `None` if there is anything else in it.
-fn numbers(version: &str) -> Option<Vec<u32>> {
+pub(crate) fn numbers(version: &str) -> Option<Vec<u32>> {
     let part = |text: &str| text.bytes().all(|b| b.is_ascii_digit()).then(|| text.parse().ok())?;
     version.split('.').map(part).collect()
 }

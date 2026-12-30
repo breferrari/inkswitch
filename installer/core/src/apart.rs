@@ -69,7 +69,7 @@ impl Pair {
     }
 }
 
-fn details(image: &[u8]) -> Option<Details> {
+pub(crate) fn details(image: &[u8]) -> Option<Details> {
     let part = |at: u32, n: u32| image.get(at as usize..at as usize + n as usize).map(<[u8]>::to_vec).ok_or(());
     match image::read(u32::try_from(image.len()).ok()?, part) {
         Ok(Content::Image(image)) => image.details,

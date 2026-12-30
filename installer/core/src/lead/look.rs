@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 use super::{Answer, Ask, Job, Why, Work};
 use crate::backup::CheckedBackup;
 use crate::chip::FlashRange;
+use crate::steps::Steps;
 
 /// To read a whole range that differs would take minutes, and most of it is the same.
 const PIECE: u32 = 1 << 20;
@@ -16,6 +17,23 @@ pub struct Found {
     pub begin: usize,
     /// As long as the flash. Only what the list compares is in it.
     pub flash: Vec<u8>,
+}
+
+impl Found {
+    /// What a look finds if nothing changed since the backup and nothing was written yet. A [`Lead`](super::Lead) from it stops
+    /// before the first write if the reader is any other way.
+    #[must_use]
+    pub fn as_saved(backup: &CheckedBackup, steps: &Steps) -> Self {
+        let mut flash = vec![0xFF; backup.flash().len()];
+        for range in steps.compared() {
+            let begin = range.offset() as usize;
+            let bytes = backup.bytes(*range);
+            if let Some(place) = flash.get_mut(begin..begin + bytes.len()) {
+                place.copy_from_slice(bytes);
+            }
+        }
+        Self { begin: 0, flash }
+    }
 }
 
 /// What comes next in a [`Look`].
