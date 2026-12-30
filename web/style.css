@@ -140,7 +140,6 @@ progress::-moz-progress-bar { background: var(--ink) }
 .get { background: var(--page); border: 1px solid; padding: 11px 13px; margin-top: 8px; display: flex; gap: 14px; justify-content: space-between; align-items: center; flex-wrap: wrap }
 .get > span { flex: 1 1 220px }
 .get strong { display: block; font: var(--big); overflow-wrap: anywhere }
-.button { display: inline-block; border: 1px solid; background: var(--page); font: var(--big); text-decoration: none }
 .drop { padding: 18px }
 .drop input { display: block; margin-top: 8px }
 .drop input::file-selector-button { margin-left: 0 }

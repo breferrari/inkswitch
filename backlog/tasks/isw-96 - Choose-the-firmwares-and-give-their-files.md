@@ -84,8 +84,8 @@ A file of another version than the chosen one is not taken in its place: the pag
 Earlier releases were not tried under inkswitch, except those that profiles/releases.toml names. FR-020 has the page say so before the yes, which is ISW-97.
 
 Proposed, for the maintainer's yes, because the approved text says 'newest':
-- specs/002-web-installer/contracts/rules-for-the-page.md, row Lists: 'and the newest file of a firmware with its version, size and address' becomes 'and the current and the previous version of a firmware, each with its size and address'.
-- spec.md, FR-016, after 'It MUST show the newest version and link to its file where it may read the project's list (FR-022)': 'It MUST offer the release before it too.'
+- specs/002-web-installer/contracts/rules-for-the-page.md, row Lists: 'and the newest file of a firmware with its version, size and address' becomes 'and the current version of a firmware, the previous one and the build of the night, each with its size and address'.
+- spec.md, FR-016, after 'It MUST show the newest version and link to its file where it may read the project's list (FR-022)': 'It MUST offer the release before it too, and a build of the night where the project gives one.'
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers
