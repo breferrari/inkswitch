@@ -1,6 +1,6 @@
 # How to keep one firmware from writing over the other
 
-On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader. The research goes on: how other projects do it, and code put into memory at the start, are not in here yet.
+On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader. The research goes on: code that the loader puts into memory at the start is not in here yet.
 
 **The problem.** A firmware on this chip writes its own update into the slot that it does not run from. The stock firmware puts a system font there too. With two firmwares on a reader, that slot holds the other one: [seen in the emulator](../proofs/stock-update-in-the-emulator.md).
 
@@ -57,7 +57,15 @@ Not known, and only a chip can say:
 - what happens at a wake before the loader runs;
 - whether ESP-IDF's own memory protection minds.
 
+In eink-qemu 0.12.2 the registers only keep what is written to them: a region that was shut for reading was read all the same, and the lock did not hold ([the script](../../tests/chip/flash_regions.py)). So the emulator cannot answer this.
+
 It stops updates and fonts alike, as the flag does.
+
+## A table for each firmware
+
+Another way that a project uses ([odroid-go-multi-firmware](https://github.com/ducalex/odroid-go-multi-firmware), `write_partition_table` in `main/main.c`): write another partition table before each switch, so that a firmware does not see the other slot. By the source of ESP-IDF 5.5, `esp_ota_begin` refuses if the only slot is the one that runs. But a firmware that writes a slot without `esp_ota_begin`, as CrossPoint and CrossInk do from the card, might then write over itself. It also costs a write of the table at each switch, and a cut there leaves none. Not tried.
+
+No project was found that keeps one hosted firmware from writing another one while both are slots in the table that it sees.
 
 ## The flash chip
 
