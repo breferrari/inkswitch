@@ -51,5 +51,5 @@ Asked 2026-12-30T06:41:24Z
 
 Answered 2026-12-30T10:29:09Z
 
-> The maintainer asked on 2026-12-30 to get the table right from the sources and the emulator. So (a): 0x83 for each new install, and the commands know both.
+> The maintainer said on 2026-12-30 that the table should come out right from the sources and the emulator. They did not name a letter. (a) is how that was read, and they were told so: 0x83 for each new install, and the commands know both.
 <!-- SECTION:QUESTIONS:END -->

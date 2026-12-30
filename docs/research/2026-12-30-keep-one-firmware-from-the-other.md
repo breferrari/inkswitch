@@ -1,6 +1,6 @@
 # How to keep one firmware from writing over the other
 
-On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader. The research goes on: code that the loader puts into memory at the start is not in here yet.
+On 2026-12-30. A note of facts, for ISW-112. Nothing was tried on a reader.
 
 **The problem.** A firmware on this chip writes its own update into the slot that it does not run from. The stock firmware puts a system font there too. With two firmwares on a reader, that slot holds the other one: [seen in the emulator](../proofs/stock-update-in-the-emulator.md).
 
@@ -87,6 +87,18 @@ Read in ESP-IDF 5.5.7 and in a public copy of the Xtensa manual from 2010. Each 
 - the firmware can clear it.
 
 The chip can also fix where its handlers lie. Then the loader would own all of them, those included that the firmware needs to run at all. Looked at and set aside.
+
+## Code that the loader puts into memory
+
+Read in ESP-IDF 5.5.7. The loader copies a part of each firmware into memory before it starts it, so in theory it could change the code that writes the flash. Three things are against it:
+
+- there is no one place to change. The compiler put the write to the flash controller into several larger functions, an image has no names for them, and they differ from one firmware to the next;
+- there is no place for our own code. Once a firmware runs, all memory is its own;
+- a firmware can also call the flash functions in the chip's ROM, which nobody can change.
+
+It would also be a change to a firmware as it runs, which principle I does not allow. On a game console such a hook works because a system lies between the programs and the hardware. Here the firmware is that system.
+
+By the same source, ESP-IDF refuses a firmware's write to the slot that it runs from. So a firmware cannot put an update into its own slot by itself: the menu app or the installer has to.
 
 ## The card
 

@@ -4,6 +4,9 @@ title: Try the chip's flash regions and their lock on a real ESP32-S3
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:50:56Z'
+updated_date: '2026-12-30T10:54:18Z'
+field_updated_at:
+  content: '2026-12-30T10:54:18.570Z'
 labels:
   - phase-5
   - waits
@@ -34,3 +37,9 @@ First tests/chip/flash_regions.py, in download mode. It shuts a region for readi
 - [ ] #2 It is written down what the lock freezes, and which resets open it: over USB, by a firmware's own restart, by deep sleep, by the Reset button
 - [ ] #3 It is written down what a firmware sees at a refused write
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Each run on the spare one needs the maintainer's go. The second half writes and erases its flash, and needs a yes of its own.
+<!-- SECTION:NOTES:END -->

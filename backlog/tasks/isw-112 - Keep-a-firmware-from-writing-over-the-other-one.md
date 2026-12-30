@@ -4,9 +4,9 @@ title: Keep a firmware from writing over the other one
 status: To Do
 assignee: []
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T10:52:26Z'
+updated_date: '2026-12-30T10:55:43Z'
 field_updated_at:
-  content: '2026-12-30T10:52:26.331Z'
+  content: '2026-12-30T10:55:43.404Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -46,6 +46,7 @@ The menu app writes a slot when it puts a firmware back from the card (behind a 
 - [ ] #3 install, add, remove, update, restore and check work with the flag, also on a reader with the table from before
 - [ ] #4 A cut at each write leaves a reader that starts
 - [ ] #5 The guide says how a firmware is updated then
+- [ ] #6 After a refused update it is written down what otadata holds, and the next two starts go to the firmware that ran
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -81,6 +82,23 @@ Way around for updates, to be worked out: the owner puts the new file on the car
 Second way around, from the maintainer's idea to use the card in place of the other slot. A live relay of the writes is not possible as far as is known (being checked): the firmware writes the flash with its own code, and reads a font through the flash's memory map. Turned around it may work: a checked copy of each firmware lies on the card. A firmware updates itself into the other slot as usual, and at the next power-on the menu writes the displaced one from the card into the slot that was left. The menu app has that already, behind a build switch (ISW-17, docs/proofs/put-back-in-the-emulator.md). Then the slots stay writable only while such a copy is known to be good, and are read-only otherwise. Open: the stock firmware's system font stays in the other slot for good, so it does not fit this way.
 
 What was read and tried so far is in docs/research/2026-12-30-keep-one-firmware-from-the-other.md. CrossPoint 2.1.0 and CrossInk 2.1.0 were tried with the flag too: both refuse their update from the card, and the other slot stays. New and not proven: the chip's own flash regions with a lock, set by the loader. That needs an ESP32-S3 to try.
+
+To settle before step 3 of the plan is built:
+- Which command gives the mark to a reader that has two firmwares already, and what it writes.
+- What a cut at the sector of the table costs, now that add and remove would write it. The maintainer hears it before it is built.
+- Proposals for the maintainer: the sentence of the spec, principle IV, and plan.md of 001, which calls the table 'as shipped'.
+- How the menu app writes a slot that has the mark. It stays behind its switch, and is in no build that an owner gets before the maintainer says so.
+- What an owner reads: these firmwares in these versions, tried in an emulator. check says that the slots are kept apart for firmwares that keep to the mark, and never 'protected'. Not verified on a reader yet.
+
+Step 4, eink-qemu 0.12.2, 6 s on the reader's clock each, the loader of an older build of main: with the whole table the menu came up. With the sector erased, and with only its first 40 bytes, the loader restarted about 1200 times and nothing started. So a cut at the table needs USB and the backup, as it does at an install today.
+The plan is made more exact by this:
+- The loader mends nothing. The command says before its yes that a cut there needs USB, and its second run goes on.
+- The table is written only when it differs. So add writes it once, when the second firmware comes, and not when one of two is replaced.
+- A reader keeps the type of the small partition that it has, 0x82 or 0x83. Only an install changes it.
+- Four tables, as long as the older name of the small partition (ISW-100) is not one of ours.
+- The ESP-IDF version of an image gives three answers: 5.2 or later, older, not readable. The last one is told as not known.
+- A test for one firmware whose own update filled the empty slot: two versions of it, without the mark.
+- For each of the three firmwares also a deep sleep and the wake with the mark.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

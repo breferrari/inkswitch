@@ -1,7 +1,7 @@
 """Asks an ESP32-S3 in download mode whether its flash regions and their lock do what the manual says.
 
 It writes registers of the chip and nothing else. Each command to the chip goes through `allowed`, which knows no command that writes or
-erases the flash and none for a fuse. python step1.py <port> [--socket]"""
+erases the flash and none for a fuse. python tests/chip/flash_regions.py <port> [--socket]"""
 import struct, sys, time
 from esptool.cmds import detect_chip
 from esptool.targets.esp32s3 import ESP32S3ROM
