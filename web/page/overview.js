@@ -44,13 +44,13 @@ export function drawOverview({ slots, places }, inkswitch) {
 const row = (tag, ...cells) => element("tr", {}, cells.map((cell) => element(tag, tag === "th" ? { scope: "col" } : {}, cell)));
 
 /** What each slot says, in the order in which the eye and a screen reader get it. The reader gave name and version, so they stand alone and in no sentence. */
-function drawSlot({ holds, name, version, update, starts }, number, room, atStart) {
+function drawSlot({ holds, name, version, update, on_trial: onTrial, starts }, number, room, atStart) {
   const [title, ...more] = {
     nothing: () => ["Empty", `Room for a firmware of up to ${size(room)}`],
     whole: () => [name ?? "A firmware that doesn't say its name", version ?? "It doesn't say its version"],
     damaged: () => ["A damaged firmware", "It is cut off or changed, or it is for another chip. Your reader may not start it."],
     unread: () => ["Couldn't be read", "The reader didn't give what is in it."],
   }[holds]();
-  const says = [...more, update && sentence(update), starts && atStart];
+  const says = [...more, update && sentence(update), onTrial && "The restart that this page asks for is such a start. Your reader does this by itself.", starts && atStart];
   return element("li", { className: "slot" }, element("span", {}, `${number ? "Second" : "First"} slot`), element("strong", {}, title), says.filter(Boolean).map((text) => element("small", {}, text)));
 }

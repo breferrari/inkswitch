@@ -1,6 +1,6 @@
 //! What is in the slots and below them, as the page shows it.
 
-use inkswitch_core::overview::{self, Holds, Purpose};
+use inkswitch_core::overview::{self, Holds, Purpose, Update};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// What is on a reader.
@@ -25,6 +25,8 @@ pub struct Holding {
     pub version: Option<String>,
     /// What there is to say of an update in it.
     pub update: Option<String>,
+    /// Whether that update is on trial, so that a restart may undo it.
+    pub on_trial: bool,
     /// Whether it starts, or stands first in the boot menu.
     pub starts: bool,
     /// The SHA-256 of a whole firmware. It stays in the page.
@@ -65,6 +67,7 @@ impl Holding {
             name: from.name.clone(),
             version: from.version.clone(),
             update: from.update.map(|update| update.says(number)),
+            on_trial: from.update == Some(Update::OnTrial),
             starts: from.starts,
             sha256: from.sha256.map(Vec::from),
         }

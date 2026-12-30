@@ -87,7 +87,7 @@ impl Update {
         let slot = if slot == 0 { "first" } else { "second" };
         match self {
             Self::OnTrial => {
-                format!("the update in the {slot} slot is on trial. The next start decides whether it stays")
+                format!("the update in the {slot} slot has not said yet that it works. The next start may bring the other firmware back")
             }
             Self::Undone => {
                 format!("the update in the {slot} slot did not work, and the reader went back to the other firmware")

@@ -40,7 +40,7 @@ test("on trial, undone, damaged and not read are told apart", async () => {
   let asked = 0; // the check reads its header, and the last question for the slot is for all of it
   const unread = shown(holding([ONE, TWO]), { refuses: (op, data) => op === 0xd2 && data.readUInt32LE(0) >= 0x7f0000 && data.readUInt32LE(4) > 0x4000 && ++asked > 0 });
   const [trial, undone, damaged, silent] = (await Promise.all([...states, unread])).map(({ slots }) => slots);
-  assert.match(trial[1].join(), /on trial\. The next start decides/i);
+  assert.match(trial[1].join(), /not said yet that it works\. The next start may bring the other firmware back.*The restart that this page asks for/);
   assert.doesNotMatch(trial.join(), /starts this one/);
   assert.match(undone[1].join(), /did not work, and the reader went back to the other firmware/);
   assert.match(undone[0].join(), /starts this one/);

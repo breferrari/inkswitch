@@ -89,7 +89,9 @@ async function connect(model, again) {
         read(...how);
       };
       const overview = await lookCloser(reader, check, progress);
-      result = await compare(model, found, overview, tell, again);
+      // The start of the flash was read before, so this does not happen. If it did, an empty list would say nothing.
+      if (!overview.slots.length) result = (told) => drawStop(model.name, { stop: "damaged", reasons: [] }, told, again);
+      else result = await compare(model, found, overview, tell, again);
     }
   } catch (error) {
     result = (told) => (stopped ? drawStopped(told, again) : drawLost(error.message, told, again));
