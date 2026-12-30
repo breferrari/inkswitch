@@ -44,7 +44,7 @@ function drawLostFile(lost) {
   ];
 }
 
-const chooser = (label, multiple, take) => element("label", { className: "file" }, `${label} `, element("input", { type: "file", multiple, onchange: ({ target }) => target.files.length && take(target.files) }));
+export const chooser = (label, multiple, take) => element("label", { className: "file" }, `${label} `, element("input", { type: "file", multiple, onchange: ({ target }) => target.files.length && take(target.files) }));
 
 /** Gives the elements, `progress(done, all)`, and `checking()` for the wait after the bar is full. */
 export function drawReading(stop) {

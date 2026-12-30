@@ -1,10 +1,10 @@
 // Draws what the page does with the connected reader, and what it found.
 import { element } from "./element.js";
+import { COMMAND_LINE } from "./links.js";
 import { sentence } from "./sentence.js";
 import { drawOverview, slotName } from "./overview.js";
 
 const GUIDE = "https://github.com/breferrari/inkswitch/blob/main/docs/install-and-ways-back.md";
-const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const PAGE = "https://github.com/breferrari/inkswitch";
 
 /** For each kind of stop: what it is, and what the owner can do. The reasons themselves come from the rules. */
@@ -17,6 +17,9 @@ const STOPS = {
   "other-model": (name) => ["The firmware on it was made for another model", `Look at the name on the box or in your order once more. If it isn't the ${name}, pick the right reader instead. If it is, that firmware is the wrong one for it. This page can't replace it. Put the right one on with its maker's installer, then come back.`],
   damaged: () => ["The page can't tell what is on it", "So it changes nothing."],
 };
+
+/** Only a build that can write has `restore`. */
+const back = (restore) => (restore ? element("button", { type: "button", className: "alt", onclick: restore }, "Restore a backup") : null);
 
 /** `told`: whether the reader took the restart. */
 const byHand = (told) => element("p", { className: "soft" }, `To use your reader again, take the cable off and press Power. ${told ? "The page also told it to restart. " : ""}If its screen stays as it is, press Reset and then Power. `, element("a", { href: GUIDE }, "More ways"), ".");
@@ -55,14 +58,22 @@ function drawReason(name, { stop, reasons }) {
 }
 
 /** The one stop that leaves the backup open. */
-export const drawOtherModel = (name, { stop, reasons }, { save, leave }) => [
+export const drawOtherModel = (name, { stop, reasons }, { save, restore, leave }) => [
   ...drawReason(name, { stop, reasons }),
   element("p", {}, "You can still save a backup of what is on it."),
-  element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
+  element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), back(restore), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
+];
+
+/** A reader that the page can only put a backup on. */
+export const drawRepair = (name, found, { restore, leave }) => [
+  ...drawReason(name, found),
+  element("p", {}, "Do you have a backup of this very reader? That can bring it back. If a restore was cut off, give the same two files again."),
+  element("p", { className: "soft" }, "With Not now your reader stays as it is and seems frozen: its keys do nothing until you start it by hand."),
+  element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: restore }, "Restore a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
 ];
 
 /** `checked` is false if GitHub gave no list. */
-export function drawFound(name, found, overview, checked, { save, leave }) {
+export function drawFound(name, found, overview, checked, { save, restore, leave }) {
   const with_ = { absent: "inkswitch isn't on it yet.", whole: "inkswitch is on it.", partial: "A part of inkswitch is on it. An install that was cut off looks like this." }[found.inkswitch];
   return [
     element("h1", {}, `This fits the ${name}`),
@@ -70,9 +81,9 @@ export function drawFound(name, found, overview, checked, { save, leave }) {
     ...drawOverview(overview, found.inkswitch),
     checked ? null : element("p", { className: "note" }, "GitHub gave no list of releases, so the page didn't check whether the firmware on it was made for another model."),
     found.notes.length ? element("ul", { className: "reasons" }, found.notes.map((note) => element("li", {}, sentence(note)))) : null,
-    element("p", { className: "note" }, "This page can save a backup and help you choose, and can't change a reader yet. The ", element("a", { href: COMMAND_LINE }, "command line"), " can."),
+    element("p", { className: "note" }, `This page can save a backup and help you choose, and ${restore ? "restore a backup. It can't install inkswitch" : "can't change a reader"} yet. The `, element("a", { href: COMMAND_LINE }, "command line"), " can."),
     element("p", { className: "soft" }, "Your reader stays awake while it waits, and that uses its battery. Not now restarts it."),
-    element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
+    element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: save }, "Save a backup"), back(restore), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
   ];
 }
 

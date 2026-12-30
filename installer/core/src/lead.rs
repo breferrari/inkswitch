@@ -32,7 +32,13 @@ pub enum Work<'a> {
     List(&'a CheckedBackup, &'a Steps),
     /// These bytes from the beginning of the flash on, in one write: a whole backup.
     Whole(&'a [u8]),
+    /// The same in pieces of [`PIECE`] bytes. Each is compared first and written only if it differs, so a run after a cut
+    /// writes what is left. At the end all of it is compared once more.
+    Pieces(&'a [u8]),
 }
+
+/// How long a piece of [`Work::Pieces`] is: a whole block of the flash, which it erases at once.
+pub const PIECE: usize = 0x1_0000;
 
 /// What is asked. Each has the answer that fits it, and [`Answer::Failed`] fits all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +86,7 @@ pub enum Answer {
 /// The write that the work is at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Place {
-    /// What is written. `None` for a whole backup.
+    /// What is written. `None` for a whole backup and its pieces.
     pub part: Option<Part>,
     /// Which write it is, from 1 on.
     pub number: usize,

@@ -6,47 +6,22 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { serve } from "../../web/serve.mjs";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { another, asSold, later } from "../../web/test/made.mjs";
-import { standIn, wired } from "../../web/test/port.mjs";
 import { chip } from "./emulated.mjs";
+import { buttons, commandLine, page, text } from "./emulated_page.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const esptool = process.argv[process.argv.indexOf("--esptool") + 1];
 if (!process.argv.includes("--esptool")) { console.error("name esptool with --esptool"); process.exit(2); }
 const inkswitch = here("../../installer/target/debug/inkswitch");
 const folder = mkdtempSync(join(tmpdir(), "inkswitch-page-chip-"));
-const text = "document.getElementById('step').textContent", buttons = "[...document.querySelectorAll('#step button')]";
 let failed = 0;
 
-/** What the page says at the end, with the chip's own answers. */
-async function page(browser, number, then) {
-  const socket = net.connect(number, "127.0.0.1").setNoDelay(true);
-  await new Promise((done, wrong) => socket.once("connect", done).once("error", wrong));
-  const wire = { receive: (bytes) => socket.write(bytes), send() {} };
-  socket.on("data", (bytes) => wire.send(bytes));
-  const server = await serve(here("../../web/build"), 0, undefined, wired(wire));
-  try {
-    const tab = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] }));
-    assert.ok(await tab.until("document.documentElement.dataset.ready"));
-    for (const which of ["!b.disabled", "!b.disabled && b.closest('[aria-labelledby=models]')", "b.textContent === 'Go on'", "b.classList.contains('alt')", "b.textContent === 'Connect the reader'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
-    assert.ok(await tab.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 60000), await tab.run(text));
-    const said = await tab.run(text);
-    if (then) await then(tab);
-    return said;
-  } finally {
-    server.closeAllConnections();
-    server.close();
-    socket.destroy();
-  }
-}
-
-const command = (number) => new Promise((done) => execFile(here("../../installer/target/debug/examples/emulated_chip"), [String(number), "check", "--esptool", esptool], (error, out, err) => done({ code: error?.code ?? 0, said: out + err })));
+const command = (number) => commandLine(number, ["check", "--esptool", esptool]);
 
 // `check` only looks, so it notes a later version and ends well. The page is there to write, and stops.
 const cases = [

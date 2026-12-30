@@ -3,8 +3,8 @@ import { element } from "./element.js";
 import { sentence } from "./sentence.js";
 import { slotName } from "./overview.js";
 import { OWN, allowed, into, isChosen, isOwn, withCard, withCount, withOut, withPick, withSecond, withVersion } from "./choice.js";
+import { COMMAND_LINE } from "./links.js";
 
-const COMMAND_LINE = "https://github.com/breferrari/inkswitch#readme";
 const MB = 1024 * 1024;
 
 const button = (text, onclick, more = {}) => element("button", { type: "button", className: "alt", onclick, ...more }, text);

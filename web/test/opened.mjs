@@ -7,6 +7,8 @@ import { Chip } from "./chip.mjs";
 import { FUSES, asSold } from "./made.mjs";
 import { standIn, wired } from "./port.mjs";
 
+/** The build that can write to a reader: `node web/build.mjs --untried --to web/build-untried`. */
+export const UNTRIED = process.env.PAGE_UNTRIED ?? fileURLToPath(new URL("../build-untried", import.meta.url));
 const folder = process.env.PAGE ?? fileURLToPath(new URL("../build", import.meta.url));
 export const text = "document.getElementById('step').textContent";
 export const buttons = "[...document.querySelectorAll('#step button')]";
@@ -14,7 +16,7 @@ export const buttons = "[...document.querySelectorAll('#step button')]";
 export const made = (more = {}) => new Chip({ flash: asSold(), registers: FUSES, ...more });
 
 /** One browser for a file of tests: `begin` and `end` are for its `before` and `after`. */
-export function opener() {
+export function opener(build = folder) {
   const servers = [];
   let browser;
   return {
@@ -24,7 +26,7 @@ export function opener() {
       for (const server of servers) server.closeAllConnections(), server.close();
     },
     async opened(chip, { releases = {}, more = "" } = {}) {
-      const server = await serve(folder, 0, undefined, wired(chip));
+      const server = await serve(build, 0, undefined, wired(chip));
       servers.push(server);
       const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
       assert.ok(await page.until("document.documentElement.dataset.ready"));

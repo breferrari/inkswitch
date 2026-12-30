@@ -36,7 +36,8 @@ enum Question {
     Read(FlashRange),
 }
 
-/// Looks at a reader for a [`Work::List`]. For a [`Work::Whole`] it only finds out which reader it is.
+/// Looks at a reader for a [`Work::List`]. For a whole backup it only finds out which
+/// reader it is.
 #[derive(Default)]
 pub struct Look {
     asked: Option<Question>,
@@ -65,7 +66,7 @@ impl Look {
                     .done(backup, &flash)
                     .map_or(Looked::No(Why::Neither), |begin| Looked::Found(Found { begin, flash }))
             }
-            (_, Work::Whole(_)) => Looked::Found(Found { begin: 0, flash: Vec::new() }),
+            (_, Work::Whole(_) | Work::Pieces(_)) => Looked::Found(Found { begin: 0, flash: Vec::new() }),
         }
     }
 

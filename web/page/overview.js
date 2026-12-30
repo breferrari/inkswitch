@@ -21,12 +21,13 @@ const size = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math
 /** What happens at a start, by how much of inkswitch is there. With a part of it, that is not known. */
 const STARTS = { absent: "Your reader starts this one.", whole: "The boot menu begins on this one." };
 
-export function drawOverview({ slots, places }, inkswitch) {
+/** `read` is false for a backup, whose settings and files the page has. */
+export function drawOverview({ slots, places }, inkswitch, { read = true } = {}) {
   const rooms = places.filter(({ purpose }) => purpose === "slot");
   const below = places.filter(({ purpose }) => purpose !== "slot");
   return [
     element("ul", { className: "pair", "aria-label": "The slots for a firmware" }, slots.map((slot, i) => drawSlot(slot, i, rooms[i].size, STARTS[inkswitch]))),
-    element("p", { className: "soft" }, "The page didn't read your settings, your files or what a crash left. Your books are on the card, and it can't see that."),
+    read ? element("p", { className: "soft" }, "The page didn't read your settings, your files or what a crash left. Your books are on the card, and it can't see that.") : null,
     element(
       "details",
       {},

@@ -4,6 +4,7 @@ use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
 use inkswitch_core::releases::Firmware;
+use inkswitch_core::restore;
 use inkswitch_core::{
     raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Revisions, Step,
 };
@@ -14,6 +15,7 @@ use crate::data;
 use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
+use crate::plan::Plan;
 
 pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
 
@@ -31,6 +33,9 @@ pub struct Question {
     /// The slot, 0 or 1, whose firmware is asked for as a whole. That takes a while.
     pub slot: Option<u8>,
 }
+
+/// Of a later inkswitch the page changes nothing, a restore included.
+const NEWER: &str = "newer";
 
 /// The one stop that leaves the backup open: either the firmware or the choice of the model is wrong, and the owner may need it.
 const OTHER_MODEL: &str = "other-model";
@@ -188,6 +193,32 @@ impl Check {
         Backup::of(report, chip, revision, self.profile[0].flash_bytes, tool, date)
     }
 
+    /// Whether a backup could go back to this reader, also if its loader or its table is damaged.
+    #[must_use]
+    pub fn can_restore(&self) -> bool {
+        self.report.as_ref().is_some_and(|report| {
+            let is_later = Found::of(report).stop.is_some_and(|stop| stop == NEWER);
+            !is_later && restore::may_be_written(report) && self.answers.whole_flash().is_some() && self.chip.is_some()
+        })
+    }
+
+    /// What a backup, given as its two files, would bring to this reader.
+    ///
+    /// # Errors
+    /// Says why it cannot go there.
+    pub fn restore(&self, flash: Vec<u8>, description: &str) -> Result<Plan, String> {
+        let (Some(report), Some(chip), true) = (&self.report, self.chip, self.can_restore()) else {
+            return Err("this reader cannot take a backup from the page".to_owned());
+        };
+        Plan::of(
+            &self.profile[0],
+            (&self.known, &self.marks),
+            (report, self.answers.whole_flash(), chip),
+            flash,
+            description,
+        )
+    }
+
     /// Looks at a file that the owner gives for this reader.
     #[must_use]
     pub fn file(&self, bytes: &[u8]) -> File {
@@ -273,7 +304,7 @@ impl Found {
             ("no-answer", report.refusals.contains(&Refusal::NoAnswer)),
             ("locked", report.refusals.iter().any(|r| matches!(r, Refusal::Locked(_)))),
             ("lock-unread", report.refusals.iter().any(is_unread_lock)),
-            ("newer", later || report.refusals.contains(&Refusal::OtherInkswitch)),
+            (NEWER, later || report.refusals.contains(&Refusal::OtherInkswitch)),
             ("other-reader", report.refusals.iter().any(is_another)),
             ("damaged", !report.refusals.is_empty()),
         ];

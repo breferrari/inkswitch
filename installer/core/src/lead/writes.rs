@@ -3,7 +3,7 @@
 use sha2::{Digest, Sha256};
 
 use super::stop::state;
-use super::{Answer, Ask, Found, Job, Look, Looked, Place, State, Stopped, Why, Work};
+use super::{Answer, Ask, Found, Job, Look, Looked, Place, State, Stopped, Why, Work, PIECE};
 use crate::steps::{is_yes, Part, Piece};
 
 /// What comes next in a [`Lead`].
@@ -22,8 +22,12 @@ enum At {
     Look(Look),
     Ready,
     Needs(usize),
+    /// Whether a piece is there already.
+    There(usize),
     Write(usize),
     Compare(usize),
+    /// All pieces, after the last one.
+    All,
     /// How it ended: `None` if all is written.
     End(Option<Stopped>),
 }
@@ -33,6 +37,8 @@ pub struct Lead {
     begin: usize,
     /// The SHA-256 of what the look found. The flash itself would be there twice.
     seen: [u8; 32],
+    /// Whether a write was asked for.
+    wrote: bool,
     at: At,
 }
 
@@ -40,13 +46,18 @@ impl Lead {
     /// `typed` is what the owner typed after they saw what is written. `None` if it is no yes.
     #[must_use]
     pub fn new(found: &Found, typed: &str) -> Option<Self> {
-        is_yes(typed).then(|| Self { begin: found.begin, seen: seen(found), at: At::Look(Look::default()) })
+        is_yes(typed).then(|| Self {
+            begin: found.begin,
+            seen: seen(found),
+            wrote: false,
+            at: At::Look(Look::default()),
+        })
     }
 
     /// The write that the last question belongs to. `None` before the first one and after the end.
     #[must_use]
     pub fn place(&self, job: &Job) -> Option<Place> {
-        let (At::Needs(i) | At::Write(i) | At::Compare(i)) = self.at else { return None };
+        let (At::Needs(i) | At::There(i) | At::Write(i) | At::Compare(i)) = self.at else { return None };
         place(job, i)
     }
 
@@ -60,7 +71,11 @@ impl Lead {
                 Ok(Some(ask)) => return Led::Ask(ask),
                 Ok(None) => None,
                 Err(why) => {
-                    let state = place.map_or(State::Untouched, |at| state(at.part, job.loader_is_damaged()));
+                    let state = match (job.work, place) {
+                        (Work::Pieces(_), _) if self.wrote => State::MayNotStart,
+                        (Work::Pieces(_), _) | (_, None) => State::Untouched,
+                        (_, Some(at)) => state(at.part, job.loader_is_damaged()),
+                    };
                     Some(Stopped { at: place, why, state })
                 }
             },
@@ -87,6 +102,16 @@ impl Lead {
                 Ok(self.write(job, i))
             }
             (At::Needs(_), Answer::Holds(false)) => Err(Why::NotWhole),
+            (At::There(i), Answer::Holds(true)) => {
+                let i = *i + 1;
+                Ok(self.start(job, i))
+            }
+            (At::There(i), Answer::Holds(false)) => {
+                let i = *i;
+                Ok(self.write(job, i))
+            }
+            (At::All, Answer::Holds(true)) => Ok(None),
+            (At::All, Answer::Holds(false)) => Err(Why::Changed),
             (At::Write(i), Answer::Done) => {
                 let i = *i;
                 self.at = At::Compare(i);
@@ -106,6 +131,14 @@ impl Lead {
 
     /// Begins with a write: first what has to be whole before it. `None` after the last one.
     fn start<'a>(&mut self, job: &Job<'a>, i: usize) -> Option<Ask<'a>> {
+        if let Work::Pieces(all) = job.work {
+            let Some(piece) = job.write(i) else {
+                self.at = At::All;
+                return Some(Ask::Compare { offset: 0, bytes: all });
+            };
+            self.at = At::There(i);
+            return Some(Ask::Compare { offset: piece.offset, bytes: piece.bytes });
+        }
         let Some(needs) = job.write(i)?.needs else { return self.write(job, i) };
         self.at = At::Needs(i);
         Some(Ask::Compare { offset: needs.offset, bytes: &needs.bytes })
@@ -114,6 +147,7 @@ impl Lead {
     fn write<'a>(&mut self, job: &Job<'a>, i: usize) -> Option<Ask<'a>> {
         let write = job.write(i)?;
         self.at = At::Write(i);
+        self.wrote = true;
         Some(Ask::Write { offset: write.offset, bytes: write.bytes })
     }
 }
@@ -134,6 +168,10 @@ impl<'a> Job<'a> {
                 let (offset, bytes) = (write.offset, write.bytes.as_slice());
                 Some(Write { part: Some(write.part), offset, bytes, needs: write.needs.as_ref() })
             }
+            Work::Pieces(bytes) => {
+                let bytes = bytes.chunks(PIECE).nth(i)?;
+                Some(Write { part: None, offset: u32::try_from(i * PIECE).ok()?, bytes, needs: None })
+            }
             Work::Whole(bytes) => (i == 0).then_some(Write { part: None, offset: 0, bytes, needs: None }),
         }
     }
@@ -142,6 +180,7 @@ impl<'a> Job<'a> {
         match self.work {
             Work::List(_, steps) => steps.count(),
             Work::Whole(_) => 1,
+            Work::Pieces(bytes) => bytes.len().div_ceil(PIECE),
         }
     }
 

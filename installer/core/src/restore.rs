@@ -97,6 +97,12 @@ pub fn between(backup: &Description, holds: &Report, to: Target) -> Result<(), R
     }
 }
 
+/// Whether nothing stands against this reader but what a restore repairs.
+#[must_use]
+pub fn may_be_written(reader: &Report) -> bool {
+    reader.chip.is_some() && beyond_the_table(reader).is_empty()
+}
+
 /// The reasons to refuse that a new table does not take away.
 pub(crate) fn beyond_the_table(reader: &Report) -> Vec<Refusal> {
     reader.refusals.iter().filter(|r| !r.is_of_the_table()).cloned().collect()
