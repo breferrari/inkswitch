@@ -114,6 +114,7 @@ test("a backup of another reader is not written, and nobody is told an address",
   await type(page, "yes");
   await has(page, "Nothing was restored");
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
   assert.ok(!restarted(chip));
   const said = await page.run(text);
   assert.match(said, /nothing was written to your reader.*This backup is from another reader/i);
@@ -129,6 +130,7 @@ test("a reader that does not give its address gets nothing, and the page names t
   await type(page, "yes");
   await has(page, "Nothing was restored");
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
   assert.ok(!restarted(chip));
   assert.match(await page.run(text), /nothing was written to your reader.*command line can restore the same two files/);
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
@@ -150,6 +152,7 @@ test("what is no backup for it is refused, and so is any other word than yes", a
   await click(page, "Not now");
   await has(page, "Nothing was restored");
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
+  assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
   assert.ok(!restarted(chip));
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });

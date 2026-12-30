@@ -68,6 +68,7 @@ export const drawOtherModel = (name, { stop, reasons }, { save, restore, leave }
 export const drawRepair = (name, found, { restore, leave }) => [
   ...drawReason(name, found),
   element("p", {}, "Do you have a backup of this very reader? That can bring it back. If a restore was cut off, give the same two files again."),
+  element("p", { className: "soft" }, "With Not now your reader stays as it is and seems frozen: its keys do nothing until you start it by hand."),
   element("div", { className: "actions" }, element("button", { type: "button", className: "go", onclick: restore }, "Restore a backup"), element("button", { type: "button", className: "alt", onclick: leave }, "Not now")),
 ];
 

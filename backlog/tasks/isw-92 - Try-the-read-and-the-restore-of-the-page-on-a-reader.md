@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-30T17:41:24Z'
+updated_date: '2026-12-30T17:49:35Z'
 field_updated_at:
-  content: '2026-12-30T17:41:24.995Z'
+  content: '2026-12-30T17:49:35.456Z'
 labels:
   - phase-4
   - US2
@@ -57,4 +57,6 @@ To see in this try, from the build of the restore:
 - How long the comparison of all 16 MB at the end takes. The page calls it a moment.
 
 If connecting after a cut fails because the wait of 1.5 seconds is too short: look whether the library can send one sync and wait some seconds for its answer, in place of a longer wait.
+
+Also to see: what the reader does when the cable goes while the stub runs. It may stay on with its battery, or turn off at once. The words after a cut depend on it.
 <!-- SECTION:NOTES:END -->

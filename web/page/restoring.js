@@ -8,6 +8,7 @@ import { sentence } from "./sentence.js";
 
 const button = (text, onclick, className = "alt") => element("button", { type: "button", className, onclick }, text);
 const actions = (...all) => element("div", { className: "actions" }, all);
+const FROZEN = "Your reader seems frozen now: its screen stays as it is, and its keys do nothing until you start it by hand.";
 const DONT_USE = "Don't use your reader until the restore has ended. A firmware that starts in between would work with settings that don't belong to it, and could change files on the card.";
 
 export function drawGive(model, { take, leave }, said) {
@@ -73,6 +74,7 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
       reasons,
       element("p", {}, "Was an earlier restore cut off? Then don't use your reader yet: start again, and give the same two files."),
       failed ? element("p", {}, "If it stops here again, the ", element("a", { href: COMMAND_LINE }, "command line"), " can restore the same two files.") : null,
+      element("p", {}, FROZEN),
       ...rest(told, again),
     ];
   }
@@ -80,7 +82,7 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
     element("h1", {}, "The restore was cut off"),
     element("p", {}, element("b", {}, "Your reader may not start now. That can be mended.")),
     reasons,
-    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again, connect, and give the same two files. The page writes what is still missing."),
+    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again, connect, and give the same two files. The page writes what is still missing. Do it soon: your reader stays awake, and with an empty battery it turns off and may start by itself later."),
     element("p", {}, DONT_USE),
     element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and give the two files."),
     actions(button("Start again", again, "go")),
