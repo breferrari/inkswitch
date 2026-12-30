@@ -25,7 +25,7 @@ Hold Power and both side keys for 5 seconds while Licorice starts. "Flash from S
 
 ## The system font
 
-Settings, Display, System font, Install from storage. Licorice takes only files of its own format, XTSF, from the folders `fonts`, `font` and `Pushed Fonts`. A pack of 2 MB was made for this try, with the header that Licorice checks and with nothing to draw. It starts with the letters `XTSF`, and an image of a firmware with the byte 0xE9, so the slot no longer looks like a firmware.
+Settings, Display, System font, Install from storage. Licorice takes only files of its own format, XTSF, from the folders `fonts`, `font` and `Pushed Fonts`. A pack of 2 MB was made for this try, with the header that Licorice checks and with nothing to draw. It starts with the letters `XTSF`. An image of a firmware starts with the byte 0xE9. So the slot no longer looks like a firmware.
 
 - "Install" starts at once, without a question. The pack was then in the other slot, byte for byte, from its first byte. Behind it the rest of CrossPoint was still there, which is of no use.
 - After a reset the menu shows that slot as **Empty**. `inkswitch add` takes such a slot as it takes an empty one: [a test](../../installer/core/tests/add.rs) goes through its writes, with a cut after each.

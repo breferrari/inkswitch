@@ -38,8 +38,10 @@ On 2026-12-30. A note of facts, for ISW-100. Whether `install` takes this table 
 | Firmware | Looks for | Older table | inkswitch's table |
 |---|---|---|---|
 | Stock, 26102901 | the name `littlefs`, and `spiffs` if there is none (the two names lie side by side in the app, and the runs below fit) | found | found |
-| CrossPoint 2.1.0 | the type 0x82, by any name (`C`, `lib/EpdFont/FlashBlobCache.cpp`). It needs 384 KB there, and there are 80 | found, and not used: with too little room it erases and writes nothing | the same. With the newer table as shipped it does not find it at all |
-| CrossInk 2.1.0 | the name `spiffs`: [see the proof](../proofs/two-firmwares-one-card.md) | found | not found, as on every reader with inkswitch today |
+| CrossPoint 2.1.0 | nothing on an X4 Pro. Its cache for fonts looks for the type 0x82 (`C`, `lib/EpdFont/FlashBlobCache.cpp`), and it is left out of a build for a reader with PSRAM, as the X4 Pro is | not looked for | not looked for |
+| CrossInk 2.1.0 | the name `spiffs`: [see the proof](../proofs/two-firmwares-one-card.md) | found, and at 80 KB too small for what it keeps there | not found, as on every reader with inkswitch today |
+
+In both cases CrossInk keeps its languages and hyphenation in a file on the card, `/.crosspoint/asset-cache.bin`. It makes that file when the owner first installs such a pack ([AssetCacheStorage.cpp](https://github.com/uxjulia/CrossInk/blob/1a79aeb7d328e44574613245a56668b8608ec906/lib/AssetCacheStorage/AssetCacheStorage.cpp)). Read in the source, and not tried.
 
 ## The stock firmware with each name, in the emulator
 
