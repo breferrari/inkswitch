@@ -1,6 +1,7 @@
 //! The order of the writes: after each of them something whole starts, but after those of the loader and the table.
 //!
 //! The firmware that starts meanwhile is the anchor. A write goes to the other slot, and then that one can be the anchor.
+use crate::apart;
 use crate::held::List;
 use crate::install::{Built, InstallRefusal};
 use crate::list::{self, Firmware, Places};
@@ -200,7 +201,6 @@ pub(crate) struct Sold<'a> {
 pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Order<'a>, InstallRefusal> {
     let refused = || InstallRefusal::Profile;
     let Sold { profile, places, built, runs, .. } = *sold;
-    let table = table::build(&profile.installed).ok_or_else(refused)?;
     let there = |slot: u8| sold.firmwares.iter().find(|f| f.from == slot);
     let [first_name, second_name] = &sold.names;
     let named = |name: &String, sha256| Identity { name: name.clone(), version: String::new(), sha256 };
@@ -273,6 +273,10 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
     // In between, our loader meets the shipped table, which it starts like any other loader. The other way round, the
     // shipped loader would meet our table, and nobody saw that.
     order.write(Part::Loader, 0, list::loader(profile, built)?, None);
+    // With one firmware the empty slot is there for its updates. With two, each would write its own over the other.
+    let two = later.is_some() || order.slots.iter().all(Option::is_some);
+    let parts = if two { apart::marked(&profile.installed) } else { profile.installed.clone() };
+    let table = table::build(&parts).ok_or_else(refused)?;
     order.write(Part::Table, crate::check::TABLE_AT, table, None);
 
     if let Some(new) = later {

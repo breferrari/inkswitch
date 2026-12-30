@@ -6,11 +6,11 @@ mod support;
 use inkswitch_core::add::{check_name, plan, AddRefusal, Addition, Held, Released};
 use inkswitch_core::record::{decode, encode, Record, Sector};
 use inkswitch_core::steps::{Part, Write};
-use inkswitch_core::{inside, Inkswitch};
+use inkswitch_core::{inside, table, Inkswitch};
 use support::made::{
     after, backup, built, entry, firmware, images, installed, named, seal, undone, FIRST, NEW_SECOND, OTADATA,
 };
-use support::{profile, Reader};
+use support::{installed_table, marked_table, profile, Reader};
 
 const RECORD: usize = 0xFC_E000;
 const SLOTS: [usize; 2] = [FIRST, NEW_SECOND];
@@ -413,4 +413,47 @@ fn a_name() {
     assert_eq!(own("its-own").suggested(rules).as_deref(), Some("its-own"));
     assert_eq!(own("a_library").suggested(rules).as_deref(), Some("Known"));
     assert_eq!(own("a_library").suggested("library \"a_library\"").as_deref(), None);
+}
+
+/// A reader from before the mark, or with one firmware, gets it as the last write. Cut before that, both firmwares start.
+#[test]
+fn it_marks_both_slots_at_the_end() {
+    let (_, mut old) = installed([true, true], 0);
+    old[0x8000..0x8C00].copy_from_slice(&installed_table());
+    let (_, one) = installed([true, false], 0);
+    assert!(one[0x8000..0x8C00] == installed_table()[..], "one firmware keeps the empty slot for its updates");
+    for now in [old, one] {
+        let got = addition(&now, Some(1)).unwrap();
+        let (last, before) = writes(&got).split_last().unwrap();
+        assert!(got.marks && last.part == Part::Table && before.iter().all(|w| w.part != Part::Table));
+        let flash = after(&now, writes(&got));
+        assert!(flash[0x8000..0x8C00] == marked_table()[..]);
+        assert_eq!(inside(&[profile()], "ESP32-S3", flash.clone()).inkswitch, Some(Inkswitch::Whole));
+        // A second one goes over the first without a write of the table.
+        let again = addition(&flash, Some(0)).unwrap();
+        assert!(!again.marks && writes(&again).iter().all(|w| w.part != Part::Table));
+        // A run after a cut inside the table goes on there.
+        let mut cut = after(&now, before);
+        for part in [0, 40, 256] {
+            cut[0x8000..0x9000].fill(0xFF);
+            cut[0x8000..0x8000 + part].copy_from_slice(&last.bytes[..part]);
+            assert_eq!(got.steps.done(&backup(&now), &cut), Some(before.len()), "cut at {part}");
+        }
+    }
+}
+
+/// The small partition keeps the type it has on this reader: only the flags and the checksum change.
+#[test]
+fn the_mark_changes_nothing_else_in_the_table() {
+    let (_, mut now) = installed([true, false], 0);
+    let mut parts = table::parse(&now[0x8000..0x8C00], 16 << 20).partitions;
+    parts.iter_mut().find(|p| p.label == "littlefs").unwrap().subtype = 0x82;
+    let bytes = table::build(&parts).unwrap();
+    now[0x8000..0x8000 + bytes.len()].copy_from_slice(&bytes);
+    let flash = after(&now, writes(&addition(&now, None).unwrap()));
+    let got = table::parse(&flash[0x8000..0x8C00], 16 << 20).partitions;
+    for (was, is) in parts.iter().zip(&got) {
+        assert_eq!(is, &table::Partition { readonly: was.kind == 0 && was.subtype >= 0x10, ..was.clone() });
+    }
+    assert_eq!(parts.len(), got.len());
 }

@@ -7,6 +7,7 @@
 
 pub mod add;
 mod answers;
+pub mod apart;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
 mod bytes;

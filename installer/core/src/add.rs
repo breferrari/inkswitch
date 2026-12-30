@@ -4,8 +4,9 @@ use std::ops::Range;
 
 use sha2::{Digest, Sha256};
 
+use crate::apart::{self, Keeps};
 use crate::backup::CheckedBackup;
-use crate::check::{inside, is_menu};
+use crate::check::{inside, is_menu, TABLE_AT};
 use crate::chip::id_of;
 pub use crate::held::Held;
 use crate::held::{self, latest, name, steps, whole, List};
@@ -20,6 +21,8 @@ use crate::report::{Inkswitch, Refusal, Report, Slot};
 use crate::revisions::Revisions;
 use crate::setup::{self, New, Order, Standing, Stuck, Whole};
 use crate::steps::Steps;
+
+const SECTOR: u32 = 4096;
 
 /// Why there is no plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -126,6 +129,7 @@ pub struct Released {
     own_name: String,
     /// The version there.
     own_version: String,
+    keeps: Keeps,
 }
 
 impl Released {
@@ -173,6 +177,7 @@ impl Released {
             sha256: image.sha256,
             own_name: details.name.clone(),
             own_version: details.version.clone(),
+            keeps: Keeps::of(&image),
         })
     }
 
@@ -180,6 +185,12 @@ impl Released {
     #[must_use]
     pub fn has_hash(&self) -> bool {
         self.sha256.is_some()
+    }
+
+    /// Whether it leaves a slot alone that is marked as read-only.
+    #[must_use]
+    pub fn keeps(&self) -> Keeps {
+        self.keeps
     }
 
     /// The image, without what a tool filled up behind it.
@@ -236,6 +247,10 @@ pub struct Addition {
     pub chosen: Option<u8>,
     /// Whether the names that the owner gave could be read.
     pub named: bool,
+    /// Whether the slots are marked as read-only with this. `false` if they are already.
+    pub marks: bool,
+    /// Whether the firmware that stays leaves such a slot alone.
+    pub stays_keeps: Keeps,
     /// What is written.
     pub steps: Steps,
     /// Where the slot is in the flash.
@@ -344,9 +359,20 @@ pub fn plan(
         Stuck::NothingToStart(_) | Stuck::Profile => refused.clone(),
     })?;
 
+    // The last write, so that whatever is cut before it leaves two firmwares that start. One cut inside it needs the backup.
+    let mark = apart::write(profile, backup.flash()).ok_or(refused.clone())?;
+    let marks = mark.is_some();
+    order.list.writes.extend(mark);
+    let stays_keeps = match content(other).map(|slot| &slot.content) {
+        Some(Content::Image(image)) => Keeps::of(image),
+        _ => Keeps::Unknown,
+    };
+
     let ranges = [&places.otadata, &places.slots[0], &places.slots[1], &places.record].map(|p| (p.offset, p.size));
+    let table = (TABLE_AT, SECTOR);
+    let ranges = [ranges[0], ranges[1], ranges[2], ranges[3], table];
     let steps = steps(order.list.writes, &ranges, &places.record, profile.flash_bytes).ok_or(refused)?;
-    Ok(Addition { slot, stays, goes, goes_whole, chosen, named, steps, room })
+    Ok(Addition { slot, stays, goes, goes_whole, chosen, named, marks, stays_keeps, steps, room })
 }
 
 /// A record for a reader whose own one cannot be read. It knows the firmware that stays, by the name that it has itself.

@@ -11,7 +11,7 @@ use inkswitch_core::record::{self, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
 use support::made::{after, backup, built, described, firmware, named, seal, sold, undone, FIRST, NEW_SECOND};
-use support::{installed_table, profile, repository, Reader};
+use support::{installed_table, marked_table, profile, repository, Reader};
 
 fn planned(reader: &Reader, names: &[&str]) -> Result<Plan, InstallRefusal> {
     let names: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
@@ -76,7 +76,10 @@ fn the_order_for_each_reader() {
         for (at, image) in [FIRST, NEW_SECOND].into_iter().zip(&images) {
             assert_eq!(&flash[at..at + image.len()], *image, "{name}");
         }
-        assert_eq!(flash[0x8000..0x8C00], installed_table()[..], "{name}: the table that ESP-IDF's tool makes");
+        // With two firmwares both slots are marked, so that neither is written over by the other's update.
+        let two = slots.iter().all(Option::is_some);
+        let table = if two { marked_table() } else { installed_table() };
+        assert!(flash[0x8000..0x8C00] == table[..], "{name}: not the table that ESP-IDF's tool makes");
         let report = inside(&[profile()], "ESP32-S3", flash.clone());
         assert_eq!(
             (report.inkswitch, report.refusals, report.notes),
