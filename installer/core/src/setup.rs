@@ -82,6 +82,9 @@ pub struct Setup {
     pub start: u8,
     /// What starts if the write with the same number is cut. A cut in the loader or the table needs USB.
     pub anchors: Vec<Anchor>,
+    /// The writes, by their number from 0 on, that leave a firmware to inkswitch's loader which was not seen to work there. It
+    /// is whole and it starts, but its owner may need the backup over USB.
+    pub doubtful: Vec<usize>,
     /// The original loader and table, to be saved before the first write, on a reader without inkswitch.
     pub originals: Option<Vec<u8>>,
     /// What is written.
@@ -222,8 +225,15 @@ pub fn plan(
     let goes = goes.map(|n| n.name.clone()).collect();
 
     let anchors = order.anchors.clone();
+    // Until our loader is there, it starts as it always did.
+    let ours_from = order.list.writes.iter().position(|w| w.part == Part::Loader).map_or(0, |at| at + 1);
+    let is_doubtful = |a: &Anchor| {
+        a.standing != Standing::New
+            && unnamed.get(usize::from(if a.standing == Standing::Copied { runs } else { a.slot })) == Some(&true)
+    };
+    let doubtful = (0..).zip(&anchors).filter(|(i, a)| *i >= ours_from && is_doubtful(a)).map(|(i, _)| i).collect();
     let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?;
-    Ok(Setup { after, goes, broken, start, anchors, originals, steps })
+    Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, steps })
 }
 
 /// Refuses what may not be kept, not start after a cut, or not come.

@@ -8,8 +8,10 @@ The writes come from installer/core, so this needs cargo. It uses no reader and 
 A cut inside the loader or the table is not started: then a reader needs its backup, and the plan says so.
 """
 import argparse
+import hashlib
 import pathlib
 import sys
+import tomllib
 
 import add
 import flash
@@ -29,6 +31,8 @@ ON_BOTH = [
     (BOTH, 1, (True, True), 1),
 ]
 SOLD = ON_BOTH + [
+    (("unseen", "two"), 0, (True, True), 0),
+    (("unseen", None), 0, (True, True), 1),
     (FIRST, 0, (False, False), 0),
     (FIRST, 0, (False, True), 1),
     (FIRST, 0, (True, True), 1),
@@ -38,6 +42,7 @@ SOLD = ON_BOTH + [
     (SECOND, 1, (True, True), 0),
 ]
 THERE = ON_BOTH + [
+    (("unseen", "two"), 0, (True, True), 0),
     (FIRST, 0, (False, True), 1),
     (FIRST, 0, (True, True), 0),
     (SECOND, 1, (True, False), 0),
@@ -51,12 +56,32 @@ def words(kind, slots, runs, new, start):
     return f"{kind}, {has}, slot {runs + 1} runs: {gets}, slot {start + 1} starts"
 
 
+def unseen():
+    """The first test app with the name and the version of a firmware that releases.toml has as not seen to work. While it goes,
+    no record names it, and otadata still does: the loader and the menu meet the two as they differ."""
+    entry = next(n for f in tomllib.loads((flash.ROOT / "profiles/releases.toml").read_text())["firmware"]
+                 for n in f.get("not_seen_to_work", []))
+    image = bytearray(flash.BUILT["one"].read_bytes())
+    old = bytes(image[48:112])
+    new = entry["version"].encode().ljust(32, b"\0") + entry["app_name"].encode().ljust(32, b"\0")
+    image[48:112] = new
+    for a, b in zip(old, new):
+        image[-33] ^= a ^ b
+    image[-32:] = hashlib.sha256(image[:-32]).digest()
+    return entry["app_name"], bytes(image)
+
+
 CASES = {words(kind, *case): (kind, *case) for kind, cases in (("as sold", SOLD), ("with inkswitch", THERE)) for case in cases}
 
 
 def states(case, program, folder):
     """Each flash that a cut can leave: a name, the content, the firmware that has to start, and whether the menu opens."""
     kind, slots, runs, new, start = CASES[case]
+    if "unseen" in slots:
+        name, made = unseen()
+        (folder / "unseen.bin").write_bytes(made)
+        flash.BUILT[name] = folder / "unseen.bin"
+        slots = tuple(name if app == "unseen" else app for app in slots)
     content = install.as_sold(slots, (runs + 3, None))
     menu = kind == "with inkswitch"
     if menu:

@@ -470,6 +470,8 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
         assert!(with([&other, bad], false, both).is_ok());
         // In the first slot it is the anchor, until the second one is whole. No record names it.
         let got = with([bad, &other], true, both).unwrap();
+        let parts: Vec<Part> = got.doubtful.iter().map(|i| writes(&got)[*i].part).collect();
+        assert_eq!(parts, [Part::Table, Part::Choice(1)], "our loader starts it then");
         let (_, mut flash) = installed([false, true], 1);
         flash[RECORD..RECORD + 0x2000].fill(0xFF);
         flash[FIRST..FIRST + bad.len()].copy_from_slice(bad);
@@ -496,6 +498,8 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
             Data { known, rules: "" },
         )
         .unwrap();
+        assert_eq!(got.doubtful.first(), Some(&0));
+        assert!(got.doubtful.iter().all(|i| got.anchors[*i].slot == 0), "{:?}", got.doubtful);
         for write in writes(&got) {
             write.apply(&mut there);
             let names_it = record(&there).is_some_and(|r| r.chosen == 0) && there[FIRST..].starts_with(bad);

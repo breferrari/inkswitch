@@ -18,7 +18,7 @@ use inkswitch_core::install::{self, Built};
 use inkswitch_core::lead::{Answer, Ask, Job, Lead, Led, Look, Looked, State, Work};
 use inkswitch_core::setup::{self, Choice, Data, Wish};
 use inkswitch_core::steps::Steps;
-use inkswitch_core::{inside, remove, update, Profile, Revisions};
+use inkswitch_core::{inside, releases, remove, update, Profile, Revisions};
 
 /// The flash is made and not read, so it stands for the backup and for the reader.
 fn backup(profile: &Profile, flash: Vec<u8>) -> Result<CheckedBackup, Box<dyn Error>> {
@@ -80,7 +80,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let [what, profile, out, flash, rest @ ..] = args.as_slice() else {
         return Err("see the head of this file".into());
     };
-    let read = |file: &str| fs::read_to_string(Path::new(profile).join(file));
+    let folder = Path::new(profile);
+    let read = |file: &str| fs::read_to_string(folder.join(file));
     let profile = Profile::parse(&read("reader.toml")?, &read("partitions.csv")?)?;
     let flash = fs::read(flash)?;
     let now = backup(&profile, flash.clone())?;
@@ -115,8 +116,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             let [first, second] = &new;
             let choice = |new, name| Option::map_or(new, Choice::Keep(Some(name)), |new| Choice::New(new, name));
             let choices = [choice(first.as_ref(), first_name), choice(second.as_ref(), second_name)];
+            let known = releases::releases(&read("../releases.toml")?, std::slice::from_ref(&profile.model))?;
             let wish = Wish { choices, start: start.parse()? };
-            let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &[], rules: "" })?;
+            let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &known, rules: "" })?;
             let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
             fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;
             setup.steps
