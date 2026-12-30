@@ -2,7 +2,7 @@
 import init, { Check, Lists, models, releases } from "../rules/rules.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
-import { look, lookCloser, madeForAnother } from "../reader/look.js";
+import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
 import { drawFound, drawLooking, drawLost, drawStop, drawStopped, rest } from "./connect.js";
@@ -93,7 +93,7 @@ async function connect(model, again) {
         if (stopped) throw new Error("stopped");
         read(...how);
       };
-      const overview = await lookCloser(reader, check, progress), stop = await compare(model, overview, tell);
+      const overview = await lookCloser(reader, check, progress), stop = await compare(model, check, overview, tell);
       if (!stop.stop) {
         const next = { save: () => save(session), leave: async () => show(drawStopped(await leave(), again)) };
         return show(drawFound(model.name, found, overview, stop.checked, next));
@@ -107,13 +107,15 @@ async function connect(model, again) {
 }
 
 /** What GitHub's lists say of the firmwares. Gives a stop, or whether the lists came. */
-async function compare(model, overview, tell) {
+async function compare(model, check, overview, tell) {
   // The start of the flash was read before, so this does not happen. If it did, an empty list would say nothing.
   if (!overview.slots.length) return { stop: "damaged", reasons: [] };
   const lists = new Lists(model.brand, model.name);
   tell("Asking GitHub which files were made for other models.");
-  const checked = await fill(lists), other = madeForAnother(overview.slots, lists);
-  return other ? { stop: "other-model", reasons: [`it is the file ${other}`] } : { checked };
+  const checked = await fill(lists);
+  check.compare(lists);
+  const found = check.found();
+  return found.stop ? found : { checked };
 }
 
 start().catch((error) => place("step").replaceChildren(note(`The page could not start (${error?.message ?? error}). Load it again.`)));

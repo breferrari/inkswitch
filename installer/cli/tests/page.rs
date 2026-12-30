@@ -13,7 +13,8 @@ use bench::{has, port, Bench};
 use inkswitch::End;
 use inkswitch_core::backup::{Description, Hashes};
 use inkswitch_core::crc32;
-use inkswitch_web::{Backup, Check, Found, Question};
+use inkswitch_web::{Backup, Check, Found, Lists, Question};
+use support::made::{firmware, sold};
 use support::{earlier_table, repository, table, Reader, FUSES};
 
 fn made(mut reader: Reader, change: impl Fn(&mut Reader)) -> Reader {
@@ -191,6 +192,43 @@ fn checked(reader: &Reader) -> Check {
         check.answer(sent(reader, &question));
     }
     check
+}
+
+#[test]
+fn a_firmware_that_was_released_for_another_model_stops_the_rules_too() {
+    let image = firmware("a firmware", 5000);
+    let reader = made(sold([None, Some(&image)], [None, None]), |_| {});
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let mut check = checked(&reader);
+    let lists = |digest: &str| {
+        let mut lists = Lists::new(&model.brand, &model.name).unwrap();
+        let repository = lists.wanted().remove(0);
+        // A file counts as another model's only beside one for this model. The pattern is from the data.
+        let data = fs::read_to_string(support::repository().join("profiles/releases.toml")).unwrap();
+        let line = data.lines().skip_while(|l| !l.contains(&repository)).find(|l| l.starts_with("files")).unwrap();
+        let ours = line.split('"').nth(3).unwrap().replace('*', "9");
+        lists.add(&repository, "9", &ours, 1000.0, &format!("sha256:{}", "a".repeat(64)));
+        lists.add(&repository, "9", "other-9.bin", 5000.0, digest);
+        lists
+    };
+    let released = lists(&format!("sha256:{}", Hashes::of(&image).sha256));
+    check.compare(&released);
+    assert_eq!(check.found().unwrap().stop, None, "nothing is known of the slots yet");
+    check.look_closer();
+    while let Some(question) = check.next() {
+        check.answer(sent(&reader, &question));
+    }
+    check.compare(&lists(&format!("sha256:{}", "0".repeat(64))));
+    assert_eq!(check.found().unwrap().stop, None);
+    assert!(check.backup(TOOL, "2027-01-31").is_some());
+
+    check.compare(&released);
+    let found = check.found().unwrap();
+    assert_eq!(
+        (found.stop.as_deref(), found.reasons),
+        (Some("other-model"), vec!["it is the file other-9.bin".to_owned()])
+    );
+    assert!(check.backup(TOOL, "2027-01-31").is_none(), "nothing follows on this reader");
 }
 
 #[test]

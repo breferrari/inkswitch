@@ -51,12 +51,3 @@ export async function ask(reader, check, before = () => {}, progress = () => {})
     check.answer(bytes);
   }
 }
-
-/** The name of the file that is in a slot, if it was released for another model. */
-export function madeForAnother(slots, lists) {
-  for (const { sha256 } of slots) {
-    const name = sha256 && lists.for_another(sha256);
-    if (name) return name;
-  }
-  return null;
-}
