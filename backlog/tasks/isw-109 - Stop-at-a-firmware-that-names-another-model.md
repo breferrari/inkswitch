@@ -4,9 +4,9 @@ title: Stop at a firmware that names another model
 status: To Do
 assignee: []
 created_date: '2026-12-30T03:47:51Z'
-updated_date: '2026-12-30T03:49:18Z'
+updated_date: '2026-12-30T11:16:48Z'
 field_updated_at:
-  content: '2026-12-30T03:49:18.555Z'
+  content: '2026-12-30T11:16:48.254Z'
 labels:
   - phase-3
   - US1
@@ -38,6 +38,12 @@ For FR-004 and "Connect" in plan.md. Added after the maintainer approved the lis
 - [ ] #4 The marks are data, with where each was seen
 - [ ] #5 The task says what counts as a mark, and a test has a firmware with two marks, and one with a model's name only in a text
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Looked at on 2026-12-30: dsn device of dessen-cli tells readers apart by chip and, for one model, by the partition table. It cannot tell the X4C from the X4 Pro, so the mark in the firmware stays the best that is known. The same mark can be looked for in a file that an owner gives: a file with the mark of another model could be stopped even if it is in no list. That is a proposal, for the maintainer.
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 
