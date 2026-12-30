@@ -1,7 +1,7 @@
 // The page: asks for the port, shows how the read went, and compares. What it says of the flash are sums and times alone.
 import * as library from "./node_modules/esptool-js/bundle.js";
 import { md5 } from "./node_modules/esptool-js/lib/md5.js";
-import { Reader, hex } from "./reader.js";
+import { Reader, hex } from "./reader/reader.js";
 
 const SIZE = 0x1000000, ESPRESSIF = 0x303a;
 const $ = id => document.getElementById(id);
@@ -25,7 +25,7 @@ function differences(one, other) {
 
 async function run(port) {
   const way = document.querySelector("input[name=way]:checked").value, began = performance.now();
-  const reader = new Reader(library, port, { way });
+  const reader = new Reader({ ...library, md5 }, port, { way });
   const seconds = from => `${((performance.now() - from) / 1000).toFixed(1)} s`;
   let connected = false, restarted = false, ended = "Done.";
   row("Way", way === "small" ? "packets of 256 bytes" : "the library's");

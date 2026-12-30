@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as library from "esptool-js";
-import { guard } from "./reader.js";
+import { guard } from "../../web/reader/guard.js";
 
 const READS = [0x05, 0x06, 0x07, 0x08, 0x0a, 0x0d, 0x13, 0x14, 0xd2];
 
@@ -53,4 +53,64 @@ test("the library's own ways to write or erase are refused", async () => {
     await assert.rejects(async () => way(loader), name === "writeFlash" ? Error : /refused/, name);
     assert.equal(sent.length, 0, name);
   }
+});
+
+// The registers of the flash's controller, as esptool uses them for `flash-id`.
+const USER = 0x60002018, USER2 = 0x60002020;
+const ASKED = [[0x60002028, 23], [USER, 0x90000000], [USER2, 0x7000009f], [0x60002058, 0], [0x60002000, 0x40000]];
+
+/** A chip that answers register commands. `cut` ends the connection at that write. */
+function answering({ cut = Infinity, busy = 0 } = {}) {
+  const written = [], registers = new Map([[USER, 0x80000000], [USER2, 0x70000000]]);
+  const word = (data, at) => new DataView(data.buffer, data.byteOffset).getUint32(at, true);
+  // Under the guard: it took the library's own way to send when it was made.
+  const inner = new library.ESPLoader({ transport: { getInfo: () => "" }, baudrate: 115200, terminal: { clean() {}, writeLine() {}, write() {} } });
+  inner.command = async (code, data) => {
+    if (code === 0x0a) {
+      const at = word(data, 0);
+      if (at === 0x60002000) return [busy-- > 0 ? 0x40000 : 0, new Uint8Array(2)];
+      return [at === 0x60002058 ? 0x1840c8 : registers.get(at), new Uint8Array(2)];
+    }
+    if (written.length === cut) throw new Error("the cable is out");
+    written.push([word(data, 0), word(data, 4)]); registers.set(word(data, 0), word(data, 4));
+    return [0, new Uint8Array(2)];
+  };
+  return { loader: guard(inner), written, registers };
+}
+
+test("the flash's id is asked with these writes alone, and what they changed is put back", async () => {
+  const { loader, written, registers } = answering({ busy: 2 });
+  assert.equal(await loader.flashId(), 0x1840c8);
+  assert.deepEqual(written, [...ASKED, [USER, 0x80000000], [USER2, 0x70000000]]);
+  assert.equal(registers.get(USER), 0x80000000);
+  assert.equal(registers.get(USER2), 0x70000000);
+  for (const [register, value] of ASKED) await assert.rejects(async () => loader.writeReg(register, value), /refused/);
+});
+
+test("wherever the question for the id is cut, the registers are closed after it", async () => {
+  for (let cut = 0; cut < ASKED.length + 2; cut++) {
+    const { loader, written } = answering({ cut });
+    await assert.rejects(loader.flashId(), /cable/);
+    assert.equal(written.length, cut);
+    for (const [register, value] of ASKED) await assert.rejects(async () => loader.writeReg(register, value), /refused/);
+  }
+  const { loader } = answering({ busy: 100 });
+  await assert.rejects(loader.flashId(), /no id/);
+  await assert.rejects(async () => loader.writeReg(...ASKED[4]), /refused/);
+});
+
+test("while the id is asked, another value, another order and another command are refused", async () => {
+  const other = [[USER2, 0x700000c7], [0x60002000, 1 << 22], [0x60002000, 0x40000]]; // erase the chip, erase it by the controller's own bit, ask too early
+  for (const [register, value] of other) {
+    const { loader, written } = answering(), write = loader.writeReg.bind(loader);
+    let count = 0;
+    loader.writeReg = (...one) => (++count === 3 ? write(register, value) : write(...one));
+    await assert.rejects(loader.flashId(), /refused/);
+    assert.deepEqual(written, ASKED.slice(0, 2));
+  }
+  const { loader, written } = answering(), write = loader.writeReg.bind(loader);
+  let count = 0;
+  loader.writeReg = async (...one) => { if (++count === 3) await loader.command(0x08, new Uint8Array(36)); return write(...one); };
+  await assert.rejects(loader.flashId(), /refused/);
+  assert.equal(written.filter(([register]) => register === 0x60002000).length, 0);
 });

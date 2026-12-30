@@ -1,7 +1,7 @@
 // Brings the flash of the test to a wanted state over a serial port of the browser. It connects as the reader does, and what it may write is up to gate.js.
 import { md5 } from "./node_modules/esptool-js/lib/md5.js";
 import { BLOCK, Gate, MARK_AT, SECTOR } from "./gate.js";
-import { Reader, hex } from "./reader.js";
+import { Reader, hex } from "./reader/reader.js";
 
 const PIECE = 0x10000; // written, then compared
 const PATIENCE = 30000; // ms: the begin may erase the whole piece before it answers
@@ -20,7 +20,7 @@ export class Writer {
   constructor(library, port, parts, options = {}) {
     this.#parts = parts.map(({ at, bytes }) => ({ at, bytes: Uint8Array.from(bytes) }));
     this.#gate = new Gate(this.#parts.map(({ at, bytes }) => ({ at, size: bytes.length })));
-    this.#reader = new Reader(library, port, { ...options, gate: this.#gate });
+    this.#reader = new Reader({ ...library, md5 }, port, { ...options, gate: this.#gate });
   }
 
   /** Where a piece was written. The others were right already. */

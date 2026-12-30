@@ -1,0 +1,159 @@
+//! The page and the command line look at the same readers and find the same. The page gets the chip's own bytes, and the
+//! command line the words of esptool.
+#![cfg(unix)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+mod bench;
+#[path = "../../core/tests/support/mod.rs"]
+mod support;
+
+use std::fs;
+
+use bench::{has, port, Bench};
+use inkswitch::End;
+use inkswitch_core::crc32;
+use inkswitch_web::{Check, Found, Question};
+use support::{earlier_table, repository, table, Reader, FUSES};
+
+fn made(mut reader: Reader, change: impl Fn(&mut Reader)) -> Reader {
+    // The revision that the stand-in for esptool names, v0.2, is in the lower part of this word.
+    reader.fuses[6] = Some(2 << 24 | 2 << 18);
+    change(&mut reader);
+    reader
+}
+
+/// What a chip sends for a question.
+fn sent(reader: &Reader, asked: &Question) -> Option<Vec<u8>> {
+    let from = asked.offset as usize;
+    match asked.kind.as_str() {
+        "security" => {
+            let info = reader.security?;
+            let mut all = info.flags.to_le_bytes().to_vec();
+            all.extend([info.crypt_count, 0, 0, 0, 0, 0, 0, 12]);
+            all.extend(info.chip_id.to_le_bytes());
+            all.extend([0; 4]);
+            Some(all)
+        }
+        "flash-id" => reader.flash_id.as_ref().map(|id| {
+            let [high, low] = id.device.to_be_bytes();
+            vec![id.manufacturer, high, low]
+        }),
+        "word" => {
+            assert!(![0x6000_7044, 0x6000_7048].contains(&asked.offset), "it asks for the reader's address");
+            let word = FUSES.iter().position(|f| *f == asked.offset).map_or(Some(0), |i| reader.fuses[i]);
+            word.map(|w| w.to_le_bytes().to_vec())
+        }
+        "flash" => {
+            let to = from + asked.length as usize;
+            assert!(to <= 0x9000 || from >= 0xE000, "it asks for the owner's settings");
+            (to <= reader.readable).then(|| reader.flash[from..to].to_vec())
+        }
+        other => panic!("{other}"),
+    }
+}
+
+fn looked(reader: &Reader) -> Found {
+    let model = inkswitch_web::models().unwrap().into_iter().find(|m| m.works).unwrap();
+    let mut check = Check::new(&model.brand, &model.name).unwrap();
+    let mut asked = Vec::new();
+    while let Some(question) = check.next() {
+        assert!(check.found().is_none() && !asked.contains(&question), "{question:?}");
+        assert_eq!(check.next(), Some(question.clone()), "the same one until it is answered");
+        check.answer(sent(reader, &question));
+        asked.push(question);
+    }
+    assert_eq!(asked[0].kind, "security");
+    check.found().unwrap()
+}
+
+/// By the public layout of the BOOX Picco, as another project read it from a retail unit:
+/// crosspoint-reader/crosspoint-reader, `partitions_picco.csv` at a4db019d43844f9bebd004af3215972273d163a8.
+fn table_of_a_picco() -> Vec<u8> {
+    table(&[
+        (1, 2, 0x9000, 0xC000, "nvs"),
+        (1, 0, 0x1_5000, 0x2000, "otadata"),
+        (0, 0, 0x2_0000, 0xC_0000, "safeboot"),
+        (0, 0x10, 0xE_0000, 0xE7_0000, "app"),
+        (1, 0x82, 0xF5_0000, 0x8_0000, "spiffs"),
+        (1, 3, 0xFD_0000, 0x1_0000, "coredump"),
+    ])
+}
+
+fn later_record() -> Vec<u8> {
+    let mut record = fs::read(repository().join("common/testdata/record-v1.bin")).unwrap();
+    record[4] = 2;
+    let crc = crc32(&record[..248]).to_le_bytes();
+    record[248..].copy_from_slice(&crc);
+    record
+}
+
+#[test]
+fn both_find_the_same_on_the_same_reader() {
+    let lock = |i: usize, bit: u32| move |r: &mut Reader| r.fuses[i] = Some(1 << bit);
+    let cases = [
+        ("as it is sold", made(Reader::as_sold(), |_| {}), None, "absent"),
+        ("with inkswitch", made(Reader::installed(), |_| {}), None, "whole"),
+        (
+            "without a menu app",
+            made(Reader::installed(), |r| r.flash[0xF5_0000..0xF5_1000].fill(0xFF)),
+            None,
+            "partial",
+        ),
+        ("fuses that are write-protected", made(Reader::as_sold(), |r| r.fuses[0] = Some(4)), None, "absent"),
+        ("secure boot", made(Reader::as_sold(), lock(2, 20)), Some("locked"), "absent"),
+        ("no download over USB", made(Reader::as_sold(), lock(3, 4)), Some("locked"), "absent"),
+        (
+            "a flag of the ROM",
+            made(Reader::as_sold(), |r| r.security.as_mut().unwrap().flags = 1),
+            Some("locked"),
+            "absent",
+        ),
+        ("a later record", made(Reader::installed(), |r| r.put(0xFC_E000, &later_record())), Some("newer"), "whole"),
+        ("another build's table", made(Reader::installed(), |r| r.put(0x8000, &earlier_table())), Some("newer"), ""),
+        (
+            "a table of another model",
+            made(Reader::as_sold(), |r| r.put(0x8000, &table_of_a_picco())),
+            Some("other-reader"),
+            "",
+        ),
+        ("a damaged table", made(Reader::as_sold(), |r| r.flash[0x8004] ^= 1), Some("damaged"), ""),
+        ("no table", made(Reader::as_sold(), |r| r.flash[0x8000..0x9000].fill(0xFF)), Some("damaged"), ""),
+    ];
+    for (name, reader, stop, inkswitch) in cases {
+        let found = looked(&reader);
+        assert_eq!(found.stop.as_deref(), stop, "{name}: {:?}", found.reasons);
+        assert_eq!(found.inkswitch.as_deref().unwrap_or_default(), inkswitch, "{name}");
+        assert_eq!(found.reasons.is_empty(), stop.is_none(), "{name}");
+
+        let (end, out, _) = Bench::new(&reader).check(&[port("/dev/reader")], &[]);
+        for words in found.reasons.iter().chain(&found.notes) {
+            has(&out, &[words]);
+        }
+        // For the command line a later record is a note of `check`, and the commands that write refuse it.
+        let refused = stop.is_some() && name != "a later record";
+        assert_eq!(end, if refused { End::Refusal } else { End::Success }, "{name}: {out}");
+    }
+}
+
+#[test]
+fn what_cannot_be_read_stops_it() {
+    let stop = |change: &dyn Fn(&mut Reader)| looked(&made(Reader::as_sold(), change)).stop;
+    assert_eq!(stop(&|r| (r.security, r.flash_id) = (None, None)).as_deref(), Some("no-answer"));
+    assert_eq!(stop(&|r| r.security = None).as_deref(), Some("locked"));
+    for i in 0..5 {
+        assert_eq!(stop(&|r| r.fuses[i] = None).as_deref(), Some("locked"), "{i}");
+    }
+    assert_eq!(stop(&|r| r.flash_id = None).as_deref(), Some("damaged"));
+    assert_eq!(stop(&|r| r.readable = 0).as_deref(), Some("damaged"));
+    assert_eq!(stop(&|r| r.security.as_mut().unwrap().chip_id = 5).as_deref(), Some("other-reader"));
+    assert_eq!(stop(&|r| r.flash_id.as_mut().unwrap().device = 0x4017).as_deref(), Some("other-reader"));
+}
+
+#[test]
+fn the_slots_say_where_their_firmware_lies() {
+    let slots = looked(&made(Reader::installed(), |_| {})).slots;
+    assert_eq!(
+        slots.iter().map(|s| (s.offset, s.length.is_some())).collect::<Vec<_>>(),
+        [(0x1_0000, true), (0x7B_0000, false)]
+    );
+}

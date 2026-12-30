@@ -1,6 +1,6 @@
-// Reads the flash of a reader over a serial port of the browser, and restarts it. It cannot write the flash: each command
-// goes through `guard`, which refuses all that this file does not need. The page and the test give it the library.
-import { md5 } from "./node_modules/esptool-js/lib/md5.js";
+// Talks to a reader over a serial port of the browser: what the rules ask to know, the flash, and a restart. It is the only file that
+// has the port, and each command goes through guard.js. Whoever makes a Reader gives it the library, with its md5.
+import { COMMAND, SUPER, WATCHDOG, guard } from "./guard.js";
 
 const PIECE = 0x40000; // the library copies all it has received at each packet, so a read is cut into pieces
 const TRIES = 3;
@@ -8,41 +8,10 @@ const PATIENCE = 5000; // ms without a packet
 // Never another one: it means nothing on the chip's own USB port, and the library may open the port again for it, which can reset the reader.
 const RATE = 115200;
 
-const COMMAND = {
-  memBegin: 0x05, memEnd: 0x06, memData: 0x07, // the stub, into the chip's memory
-  sync: 0x08, writeRegister: 0x09, readRegister: 0x0a, spiAttach: 0x0d, md5: 0x13, securityInfo: 0x14, readFlash: 0xd2,
-}
-
-// ESP32-S3 technical reference manual, "Low-power Management": the RTC watchdog and the super watchdog.
-const RTC = 0x60008000;
-const WATCHDOG = { config: RTC + 0x98, timeout: RTC + 0x9c, lock: RTC + 0xb0, key: 0x50d83aa1 };
-const SUPER = { config: RTC + 0xb4, lock: RTC + 0xb8, key: 0x8f1d312a, feedsItself: 0x80000000 };
-const REGISTERS = new Set([WATCHDOG.config, WATCHDOG.timeout, WATCHDOG.lock, SUPER.config, SUPER.lock]);
-
-/** Lets only those commands of the library through that read, start the stub, or set a watchdog. A `gate` may let some more pass, and the page that reads has none. */
-export function guard(loader, gate = null) {
-  const allowed = new Set(Object.values(COMMAND));
-  const send = loader.command.bind(loader);
-  loader.command = (code = null, data = new Uint8Array(0), ...rest) => {
-    if (code !== null && !allowed.has(code) && !gate?.check(code, data)) throw new Error(`refused: command 0x${code.toString(16)}`);
-    if (code === COMMAND.writeRegister) {
-      // One command may hold several writes, of 16 bytes each.
-      const words = new DataView(data.buffer, data.byteOffset, data.byteLength);
-      if (data.length === 0 || data.length % 16) throw new Error("refused: a register write of an unknown form");
-      for (let at = 0; at < data.length; at += 16) {
-        const address = words.getUint32(at, true);
-        if (!REGISTERS.has(address)) throw new Error(`refused: a write to 0x${address.toString(16)}`);
-      }
-    }
-    return send(code, data, ...rest);
-  };
-  return loader;
-}
-
 export const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 
 export class Reader {
-  #loader; #transport; #way; #failures = [];
+  #loader; #transport; #way; #md5; #failures = [];
 
   /** `way` is "library" for its own read, or "small" for packets of 256 bytes, one at a time. */
   constructor(library, port, { way = "library", reset = "default_reset", log = () => {}, gate = null } = {}) {
@@ -50,6 +19,7 @@ export class Reader {
     this.#transport = new library.Transport(port);
     this.#transport.trace = () => {};
     this.#loader = guard(new library.ESPLoader({ transport: this.#transport, baudrate: RATE, romBaudrate: RATE, terminal }), gate);
+    this.#md5 = library.md5;
     this.#loader.FLASH_READ_TIMEOUT = PATIENCE;
     this.#way = way;
     this.reset = reset;
@@ -58,9 +28,19 @@ export class Reader {
   get failures() { return this.#failures; }
 
   async connect() {
+    await this.detect();
+    await this.startStub();
+  }
+
+  /** Until this comes back, nothing was written to the chip, not even to a register: it may be another one. */
+  async detect() {
     await this.#loader.detectChip(this.reset);
     if (this.#loader.chip.CHIP_NAME !== "ESP32-S3") throw new Error(`this is an ${this.#loader.chip.CHIP_NAME}`);
     await this.#quietWatchdogs();
+  }
+
+  /** The stub reads the flash. It lies in the chip's memory and is gone with the next start. */
+  async startStub() {
     // To choose a stub, the library asks for the revision where the older ESP32 has it. The ESP32-S3 has nothing there.
     this.#loader.chip.getChipRevision = undefined;
     await this.#loader.runStub();
@@ -78,14 +58,22 @@ export class Reader {
 
   #register(address, value) { return this.#loader.writeReg(address, value); }
 
-  /** The bytes, each piece compared with the MD5 that the chip gives for what it sent. */
-  async read(size, progress = () => {}) {
+  /** The chip's flags, fuse counter and number, in 20 bytes. */
+  securityInfo() { return this.#loader.checkCommand("get security info", COMMAND.securityInfo, new Uint8Array(0), 0, 20, PATIENCE); }
+
+  /** A word of the chip's memory or fuses. */
+  async word(address) { return (await this.#loader.readReg(address)) >>> 0; }
+
+  flashId() { return this.#loader.flashId(); }
+
+  /** The bytes from `from` on, each piece compared with the MD5 that the chip gives for what it sent. */
+  async read(size, progress = () => {}, from = 0) {
     const all = new Uint8Array(size);
-    for (let at = 0; at < size; at += PIECE) {
-      const length = Math.min(PIECE, size - at);
+    for (let done = 0; done < size; done += PIECE) {
+      const at = from + done, length = Math.min(PIECE, size - done);
       for (let attempt = 1; ; attempt++) {
         try {
-          all.set(this.#way === "small" ? await this.#readSmall(at, length) : await this.#loader.readFlash(at, length), at);
+          all.set(this.#way === "small" ? await this.#readSmall(at, length) : await this.#loader.readFlash(at, length), done);
           break;
         } catch (error) {
           this.#failures.push(`0x${at.toString(16)}, try ${attempt}: ${error.message}`);
@@ -93,7 +81,7 @@ export class Reader {
           await this.#recover();
         }
       }
-      progress(at + length, size);
+      progress(done + length, size);
     }
     return all;
   }
@@ -117,7 +105,7 @@ export class Reader {
       got += packet.length;
       await this.#transport.write(loader._intToByteArray(got));
     }
-    const told = hex(await this.#transport.read(PATIENCE)), found = hex(md5(piece));
+    const told = hex(await this.#transport.read(PATIENCE)), found = hex(this.#md5(piece));
     if (told !== found) throw new Error(`the chip sent ${told}, and ${found} arrived`);
     return piece;
   }

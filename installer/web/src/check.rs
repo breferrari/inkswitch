@@ -1,0 +1,215 @@
+//! Looks at a connected reader: gives the next question, and at the end what was found.
+
+use inkswitch_core::image::Content;
+use inkswitch_core::{raw, Answers, FuseRegister, Inkswitch, Note, Operation, Profile, Refusal, Report, Step};
+use wasm_bindgen::prelude::wasm_bindgen;
+
+use crate::data;
+
+/// What to ask the chip. None of it can write its flash.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Question {
+    /// `security`: the ROM's 20 bytes of security information. `flash-id`: the three bytes that the flash chip answers.
+    /// `word`: four bytes at this address. `flash`: a range of the flash.
+    pub kind: String,
+    /// The address, or where the range begins. 0 for the other two.
+    pub offset: u32,
+    /// How many bytes the answer has.
+    pub length: u32,
+}
+
+#[derive(Clone, Copy)]
+enum Asked {
+    Security,
+    FlashId,
+    /// A word that says which revision the chip has. It belongs to the answer of [`Operation::FlashId`].
+    Revision(usize),
+    Of(Operation),
+}
+
+/// Looks at one reader, for the model that the owner picked.
+#[wasm_bindgen]
+pub struct Check {
+    profile: [Profile; 1],
+    answers: Answers,
+    asked: Option<Asked>,
+    chip: Option<u32>,
+    id: Option<u32>,
+    words: Vec<u32>,
+    report: Option<Report>,
+}
+
+#[wasm_bindgen]
+impl Check {
+    /// `brand` and `name` are those of a model that works.
+    ///
+    /// # Errors
+    /// For any other model: there is nothing to compare its reader with.
+    #[wasm_bindgen(constructor)]
+    pub fn new(brand: &str, name: &str) -> Result<Check, String> {
+        let profile = [data::profile(brand, name)?];
+        let (answers, words) = (Answers::default(), Vec::new());
+        Ok(Self { profile, answers, asked: None, chip: None, id: None, words, report: None })
+    }
+
+    /// The next question. `None` once all is known: then there is a [`Check::found`].
+    #[allow(clippy::should_implement_trait)]
+    pub fn next(&mut self) -> Option<Question> {
+        while self.asked.is_none() && self.report.is_none() {
+            match inkswitch_core::check(&self.profile, &self.answers) {
+                Step::Ask(Operation::SecurityInfo) => self.asked = Some(Asked::Security),
+                Step::Ask(Operation::FlashId) => self.asked = Some(Asked::FlashId),
+                Step::Ask(Operation::ReadFuse(register)) => match self.known(register) {
+                    Some(word) => self.answers.fuse(register, Some(word)),
+                    None => self.asked = Some(Asked::Of(Operation::ReadFuse(register))),
+                },
+                Step::Ask(operation) => self.asked = Some(Asked::Of(operation)),
+                Step::Done(report) => self.report = Some(*report),
+            }
+        }
+        self.asked.and_then(|asked| self.question(asked))
+    }
+
+    /// The answer to the last question, or nothing if the chip gave none. One of another length counts as none.
+    pub fn answer(&mut self, bytes: Option<Vec<u8>>) {
+        let Some(asked) = self.asked.take() else { return };
+        let word = |bytes: &[u8]| bytes.try_into().ok().map(u32::from_le_bytes);
+        match asked {
+            Asked::Security => {
+                let security = bytes.as_deref().and_then(raw::security_info);
+                self.chip = security.map(|s| s.chip_id);
+                self.answers.security(security);
+            }
+            Asked::FlashId => {
+                self.id = bytes.filter(|b| b.len() == 3).and_then(|b| word(&[b[0], b[1], b[2], 0]));
+                self.revision_or_end(self.id.is_some());
+            }
+            Asked::Revision(_) => {
+                let word = bytes.as_deref().and_then(word);
+                self.words.extend(word);
+                self.revision_or_end(word.is_some());
+            }
+            Asked::Of(Operation::ReadFuse(register)) => self.answers.fuse(register, bytes.as_deref().and_then(word)),
+            Asked::Of(Operation::ReadFlash(range)) => self.answers.flash(range, bytes),
+            Asked::Of(Operation::SecurityInfo | Operation::FlashId) => {}
+        }
+    }
+
+    /// What was found. `None` while there is a question.
+    #[must_use]
+    pub fn found(&self) -> Option<Found> {
+        self.report.as_ref().map(Found::of)
+    }
+}
+
+impl Check {
+    fn revision_words(&self) -> Option<[FuseRegister; 3]> {
+        raw::revision_words(self.chip?)
+    }
+
+    /// A word that came with the chip's revision.
+    fn known(&self, register: FuseRegister) -> Option<u32> {
+        let at = self.revision_words()?.iter().position(|word| *word == register)?;
+        self.words.get(at).copied()
+    }
+
+    /// The flash's id goes to the rules together with the chip's revision, as esptool gives the two.
+    fn revision_or_end(&mut self, sound: bool) {
+        let Some(id) = self.id.filter(|_| sound) else { return self.answers.flash_id(None) };
+        match (<[u32; 3]>::try_from(self.words.as_slice()), self.revision_words()) {
+            (Ok(words), _) => self.answers.flash_id(Some(raw::flash_id(id, words))),
+            (Err(_), Some(_)) => self.asked = Some(Asked::Revision(self.words.len())),
+            // Nobody knows where this chip has its revision. The rules refuse it for that, and not because it was silent.
+            (Err(_), None) => self.answers.flash_id(Some(raw::flash_id(id, [0; 3]))),
+        }
+    }
+
+    fn question(&self, asked: Asked) -> Option<Question> {
+        let of = |kind: &str, offset, length| Some(Question { kind: kind.to_owned(), offset, length });
+        match asked {
+            Asked::Security => of("security", 0, 20),
+            Asked::FlashId => of("flash-id", 0, 3),
+            Asked::Revision(i) => of("word", self.revision_words()?.get(i)?.address(), 4),
+            Asked::Of(Operation::ReadFuse(register)) => of("word", register.address(), 4),
+            Asked::Of(Operation::ReadFlash(range)) => of("flash", range.offset(), range.length()),
+            Asked::Of(Operation::SecurityInfo | Operation::FlashId) => None,
+        }
+    }
+}
+
+/// What is on the reader, and whether the page may go on with it.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `newer`, `other-reader` or
+    /// `damaged`.
+    pub stop: Option<String>,
+    /// Each reason, in the words of the rules.
+    pub reasons: Vec<String>,
+    /// What the owner should know, and what stops nothing.
+    pub notes: Vec<String>,
+    /// `absent`, `whole` or `partial`, once that can be told.
+    pub inkswitch: Option<String>,
+    /// The slots for a firmware, in the order of the table.
+    pub slots: Vec<Slot>,
+}
+
+/// One slot for a firmware.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Slot {
+    /// Where it begins in the flash.
+    pub offset: u32,
+    /// How long the firmware in it is. `None` if there is none that is whole enough to tell.
+    pub length: Option<u32>,
+}
+
+impl Found {
+    fn of(report: &Report) -> Self {
+        let later = report.notes.contains(&Note::RecordLater);
+        let first = [
+            ("no-answer", report.refusals.contains(&Refusal::NoAnswer)),
+            ("locked", report.refusals.iter().any(is_lock)),
+            ("newer", later || report.refusals.contains(&Refusal::OtherInkswitch)),
+            ("other-reader", report.refusals.iter().any(is_another)),
+            ("damaged", !report.refusals.is_empty()),
+        ];
+        let (against, notes): (Vec<&Note>, Vec<&Note>) = report.notes.iter().partition(|n| **n == Note::RecordLater);
+        Self {
+            stop: first.iter().find(|(_, is)| *is).map(|(name, _)| (*name).to_owned()),
+            reasons: report
+                .refusals
+                .iter()
+                .map(ToString::to_string)
+                .chain(against.iter().map(ToString::to_string))
+                .collect(),
+            notes: notes.iter().map(ToString::to_string).collect(),
+            inkswitch: report.inkswitch.as_ref().map(|i| {
+                match i {
+                    Inkswitch::Absent => "absent",
+                    Inkswitch::Whole => "whole",
+                    Inkswitch::Partial(_) => "partial",
+                }
+                .to_owned()
+            }),
+            slots: report
+                .slots
+                .iter()
+                .map(|s| Slot {
+                    offset: s.offset,
+                    length: if let Content::Image(i) = &s.content { Some(i.length) } else { None },
+                })
+                .collect(),
+        }
+    }
+}
+
+/// A lock that is closed, or one that cannot be ruled out.
+fn is_lock(refusal: &Refusal) -> bool {
+    matches!(refusal, Refusal::Locked(_) | Refusal::SecurityUnreadable | Refusal::FuseUnreadable(_))
+}
+
+fn is_another(refusal: &Refusal) -> bool {
+    matches!(refusal, Refusal::UnknownChip(_) | Refusal::UnknownFlash(..) | Refusal::UnknownTable)
+}

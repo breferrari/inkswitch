@@ -6,7 +6,7 @@ mod support;
 use std::fs;
 
 use inkswitch_core::models::{models, Model, Support};
-use inkswitch_core::releases::{releases, Firmware, Known, Place, Source};
+use inkswitch_core::releases::{releases, Firmware, Known, Offered, Place, Source};
 use inkswitch_core::Profile;
 use support::repository;
 
@@ -160,6 +160,37 @@ fn a_version_is_not_a_file_and_a_reader_counts_more_than_the_emulator() {
     assert_eq!(both.known(&names()[1], "1", &[0xaa; 32]), Known::No);
     assert_eq!(both.seen[0].slept_and_woke, None);
     assert_eq!(read(head.to_owned()).known(&names()[0], "1", &[0xaa; 32]), Known::No);
+}
+
+/// The names are as two projects have them, in two of their releases.
+#[test]
+fn a_file_is_another_models_only_if_its_release_has_one_for_this_model_too() {
+    let model = &names()[0];
+    let head = "[[firmware]]\nname = \"F\"\nproject = \"https://f.example\"\nchannel = \"release\"\nupdate = \"not known\"\nlist = \"a/b\"\n";
+    let firmware = read_releases(&format!("{head}files = {{ {model:?} = \"f-*-ours.bin\" }}\n")).unwrap().remove(0);
+    let list: Vec<Offered> = [
+        ("2", "f-2-ours.bin", 1),
+        ("2", "f-2-other.bin", 2),
+        ("2", "firmware-ours.bin", 1), // the same file under an older name
+        ("1rc", "ours-1rc.bin", 3),    // named in another way, so nobody knows
+        ("1rc", "other-1rc.bin", 4),
+        ("0", "firmware.bin", 5),
+    ]
+    .map(|(release, name, sum)| Offered { release: release.into(), name: name.into(), size: 9, sha256: [sum; 32] })
+    .into();
+    let another = |sum| firmware.for_another(model, &list, &[sum; 32]).map(|file| file.name.as_str());
+    assert_eq!([1, 2, 3, 4, 5, 6].map(another), [None, Some("f-2-other.bin"), None, None, None, None]);
+    assert_eq!(firmware.for_another(&names()[1], &list, &[2; 32]), None);
+    // A pattern fits from the first letter to the last.
+    for name in ["xf-2-ours.bin", "f-2-ours.bin.txt", "f-ours.bin"] {
+        let list = [("2", name, 1), ("2", "f-2-other.bin", 2)].map(|(release, name, sum)| Offered {
+            release: release.into(),
+            name: name.into(),
+            size: 9,
+            sha256: [sum; 32],
+        });
+        assert_eq!(firmware.for_another(model, &list, &[2; 32]), None, "{name}");
+    }
 }
 
 #[test]
