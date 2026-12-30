@@ -153,7 +153,7 @@ This is [decision-7](../../backlog/decisions/Remove-inkswitch-with-the-original-
 3. otadata names the first slot, unless it does already. That includes an otadata with no valid entry: with our table, such a start opens the menu, and nothing starts by itself.
 4. **Two firmwares:** the second is written to its new place, which runs through the start of its old one. From here until step 6 only the first firmware can start. The first slot is compared with the backup once more before this step.
 5. The menu app, then the record, which names the first slot. Both lie in the end of the shipped second slot.
-6. The loader, then the table. In between, our loader meets the shipped table and starts what otadata names, as it does while inkswitch is removed.
+6. The loader, then the table. With two different firmwares it has the mark on both slots. In between, our loader meets the shipped table and starts what otadata names, as it does while inkswitch is removed.
 7. **If the second firmware was the one that starts:** otadata, then the record, name the second slot.
 
 A write of otadata goes to the sector that does not count, with the next sequence that names the slot, computed from the backup.
@@ -174,7 +174,9 @@ A write of otadata goes to the sector that does not count, with the next sequenc
 2. The image, into the slot that nothing names. The other slot is compared right before this, because nothing else starts from here on.
 3. The record, with the new name and the image's hash. One write for both of its sectors: the menu app may have written the record after a cut, and then its own could be the later one.
 
-What was chosen stays chosen. So after a cut anywhere the other firmware starts, and the same command goes on from its backup. Between 2 and 3 the menu app takes the new image for an update, and gives it the name of the firmware that ran. Step 3 puts that right. Once an addition is done, its backup is not taken for another one: it does not have what came to the reader since.
+4. The table with the mark on both slots, only if it is not there yet.
+
+What was chosen stays chosen. So after a cut in steps 1 to 3 the other firmware starts, and the same command goes on from its backup. After a cut in step 4 no firmware starts, and the same command mends it over USB. Between 2 and 3 the menu app takes the new image for an update, and gives it the name of the firmware that ran. Step 3 puts that right. Once an addition is done, its backup is not taken for another one: it does not have what came to the reader since.
 
 A record that says which firmware an update had written over is cleared of that, because both slots now hold what the owner put there. A damaged record is written new, with the name that the other firmware has itself.
 
@@ -186,15 +188,17 @@ A record that says which firmware an update had written over is cleared of that,
 
 Between the two writes the earlier loader is there with the new menu app. They share otadata, and the word in the register that counts crashes. The menu app asks that word only whether there were too many crashes. What the earlier loader left there is not trusted: esptool's reset at the end is a start by hand, and there the new loader clears the bit that says an image was checked. Whoever changes what they share has to keep such a pair starting, in both orders.
 
+If two different firmwares are there from before the mark, the table with the mark comes after the loader. A cut there needs USB, and the same command goes on.
+
 Nothing else is written, so a run that goes on compares only the loader, the table and the menu app's partition with the backup. The owner may read in between. A damaged loader or menu app under our table is no reason to refuse: a cut leaves that, and the backup from before it may be lost.
 
 A build whose table is another one is not brought by this. The way is `restore` of the backup from before the install, and a new install.
 
-[`update.py`](../../tests/emulator/update.py) starts the flash after each write, after cuts inside the menu app, and with both mixed pairs. [`chip.py`](../../tests/emulator/chip.py) also cuts inside the loader.
+[`update.py`](../../tests/emulator/update.py) starts the flash after each write, after cuts inside the menu app, and with both mixed pairs. [`chip.py`](../../tests/emulator/chip.py) also cuts inside the loader and the table.
 
 ### Why updates are handled this way
 
-No fixed table keeps two self-updating firmwares apart: each installs into the next OTA slot of the one table, and that is the other firmware. The other ways are in [research.md](./research.md), question 3, and in [decision-2](../../backlog/decisions/Let-a-hosted-firmware-update-itself-and-put-the-displaced-firmware-back-afterwards.md): a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. Here an update works as its project intends, and costs one rewrite of the other firmware afterwards.
+No fixed table lets two firmwares update themselves side by side: each installs into the next OTA slot of the one table, and that is the other firmware. So the table marks both slots as read-only once two different firmwares are there, ESP-IDF from 5.2 on refuses the write, and `add` brings the new version. That is [decision-26](../../backlog/decisions/Mark-both-slots-as-read-only-once-two-firmwares-are-on-the-reader.md), which replaces decision-2. [The guide](../../docs/updates.md) says which firmware keeps to the mark. The other ways are in [research.md](./research.md), question 3: a table rewritten at each switch needs three slots and a write to the table sector at a start, and a second slot too small for any image makes every hosted update fail. One firmware in two versions is not marked, because its next update takes only its own older version.
 
 ### When the boot menu opens
 

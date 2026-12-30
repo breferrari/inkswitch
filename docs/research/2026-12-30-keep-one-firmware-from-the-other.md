@@ -39,6 +39,8 @@ After its own update a firmware is in both slots. `install` and `update` leave s
 | CrossPoint 2.1.0 and a nightly build of it, in either order | open |
 | the same image twice | open |
 
+This was one run of a script that is not in the repository, because no image of a firmware is. Run the pairs again when a firmware or a version is added to `profiles/`.
+
 The image of CrossInk 2.1.0 does not hold the text by which CrossPoint is known, although CrossInk is made from CrossPoint.
 
 ### Writes that are no update
