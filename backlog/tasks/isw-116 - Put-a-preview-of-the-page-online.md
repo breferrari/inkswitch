@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T12:54:13Z'
-updated_date: '2026-12-30T12:55:37Z'
+updated_date: '2026-12-30T12:59:47Z'
 field_updated_at:
   status: '2026-12-30T12:54:34.008Z'
   assignee: '2026-12-30T12:54:34.008Z'
-  content: '2026-12-30T12:55:37.960Z'
+  content: '2026-12-30T12:59:47.034Z'
 labels:
   - phase-7
 milestone: 002-web-installer
@@ -57,3 +57,9 @@ The maintainer verifies the address for the account and switches Pages on. The D
 3. The first step of the page says that this is a preview. ISW-97 takes the sentence away.
 4. After the maintainer's steps: publish, and compare each served file with the tested one.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+To do here: name the actions of publish.yml by their full commit, because this job is the one that can publish. And web/soon.mjs names the first model with a profile; a second one needs a choice there, or that page is gone by then.
+<!-- SECTION:NOTES:END -->
