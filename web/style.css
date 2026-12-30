@@ -41,6 +41,10 @@ button { font: 400 16px/1.2 "Spleen Big", monospace; color: inherit; cursor: poi
 .note :last-child { margin-bottom: 0 }
 
 header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 12px 10px; flex-wrap: wrap; border-bottom: 1px solid }
+/* Each dot of the logo is a whole number of the screen's own dots. Else its lines get uneven, or one is lost. */
+.logo { --by: 1; width: calc(145px * var(--by) / var(--z)); height: calc(20px * var(--by) / var(--z)) }
+@media (min-resolution: 2dppx) { .logo { --by: 1.5 } }
+@media (min-resolution: 3dppx) { .logo { --by: 1.3333 } }
 header nav { display: flex; gap: 18px; font-size: 14px }
 main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; align-items: start; padding-block: 28px 52px }
 
@@ -87,6 +91,7 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px }
 .actions small { flex: 1 1 260px }
 .actions.close { margin: 0 0 12px }
+.button { display: inline-block; border: 1px solid var(--ink); background: var(--page); font: var(--big); text-decoration: none }
 .go, .alt { min-height: 38px; padding: 8px 18px }
 .go { background: var(--ink); color: var(--bg) }
 .go:not(:disabled):hover { background: var(--page); color: var(--ink) }
