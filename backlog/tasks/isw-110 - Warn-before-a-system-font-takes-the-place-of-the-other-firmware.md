@@ -4,9 +4,9 @@ title: Warn before a system font takes the place of the other firmware
 status: To Do
 assignee: []
 created_date: '2026-12-30T04:45:43Z'
-updated_date: '2026-12-30T04:45:53Z'
+updated_date: '2026-12-30T04:53:50Z'
 field_updated_at:
-  content: '2026-12-30T04:45:53.734Z'
+  content: '2026-12-30T04:53:50.218Z'
 labels:
   - phase-5
   - US3
@@ -34,6 +34,12 @@ The stock firmware writes a system font into the other slot, over the firmware t
 - [ ] #1 The guide says it where it speaks of what is good to know, with the way back
 - [ ] #2 The page says it before the owner puts another firmware beside the stock firmware
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The proposed line without its promise, because a later update of the stock firmware may write the font again: "In XT Licorice, do not install a system font. It is written over the other firmware, without a question."
+<!-- SECTION:NOTES:END -->
 
 ## Questions & answers
 

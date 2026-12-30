@@ -40,7 +40,7 @@ Everything below on CrossPoint, CrossInk and HA Paper was **read in the source o
 ## XT Licorice 26102901, the stock firmware
 
 - **From the card.** The other slot, and the new version is on trial until it reached its home screen.
-- **A system font that you install** is written into the other slot too, over the firmware that is there. The menu then shows that slot as empty. `inkswitch add` brings the firmware back.
+- **A system font that you install** is written into the other slot too, over the firmware that is there. The menu then shows that slot as empty. `inkswitch add` brings the firmware back. One start of Licorice after that left it alone. A later update of Licorice may write the font there again: that was read in its code, and not tried.
 - **Over Wi-Fi.** Not tried, because it needs the maker's server.
 
 What was done and seen is in [the proof](proofs/stock-update-in-the-emulator.md).

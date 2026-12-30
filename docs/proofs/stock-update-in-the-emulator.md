@@ -25,12 +25,12 @@ Hold Power and both side keys for 5 seconds while Licorice starts. "Flash from S
 
 ## The system font
 
-Settings, Display, System font, Install from storage. Licorice takes only files of its own format, XTSF, from the folders `fonts`, `font` and `Pushed Fonts`. A pack of 2 MB was made for this try, with the header that Licorice checks and with nothing to draw.
+Settings, Display, System font, Install from storage. Licorice takes only files of its own format, XTSF, from the folders `fonts`, `font` and `Pushed Fonts`. A pack of 2 MB was made for this try, with the header that Licorice checks and with nothing to draw. It starts with the letters `XTSF`, and an image of a firmware with the byte 0xE9, so the slot no longer looks like a firmware.
 
 - "Install" starts at once, without a question. The pack was then in the other slot, byte for byte, from its first byte. Behind it the rest of CrossPoint was still there, which is of no use.
 - After a reset the menu shows that slot as **Empty**. `inkswitch add` takes such a slot as it takes an empty one: [a test](../../installer/core/tests/add.rs) goes through its writes, with a cut after each.
 - Licorice keeps a copy on the card, at `XTData/sysfont/installed.xtsf`.
-- CrossPoint was put back into its slot, and Licorice started once more, with the font marked as in use and the copy on the card. In 21 seconds it wrote nothing there.
+- CrossPoint was put back into its slot, and Licorice started once more, with the font marked as in use and the copy on the card. In 21 seconds it wrote nothing there. It came up at its home screen, with readable text. That was one start, without a sleep and without a book.
 
 Read in its code, and not seen: it takes the slot from ESP-IDF's function for the next update, for the font as for the update. So on a reader as it is sold, the font lies where the last version was. Before an update it notes that the font has to come back, and writes the font again after it. A pack may be as large as a shipped slot, and one that is larger than the other slot is refused.
 
