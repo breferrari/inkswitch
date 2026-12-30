@@ -3,11 +3,11 @@
 
 mod support;
 
-use inkswitch_core::install::Built;
+use inkswitch_core::install::{self, Built};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::update::{fits, plan, Update, UpdateRefusal};
 use inkswitch_core::{inside, Refusal, Report};
-use support::made::{after, backup, built, installed, newer, seal};
+use support::made::{after, backup, built, firmware, installed, newer, seal, sold};
 use support::{earlier_table, image, installed_table, marked_table, profile};
 
 const MENU: usize = 0xF5_0000;
@@ -162,7 +162,7 @@ fn two_firmwares_are_kept_apart_from_now_on() {
     for (build, order) in [(newer(), vec![Part::Menu, Part::Loader, Part::Table]), (built(), vec![Part::Table])] {
         let got = update(&old, &build).unwrap();
         assert_eq!(writes(&got).iter().map(|w| w.part).collect::<Vec<_>>(), order);
-        let names = got.apart.as_ref().map(|two| two.each_ref().map(|(name, _)| name.as_str()));
+        let names = got.apart.as_ref().map(|two| two.each_ref().map(|(name, _)| name.as_deref().unwrap()));
         assert_eq!(names, Some(["One", "Two"]));
         let flash = after(&old, writes(&got));
         assert!(flash[0x8000..0x8C00] == marked_table()[..] && flash[0x9000..MENU] == old[0x9000..MENU]);
@@ -188,4 +188,16 @@ fn two_firmwares_are_kept_apart_from_now_on() {
     }
     let got = update(&one, &newer()).unwrap();
     assert_eq!((got.apart, got.steps.parts().collect::<Vec<_>>()), (None, vec![Part::Menu, Part::Loader]));
+
+    // What the owner calls them does not count. And where the images say no name, they are taken for two.
+    for (rules, apart) in [("", false), ("library \"a_library\"\nlibrary \"b_library\"\n", true)] {
+        let images = [firmware("1.0", 5000), firmware("1.1", 9000)];
+        let reader = sold([Some(&images[0]), Some(&images[1])], [Some((1, u32::MAX)), None]);
+        let names = ["Mine", "Spare"].map(str::to_owned);
+        let first = install::plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, "").unwrap();
+        let now = after(&reader.flash, first.steps.writes("yes").unwrap());
+        assert!(now[0x8000..0x8C00] == installed_table()[..]);
+        let got = plan(&profile(), &backup(&now), &newer(), rules).unwrap();
+        assert_eq!(got.apart.is_some(), apart, "{rules}");
+    }
 }

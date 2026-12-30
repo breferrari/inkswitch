@@ -46,7 +46,7 @@ pub(super) fn explain(
     if let Some(chosen) = plan.kept.iter().find(|k| k.to == plan.chosen) {
         writeln!(out, "  \"{}\" is the one that starts, until you choose another in the menu.", chosen.name)?;
     }
-    if let [first, second] = plan.kept.as_slice() {
+    if let ([first, second], true) = (plan.kept.as_slice(), plan.apart) {
         kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }
     writeln!(out, "  The loader, the partition table and the end of the second slot are replaced.")?;

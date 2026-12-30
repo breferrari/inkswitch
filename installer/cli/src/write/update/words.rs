@@ -28,7 +28,9 @@ pub(super) fn explain(
         writeln!(out, "  {} {how}.", capital(&what(part)))?;
     }
     if let Some([first, second]) = &update.apart {
-        kept_apart([(&first.0, first.1), (&second.0, second.1)], out)?;
+        let name = |of: &Option<String>, slot| of.clone().unwrap_or_else(|| format!("The one in the {slot} slot"));
+        let (one, two) = (name(&first.0, "first"), name(&second.0, "second"));
+        kept_apart([(&one, first.1), (&two, second.1)], out)?;
         writeln!(out, "  The partition table is written for that, as the last step.")?;
     }
     writeln!(out, "  Both firmwares, their settings, the names in the menu and the card stay as they are.")?;

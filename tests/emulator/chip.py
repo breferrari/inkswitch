@@ -14,7 +14,7 @@ of another reader is written, with a kill, and the reader's own brings it back. 
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image. And another build of inkswitch comes over an earlier one, with a kill
 inside the loader in one case, and inside the menu app in the other. The table that marks both slots is cut too, in an
-addition and in an update. Both slots are set up at once too, on a reader as sold
+addition, an update and a set-up. Both slots are set up at once too, on a reader as sold
 and over inkswitch, with a kill inside the menu app in one case, and inside the firmware that stays in the other.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
@@ -405,14 +405,44 @@ def unmarked(content):
 def table_cut(args, name, tools, folder, given):
     """The emulator is killed inside the table, which a command writes last to mark both slots. Nothing starts then, and the
     same command mends it: an addition in one case, and in the other an update that has nothing else to do."""
-    program, _, esptool = tools
     if name == CASES[0]:
-        want = given.added
-        own, chip_file, line = addition(folder, "table-cut", given)
+        _, chip_file, line = addition(folder, "table-cut", given)
+        yield from cut_in_the_table(args, tools, chip_file, line, given.added)
+        yield from mended(args, tools, chip_file, line, given.added)
     else:
-        want = given.installed
-        own, chip_file, _ = own_copy(folder, "table-cut", unmarked(want))
+        own, chip_file, _ = own_copy(folder, "table-cut", unmarked(given.installed))
         line = ["update", *given.build[:2], "--backup", str(own / "new.bin")]
+        yield from cut_in_the_table(args, tools, chip_file, line, given.installed)
+        yield from mended(args, tools, chip_file, line, given.installed)
+
+
+def set_up_table_cut(args, name, tools, folder, given):
+    """The same with a set-up of two new firmwares, over inkswitch from before the mark. It does not go on after such a cut. It
+    names the way back, and that brings the reader back as it was."""
+    before = unmarked(given.installed)
+    own, chip_file, _ = own_copy(folder, "set-up-table-cut", before)
+    line = both_new(folder, own / "new.bin", given)
+    yield from cut_in_the_table(args, tools, chip_file, line, given.both_new)
+    program, _, esptool = tools
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+        yield "the second set-up names the way back", code != 0 and "inkswitch restore" in log and "Nothing was written" in log, log
+        code, log = ran(command(program, chip, esptool, "restore", str(own / "new.bin")), "yes\n")
+    yield "and that brings back the reader as it was", code == 0 and chip_file.read_bytes() == before, log
+
+
+def mended(args, tools, chip_file, line, want):
+    """The same command once more."""
+    program, _, esptool = tools
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second run ends well", code == 0, log
+    yield "and in the same flash", chip_file.read_bytes() == want, ""
+
+
+def cut_in_the_table(args, tools, chip_file, line, want):
+    """Kills the emulator in the last write, the table."""
+    program, _, esptool = tools
     yield "the slots are open before it, and not after", chip_file.read_bytes()[0x8000:0x9000] != want[0x8000:0x9000], ""
     with Chip(args.qemu, chip_file) as chip:
         code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the partition table", 0x8000)
@@ -421,10 +451,6 @@ def table_cut(args, name, tools, folder, given):
     chip_file.write_bytes(left)
     yield "the cut run says that a reset does not help", code == 1 and "Stopped at" in log and "Reset does not help" in log, log
     yield "all but the table is written then", install.applied(left, 0x8000, want[0x8000:0x9000]) == want, ""
-    with Chip(args.qemu, chip_file) as chip:
-        code, log = ran(command(program, chip, esptool, *line), "yes\n")
-    yield "the second run ends well", code == 0, log
-    yield "and in the same flash", chip_file.read_bytes() == want, ""
 
 
 def newer(folder, name, given):
@@ -477,6 +503,12 @@ def setting_up(folder, name, given):
     return own, chip_file, line
 
 
+def both_new(folder, backup, given):
+    """The command that puts two new firmwares on a reader."""
+    return ["setup", "--backup", str(backup), *given.build[:2], "--first", str(folder / "third.bin"), "--first-name", "New",
+            "--second", str(folder / "fourth.bin"), "--second-name", "Other", "--start", "2"]
+
+
 def set_up(args, name, tools, folder, given):
     """A set-up of a reader as sold that nobody cuts, and then one with two new firmwares. One backup and one yes each."""
     program, _, esptool = tools
@@ -493,8 +525,7 @@ def set_up(args, name, tools, folder, given):
     yield f"it starts: {saw}, and not {planned}", saw == planned, text
 
     chip_file.write_bytes(given.installed)
-    line = ["setup", "--backup", str(own / "next.bin"), *given.build[:2], "--first", str(folder / "third.bin"), "--first-name", "New",
-            "--second", str(folder / "fourth.bin"), "--second-name", "Other", "--start", "2"]
+    line = both_new(folder, own / "next.bin", given)
     with Chip(args.qemu, chip_file) as chip:
         code, log = ran(command(program, chip, esptool, *line), "yes\n")
     yield "the one with two new firmwares ends well", code == 0, log
@@ -520,7 +551,7 @@ def set_up_cut(args, name, tools, folder, given):
 
 
 PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, other_reader, removed, remove_cut, added,
-         add_by_revision, add_cut, table_cut, updated, update_cut, set_up, set_up_cut)
+         add_by_revision, add_cut, table_cut, updated, update_cut, set_up, set_up_cut, set_up_table_cut)
 
 
 def together(args, tools, folder):

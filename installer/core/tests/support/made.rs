@@ -14,11 +14,16 @@ pub const OTADATA: usize = 0xE000;
 
 /// An image whose bytes fit its hash, of about `length` bytes.
 pub fn firmware(text: &str, length: usize) -> Vec<u8> {
-    let mut out = image(Some("a_library"), text);
+    firmware_of("a_library", text, length)
+}
+
+/// The same, of another project.
+pub fn firmware_of(project: &str, text: &str, length: usize) -> Vec<u8> {
+    let mut out = image(Some(project), text);
     out.truncate(24 + 8);
     let segment = length.next_multiple_of(4).max(256);
     out[28..32].copy_from_slice(&u32::try_from(segment).unwrap().to_le_bytes());
-    out.extend(image(Some("a_library"), text)[32..32 + 256].to_vec());
+    out.extend(image(Some(project), text)[32..32 + 256].to_vec());
     out.resize(32 + segment, 0x11);
     out.resize(out.len() + 16 - out.len() % 16 + 32, 0);
     seal(&mut out);
@@ -126,7 +131,7 @@ pub fn undone(flash: &[u8]) -> [u32; 2] {
 /// The firmwares of [`installed`].
 pub fn images() -> [Vec<u8>; 2] {
     // The first is longer than the second in one slot, and long enough to run through the second's shipped place.
-    [firmware("one", 0x3_0000), firmware("two", 9000)]
+    [firmware("one", 0x3_0000), firmware_of("b_library", "two", 9000)]
 }
 
 /// The flash of a reader as sold and after an install, with this slot chosen.
@@ -135,7 +140,7 @@ pub fn installed(slots: [bool; 2], chosen: u32) -> (Vec<u8>, Vec<u8>) {
     let slot = |i: usize| slots[i].then_some(&images[i][..]);
     let reader = sold([slot(0), slot(1)], [Some((chosen + 3, u32::MAX)), None]);
     let names: Vec<String> = ["One", "Two"].iter().zip(slots).filter(|s| s.1).map(|s| s.0.to_string()).collect();
-    let plan = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names).unwrap();
+    let plan = plan(&profile(), &reader.check().0, &backup(&reader.flash), &built(), &names, "").unwrap();
     let flash = after(&reader.flash, plan.steps.writes("yes").unwrap());
     (reader.flash, flash)
 }

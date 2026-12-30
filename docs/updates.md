@@ -10,7 +10,7 @@ A firmware that updates itself writes the new version into the slot it does not 
 inkswitch add new-version.bin --slot 2 --backup before-the-update.bin
 ```
 
-With one firmware there is no mark: it updates itself into the empty slot, as without inkswitch.
+With one firmware there is no mark: it updates itself into the other slot, as without inkswitch. That holds too where both slots have a version of it, as after an update of its own. If you add a second version with `inkswitch add` or `setup`, both are there to stay, and the slots are marked.
 
 ## Who keeps to the mark
 
@@ -18,11 +18,11 @@ ESP-IDF, which these firmwares are built with, refuses the write from version 5.
 
 | Firmware | Built with | Update from the card | System font |
 |---|---|---|---|
-| CrossPoint 2.1.0 | 5.5.5 | refused | not looked at |
-| CrossInk 2.1.0 | 5.5.5 | refused | not looked at |
+| CrossPoint 2.1.0 | 5.5.5 | refused | has none. By the source its fonts stay on the card |
+| CrossInk 2.1.0 | 5.5.5 | refused | none was found in the source |
 | XT Licorice 26102901 | 6.1 | refused | refused |
 
-Tried in the emulator on 2026-12-30, each in both slots beside another firmware: not one byte of the other slot changed, and the firmware started, slept and woke as before. An update over Wi-Fi was not tried. [How it was tried](research/2026-12-30-keep-one-firmware-from-the-other.md).
+Tried in the emulator on 2026-12-30, each in both slots beside another firmware: not one byte of the other slot changed, and the firmware started, slept and woke as before. An update over Wi-Fi was not tried. By the source of CrossPoint and CrossInk it goes through the calls that refuse. [How it was tried](research/2026-12-30-keep-one-firmware-from-the-other.md).
 
 A reader from before the mark gets it with the next `inkswitch add`, `setup` or `update`. **Without the mark an update replaces your other firmware**, and `inkswitch add` with its file brings it back. The boot menu names it when it opens next. The rest of this page is about that case.
 

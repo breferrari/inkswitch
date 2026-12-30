@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::apart::Keeps;
+use crate::apart::{self, Keeps};
 use crate::backup::CheckedBackup;
 use crate::check::{inside, START_BYTES};
 use crate::chip::{id_of, FlashRange};
@@ -125,6 +125,8 @@ pub struct Plan {
     pub originals: Vec<u8>,
     /// What is written.
     pub steps: Steps,
+    /// Whether both slots are marked as read-only.
+    pub apart: bool,
 }
 
 /// Each whole firmware of the backup, in the order that [`plan`] wants the names in: its slot, 0 or 1, and a name to
@@ -181,7 +183,7 @@ pub(crate) fn look<'a>(
 }
 
 /// Plans an install. `reader` is what `check` found on the reader, and `names` has one for each firmware that the backup
-/// holds, in the order of its slots.
+/// holds, in the order of its slots. `rules` is the text of `profiles/firmwares.txt`.
 ///
 /// # Errors
 /// Says why nothing may be written.
@@ -191,6 +193,7 @@ pub fn plan(
     backup: &CheckedBackup,
     built: &Built,
     names: &[String],
+    rules: &str,
 ) -> Result<Plan, InstallRefusal> {
     let (places, firmwares, broken) = look(profile, reader, backup)?;
     if names.len() != firmwares.len() {
@@ -231,18 +234,20 @@ pub fn plan(
         standing,
         unnamed: [false; 2],
         runs,
+        is_one: matches!(firmwares.as_slice(), [a, b] if apart::is_one([a.bytes, b.bytes], rules)),
     };
     let mut order = on_sold(&sold, [None, None])?;
     if chosen != 0 {
         order.choose(chosen).map_err(|_| InstallRefusal::Profile)?;
     }
+    let apart = order.apart;
     let writes = order.list.writes;
     let originals = backup.part(0, START_BYTES).ok_or(InstallRefusal::Profile)?.to_vec();
     let compared: Option<Vec<FlashRange>> = places.compared(profile.flash_bytes).into_iter().collect();
     let compared = compared.ok_or(InstallRefusal::Profile)?;
     let steps = Steps::new(writes, compared, 0..0).ok_or(InstallRefusal::Profile)?;
     same_settings(profile, &originals, &built.loader)?;
-    Ok(Plan { kept, broken, chosen, originals, steps })
+    Ok(Plan { kept, broken, chosen, originals, steps, apart })
 }
 
 /// Whether a build's loader has the flash settings of the one that is there. One without an image's first

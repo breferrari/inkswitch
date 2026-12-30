@@ -44,7 +44,7 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
     starts(told, out)?;
     goes(setup, begin, unsaved, out)?;
     let marks = !told.comes() && setup.steps.parts().any(|part| part == Part::Table);
-    if let [Some(first), Some(second)] = &setup.after {
+    if let ([Some(first), Some(second)], true) = (&setup.after, setup.apart) {
         kept_apart([(&first.name, first.keeps), (&second.name, second.keeps)], out)?;
     }
     if told.new.iter().flatten().any(|new| !new.has_hash()) {

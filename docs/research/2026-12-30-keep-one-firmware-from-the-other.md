@@ -29,6 +29,19 @@ ESP-IDF has a flag `readonly` for a partition. With it on `app0` and `app1`, and
 
 CrossPoint's first screen and the boot menu were the same picture with and without the flag.
 
+### A cut while the table is written
+
+The mark is one write of one sector. The same emulator started a flash with two firmwares and with only the first bytes of the marked table, the rest erased. The table has eight entries of 32 bytes, and then its checksum.
+
+| Bytes there | What starts |
+|---|---|
+| 0, 40, and 272 with half of the checksum | nothing: the loader finds no table that it takes, and restarts for ever |
+| 128, before the entry of the menu app | nothing: the loader starts something that restarts at once |
+| 160, 224, 256 | the boot menu. It cannot read its record and says that there is nothing to start |
+| all | the boot menu with both firmwares |
+
+So no firmware starts after such a cut, and the way out is over USB.
+
 ### In both slots, and what comes after a refusal
 
 The same update from the card once more, with each of the three firmwares in slot 1 and in slot 2, and with a control for each: the same touches on the same flash without the flag. The files are CrossPoint 2.1.0 (SHA-256 `e815cb53...`), CrossInk 2.1.0 (`77e76a2d...`) and the app of XT Licorice 26102901 (`ea26cc60...`).

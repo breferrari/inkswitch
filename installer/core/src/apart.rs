@@ -2,7 +2,8 @@
 //!
 //! The mark is a flag in the partition table. A firmware reads the table itself, and ESP-IDF refuses the write there.
 use crate::check::TABLE_AT;
-use crate::image::{self, Content};
+use crate::image::{self, Content, Details};
+use crate::names;
 use crate::profile::Profile;
 use crate::steps::{Part, Write};
 use crate::table::{self, Partition, READONLY};
@@ -23,21 +24,37 @@ impl Keeps {
     /// What the image says.
     #[must_use]
     pub fn of(image: &[u8]) -> Self {
-        let part = |at: u32, n: u32| image.get(at as usize..at as usize + n as usize).map(<[u8]>::to_vec).ok_or(());
-        match u32::try_from(image.len()).map(|length| image::read(length, part)) {
-            Ok(Ok(Content::Image(image))) => image.details.map_or(Self::Unknown, |details| Self::by(&details.idf)),
-            _ => Self::Unknown,
-        }
+        details(image).map_or(Self::Unknown, |details| Self::by(&details.idf))
     }
 
     /// `idf` is a version as ESP-IDF writes it, such as `v5.5.5` or `v6.1-dirty`.
     fn by(idf: &str) -> Self {
+        // The mark came while 5.2 was made, so a build from then may not know it.
+        if idf.strip_prefix('v').unwrap_or(idf).starts_with("5.2-dev") {
+            return Self::Unknown;
+        }
         let mut numbers = idf.strip_prefix('v').unwrap_or(idf).splitn(3, ['.', '-']).map(str::parse::<u16>);
         match (numbers.next(), numbers.next()) {
             (Some(Ok(major)), Some(Ok(minor))) if (major, minor) >= (5, 2) => Self::Yes,
             (Some(Ok(_)), Some(Ok(_))) => Self::No,
             _ => Self::Unknown,
         }
+    }
+}
+
+/// Whether both images say that they are the same firmware, in whatever versions. After its own update a firmware is in both
+/// slots, and it goes on like that: no other one is there to lose. `rules` is the text of `profiles/firmwares.txt`.
+pub(crate) fn is_one(images: [&[u8]; 2], rules: &str) -> bool {
+    let [first, second] =
+        images.map(|image| names::suggest(details(image).as_ref().map(|d| d.name.as_str()), image, rules));
+    first.is_some() && first == second
+}
+
+fn details(image: &[u8]) -> Option<Details> {
+    let part = |at: u32, n: u32| image.get(at as usize..at as usize + n as usize).map(<[u8]>::to_vec).ok_or(());
+    match image::read(u32::try_from(image.len()).ok()?, part) {
+        Ok(Content::Image(image)) => image.details,
+        _ => None,
     }
 }
 
@@ -84,7 +101,7 @@ mod tests {
         for idf in ["v5.1.6", "v4.4.7-dirty", "5.1", "v3.3"] {
             assert_eq!(Keeps::by(idf), Keeps::No, "{idf}");
         }
-        for idf in ["", "v5", "master", "3ad36321ea", "-128-NOTFOUND", "v5.x"] {
+        for idf in ["", "v5", "master", "3ad36321ea", "-128-NOTFOUND", "v5.x", "v5.2-dev-3903-g66992aca7a"] {
             assert_eq!(Keeps::by(idf), Keeps::Unknown, "{idf}");
         }
     }

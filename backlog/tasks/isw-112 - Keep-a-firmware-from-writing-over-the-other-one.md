@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T14:46:37Z'
+updated_date: '2026-12-30T15:21:15Z'
 field_updated_at:
   status: '2026-12-30T11:21:05.777Z'
   assignee: '2026-12-30T11:21:05.777Z'
-  content: '2026-12-30T14:46:37.628Z'
+  content: '2026-12-30T15:21:15.160Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -125,6 +125,14 @@ Proposed, for the maintainer's yes:
 - A decision that replaces decision-2, "Let a hosted firmware update itself, and put the displaced firmware back afterwards", for a reader with two firmwares.
 - The constitution, principle IV: no change needed as it reads. It says what holds where inkswitch cannot prevent the loss.
 - The words that add, setup, install and update print before their yes.
+
+Changed after the first look at the pull request:
+- One firmware in two versions is no second one. install, update and a set-up that keeps both leave the slots open then. By what the images say, not by the names in the menu. Where they say nothing, the slots are marked. A version that the owner adds beside another one is marked too.
+- A cut in the table, by how much of it is there: the research note has it. No firmware starts in any of the cases, so the words say that.
+- setup does not go on after a cut in the table, as before. It names the way back, and chip.py shows that restore brings the reader back as it was.
+- By the source, CrossPoint 2.1.0 has no font in a slot, and none was found for CrossInk 2.1.0. Not tried.
+- 5.2-dev counts as not known, because the flag came during it.
+Open: check does not say whether the slots are marked. Its words are the maintainer's.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

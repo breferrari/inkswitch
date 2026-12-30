@@ -89,7 +89,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("install", [loader, menu, names @ ..]) => {
             let reader = inside(std::slice::from_ref(&profile), &profile.chip, flash.clone());
             let built = Built { loader: fs::read(loader)?, menu: fs::read(menu)? };
-            install::plan(&profile, &reader, &now, &built, names)?.steps
+            install::plan(&profile, &reader, &now, &built, names, "")?.steps
         }
         ("remove", [sold, keep]) => {
             let sold = backup(&profile, fs::read(sold)?)?;

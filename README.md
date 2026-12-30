@@ -19,7 +19,7 @@ Love your reading firmware, and want to try another one? Today that means flashi
 - **Room for both.** Each firmware gets a slot of just under 8 MB. The largest one we know of for the X4 Pro has 6.8 MB.
 - **One card for both.** The same books in either firmware. [What else they share](docs/two-firmwares-one-card.md) is good to know before you switch.
 - **A safety net.** If a firmware crashes three times right after its start, the menu opens, and you pick the other one.
-- **Updates go through inkswitch.** With two firmwares on the reader, both slots are marked as read-only, so that no firmware puts its own update over the other one. `inkswitch add` brings the new version. [What each firmware does](docs/updates.md).
+- **Updates go through inkswitch.** With two firmwares on the reader, both slots are marked as read-only, and a firmware that keeps to the mark does not put its own update over the other one. `inkswitch add` brings the new version. [What each firmware does](docs/updates.md).
 - **A way back.** Before anything is written, a full copy of your reader is made and checked. One command brings it back.
 
 ## How it works

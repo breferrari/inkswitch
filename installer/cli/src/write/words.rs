@@ -123,7 +123,7 @@ pub(super) fn kept_apart(two: [(&str, Keeps); 2], out: &mut dyn Write) -> io::Re
 
 /// After a cut in the partition table, of a list that has it last.
 pub(super) fn cut_in_the_table(out: &mut dyn Write) -> io::Result<()> {
-    writeln!(out, "If it is cut off in the last step, the partition table, the reader does not start and its screen does not change.")?;
+    writeln!(out, "If it is cut off in the last step, the partition table, the reader starts no firmware.")?;
     writeln!(out, "Then it needs USB: the same command mends it.")
 }
 

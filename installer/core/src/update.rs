@@ -50,8 +50,8 @@ pub struct Update {
     pub steps: Steps,
     /// What does not start in the backup. If there is any, the backup is no way back to a reader that works.
     pub damaged: Vec<Part>,
-    /// The two firmwares, if this marks their slots as read-only: the name of each, and whether it leaves such a slot alone.
-    pub apart: Option<[(String, Keeps); 2]>,
+    /// The two firmwares, if this marks their slots as read-only: the name of each, if there is one, and whether it leaves such a slot alone.
+    pub apart: Option<[(Option<String>, Keeps); 2]>,
 }
 
 /// Whether this reader has a place for the two parts. One of them may be damaged: a cut leaves it like that, and this is
@@ -118,15 +118,16 @@ pub fn plan(profile: &Profile, backup: &CheckedBackup, built: &Built, rules: &st
     Ok(Update { steps: steps.with_damaged_loader(damaged.contains(&Part::Loader)), damaged, apart })
 }
 
-/// The two firmwares on this reader, if they are two. One whose own update filled the empty slot is there in two versions, and
-/// goes on updating itself: only two different names count.
-fn two(backup: &CheckedBackup, inside: &Report, places: &Places, rules: &str) -> Option<[(String, Keeps); 2]> {
+/// The two firmwares on this reader, if they are two and not one in two versions. By what the images say and not by the names in
+/// the menu, which are the owner's.
+fn two(backup: &CheckedBackup, inside: &Report, places: &Places, rules: &str) -> Option<[(Option<String>, Keeps); 2]> {
     let known = held::latest(backup.part(places.record.offset, places.record.size)?);
     let one = |slot: u8| {
         let content = inside.slots.get(usize::from(slot))?;
         let whole = held::whole(backup, places, &content.content, slot)?;
-        Some((held::name(slot, content, known.as_ref(), backup, places, rules)?, Keeps::of(&whole.bytes)))
+        Some((held::name(slot, content, known.as_ref(), backup, places, rules), whole.bytes))
     };
     let (first, second) = (one(0)?, one(1)?);
-    (first.0 != second.0).then_some([first, second])
+    (!apart::is_one([&first.1, &second.1], rules))
+        .then(|| [first, second].map(|(name, bytes)| (name, Keeps::of(&bytes))))
 }
