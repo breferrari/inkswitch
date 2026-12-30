@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:58Z'
-updated_date: '2026-12-30T20:00:01Z'
+updated_date: '2026-12-30T20:00:25Z'
 field_updated_at:
-  content: '2026-12-30T16:02:45.768Z'
   status: '2026-12-30T20:00:01.785Z'
   assignee: '2026-12-30T20:00:01.785Z'
+  content: '2026-12-30T20:00:25.844Z'
 labels:
   - phase-5
   - US3
@@ -50,6 +50,32 @@ web/page/ and the objects Plan and Work in installer/web for set-up. Behind `unt
 - [ ] #9 Two versions of one firmware get two names, because the set-up refuses the same name twice, and the owner does not meet that refusal
 - [ ] #10 A previous version that nobody saw under inkswitch is said to be that before the yes (FR-020), and also that an older version may not read what a newer one saved, unless a try showed that it does
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+All of it only in the build with `untried`. The normal page stays as it is.
+
+1. One connection from the backup to the last write. In this build the reader is not restarted after the backup is saved: "Choose the firmwares" goes on with the port open, and "Not now" restarts it. So no firmware runs in between, and the bytes that were saved are the ones the list is made from. The bytes go on to this step only after the save was confirmed. The normal build restarts it there, as today.
+2. Rules, installer/web. `Check` makes a `Plan` for a set-up from the saved bytes and their description, the loader and the menu app of the page, and for each slot keep or a `File`, with names. It calls `setup::fits`, `setup::plan` and `setup::unsaved` and adds no rule. `Plan` stays one object of the contract, with a restore or a set-up in it.
+3. `Plan` first leads a look (`lead::Look`): address, and the ranges that the list compares, by the chip's MD5. It has to find that nothing was written yet. Else it stops and writes nothing: going on after a cut is ISW-98.
+4. `Work` leads the list with `lead::Lead`, which looks once more after the yes. What the page writes comes from `Work` by the source `list`, because the record, otadata and the table are made by the rules. A long write is given to the page in pieces of 0x10000 bytes, each erased, written and compared by the chip's MD5, with up to 3 tries, and then the rules compare the whole write once more. `ranges()` are the ranges of all writes joined, because the gate refuses two that lie on each other and a slot can be written twice.
+5. What the list says before the yes, criterion by criterion:
+   - #1: the slots as they are and as they will be, side by side, by applying the writes to the saved bytes. What goes, what stays, what is replaced (loader, table, end of the second slot), the names of the two files of the backup, and what is damaged and written over.
+   - #2: for each slot by checksum: seen on a reader, seen in the emulator only, another file of a version that was seen, never seen, or newer than what was seen. If the file cannot tell, that it is not known. And what its own update does, with the mark on both slots.
+   - #7: new data `[[shared]]` in profiles/releases.toml: two names, two versions, what is known, where it was seen, the proof. One entry now: CrossPoint 2.1.0 and CrossInk 2.1.0, from docs/two-firmwares-one-card.md. Any other pair: that it is not known, and that one may change what the other saved.
+   - #8: what starts if it is cut off, by step, in words: the anchor with its name, and from where on it is a new firmware that never started on this reader. That a cut in the loader or the table needs USB, and then the restore of this page.
+   - #10: said if the chosen version is lower than another one of that firmware that is on the reader or that was seen: nobody saw it, and an older one may not read what a newer one saved. A try that shows it does would be data, and there is none.
+6. Names (#9). A function in installer/core gives a name for each slot: the kept name, or the one the file suggests. Two that are the same get their versions behind them, and if those are the same or not known too, "1" and "2". It keeps to 32 characters. The owner can change both in the list. A kept firmware without a name gets a field too.
+7. Which one the menu begins on is not asked. A kept one that starts now, or else the first slot. The page says which. The maintainer said of such a choice that it adds friction.
+8. The end. Done: restart, and how to reach the menu. Stopped: the state in the words of the rules, the reader is not restarted, and the way back is the restore of this page with the two files. Until ISW-98 the page does not offer to go on.
+9. A loader that is not of this tree. web/build.mjs takes the images only if tests/emulator/built.py finds no reason against them, or if a file beside them, written by the CI job that built them, has their sums and this commit. Only --trial leaves that out, and the page says so.
+10. Tests first. Rules: installer/cli/tests/page_setup.rs holds the page's writes against those of `inkswitch setup`, for each start and with cuts. Core: names, the words' data. Page: web/test/setup.test.mjs with the made chip. Emulated chip: tests/browser/emulated_setup_test.mjs, the page and `inkswitch setup` leave the same 16 MB, for the starts of the notes (stock alone, another alone, inkswitch with two), each with the first and the second slot running, in Chromium and Firefox. That the results start is what tests/emulator/setup.py shows already for the same bytes.
+
+Files: installer/web/src/{plan,work,check}.rs split into a folder for set-up; installer/core/src/{names,releases}.rs; web/page/setup.js and setting.js (in WRITES of build.mjs); web/page/{choose,save,main}.js; web/reader/writer.js; profiles/releases.toml; .github/workflows/ci.yml.
+
+For the maintainer, not blocking: the words of the list, with pictures. No contract or plan.md text is changed. If one has to be, it is proposed here first.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
