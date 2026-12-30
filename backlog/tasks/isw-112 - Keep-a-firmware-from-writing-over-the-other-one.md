@@ -1,12 +1,15 @@
 ---
 id: ISW-112
 title: Keep a firmware from writing over the other one
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-30T10:29:09Z'
-updated_date: '2026-12-30T11:11:50Z'
+updated_date: '2026-12-30T11:21:05Z'
 field_updated_at:
   content: '2026-12-30T11:11:50.678Z'
+  status: '2026-12-30T11:21:05.777Z'
+  assignee: '2026-12-30T11:21:05.777Z'
 labels:
   - phase-5
 milestone: 002-web-installer
@@ -21,6 +24,9 @@ ordinal: 98000
 workflow_history:
   - at: '2026-12-30T10:29:12Z'
     status: To Do
+  - at: '2026-12-30T11:21:05Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
