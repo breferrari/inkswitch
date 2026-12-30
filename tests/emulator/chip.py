@@ -13,7 +13,8 @@ is restored: over inkswitch, over the table of another build, over a start that 
 of another reader is written, with a kill, and the reader's own brings it back. And inkswitch is
 removed again, also with a kill: inside the loader in one case, and inside the copy of a firmware in the other. A third
 firmware is added too, with a kill inside its image. And another build of inkswitch comes over an earlier one, with a kill
-inside the loader in one case, and inside the menu app in the other. Both slots are set up at once too, on a reader as sold
+inside the loader in one case, and inside the menu app in the other. The table that marks both slots is cut too, in an
+addition and in an update. Both slots are set up at once too, on a reader as sold
 and over inkswitch, with a kill inside the menu app in one case, and inside the firmware that stays in the other.
 
 What it does not show: a reset over USB, since a socket has none, and the reader's own flash chip. The emulator has a chip
@@ -22,6 +23,7 @@ of another maker, so the id of the reader's is put into esptool's answer here. E
 import argparse
 import concurrent.futures
 import dataclasses
+import hashlib
 import os
 import pathlib
 import re
@@ -390,6 +392,41 @@ def add_cut(args, name, tools, folder, given):
     yield "and ends in the same flash", chip_file.read_bytes() == given.added, ""
 
 
+def unmarked(content):
+    """The same flash with both slots open for writes, as inkswitch left two firmwares until 2026-12-30."""
+    table, entries = bytearray(content[0x8000:0x9000]), 0
+    while table[32 * entries:32 * entries + 2] == b"\xaa\x50":
+        table[32 * entries + 28:32 * entries + 32] = bytes(4)
+        entries += 1
+    table[32 * entries + 16:32 * entries + 32] = hashlib.md5(table[:32 * entries]).digest()
+    return install.applied(content, 0x8000, bytes(table))
+
+
+def table_cut(args, name, tools, folder, given):
+    """The emulator is killed inside the table, which a command writes last to mark both slots. Nothing starts then, and the
+    same command mends it: an addition in one case, and in the other an update that has nothing else to do."""
+    program, _, esptool = tools
+    if name == CASES[0]:
+        want = given.added
+        own, chip_file, line = addition(folder, "table-cut", given)
+    else:
+        want = given.installed
+        own, chip_file, _ = own_copy(folder, "table-cut", unmarked(want))
+        line = ["update", *given.build[:2], "--backup", str(own / "new.bin")]
+    yield "the slots are open before it, and not after", chip_file.read_bytes()[0x8000:0x9000] != want[0x8000:0x9000], ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = killed(chip, chip_file, command(program, chip, esptool, *line), "the partition table", 0x8000)
+    # It is one sector, and the kill may come after it. So it is made what a cut leaves: erased.
+    left = install.applied(chip_file.read_bytes(), 0x8000, b"\xff" * 0x1000)
+    chip_file.write_bytes(left)
+    yield "the cut run says that a reset does not help", code == 1 and "Stopped at" in log and "Reset does not help" in log, log
+    yield "all but the table is written then", install.applied(left, 0x8000, want[0x8000:0x9000]) == want, ""
+    with Chip(args.qemu, chip_file) as chip:
+        code, log = ran(command(program, chip, esptool, *line), "yes\n")
+    yield "the second run ends well", code == 0, log
+    yield "and in the same flash", chip_file.read_bytes() == want, ""
+
+
 def newer(folder, name, given):
     """A chip with an earlier build of inkswitch, and the command that brings the one that is built."""
     now = update.put(given.installed, 0, update.another("loader").ljust(0x8000, b"\xff"))
@@ -483,7 +520,7 @@ def set_up_cut(args, name, tools, folder, given):
 
 
 PARTS = (straight, cut, program_cut, restored, another_table, restore_cut, other_reader, removed, remove_cut, added,
-         add_by_revision, add_cut, updated, update_cut, set_up, set_up_cut)
+         add_by_revision, add_cut, table_cut, updated, update_cut, set_up, set_up_cut)
 
 
 def together(args, tools, folder):

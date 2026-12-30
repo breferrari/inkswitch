@@ -22,7 +22,7 @@ ESP-IDF, which these firmwares are built with, refuses the write from version 5.
 | CrossInk 2.1.0 | 5.5.5 | refused | not looked at |
 | XT Licorice 26102901 | 6.1 | refused | refused |
 
-Tried in the emulator on 2026-12-30, each beside another firmware: not one byte of the other slot changed. An update over Wi-Fi was not tried. [How it was tried](research/2026-12-30-keep-one-firmware-from-the-other.md).
+Tried in the emulator on 2026-12-30, each in both slots beside another firmware: not one byte of the other slot changed, and the firmware started, slept and woke as before. An update over Wi-Fi was not tried. [How it was tried](research/2026-12-30-keep-one-firmware-from-the-other.md).
 
 A reader from before the mark gets it with the next `inkswitch add`, `setup` or `update`. **Without the mark an update replaces your other firmware**, and `inkswitch add` with its file brings it back. The boot menu names it when it opens next. The rest of this page is about that case.
 

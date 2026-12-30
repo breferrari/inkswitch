@@ -29,6 +29,16 @@ ESP-IDF has a flag `readonly` for a partition. With it on `app0` and `app1`, and
 
 CrossPoint's first screen and the boot menu were the same picture with and without the flag.
 
+### In both slots, and what comes after a refusal
+
+The same update from the card once more, with each of the three firmwares in slot 1 and in slot 2, and with a control for each: the same touches on the same flash without the flag. The files are CrossPoint 2.1.0 (SHA-256 `e815cb53...`), CrossInk 2.1.0 (`77e76a2d...`) and the app of XT Licorice 26102901 (`ea26cc60...`).
+
+- **Six controls:** each time the firmware wrote into the other slot. CrossPoint had finished and named the new one in `otadata`. CrossInk and Licorice were at 60% when the picture was taken.
+- **Six times with the flag:** each says that the update failed, in the words above. Both slots, the table and `otadata` were byte for byte as before.
+- **After the refusal,** each was started twice more through the boot menu, put to sleep with its power key, and woken. The same firmware came up each time, the wake did not show the menu, no crash was in the log, and the flash was still the same in all these places.
+
+A first run of this counted for nothing: the touches had missed the file, no update had begun, and so nothing had changed. Since then each case has a control, and its pictures were looked at.
+
 By the sources:
 
 - The flag is there from ESP-IDF 5.2 (commit ab1eb37f), and not in 5.1.6. arduino-esp32 3.0.x has 5.1.4, and 2.x has 4.4.7. `esp_partition_write` and `esp_partition_erase_range` refuse (`components/esp_partition/partition_target.c`, 5.5.5).
@@ -113,7 +123,7 @@ By the same source, ESP-IDF does not let a firmware write the slot that it runs 
 ## Not verified
 
 - Anything on a reader or on any other ESP32-S3.
-- What each firmware does at later starts after a refused write.
+- What a firmware does in the days after a refused write. Two starts and one sleep were looked at.
 - The update over Wi-Fi with the flag. By the source it uses the functions that refuse.
 - The menu app with the flag, when it writes a slot from the card.
 - Which of the three flash chips the reader has.
