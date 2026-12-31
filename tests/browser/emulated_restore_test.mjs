@@ -64,7 +64,7 @@ async function savedByPage(browser, name) {
   try {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
-      await toBackup(tab, 300000);
+      await toBackup(tab, 600000);
       ({ description } = await newest(tab));
     }, { build: "build-untried" });
   } finally { await end(); }

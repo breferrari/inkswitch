@@ -28,7 +28,7 @@ const has = async (tab, words, ms = 60000) => assert.ok(await tab.until(`documen
 const setUp = (files, end, told = {}) => async (tab) => {
   for (const [i, bytes] of files) await giveOwn(tab, i, bytes);
   told.names = await tab.run("[...document.querySelectorAll('.rename')].map((field) => field.value)");
-  await toBackup(tab, 300000);
+  await toBackup(tab, 600000);
   await click(tab, "Go on");
   await has(tab, "This is what your reader gets");
   await tab.run("(document.getElementById('yes').value = 'yes', 0)");

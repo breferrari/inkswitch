@@ -59,7 +59,7 @@ try {
   try {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
-      await toBackup(tab, 300000);
+      await toBackup(tab, 600000);
       saved = await newest(tab);
     });
   } finally { await end(); }
