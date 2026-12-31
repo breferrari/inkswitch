@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>inkswitch: two firmwares on one e-ink reader</title>
+<meta name="description" content="Put a second firmware on your e-ink reader, and pick one in a menu when it starts.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="files/style.css">
+<style>#who [aria-pressed=true]{background:var(--ink);color:var(--bg)}.slot input{font:inherit;color:inherit;background:var(--page);border:1px solid var(--ink);padding:6px 10px;margin:4px 0}
+progress{height:14px}progress::-webkit-progress-value{background:var(--half)}progress::-moz-progress-bar{background:var(--half)}
+input[type=checkbox]{appearance:none;width:18px;height:18px;border:1px solid var(--ink);background:var(--page);vertical-align:-4px;margin:0 6px 0 0;cursor:pointer}input[type=checkbox]:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--page)}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}summary::before{content:"+ ";font:var(--big)}details[open] summary::before{content:"- "}
+.rename{display:block;width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted;padding:0;border-radius:0}.rename:hover,.rename:focus{border-bottom-style:solid}.screen .row:has(.rename){cursor:text}
+.cable{position:absolute;left:50%;bottom:-46px;width:3px;height:45px;background:var(--ink);box-shadow:0 0 0 1px var(--bg)}.case:has(.cable)+.caption.caption{margin-top:54px}
+.case+.caption{margin-top:30px}.fws+.versions{margin-top:10px}.fws+.soft{margin-top:8px}
+.quiet{color:var(--soft)}.quiet:hover{color:var(--ink)}
+.slot.work,.joined{box-shadow:0 0 0 1px var(--ink)}.slot.dim{opacity:.55}.slot.dim:hover,.slot.dim:focus-within{opacity:1}
+.joined{border:1px solid var(--ink);padding:0 12px 12px;margin-top:2px;position:relative}.joined h2{margin-top:12px}.joined::before{content:"";position:absolute;top:-17px;left:24px;width:2px;height:16px;background:var(--ink);box-shadow:1px 0 var(--ink)}.joined.second::before{left:calc(50% + 28px)}
+.reader::before{aspect-ratio:var(--body)!important;inset:11px -11px auto 11px;opacity:.45;border-radius:var(--corner,16px)}
+.case.shaped{padding:0;border-radius:var(--corner,16px)}.shaped::before,.shaped::after{display:none}.shaped .screen{position:absolute;aspect-ratio:auto;padding:16px 9px 8px}
+.key{position:absolute;border:1.5px solid;background:var(--page)}.key.left{left:-5px;width:5px;border-right:0}.key.right{right:-5px;width:5px;border-left:0}.key.top{top:-5px;height:5px;border-bottom:0}.key.front{border-radius:4px}.key.touch{aspect-ratio:1;border:1px dashed var(--soft);border-radius:50%;transform:translate(-50%,-50%)}
+.key.on{background:var(--ink)}.key span{position:absolute;font:var(--small);background:var(--ink);color:var(--bg);padding:2px 4px;white-space:nowrap}.key.right span{left:5px;top:50%;transform:translateY(-50%)}.key.top span{bottom:7px;left:50%;transform:translateX(-50%)}.key.left span{right:9px;top:50%;transform:translateY(-50%)}
+.shaped .keys-say{letter-spacing:-.55px}
+.key.on span{font:var(--big);padding:2px 3px}.key.on.right span{left:auto;right:9px}
+.lines{flex:1;margin:12px 5px;background:repeating-linear-gradient(#111 0 1px,transparent 1px 13px)}
+.browser{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--ink);max-width:340px}.browser button{display:block;width:100%;margin-top:8px;padding:8px;text-align:left}
+button.key{padding:0;min-height:0;color:inherit;cursor:pointer;font:inherit}
+.key.live::after{content:"";position:absolute;inset:-9px}.key.live span{display:none;z-index:3;pointer-events:none;padding:4px 6px}
+.key.live:hover,.key.live.shown,.key.live:focus-visible{background:var(--ink)}.key.live:hover span,.key.live:focus-visible span{display:block}
+.key.live.right span{left:auto;right:9px}.key.live.touch span,.key.live.front span{left:calc(100% + 6px);top:50%;transform:translateY(-50%)}.key.live.front:last-child span{left:auto;right:calc(100% + 6px)}
+.key.live{transition:left .09s,right .09s,top .09s,width .09s,height .09s}.key.live.left.down{left:-2px;width:2px}.key.live.right.down{right:-2px;width:2px}.key.live.top.down{top:-2px;height:2px}
+.key.live.touch.down,.key.live.front.down{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.key.live{transition:none}}
+@media (max-width:1100px){.key.live.left span{right:auto;left:9px}}
+.tiles .notyet{border-style:dashed}.screen .later{font:var(--big);margin:12px 2px;letter-spacing:0}.actions .go:disabled{border-style:dashed}
+.lines.short{flex:0 0 42%}.screen .tbc{font:var(--big);text-align:center;margin:18px 0}
+.last{height:1px;width:38%;background:#111;margin:0 5px}.lines.short{margin-bottom:0;flex:0 0 156px}.tiles .notyet:not([aria-pressed=true]){color:var(--soft)}
+.reader .caption{margin-top:30px}@media (pointer:coarse){.key.live::after{inset:-16px}}
+.key.live.on span{display:block;pointer-events:none}
+
+
+.foot dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:12px 0 0}.foot dt{color:var(--ink)}.foot dd{margin:0;min-width:0}.foot dd code{display:block;overflow-wrap:anywhere}.foot summary{cursor:pointer}
+.untried{color:var(--soft);display:block}.all h3{font:var(--big);margin:14px 0 4px}.all ul{margin:0}
+.key.on.on.on span{font:var(--small);padding:1px 3px}.key.on.on.right span{left:9px;right:auto}.key.on.on.top span{bottom:8px}
+.together{display:inline-flex;gap:inherit;align-items:center;white-space:nowrap}
+#home{display:block;color:inherit;line-height:0}#home[aria-disabled=true]{cursor:default}
+.skip{margin:14px 0 0}.skip label{display:inline-flex;align-items:center;gap:9px;cursor:pointer;padding:4px 0}
+#skip{appearance:none;width:17px;height:17px;margin:0;border:1px solid var(--ink);background:var(--page);cursor:pointer}#skip:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--page)}
+.going{list-style:none;margin:16px 0 18px;padding:0;color:var(--soft)}.going li{display:flex;align-items:center;gap:10px;padding:3px 0}
+.going svg{flex:none;box-sizing:content-box;border:1px solid var(--soft);color:transparent}.going .done svg{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.going .now{color:var(--ink);font-weight:700}.going .now svg{border-color:var(--ink);background:var(--quarter)}.going [data-ink="2"].now svg{background:var(--half)}.going [data-ink="3"].now svg{background:conic-gradient(var(--ink) 75%,transparent 0) 0 0/var(--dot)}.going .turning svg{border-color:var(--ink)}
+.kept{list-style:none;margin:10px 0 14px;padding:0}.kept li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border:1px solid var(--ink);background:var(--page);padding:9px 12px;margin-top:8px}.kept span{flex:1 1 190px}.kept small{display:block}.kept button{padding:6px 12px}
+</style></head>
+<body>
+<div style="border-bottom:1px dashed;padding:8px 0;font-size:13px"><div class="wrap" id="who"><b>Draft.</b> Nothing is connected. Pretend the reader has: <button data-who="two" style="font:var(--small);padding:5px 9px">two firmwares</button> <button data-who="one" style="font:var(--small);padding:5px 9px">one, as sold</button> <button id="short" aria-pressed="false" style="font:var(--small);padding:5px 9px">connect on screen 1</button> <button id="cannot" aria-pressed="false" style="font:var(--small);padding:5px 9px">phone or Safari</button> <button id="pretend" aria-pressed="false" style="font:var(--small);padding:5px 9px">every model works</button> <button id="slow" aria-pressed="false" style="font:var(--small);padding:5px 9px">a slow reader</button> <button id="cut" hidden style="font:var(--small);padding:5px 9px">Pull the cable</button></div></div>
+<div class="wrap">
+<header>
+<a href="./" id="home" aria-label="inkswitch, to the first screen"><svg viewBox="0 6 145 20" class="logo" width="145" height="20" role="img" aria-label="inkswitch" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M0 6h14v20h-14zM1 16v9h12v-9zM22 6h2v1h-2zM22 7h2v1h-2zM22 8h2v1h-2zM20 12h4v1h-4zM20 13h4v1h-4zM22 14h2v1h-2zM22 15h2v1h-2zM22 16h2v1h-2zM22 17h2v1h-2zM22 18h2v1h-2zM22 19h2v1h-2zM22 20h2v1h-2zM22 21h2v1h-2zM22 22h2v1h-2zM22 23h2v1h-2zM22 24h4v1h-4zM22 25h4v1h-4zM30 12h10v1h-10zM30 13h11v1h-11zM30 14h2v1h-2zM39 14h3v1h-3zM30 15h2v1h-2zM40 15h2v1h-2zM30 16h2v1h-2zM40 16h2v1h-2zM30 17h2v1h-2zM40 17h2v1h-2zM30 18h2v1h-2zM40 18h2v1h-2zM30 19h2v1h-2zM40 19h2v1h-2zM30 20h2v1h-2zM40 20h2v1h-2zM30 21h2v1h-2zM40 21h2v1h-2zM30 22h2v1h-2zM40 22h2v1h-2zM30 23h2v1h-2zM40 23h2v1h-2zM30 24h2v1h-2zM40 24h2v1h-2zM30 25h2v1h-2zM40 25h2v1h-2zM46 6h2v1h-2zM46 7h2v1h-2zM46 8h2v1h-2zM46 9h2v1h-2zM46 10h2v1h-2zM46 11h2v1h-2zM46 12h2v1h-2zM53 12h2v1h-2zM46 13h2v1h-2zM52 13h3v1h-3zM46 14h2v1h-2zM51 14h3v1h-3zM46 15h2v1h-2zM50 15h3v1h-3zM46 16h2v1h-2zM49 16h3v1h-3zM46 17h5v1h-5zM46 18h5v1h-5zM46 19h2v1h-2zM49 19h3v1h-3zM46 20h2v1h-2zM50 20h3v1h-3zM46 21h2v1h-2zM51 21h3v1h-3zM46 22h2v1h-2zM52 22h3v1h-3zM46 23h2v1h-2zM53 23h3v1h-3zM46 24h2v1h-2zM54 24h3v1h-3zM46 25h2v1h-2zM55 25h2v1h-2zM63 12h10v1h-10zM62 13h11v1h-11zM61 14h3v1h-3zM61 15h2v1h-2zM61 16h2v1h-2zM61 17h3v1h-3zM62 18h9v1h-9zM63 19h9v1h-9zM70 20h3v1h-3zM71 21h2v1h-2zM71 22h2v1h-2zM70 23h3v1h-3zM61 24h11v1h-11zM61 25h10v1h-10zM77 12h2v1h-2zM87 12h2v1h-2zM77 13h2v1h-2zM87 13h2v1h-2zM77 14h2v1h-2zM87 14h2v1h-2zM77 15h2v1h-2zM87 15h2v1h-2zM77 16h2v1h-2zM82 16h2v1h-2zM87 16h2v1h-2zM77 17h2v1h-2zM82 17h2v1h-2zM87 17h2v1h-2zM77 18h2v1h-2zM82 18h2v1h-2zM87 18h2v1h-2zM77 19h2v1h-2zM82 19h2v1h-2zM87 19h2v1h-2zM77 20h2v1h-2zM82 20h2v1h-2zM87 20h2v1h-2zM77 21h2v1h-2zM82 21h2v1h-2zM87 21h2v1h-2zM77 22h2v1h-2zM82 22h2v1h-2zM87 22h2v1h-2zM77 23h3v1h-3zM82 23h2v1h-2zM87 23h2v1h-2zM78 24h4v1h-4zM84 24h5v1h-5zM79 25h3v1h-3zM84 25h5v1h-5zM95 6h2v1h-2zM95 7h2v1h-2zM95 8h2v1h-2zM93 12h4v1h-4zM93 13h4v1h-4zM95 14h2v1h-2zM95 15h2v1h-2zM95 16h2v1h-2zM95 17h2v1h-2zM95 18h2v1h-2zM95 19h2v1h-2zM95 20h2v1h-2zM95 21h2v1h-2zM95 22h2v1h-2zM95 23h2v1h-2zM95 24h4v1h-4zM95 25h4v1h-4zM105 6h2v1h-2zM105 7h2v1h-2zM105 8h2v1h-2zM105 9h2v1h-2zM105 10h2v1h-2zM105 11h2v1h-2zM103 12h8v1h-8zM103 13h8v1h-8zM105 14h2v1h-2zM105 15h2v1h-2zM105 16h2v1h-2zM105 17h2v1h-2zM105 18h2v1h-2zM105 19h2v1h-2zM105 20h2v1h-2zM105 21h2v1h-2zM105 22h2v1h-2zM105 23h3v1h-3zM106 24h7v1h-7zM107 25h6v1h-6zM119 12h10v1h-10zM118 13h11v1h-11zM117 14h3v1h-3zM117 15h2v1h-2zM117 16h2v1h-2zM117 17h2v1h-2zM117 18h2v1h-2zM117 19h2v1h-2zM117 20h2v1h-2zM117 21h2v1h-2zM117 22h2v1h-2zM117 23h3v1h-3zM118 24h11v1h-11zM119 25h10v1h-10zM133 6h2v1h-2zM133 7h2v1h-2zM133 8h2v1h-2zM133 9h2v1h-2zM133 10h2v1h-2zM133 11h2v1h-2zM133 12h10v1h-10zM133 13h11v1h-11zM133 14h2v1h-2zM142 14h3v1h-3zM133 15h2v1h-2zM143 15h2v1h-2zM133 16h2v1h-2zM143 16h2v1h-2zM133 17h2v1h-2zM143 17h2v1h-2zM133 18h2v1h-2zM143 18h2v1h-2zM133 19h2v1h-2zM143 19h2v1h-2zM133 20h2v1h-2zM143 20h2v1h-2zM133 21h2v1h-2zM143 21h2v1h-2zM133 22h2v1h-2zM143 22h2v1h-2zM133 23h2v1h-2zM143 23h2v1h-2zM133 24h2v1h-2zM143 24h2v1h-2zM133 25h2v1h-2zM143 25h2v1h-2z"/></svg></a>
+<nav><a href="https://github.com/breferrari/inkswitch">GitHub</a></nav>
+</header>
+<main>
+<div class="reader" id="reader"></div>
+<section class="steps">
+<div id="step"><h1>Two firmwares on one reader</h1>
+<p>Firmware is the software your reader runs. inkswitch lets it hold two, and you choose one when it starts.</p>
+<p class="note">This page is loading. If this text stays, a part of it is missing or was changed, and the page does nothing. Load it again. If it stays, use the <a href="https://github.com/breferrari/inkswitch#readme">command line</a>.</p></div>
+</section>
+</main>
+</div>
+<div class="facts"><div class="wrap">
+<div><h2>A backup comes first</h2><p>The page copies your whole reader to your computer before it changes anything. You can put that copy back later.</p></div>
+<div><h2>Nothing is altered</h2><p>Each firmware comes from its makers, unchanged.</p></div>
+<div><h2>Your reader stays yours</h2><p>What is on it, and your backup, never leave your computer.</p></div>
+</div></div>
+<footer class="wrap foot" id="foot"></footer>
+<script type="application/json" id="build">{"version":"0.0.0","library":"esptool-js 0.8.1","commit":"7452083102969cde88adeff55a5a64578381aebd","changed":true,"trial":true,"untried":false,"rules":"sha256-lJiN2BdV5fA6xcTuHmrrHyjCeXYwhkjf+jx0vPAtNvo=","images":[{"title":"Loader","file":"bootloader.bin","sha256":"3092d2b03e1c10362c1f7648be62fc993e9bf709b445a1ad069958759122eefd","integrity":"sha256-MJLSsD4cEDYsH3ZIvmL8mT6b9wm0RaGtBplYdZEi7v0="},{"title":"Menu app","file":"inkswitch_menu.bin","sha256":"7c52825fd89b9e756d8a1c33ab6f6f9f2783a4acc0e1b18968869d294af105d0","integrity":"sha256-fFKCX9ibnnVtihwzq29vnyeDpKzA4bGJaIadKUrxBdA="}]}</script>
+<script type="module" src="files/page/draft.js"></script>
+</body>
+</html>

@@ -43,6 +43,8 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap that holds the state of
 - What a feature's tasks have in common is [one document](.claude/skills/speckit-tasks/SKILL.md#the-plan-of-tasks), "Plan of tasks: NNN-name". It is written once and holds no state.
 - Research for a feature's plan is that feature's `research.md`. Research that belongs to no feature yet is a note in `docs/research/`, named by its date and its subject. It gives a source for each claim, and says what it could not verify. It has a task, like other work. A note states facts and decides nothing: what is decided from it is a decision.
 
+**The mock of the web page is binding.** The page is built to match [the mock](specs/002-web-installer/mock/README.md) that the maintainer settled. Anything added, left out, reworded or moved needs a yes before it is built, from the maintainer or from whoever they name for it. A pull request that changes the page shows its screens beside those of the mock.
+
 ## How work moves
 
 1. **Shape:** `/speckit-specify`, then `/speckit-clarify` if something is open, then `/speckit-plan`. The maintainer approves the spec, then the plan. After the plan, wait for that approval. What is open goes on the feature's "Shape ..." task, and what the plan decides goes to `backlog/decisions/`.
@@ -133,6 +135,6 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - Code taken from another project keeps its notice, and says where it came from.
 - A comment says what the code cannot: an invariant, a format rule, a hardware fact. Not history and not decisions.
 
-**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked. That is principle III of the constitution, and it binds an agent as it binds a person.
+**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked, unless that person skips the backup. That is principle III of the constitution, and it binds an agent as it binds a person.
 
 Before the pull request, read the README and the documents against the change, and update anything it made stale.
