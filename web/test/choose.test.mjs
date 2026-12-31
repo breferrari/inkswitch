@@ -202,6 +202,10 @@ test("a name is typed over in the drawn menu, and what does not go is said there
   assert.equal(await page.run("document.activeElement.value"), "Daily", "the keyboard stays in the field");
   await rename(page, 0, "Leitür");
   assert.deepEqual([await page.run(go), await page.run(caption)], [null, "The menu can't show ü"]);
+  await rename(page, 0, "");
+  await page.run(`document.execCommand("insertText", false, "${"n".repeat(40)}")`); // as from a keyboard: a value set by a script has no limit
+  assert.deepEqual([await page.run(go), await page.run(caption)], ["Change the names", "Click a name to change it"], "the field takes no name that is too long");
+  assert.equal((await page.run(menu))[0][0], "n".repeat(32));
   await rename(page, 0, "two");
   assert.deepEqual([await page.run(go), await page.run(caption)], [null, "Give them two different names"]);
   assert.equal(await page.run(title), "This is on your reader", "nothing is promised for names that do not go");

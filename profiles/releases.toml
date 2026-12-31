@@ -5,6 +5,7 @@
 # "not_seen_to_work" is found by "app_sha256", or else by "app_name" and "version" as the app itself gives them.
 # A row says that it worked in the slot that its proof names, and not in both.
 # "about" is what the page says of it, in a few words. "called" is what an owner knows an app as, where the app says something else.
+# It counts for each version of the app with that name, because the name is no more use to an owner in a later one. The stock firmware 26102901 has another name.
 # "update" is from docs/updates.md, which links the source of each project at its version, or the proof.
 
 [[firmware]]

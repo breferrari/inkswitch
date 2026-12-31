@@ -117,6 +117,14 @@ describe("the set-up", { concurrency: 2 }, () => {
       assert.match(await again.end(), then);
     });
 
+  test("a damaged table without parts of inkswitch is no set-up that was cut off, and leads to the restore", async () => {
+    const chip = alone();
+    chip.flash.fill(0, 0x8000, 0x9000);
+    const page = await pages.opened(chip, { releases: { "": [] } });
+    assert.match(await page.end(), /^Your reader needs a repair.*Restore a backup of it\.Restore a backupBack$/);
+    assert.ok(!restarted(chip));
+  });
+
   test("a reader that changed after its backup is left as it is", async () => {
     const chip = alone(), page = await atList(chip, [NEW]);
     chip.flash.write("changed", 0x10100, "latin1");

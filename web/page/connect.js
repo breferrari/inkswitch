@@ -32,6 +32,7 @@ const STOPS = {
   locked: () => ["This reader is locked", [text("Its maker or seller closed it, so inkswitch can't go on it.")]],
   newer: () => ["Your reader has a newer inkswitch", [text("This page is older and doesn't know it. Load the page again.")], "reload"],
   cut: () => ["The set-up was cut off", [text(bold("Your reader may not start now, and that can be fixed.")), text("Restore the backup from before it.")], "restore"],
+  repair: () => ["Your reader needs a repair", [text(bold("Your reader may not start now, and that can be fixed.")), text("Restore a backup of it.")], "restore"],
   trial: () => ["An update isn't finished", [text("Unplug your reader and let it start once. Then connect it again.")]],
 };
 

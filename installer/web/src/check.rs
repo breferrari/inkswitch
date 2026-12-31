@@ -315,7 +315,7 @@ impl Check {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader`,
-    /// `damaged` or `other-model`.
+    /// `unread`, `damaged`, which is the table, or `other-model`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
     pub reasons: Vec<String>,
@@ -340,6 +340,7 @@ impl Found {
             ("lock-unread", report.refusals.iter().any(is_unread_lock)),
             (NEWER, later || report.refusals.contains(&Refusal::OtherInkswitch)),
             ("other-reader", report.refusals.iter().any(is_another)),
+            ("unread", report.refusals.iter().any(|r| !r.is_of_the_table())),
             ("damaged", !report.refusals.is_empty()),
         ];
         let (against, notes): (Vec<&Note>, Vec<&Note>) = report.notes.iter().partition(|n| **n == Note::RecordLater);

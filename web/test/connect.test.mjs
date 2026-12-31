@@ -84,7 +84,9 @@ test("a reader that is late gets a second try, and the page says so", async () =
   assert.match(await quick.end(), /This is on your reader/);
 });
 
-test("another reader, a lock, a later inkswitch and a silent flash stop it", async () => {
+const broken = () => made().flash.fill(0, 0x8000, 0x9000);
+
+test("another reader, a lock, a damaged table, a later inkswitch and a silent flash stop it", async () => {
   const cases = [
     [/doesn't look like an? .*Its chip or its layout is another one/, { flash: another() }],
     [/This reader is locked.*Its maker or seller closed it/, { flags: 1 }],
@@ -92,6 +94,7 @@ test("another reader, a lock, a later inkswitch and a silent flash stop it", asy
     // Secure download mode: it answers no more than the greeting and the question for its locks.
     [/This reader is locked/, { flags: 4, refuses: (op) => ![0x08, 0x14].includes(op) }],
     [/can't read your reader.*Try another cable/, { refuses: (op, data) => op === 0x0a && data.readUInt32LE(0) === 0x60007034 }],
+    [/needs a repair.*Restore a backup of it/, { flash: broken() }],
     [/has a newer inkswitch.*Load the page again/, { flash: later() }],
     [/doesn't look like/, { chip: 5 }],
     [/doesn't look like/, { id: 0x174020 }],
