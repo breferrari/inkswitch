@@ -4,9 +4,9 @@ title: Let the owner skip the backup
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:34:11Z'
-updated_date: '2026-12-31T12:59:14Z'
+updated_date: '2026-12-31T13:07:13Z'
 field_updated_at:
-  content: '2026-12-31T12:59:14.516Z'
+  content: '2026-12-31T13:07:13.476Z'
 labels: []
 milestone: 002-web-installer
 dependencies:
@@ -31,9 +31,11 @@ Asked for by the maintainer on 2026-12-31, for somebody who builds a firmware an
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 With the box ticked the page writes without reading the whole flash first, and without it a backup is made as before (principle III)
-- [ ] #2 The box is off at each visit, and the button and one line say that there is no way back
-- [ ] #3 After a cut the same browser finishes the work from what it kept, on the emulated chip
-- [ ] #4 The command line has an option for the same, which its contract names
-- [ ] #5 The time of a write with and without a backup is written down
-- [ ] #6 The checkbox Skip the backup stands right above the main button, and is not inside anything that is folded
+- [ ] #2 After a cut the same browser finishes the work from what it kept, on the emulated chip
+- [ ] #3 The command line has an option for the same, which its contract names
+- [ ] #4 The time of a write with and without a backup is written down
+- [ ] #5 The checkbox Skip the backup stands right above the main button, and is not inside anything that is folded
+- [ ] #6 The box is off at each visit, and the button that begins the work says that it goes without a backup
+- [ ] #7 After a skipped backup and a cut, another browser says that it cannot finish, and names the maker's full firmware, written whole. That way was tried on the emulated chip
+- [ ] #8 FR-008 of spec 001 and installer-cli.md have the choice of the command line
 <!-- AC:END -->

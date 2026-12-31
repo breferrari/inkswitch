@@ -3,7 +3,7 @@ Sync Impact Report
 Version: 2.0.0 -> 3.0.0
 Principle III: the owner may skip the backup, each time by their own choice. Principle II: the way back to the state before a write is not promised then. The maintainer decided it on 2026-12-31
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
-Follow-up: none
+Follow-up: ISW-121 brings the same choice to the command line, and with it FR-008 of specs/001-boot-menu and its contract installer-cli.md
 -->
 
 # inkswitch Constitution
@@ -24,7 +24,7 @@ Why: the part inkswitch replaces is the part that starts everything else.
 
 ### III. The owner's yes, and a backup first
 
-Nothing MUST be written to a reader without the explicit yes of the person it belongs to. Before the first write, a full backup of the reader's flash MUST exist and MUST have been checked. The owner MAY skip the backup, by their own choice each time. The tool MUST make it otherwise, and MUST say that there is no way back without it. This binds the tools inkswitch ships, and everyone who works on it, people and agents alike.
+Nothing MUST be written to a reader without the explicit yes of the person it belongs to. Before the first write, a full backup of the reader's flash MUST exist and MUST have been checked. The owner MAY skip the backup, by their own choice each time. The tool MUST make it otherwise, and what begins the work MUST say that it goes without a backup. This binds the tools inkswitch ships, and everyone who works on it, people and agents alike.
 
 Why: the reader holds what its owner reads, and the backup is the way back that principle II promises. Somebody who writes their own builds many times a day has that way in their builds.
 

@@ -4,9 +4,9 @@ title: Fetch a chosen firmware through a relay
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:37:01Z'
-updated_date: '2026-12-31T11:56:51Z'
+updated_date: '2026-12-31T13:08:03Z'
 field_updated_at:
-  content: '2026-12-31T11:56:51.364Z'
+  content: '2026-12-31T13:08:03.095Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
@@ -40,6 +40,7 @@ The maintainer asked for it on 2026-12-31: to download each file and give it to 
 - [ ] #6 The licence of each listed project was read, and allows that its file is passed on
 - [ ] #7 The terms and limits of the host were read, and allow this use
 - [ ] #8 The maintainer put the relay online
+- [ ] #9 A fetched file that is another one, or that cannot go into its slot, ends the work before any write
 <!-- AC:END -->
 
 ## Implementation Plan
