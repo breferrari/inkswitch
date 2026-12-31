@@ -1,12 +1,15 @@
 ---
 id: ISW-128
 title: Draw the reader from the shape of its model
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T12:10:17Z'
-updated_date: '2026-12-31T12:59:25Z'
+updated_date: '2026-12-31T13:04:16Z'
 field_updated_at:
   content: '2026-12-31T12:59:25.989Z'
+  status: '2026-12-31T13:04:16.035Z'
+  assignee: '2026-12-31T13:04:16.035Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -19,6 +22,9 @@ ordinal: 112000
 workflow_history:
   - at: '2026-12-31T12:10:19Z'
     status: To Do
+  - at: '2026-12-31T13:04:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
