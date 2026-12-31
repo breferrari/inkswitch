@@ -4,10 +4,12 @@
 # Without "slept_and_woke" nobody tried it.
 # "not_seen_to_work" is found by "app_sha256", or else by "app_name" and "version" as the app itself gives them.
 # A row says that it worked in the slot that its proof names, and not in both.
+# "about" is what the page says of it, in a few words. "called" is what an owner knows an app as, where the app says something else.
 # "update" is from docs/updates.md, which links the source of each project at its version, or the proof.
 
 [[firmware]]
 name = "CrossPoint"
+about = "Open-source reading firmware"
 project = "https://github.com/crosspoint-reader/crosspoint-reader"
 list = "crosspoint-reader/crosspoint-reader"
 channel = "release"
@@ -40,6 +42,7 @@ slept_and_woke = true
 
 [[firmware]]
 name = "CrossInk"
+about = "A variant of CrossPoint"
 project = "https://github.com/uxjulia/CrossInk"
 list = "uxjulia/CrossInk"
 channel = "release"
@@ -56,6 +59,7 @@ slept_and_woke = true
 
 [[firmware]]
 name = "Licorice"
+about = "Made by Xteink"
 project = "https://www.xteink.com/pages/firmware"
 channel = "release"
 files = { "Xteink X4 Pro" = "https://www.xteink.com/pages/firmware" }
@@ -87,6 +91,7 @@ model = "Xteink X4 Pro"
 version = "7.6.8"
 app_sha256 = "f68533a8c55c55144303605e6497a0178215d477ec2642375814e00612afe087"
 app_name = "xteink_app"
+called = "Stock firmware"
 way = "In the emulator it ran, and its screen stayed as it was. Choose another firmware for its slot. Or bring it to version 26102901 with the maker's own update before you install inkswitch."
 
 # What two firmwares do to each other's settings, each in one version. "flash" is the reader's own, and "card" the card. "from" says how it was

@@ -23,6 +23,10 @@ pub struct Offer {
     pub firmware: String,
     /// The firmware under which it is offered: for a build of the night that of its release, and else its own.
     pub under: String,
+    /// What that firmware is, in a few words.
+    pub about: Option<String>,
+    /// Whether nobody tried this version with inkswitch.
+    pub is_untried: bool,
     /// Which one it is: `current`, `previous` or `nightly`.
     pub which: String,
     /// Its version, as the project calls the release. `None` if no list says it.
@@ -175,6 +179,8 @@ impl Lists {
         let one = |which: &str, file: Option<&Offered>| Offer {
             firmware: firmware.name.clone(),
             under: release.unwrap_or(firmware).name.clone(),
+            about: release.unwrap_or(firmware).about.clone(),
+            is_untried: firmware.is_untried(&self.model, file.map(Offered::version), file.map(|file| &file.sha256)),
             which: which.to_owned(),
             version: file.map(|file| file.version().to_owned()),
             // Far below what a float holds as a whole number.

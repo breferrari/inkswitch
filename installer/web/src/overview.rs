@@ -4,7 +4,7 @@ use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{self, overview, Holds, Next, Purpose, Update};
 use inkswitch_core::picked::for_another;
 use inkswitch_core::releases::Firmware;
-use inkswitch_core::setup;
+use inkswitch_core::setup::{self, SetupRefusal};
 use inkswitch_core::{Answers, FlashRange, Profile};
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -42,6 +42,8 @@ pub struct Holding {
     pub sha256: Option<Vec<u8>>,
     /// Why it cannot be kept, if it cannot.
     pub cannot_stay: Option<String>,
+    /// The kind of that: `menu` if it was not seen to work with the boot menu, and `start` if no loader starts it.
+    pub against_staying: Option<String>,
     /// That it was built for another model, if a mark in it says so.
     pub for_another: Option<String>,
 }
@@ -92,15 +94,23 @@ impl Holding {
             Holds::Damaged => "damaged",
             Holds::Unread => "unread",
         };
+        let against = setup::against_keeping(from, number, model, known);
+        let kind =
+            against
+                .as_ref()
+                .map(|why| if matches!(why, SetupRefusal::NotSeenToWork { .. }) { "menu" } else { "start" });
+        let called = known.iter().flat_map(|f| &f.not_seen_to_work).filter(|n| n.model == model);
+        let mut called = called.filter(|n| n.app_name.is_some() && n.app_name == from.name);
         Self {
             holds: holds.to_owned(),
-            name: from.name.clone(),
+            name: called.find_map(|n| n.called.clone()).or_else(|| from.name.clone()),
             version: from.version.clone(),
             update: from.update.map(|update| update.says(number)),
             on_trial: from.update == Some(Update::OnTrial),
             starts: from.starts,
             sha256: from.sha256.map(Vec::from),
-            cannot_stay: setup::against_keeping(from, number, model, known).map(|why| why.to_string()),
+            cannot_stay: against.map(|why| why.to_string()),
+            against_staying: kind.map(str::to_owned),
             for_another: from.for_another.as_ref().map(|mark| {
                 for_another(
                     &format!("the firmware in the {} slot", if number == 0 { "first" } else { "second" }),

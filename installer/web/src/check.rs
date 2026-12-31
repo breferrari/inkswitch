@@ -249,7 +249,8 @@ impl Check {
     /// Looks at a file that the owner gives for this reader.
     #[must_use]
     pub fn file(&self, bytes: &[u8]) -> File {
-        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes))
+        let picked = Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes);
+        File::of(picked, &self.known, &self.profile[0].model)
     }
 
     /// The same for one that is too long to be read at all. `None` if it is not.
@@ -258,7 +259,7 @@ impl Check {
         // A length is a whole number and far below what a float holds.
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let is_short = may_be_one(&self.profile[0], bytes as u64);
-        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong)))
+        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong), &self.known, &self.profile[0].model))
     }
 
     /// What is in the slots. `None` while there is a question.

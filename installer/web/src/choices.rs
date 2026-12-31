@@ -53,6 +53,43 @@ impl Choices {
     }
 }
 
+/// A name for each box before there is a file: `new` has what the page calls the firmware that comes, or nothing where the slot keeps its own, and `versions` its version, or nothing.
+/// Two with the same name get what tells them apart. Empty where there is nothing, or where what is there says no name.
+#[wasm_bindgen]
+#[must_use]
+pub fn names(check: &Check, new: Vec<String>, versions: Vec<String>) -> Vec<String> {
+    let slots = holdings(check);
+    let some = |all: &[String], slot: usize| all.get(slot).filter(|text| !text.is_empty()).cloned();
+    let says = [0, 1].map(|slot| match some(&new, slot) {
+        Some(name) => Some((Some(name), some(&versions, slot), false)),
+        None => slots[slot].as_ref().map(|there| (there.name.clone(), there.version.clone(), true)),
+    });
+    let two = says.each_ref().map(|one| {
+        one.as_ref().map(|(name, version, stays)| Called {
+            name: name.as_deref(),
+            version: version.as_deref(),
+            stays: *stays,
+        })
+    });
+    called(two).map(Option::unwrap_or_default).to_vec()
+}
+
+/// What stands against these two names, of which one may be empty where no firmware is: `same`, `long`, or the first sign that the menu cannot show. A
+/// space at an end is no fault: the page takes it away.
+#[wasm_bindgen]
+#[must_use]
+pub fn name_fault(first: &str, second: &str) -> Option<String> {
+    let sign = |name: &str| name.chars().find(|c| !(' '..='~').contains(c)).map(String::from);
+    let one = |name: &str| {
+        if name.is_empty() || check_name(name).is_ok() {
+            None
+        } else {
+            sign(name).or(Some("long".to_owned()))
+        }
+    };
+    one(first).or_else(|| one(second)).or_else(|| (!first.is_empty() && first == second).then(|| "same".to_owned()))
+}
+
 impl Choices {
     pub(crate) fn released(&self) -> [Option<&Released>; 2] {
         self.files.each_ref().map(|file| file.as_ref().map(|f| &f.firmware))
