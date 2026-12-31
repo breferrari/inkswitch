@@ -4,14 +4,15 @@ title: Fetch a chosen firmware through a relay
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:37:01Z'
-updated_date: '2026-12-31T13:08:03Z'
+updated_date: '2026-12-31T13:14:34Z'
 field_updated_at:
-  content: '2026-12-31T13:08:03.095Z'
+  content: '2026-12-31T13:14:34.265Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
 references:
   - specs/002-web-installer/spec.md
+  - specs/002-web-installer/mock/README.md
 documentation:
   - doc-2
 decisions:

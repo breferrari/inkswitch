@@ -4,9 +4,9 @@ title: Keep the backup in the browser by itself
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2026-12-31T13:09:50Z'
+updated_date: '2026-12-31T13:14:21Z'
 field_updated_at:
-  content: '2026-12-31T13:09:50.620Z'
+  content: '2026-12-31T13:14:21.758Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -14,6 +14,7 @@ dependencies:
   - ISW-122
 references:
   - specs/002-web-installer/spec.md
+  - specs/002-web-installer/mock/README.md
 documentation:
   - doc-2
 ordinal: 110000

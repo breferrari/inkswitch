@@ -4,9 +4,9 @@ title: Let the owner skip the backup
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:34:11Z'
-updated_date: '2026-12-31T13:10:37Z'
+updated_date: '2026-12-31T13:14:26Z'
 field_updated_at:
-  content: '2026-12-31T13:10:37.175Z'
+  content: '2026-12-31T13:14:26.932Z'
 labels: []
 milestone: 002-web-installer
 dependencies:
@@ -14,6 +14,7 @@ dependencies:
 references:
   - specs/001-boot-menu/spec.md
   - specs/002-web-installer/spec.md
+  - specs/002-web-installer/mock/README.md
 decisions:
   - decision-27
 ordinal: 105000

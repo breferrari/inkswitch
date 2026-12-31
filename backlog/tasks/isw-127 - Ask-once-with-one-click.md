@@ -4,15 +4,16 @@ title: Ask once, with one click
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:38Z'
-updated_date: '2026-12-31T13:08:07Z'
+updated_date: '2026-12-31T13:14:24Z'
 field_updated_at:
-  content: '2026-12-31T13:08:07.806Z'
+  content: '2026-12-31T13:14:24.442Z'
 labels:
   - US3
 milestone: 002-web-installer
 dependencies: []
 references:
   - specs/002-web-installer/spec.md
+  - specs/002-web-installer/mock/README.md
 documentation:
   - doc-2
 decisions:

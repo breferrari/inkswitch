@@ -81,6 +81,8 @@ tests/browser/            # the page against the emulated chip
 
 ### What the page looks like and how it speaks
 
+The [mock](mock/README.md) of 2026-12-31 says it, screen by screen, and is binding. What follows is what it was made from.
+
 This comes first of all that is built on the page, as a clickable draft with made-up readers and no port. The maintainer tries it and says yes before the real page is built.
 
 - **One screen, and the reader's flash is the picture on it.** Two large slots that look like the boot menu's rows, the small parts as a thin line beside them. What will change is seen in the same picture, before and after.
