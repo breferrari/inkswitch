@@ -1,13 +1,13 @@
 ---
 id: ISW-130
 title: Find out whether the BOOX Picco can hold two firmwares
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T14:44:41Z'
-updated_date: '2026-12-31T16:01:06Z'
+updated_date: '2026-12-31T16:01:56Z'
 field_updated_at:
-  status: '2026-12-31T15:44:27.583Z'
+  status: '2026-12-31T16:01:56.016Z'
   assignee: '2026-12-31T15:44:27.583Z'
   content: '2026-12-31T16:01:06.405Z'
 labels: []
@@ -36,6 +36,9 @@ workflow_history:
     checked: {ac: [5]}
   - at: '2026-12-31T16:01:06Z'
     checked: {ac: [6]}
+  - at: '2026-12-31T16:01:56Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
