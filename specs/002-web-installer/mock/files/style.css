@@ -166,3 +166,4 @@ td:nth-child(n + 2), th { font: var(--small) }
   h1 { font-size: 27px }
 }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none } }
+.address { user-select: all; overflow-wrap: anywhere }

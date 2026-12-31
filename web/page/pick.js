@@ -43,8 +43,13 @@ function onward(model, next) {
 const elsewhere = () => [
   element("p", {}, "Open this on a computer, in Chrome, Edge or Firefox."),
   button("Copy the link", "go", async ({ target }) => {
-    await navigator.clipboard.writeText(location.href);
-    target.textContent = "Copied";
+    try {
+      await navigator.clipboard.writeText(location.href);
+      target.textContent = "Copied";
+    } catch {
+      target.after(element("p", {}, element("code", { className: "address" }, location.href)));
+      target.disabled = true;
+    }
   }),
 ];
 

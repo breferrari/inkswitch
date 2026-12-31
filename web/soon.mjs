@@ -19,6 +19,7 @@ const numbers = (key) => JSON.parse(new RegExp(`^${key} = (\\[.+\\])$`, "m").exe
 const keys = [...picked.matchAll(/\{ (role = .+) \}/g)].map(([, text]) => JSON.parse(`{${text.replace(/(\w+) = /g, '"$1": ')}}`));
 const shape = {
   body: numbers("body"),
+  corner: Number(/^corner = (.+)$/m.exec(picked)?.[1]) || undefined,
   screen: numbers("screen"),
   keys: keys.map(({ role, edge, at, long, front, touch }) => ({ role, on: edge ?? (front ? "front" : "touch"), place: edge ? [at, long] : (front ?? touch) })),
 };

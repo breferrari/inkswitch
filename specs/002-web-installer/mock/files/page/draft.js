@@ -69,7 +69,9 @@ function begin(which = who) {
     shape = picked.model ? X4PRO : SHAPES[`${picked.brand} ${looked}`] ?? PLAIN;
     if (later) still([element("div", { className: "title" }, looked), element("div", { className: "lines short", ariaHidden: "true" }), element("div", { className: "last", ariaHidden: "true" }), element("p", { className: "tbc" }, "To be continued")], ""); else picture(USUAL);
     const drawn = drawPick(all, picked, (now) => { picked = now; looked = null; draw(false); }, () => (short ? list() : connect())), last = drawn.at(-1), [go, how] = last.children;
-    if (cannot) last.replaceChildren(p("Open this on a computer, in Chrome, Edge or Firefox."), button("Copy the link", (e) => { e.target.textContent = "Copied"; }, "go"));
+    if (cannot) last.replaceChildren(p("Open this on a computer, in Chrome, Edge or Firefox."), button("Copy the link", async ({ target }) => {
+      try { await navigator.clipboard.writeText(location.href); target.textContent = "Copied"; } catch { target.after(p(element("code", { className: "address" }, location.href))); target.disabled = true; }
+    }, "go"));
     else {
       if (!name) go.remove(); else { go.textContent = short ? `Connect my ${name}` : "Continue"; go.disabled = Boolean(later); }
       if (later) how.replaceChildren(b(`Not for the ${looked} yet. `), later.why.replace(/^Its keys and its screen.*/, "Its keys and screen are different, so the menu has to be made for it first.").replace(/^It has another chip.*/, "It is built on a different chip, and inkswitch has to be made for that one first.").replace(/^It needs at least.*/, "Nobody has made inkswitch work on it yet."));
