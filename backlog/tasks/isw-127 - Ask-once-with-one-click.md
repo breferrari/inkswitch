@@ -1,12 +1,15 @@
 ---
 id: ISW-127
 title: Ask once, with one click
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T11:56:38Z'
-updated_date: '2026-12-31T13:36:43Z'
+updated_date: '2026-12-31T17:09:44Z'
 field_updated_at:
   content: '2026-12-31T13:36:43.992Z'
+  status: '2026-12-31T17:09:44.403Z'
+  assignee: '2026-12-31T17:09:44.403Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -22,6 +25,9 @@ ordinal: 111000
 workflow_history:
   - at: '2026-12-31T11:56:40Z'
     status: To Do
+  - at: '2026-12-31T17:09:44Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
