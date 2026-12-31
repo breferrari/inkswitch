@@ -46,7 +46,10 @@ export function opener(build = folder) {
 }
 
 function steps(page) {
-  const press = async (which) => assert.ok(await page.run(`(() => { const b = ${buttons}.find(${which}), can = Boolean(b) && !b.disabled; b?.click(); return can; })()`), which);
+  const press = async (which) => {
+    if (await page.run(`(() => { const b = ${buttons}.find(${which}), can = Boolean(b) && !b.disabled; b?.click(); return can; })()`)) return;
+    assert.fail(`${which} on: ${await page.run(text)}`);
+  };
   const pick = async () => {
     await press("(b) => !b.disabled"); // the brand
     await press("(b) => !b.disabled && b.closest('[aria-labelledby=models]')");
