@@ -142,7 +142,8 @@ async function connect(port, model, drawn, { again, retry }) {
       session.onward = (told) => [drawNoWay(), ...rest(told, again)];
       return await stop(STOPS[check.found().stop], restore(save));
     }
-    if (slots.some((slot) => slot.on_trial)) return await stop("trial");
+    // Where nothing starts, no trial ends.
+    if (slots.some((slot) => slot.on_trial) && slots.some(({ holds }) => holds === "whole")) return await stop("trial");
     Object.assign(session, { stays: Boolean(writing), suffix: slots.some(({ holds }) => holds === "damaged") ? "-damaged" : "" });
     const go = (chosen) => {
       session.isFree = false;
