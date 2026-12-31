@@ -16,8 +16,8 @@ export class OtherChip extends Error {}
 export class Reader {
   #loader; #transport; #way; #library; #known = false; #failures = [];
 
-  /** `way` is "library" for its own read, or "small" for packets of 256 bytes, one at a time. */
-  constructor(library, port, { way = "library", reset = "default_reset", log = () => {}, gate = null } = {}) {
+  /** `way` is "small" for packets of 256 bytes, one at a time, or "library" for its own read: Chrome on macOS lost bytes of that one. */
+  constructor(library, port, { way = "small", reset = "default_reset", log = () => {}, gate = null } = {}) {
     const terminal = { clean() {}, writeLine: log, write: log };
     this.#transport = new library.Transport(port);
     this.#transport.trace = () => {};
@@ -93,7 +93,10 @@ export class Reader {
           break;
         } catch (error) {
           this.#failures.push(`0x${at.toString(16)}, try ${attempt}: ${error.message}`);
-          if (attempt === TRIES) throw error;
+          if (attempt === TRIES) {
+            await this.#recover().catch(() => {}); // else the stub waits on, and takes no restart
+            throw error;
+          }
           await this.#recover();
         }
       }

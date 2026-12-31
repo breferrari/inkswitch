@@ -17,6 +17,7 @@ if (!process.argv.includes("--esptool")) { console.error("name esptool with --es
 const folder = mkdtempSync(join(tmpdir(), "inkswitch-restore-chip-"));
 const WAS = holding([described("one", "1.0", 0x30000), null]), NOW = holding([described("two", "2.0", 0x28000), described("three", "3.0")], [[1, 2]], "whole");
 const SECTOR = 0x1000, DATA = 0x03;
+const ANSWER = 10; // The most bytes of the page's answer to a packet: a count of four, escaped, between two marks. It can begin like a block.
 const title = (words) => `document.querySelector('#step h1')?.textContent === '${words}'`;
 const differ = (one, other) => { let count = 0; for (let at = 0; at < one.length; at += SECTOR) if (!one.subarray(at, at + SECTOR).equals(other.subarray(at, at + SECTOR))) count++; return count; };
 
@@ -113,7 +114,7 @@ for (const [what, nth, part] of [["in the first piece, half a packet", 1, 0.5], 
   let seen = 0, gone = false;
   const sending = (bytes) => {
     if (gone) return null;
-    if (bytes[0] !== 0xc0 || bytes[1] !== 0 || bytes[2] !== DATA || seen++ < nth) return bytes;
+    if (bytes.length <= ANSWER || bytes[0] !== 0xc0 || bytes[1] !== 0 || bytes[2] !== DATA || seen++ < nth) return bytes;
     gone = true;
     return bytes.subarray(0, Math.floor(bytes.length * part));
   };

@@ -47,7 +47,13 @@ export const standIn = (releases = {}) => `
         begun = true;
         if (bytes.length) out.enqueue(bytes);
       } }));
-      this.writable = new WritableStream({ write: async (bytes) => { await real("/port/to", { method: "POST", body: bytes }); } });
+      // What is written while a request is on its way goes with the next one: a read answers each packet, and a cable has no requests.
+      let waiting = [], sending = false;
+      const send = async () => {
+        for (sending = true; waiting.length; ) await real("/port/to", { method: "POST", body: new Blob(waiting.splice(0)) });
+        sending = false;
+      };
+      this.writable = new WritableStream({ write(bytes) { waiting.push(bytes.slice()); if (!sending) send().catch(() => {}); } });
       window.did.opened++;
     },
     async close() { this.stop.abort(); this.readable = this.writable = null; window.did.closed++; },
