@@ -102,7 +102,7 @@ The reader has an older inkswitch than the page. The page says so and offers the
 
 **Model and connection**
 
-- **FR-004**: The owner MUST pick brand and model before the reader is connected. The page MUST compare the choice with all that the reader tells about itself, and stop when something does not fit. A model can have more than one known table, such as an earlier one of its maker, and each of them MUST be accepted that the command line accepts. Where a wrong choice would pass every check and the wrong build could do harm, the page MUST NOT rest on the choice alone, also when only one of the two models is supported. It MUST look for something on the reader that differs, and else ask the owner a question that a look at the reader answers. The X4 Pro and the X4C are such a pair.
+- **FR-004**: The owner MUST pick brand and model before the reader is connected. The page MUST compare the choice with all that the reader tells about itself, and stop when something does not fit. A model can have more than one known table, such as an earlier one of its maker, and each of them MUST be accepted that the command line accepts. Where a wrong choice would pass every check and the wrong build could do harm, the page MUST NOT rest on the choice alone, also when only one of the two models is supported. It MUST look for something on the reader that differs, such as the mark of a firmware made for the other model, and MUST say where the owner connects which model it does not work on, and where its name stands. The X4 Pro and the X4C are such a pair.
 - **FR-005**: Models without support MUST be shown as not supported yet, and MUST NOT lead to a connection.
 - **FR-006**: The commands that can reach a reader MUST be a fixed list, checked at the one place through which they all go. None may write a fuse, turn on secure boot or flash encryption, or close the USB port. (Principle II)
 - **FR-028**: The page MUST read the locks of the chip first, and stop before any write if one is closed or cannot be read.
@@ -190,6 +190,7 @@ The first two on 2026-12-29, from the maintainer's comments on a clickable draft
 
 On 2026-12-31, after the maintainer used the page on their reader. Handling files, folders and a typed yes was in the way, and made an owner doubt.
 
+- **FR-004:** the owner answered a question about the model. Now one line beside the button names the X4C. What the reader tells about itself still stops the page.
 - **FR-007:** the backup was a chapter of its own, saved by the owner and given back. Now the page makes and keeps it by itself, and the owner may skip it.
 - **FR-008:** the yes of the page was typed. Now it is a click. The command line keeps its typed yes.
 - **FR-012:** after a cut the owner gave the files again. Now the page has them.
