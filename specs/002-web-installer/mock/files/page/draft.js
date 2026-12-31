@@ -69,7 +69,9 @@ function begin(which = who) {
     shape = picked.model ? X4PRO : SHAPES[`${picked.brand} ${looked}`] ?? PLAIN;
     if (later) still([element("div", { className: "title" }, looked), element("div", { className: "lines short", ariaHidden: "true" }), element("div", { className: "last", ariaHidden: "true" }), element("p", { className: "tbc" }, "To be continued")], ""); else picture(USUAL);
     const drawn = drawPick(all, picked, (now) => { picked = now; looked = null; draw(false); }, () => (short ? list() : connect())), last = drawn.at(-1), [go, how] = last.children;
-    if (cannot) last.replaceChildren(p("Open this on a computer, in Chrome, Edge or Firefox."), button("Copy the link", (e) => { e.target.textContent = "Copied"; }, "go"));
+    if (cannot) last.replaceChildren(p("Open this on a computer, in Chrome, Edge or Firefox."), button("Copy the link", async ({ target }) => {
+      try { await navigator.clipboard.writeText(location.href); target.textContent = "Copied"; } catch { target.after(p(element("code", { className: "address" }, location.href))); target.disabled = true; }
+    }, "go"));
     else {
       if (!name) go.remove(); else { go.textContent = short ? `Connect my ${name}` : "Continue"; go.disabled = Boolean(later); }
       if (later) how.replaceChildren(b(`Not for the ${looked} yet. `), later.why.replace(/^Its keys and its screen.*/, "Its keys and screen are different, so the menu has to be made for it first.").replace(/^It has another chip.*/, "It is built on a different chip, and inkswitch has to be made for that one first.").replace(/^It needs at least.*/, "Nobody has made inkswitch work on it yet."));
@@ -177,7 +179,7 @@ function whole() {
 let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"]];
 function restore() {
   still(page(), "", true);
-  show([element("h1", {}, "Restore a backup"), p("Give the backup of this X4 Pro. All of your reader is replaced with it."),
+  show([element("h1", {}, "Restore a backup"), p("Pick a backup of this X4 Pro. All of your reader is replaced with it."),
     ...(kept.length ? [element("h2", {}, "Kept in this browser"),
       element("ul", { className: "kept" }, kept.map((one) => element("li", {}, element("span", {}, one[0], element("small", {}, one[1])), button("Restore", () => {}), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); kept = kept.filter((other) => other !== one); restore(); } }, "Delete")))),
       element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")] : []),

@@ -43,6 +43,7 @@ pub mod restore;
 mod revisions;
 mod settings;
 pub mod setup;
+pub mod shape;
 /// What two firmwares do to each other's settings.
 pub mod shared;
 pub mod steps;

@@ -195,6 +195,7 @@ On 2026-12-31, after the maintainer used the page on their reader. Handling file
 - **FR-008:** the yes of the page was typed. Now it is a click. The command line keeps its typed yes.
 - **FR-011 and FR-012:** after a cut the owner gave the files again. Now the page has them. After a skipped backup no other browser can go on.
 - **FR-027:** a model without support could not be picked. Now it can, to look at it, and the page says why it does not go on.
+- **FR-025:** another browser named the command line. Now it says where the page works, and gives the link to take along.
 - **FR-030:** the backup was two files. Now it may be one.
 - **FR-013, FR-020 and FR-031:** before the yes, the page said what is known of settings that two firmwares share, and which version ran only in the emulator. It was also to say what the relay sees. The maintainer took these out: the [mock](mock/README.md) does not have them.
 - **FR-016, FR-018, FR-022 and FR-031:** the owner downloaded each firmware. Now the page can fetch it through a relay. The relay goes online only with the maintainer's own yes.

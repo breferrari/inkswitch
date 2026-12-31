@@ -7,6 +7,7 @@ use std::fs;
 
 use inkswitch_core::models::{models, Model, Support};
 use inkswitch_core::releases::{releases, Channel, Firmware, Known, Offered, Place, Source};
+use inkswitch_core::shape::{Edge, Place as On};
 use inkswitch_core::Profile;
 use support::{repository, sources};
 
@@ -112,6 +113,46 @@ fn a_model_that_does_not_fit_is_refused() {
         ("allowed_by = \"its rules\"", "", "allowed_by"),
     ] {
         refused(read_models, &text, from, to, why);
+    }
+}
+
+#[test]
+fn a_shape_lies_on_its_body() {
+    let all = read_models(&file("models.toml")).unwrap();
+    // The keys that the boot menu knows, and the one that restarts the reader, are drawn on what works.
+    for model in all.iter().filter(|m| m.works()) {
+        let keys: Vec<&str> = model.shape.as_ref().unwrap().keys.iter().map(|key| key.role.as_str()).collect();
+        for role in ["Left", "Right", "Power", "Reset"] {
+            assert_eq!(keys.iter().filter(|key| **key == role).count(), 1, "{} {role}", model.full_name());
+        }
+    }
+    let text = "[[model]]\nbrand = \"B\"\nname = \"one\"\nwhy_not = \"Later.\"\n[model.shape]\nbody = [60, 100.25]\ncorner = 3\n\
+                screen = [5, 5, 50, 80]\nkeys = [\n{ role = \"Side\", edge = \"top\", at = 50, long = 10 },\n\
+                { role = \"Seen\", front = [5, 90, 10, 2] },\n{ role = \"Felt\", touch = [30, 92, 8] },\n]\n";
+    let shape = read_models(text).unwrap().remove(0).shape.unwrap();
+    assert_eq!((shape.body, shape.corner, shape.screen), ([6000, 10025], Some(300), [500, 500, 5000, 8000]));
+    assert_eq!(shape.keys[0].place, On::Edge(Edge::Top, [5000, 1000]));
+    assert_eq!(shape.keys[1].place, On::Front([500, 9000, 1000, 200]));
+    assert_eq!(shape.keys[2].place, On::Touch([3000, 9200, 800]));
+    assert_eq!(read_models(&text[..text.find("[model.shape]").unwrap()]).unwrap()[0].shape, None);
+    for (from, to, why) in [
+        ("[60, 100.25]", "[60]", "body"),
+        ("[60, 100.25]", "[60, -1]", "body"),
+        ("[60, 100.25]", "[54, 100]", "does not fit"),
+        ("corner = 3", "corner = 31", "does not fit"),
+        ("screen = [5, 5, 50, 80]", "", "screen"),
+        ("[5, 5, 50, 80]", "[5, 5, 0, 80]", "does not fit"),
+        ("\"top\"", "\"back\"", "edge"),
+        ("at = 50, long = 10", "at = 51, long = 10", "Side is not on the body"),
+        ("at = 50, long = 10", "at = 50", "long"),
+        ("front = [5, 90, 10, 2]", "front = [55, 90, 10, 2]", "Seen is not on the body"),
+        ("touch = [30, 92, 8]", "touch = [2, 92, 8]", "Felt is not on the body"),
+        ("touch = [30, 92, 8]", "touch = [30, 92, 8], edge = \"top\"", "needs one of"),
+        ("touch = [30, 92, 8]", "front = [5, 90, 10, 2]", "one place"),
+        ("role = \"Felt\", ", "", "role"),
+        ("keys = [", "buttons = [", "keys"),
+    ] {
+        refused(read_models, text, from, to, why);
     }
 }
 

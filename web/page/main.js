@@ -6,12 +6,11 @@ import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
 import { drawFound, drawLooking, drawLost, drawNoWay, drawOnward, drawOtherModel, drawPart, drawRepair, drawStays, drawStop, drawStopped, notNow, rest } from "./connect.js";
-import { drawReader } from "./drawn-reader.js";
+import { DrawnReader } from "./drawn-reader.js";
 import { element } from "./element.js";
-import { drawPick, drawQuestion } from "./pick.js";
+import { drawConnect, drawPick } from "./pick.js";
 import { fill } from "./releases.js";
 import { choose } from "./choose.js";
-import { COMMAND_LINE } from "./links.js";
 import { save } from "./save.js";
 import { nothing } from "./steps.js";
 
@@ -34,17 +33,16 @@ async function start() {
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
   if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
-  const shown = known.filter((firmware) => !firmware.nightly && firmware.seen.length).slice(0, 2);
-  drawReader(place("reader"), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
+  const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [...new Set([tried.at(0), tried.at(-1)])].filter(Boolean); // for the drawn menu
   drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name));
 
-  if ("serial" in navigator) pick(models().map(plain));
-  else place("step").replaceChildren(note("This browser cannot talk to a reader. Use Chrome, Edge or Firefox on a computer, or the ", element("a", { href: COMMAND_LINE }, "command line"), "."));
+  pick(models().map(plain), new DrawnReader(place("reader")), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
   document.documentElement.dataset.ready = "yes";
 }
 
 /** The rules give objects that lie in their own memory, and a new one at each look. */
-const plain = ({ brand, name, works, why_not: why, questions }) => ({ brand, name, works, why, questions: questions.map(({ model, text }) => ({ model, text })) });
+const plain = ({ brand, name, works, why_not: why, questions, shape }) => ({ brand, name, works, why, alike: questions.map(({ model }) => model), shape: shape && drawable(shape) });
+const drawable = ({ body, corner, screen, keys }) => ({ body: [...body], corner, screen: [...screen], keys: keys.map(({ role, on, place }) => ({ role, on, place: [...place] })) });
 
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 function show(drawn, isNew = true) {
@@ -61,14 +59,29 @@ function show(drawn, isNew = true) {
   title.scrollIntoView({ block: "nearest" });
 }
 
-function pick(all) {
+/** The first two steps. `rows` are the firmwares in the menu of the drawn reader. */
+function pick(all, drawn, rows) {
+  const usual = all.find((model) => model.works)?.shape; // until a model is picked
   let picked = nothing();
-  const after = (draw) => (now) => {
-    picked = now;
-    draw(false);
+  const choose = (isNew = true) => {
+    const { model } = picked;
+    if (model && !model.works) drawn.later(model.shape, model.name);
+    else drawn.menu(model ? model.shape : usual, rows);
+    show(drawPick(all, picked, turn, () => plug(), !("serial" in navigator)), isNew);
   };
-  const choose = (isNew = true) => show(drawPick(all, picked, after(choose), question), isNew);
-  const question = (isNew = true) => show(drawQuestion(all, picked, after(question), () => choose(), () => connect(picked.model, again)), isNew);
+  const turn = (now) => {
+    picked = now;
+    choose(false);
+  };
+  const plug = (closed = false) => {
+    drawn.asleep(picked.model.shape, ["Power"]);
+    show(drawConnect(picked.model, async () => {
+      const port = await ask();
+      if (!port) return plug(true);
+      drawn.reading(picked.model.shape);
+      await connect(port, picked.model, again);
+    }, () => choose(), closed));
+  };
   const again = () => {
     picked = nothing();
     choose();
@@ -76,13 +89,10 @@ function pick(all) {
   choose(false); // The page has just loaded, so the focus stays where it is.
 }
 
-async function connect(model, again) {
-  let port;
-  try {
-    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF }] });
-  } catch {
-    return; // The browser's list was closed. The step stays as it is.
-  }
+/** The port that the owner picks in the list of the browser, or `null` if they closed it. */
+const ask = () => navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF }] }).catch(() => null);
+
+async function connect(port, model, again) {
   let stopped = false;
   const { drawn, tell, read } = drawLooking(model.name, () => (stopped = true));
   show(drawn);

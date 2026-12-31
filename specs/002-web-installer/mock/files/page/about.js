@@ -15,7 +15,7 @@ export function drawAbout(place, build, firmwares) {
     element("p", {}, `${new Intl.ListFormat("en").format(firmwares)} are separate projects, not part of inkswitch. Their names belong to their owners.`),
     element("details", {}, element("summary", {}, "About this version"),
       element("dl", {},
-        ...row("Version", `${build.version}, `, link(`${SOURCE}/commit/${build.commit}`, build.commit.slice(0, 10)), build.changed || build.trial ? " (a trial build)" : ""),
+        ...row("Version", `${build.version}, `, link(`${SOURCE}/commit/${build.commit}`, build.commit.slice(0, 10)), build.changed || build.trial || build.untried ? " (a trial build)" : ""),
         ...build.images.flatMap(({ title, file, sha256 }) => row(title, link(at(file), "Download", { download: file }), element("code", {}, sha256))),
         ...row("Licenses", link(at("reader/LICENSES.txt"), "esptool-js"), ", ", link(at("fonts/literata-OFL.txt"), "Literata"), ", ", link(at("fonts/spleen-LICENSE.txt"), "Spleen")))),
   );

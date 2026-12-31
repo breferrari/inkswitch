@@ -4,9 +4,9 @@ title: Ask once, with one click
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:38Z'
-updated_date: '2026-12-31T13:29:21Z'
+updated_date: '2026-12-31T13:36:43Z'
 field_updated_at:
-  content: '2026-12-31T13:29:21.679Z'
+  content: '2026-12-31T13:36:43.992Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -41,4 +41,5 @@ In web/page/setting.js, web/page/setup.js and web/reader/gate.js. Names, what ch
 - [ ] #7 A cut before the first write says that nothing was written. A later one offers Continue, and Put it back as it was where there is a backup (ISW-98)
 - [ ] #8 Below the bar is a list of the steps of this run, as in the draft: a backup unless it is skipped, each firmware that is fetched, the write, the check
 - [ ] #9 The list above the button says to keep the cable in, and what may happen else
+- [ ] #10 Reset and Power are marked on the drawn reader at the end
 <!-- AC:END -->

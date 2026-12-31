@@ -20,13 +20,13 @@ export const SHAPES = {
     { role: "Reset", edge: "right", at: 72.1, long: 4.7 }, { role: "Power", edge: "right", at: 84.1, long: 4.7 }, { role: "Boot", edge: "left", at: 72.1, long: 4.7 }, { role: "User key", edge: "left", at: 84.1, long: 4.7 },
     { role: "Home", touch: [34.4, 119.8, 8.6] }] },
   "EEGO A4": { body: [68.1, 99.2], corner: 12, screen: [5.5, 5.1, 57.5, 80.8], keys: [
-    { role: "Power", edge: "top", at: 42.9, long: 11.8 }, { role: "Up", edge: "right", at: 11.1, long: 11.7 }, { role: "Down", edge: "right", at: 26.1, long: 11.9 }, { role: "Home", touch: [34.3, 92.4, 2.8] }] },
+    { role: "Side key", edge: "top", at: 42.9, long: 11.8 }, { role: "Side key", edge: "right", at: 11.1, long: 11.7 }, { role: "Side key", edge: "right", at: 26.1, long: 11.9 }, { role: "Home", touch: [34.3, 92.4, 2.8] }] },
   "Seeed Sticky": { body: [65.5, 106], corner: 1.5, screen: [6.8, 6, 51.8, 86.4], keys: [
-    { role: "Power", edge: "right", at: 11.2, long: 6.7 }, { role: "Up", edge: "right", at: 22.9, long: 9.7 }, { role: "Down", edge: "right", at: 33.7, long: 10.2 }] },
+    { role: "Side key", edge: "right", at: 11.2, long: 6.7 }, { role: "Side key", edge: "right", at: 22.9, long: 9.7 }, { role: "Side key", edge: "right", at: 33.7, long: 10.2 }] },
   "Waveshare ePaper 3.97": { body: [60, 99.5], corner: 2, screen: [4.2, 3.6, 51.8, 86.4], keys: [
     { role: "Rocker", edge: "left", at: 15.2, long: 10.1 }, { role: "Power", edge: "right", at: 14.4, long: 2.3 }, { role: "Boot", edge: "right", at: 24.1, long: 2.5 }] },
   "Metalio E-INK4": { body: [63.7, 107], screen: [5.4, 5.4, 52.1, 87.1], keys: [
-    { role: "Confirm", edge: "right", at: 20.8, long: 8.7 }, { role: "Previous, next", edge: "right", at: 38.7, long: 20.9 }, { role: "Power", edge: "right", at: 69, long: 2.5 },
+    { role: "Side key", edge: "right", at: 20.8, long: 8.7 }, { role: "Side key", edge: "right", at: 38.7, long: 20.9 }, { role: "Side key", edge: "right", at: 69, long: 2.5 },
     { role: "Home", touch: [9, 99, 7.3] }, { role: "Previous", front: [26.5, 96.1, 13.6, 5.8] }, { role: "Next", front: [43.4, 96.1, 13.7, 5.8] }] },
   "Metalio E-INK4 Plus": { body: [71, 122], screen: [6.4, 5.7, 58, 103.8], keys: [
     { role: "Menu", edge: "right", at: 21.9, long: 13.7 }, { role: "Previous, next", edge: "right", at: 42.5, long: 27.4 }, { role: "Power", edge: "right", at: 76.8, long: 7.1 },

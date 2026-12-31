@@ -1,12 +1,15 @@
 ---
 id: ISW-128
 title: Draw the reader from the shape of its model
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T12:10:17Z'
-updated_date: '2026-12-31T13:14:29Z'
+updated_date: '2026-12-31T13:37:26Z'
 field_updated_at:
-  content: '2026-12-31T13:14:29.373Z'
+  status: '2026-12-31T13:37:26.397Z'
+  assignee: '2026-12-31T13:04:16.035Z'
+  content: '2026-12-31T13:37:24.840Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -20,6 +23,32 @@ ordinal: 112000
 workflow_history:
   - at: '2026-12-31T12:10:19Z'
     status: To Do
+  - at: '2026-12-31T13:04:16Z'
+    from: To Do
+    status: In Progress
+  - at: '2026-12-31T13:36:47Z'
+    checked: {ac: [1]}
+  - at: '2026-12-31T13:36:50Z'
+    checked: {ac: [2]}
+  - at: '2026-12-31T13:36:53Z'
+    checked: {ac: [3]}
+  - at: '2026-12-31T13:36:56Z'
+    checked: {ac: [4]}
+  - at: '2026-12-31T13:36:59Z'
+    checked: {ac: [5]}
+  - at: '2026-12-31T13:37:02Z'
+    checked: {ac: [6]}
+  - at: '2026-12-31T13:37:05Z'
+    checked: {ac: [7]}
+  - at: '2026-12-31T13:37:09Z'
+    checked: {ac: [8]}
+  - at: '2026-12-31T13:37:12Z'
+    checked: {ac: [9]}
+  - at: '2026-12-31T13:37:15Z'
+    checked: {ac: [10]}
+  - at: '2026-12-31T13:37:26Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -30,15 +59,16 @@ In web/page/drawn-reader.js, web/style.css and the data of the models. The drawi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A model without a shape gets a plain outline without keys, and none that is wrong
-- [ ] #2 The X4 Pro is drawn from its data with all five keys at their places
-- [ ] #3 Power is marked where the page asks to wake the reader, and Reset and Power at the end
-- [ ] #4 The menu in the drawing fits each shape, also on a phone
-- [ ] #5 Every brand and model can be picked. One that doesn't work yet is drawn with its own shape, its screen says so, and the page doesn't go on and says why
-- [ ] #6 The drawn keys can be pressed, with a pointer and with the keyboard. Each says what it does in the boot menu, and one of a model that doesn't work yet says only its name
-- [ ] #7 There are no other buttons for the keys than the drawn ones. A pressed key goes in for a moment, unless the owner asks for less motion
-- [ ] #8 The keys are outlined, stand out of the body, and fill when pointed at or pressed. The dots of the shadow are fainter than the outline, in light and dark
-- [ ] #9 A label on a marked key is small, stands outside the reader, and covers neither text nor the drawn screen
+- [x] #1 A model without a shape gets a plain outline without keys, and none that is wrong
+- [x] #2 The X4 Pro is drawn from its data with all five keys at their places
+- [x] #3 The menu in the drawing fits each shape, also on a phone
+- [x] #4 Every brand and model can be picked. One that doesn't work yet is drawn with its own shape, its screen says so, and the page doesn't go on and says why
+- [x] #5 The drawn keys can be pressed, with a pointer and with the keyboard. Each says what it does in the boot menu, and one of a model that doesn't work yet says only its name
+- [x] #6 There are no other buttons for the keys than the drawn ones. A pressed key goes in for a moment, unless the owner asks for less motion
+- [x] #7 The keys are outlined, stand out of the body, and fill when pointed at or pressed. The dots of the shadow are fainter than the outline, in light and dark
+- [x] #8 A label on a marked key is small, stands outside the reader, and covers neither text nor the drawn screen
+- [x] #9 Power is marked where the page asks to wake the reader
+- [x] #10 The first screen and the step that connects are those of the mock, with the facts and the footer
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -65,4 +95,6 @@ Shapes found on 2026-12-31, in mm from the top left of the front. "Drawing" is a
 | MindReset Read Pico | 66.2 x 117.5 | Photo: dot.mindreset.tech/docs/read_0 | What the side key does |
 
 A key's role that is not certain is checked before the page tells anybody to press it.
+
+Built: installer/core/src/shape.rs reads the shapes, web/page/shape.js draws one, keys.js has what the keys do, drawn-reader.js the menu and the still screens. Put beside the mock in Chromium, dark, light, at 800 px and as a phone, for all 15 models: the pictures are the same, but for about 100 faint pixels at an edge on the step that connects, in a wide window. The coming-soon page draws with the same parts and keeps its texts.
 <!-- SECTION:NOTES:END -->

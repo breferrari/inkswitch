@@ -1,5 +1,5 @@
-// Draws the reader of the first page. The rows of its menu stand in the page, from profiles/.
-import { drawReader } from "../page/drawn-reader.js";
+// Draws the reader of the first page. Its shape and the rows of its menu stand in the page, from profiles/.
+import { DrawnReader } from "../page/drawn-reader.js";
 
 const place = document.getElementById("reader");
-drawReader(place, JSON.parse(place.dataset.rows));
+new DrawnReader(place).menu(JSON.parse(place.dataset.shape), JSON.parse(place.dataset.rows));
