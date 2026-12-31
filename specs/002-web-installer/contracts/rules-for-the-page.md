@@ -10,7 +10,7 @@
 | `Lists` | From the releases that the page got: which file a slot holds, if it was made for another model, which lists did not come, and the current version of a firmware, the one before it, and a nightly where the project has one. Each has its version, size and address where the project's list gives them. Also the page of a project, whose file one is by its checksum, what the list says of a file, and whether a file calls itself another known firmware |
 | `File` | From a picked file: what it is, version, length, hash, whether it was taken out of a full package, whether it fits a slot and why not. Also refused is a version that was not seen to work, and a firmware with the mark of another model |
 | `Plan` | From a report, a backup and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update |
-| `Work` | From a plan and the typed yes: the lead. No other way gives a write |
+| `Work` | From a plan and the yes: the lead. No other way gives a write |
 
 `Work.next(answer)` gives one of:
 

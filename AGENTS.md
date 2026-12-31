@@ -133,6 +133,6 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - Code taken from another project keeps its notice, and says where it came from.
 - A comment says what the code cannot: an invariant, a format rule, a hardware fact. Not history and not decisions.
 
-**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked. That is principle III of the constitution, and it binds an agent as it binds a person.
+**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked, unless that person skips the backup. That is principle III of the constitution, and it binds an agent as it binds a person.
 
 Before the pull request, read the README and the documents against the change, and update anything it made stale.

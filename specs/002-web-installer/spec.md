@@ -110,8 +110,8 @@ The reader has an older inkswitch than the page. The page says so and offers the
 
 **Before a write**
 
-- **FR-007**: Before the first write the page MUST have read the whole flash, compared it with the reader's own checksum, had the owner save it, and read that saved file again. Nothing may skip that. Outside of begun work the backup MUST equal the flash as it is now, by the reader's own checksum. If it does not, the page makes a new one. (Principle III)
-- **FR-008**: The page MUST show the flash as it is and as it will be, with what changes, what goes away and what stays, and write only after a yes to it. One yes covers the whole piece of work that was shown. (Principle III)
+- **FR-007**: Before the first write the page MUST have read the whole flash, compared it with the reader's own checksum, saved it, and read what it saved again. It does so by itself after the yes. It keeps the backup in the browser and also gives it as a download, asks for no folder, and asks for no file back. It MUST say that the backup holds passwords, and offer to delete it from the browser. The owner MAY skip the backup with one checkbox, which is off at each visit. The page then says that there is no way back. Outside of begun work the backup MUST equal the flash as it is now, by the reader's own checksum. If it does not, the page makes a new one. (Principle III)
+- **FR-008**: The page MUST show the flash as it is and as it will be, with what changes, what goes away and what stays, and write only after a yes to it. The yes is one click on the button that begins the work. What a newcomer does not need for it is folded away. One yes covers the whole piece of work that was shown. (Principle III)
 - **FR-009**: Restore on the page MUST have been tried on a real reader before the page offers any other write to the public. A write that was not tried yet MUST be left out of the normal build, as in the command line, and the page MUST show which build it is. (Principle II)
 - **FR-030**: The backup is two files, the flash and its description. The page MUST be able to make the description again when the flash file equals what is on the connected reader. In any other case it MUST refuse the flash file alone.
 
@@ -119,23 +119,24 @@ The reader has an older inkswitch than the page. The page says so and offers the
 
 - **FR-010**: Each write MUST be compared with the reader's own checksum. After a failure the page MUST stop, say what state the reader is in, and say what to do next. If nothing was written it MUST say that.
 - **FR-011**: A cut MUST leave a reader that starts a whole firmware or the boot menu by itself, at each point except while the loader or the table is written. Those writes MUST be as few and as short as they can be. A cut in them MUST be repaired by the page over USB, which rests on an open question below, and the page MUST say before the yes that this moment exists.
-- **FR-012**: After a cut, a new visit with the same backup MUST be able to finish or undo the work. What was begun MUST be read from the reader and the backup, and never from the page's memory.
+- **FR-012**: After a cut, a new visit with the same backup MUST be able to finish or undo the work. What was begun MUST be read from the reader and the backup, and never from the page's memory. In the same browser the page takes the backup and the firmwares that it kept, and asks for no file. After a skipped backup only the same browser can finish the work, from the files and the list of writes that it kept, and nothing can undo it. The page MUST compare the reader with that list before it goes on.
 - **FR-013**: The settings that firmwares keep in the small parts of the flash MUST stay as they are. The page MUST NOT erase them. A firmware may still change what another one keeps there. The page MUST say before the yes what is known of that for the chosen pair, or that it is not known.
 - **FR-014**: At the end the page MUST say how to restart the reader by hand, whether or not it was told to restart.
 
 **The firmwares**
 
 - **FR-015**: For each model the page MUST offer the known firmwares by name: at first CrossPoint, CrossPoint's nightly, CrossInk and the stock firmware. The owner MUST also be able to use a file of their own, and it goes through the same checks.
-- **FR-016**: The page MUST link for a known firmware to the project that releases it. It MUST show the newest version and the one before it, and link to their files, where it may read the project's list (FR-022). It MUST offer a nightly where the project has one, with a link to the project where no list has it. The owner downloads it and gives it to the page. Several files may be given at once, and the page MUST find out itself which is which.
+- **FR-016**: The page MUST link for a known firmware to the project that releases it. It MUST show the newest version and the one before it, and link to their files, where it may read the project's list (FR-022). It MUST offer a nightly where the project has one, with a link to the project where no list has it. The page fetches it (FR-031), or the owner downloads it and gives it to the page. Several files may be given at once, and the page MUST find out itself which is which.
+- **FR-031**: The page MAY fetch a release through a relay of inkswitch's own, after the owner's yes to the work. The relay MUST pass on only files of releases of the projects that are listed for it, MUST NOT change, store or log anything, and MUST NOT get anything that was read from the reader. A project is listed only if its licence allows that its file is passed on, and the page MUST show what that licence asks for, such as a link to the source. The page MUST compare the file with the checksum that it read from the project's own list, and refuse it if there is none or if it is another one. The page MUST say what the relay sees: the owner's network address and which file is asked for. Without the relay, the owner MUST still be able to download the file and give it.
 - **FR-017**: Where the project publishes a checksum, the page MUST compare the file with it, and refuse another file under that name. Where there is none, the page MUST say that the file was only checked for being whole. The list MUST hold the SHA-256 of each file that was tried under inkswitch, so that the page can say whether this is that one. That is not a checksum of the project, and the page MUST NOT call it one.
-- **FR-018**: inkswitch MUST NOT host, change or decrypt a firmware of another project. (Principle I)
+- **FR-018**: inkswitch MUST NOT host, change or decrypt a firmware of another project. A relay that passes a file on unchanged, and keeps none of it, does not host it. (Principle I)
 - **FR-019**: A file that holds a whole flash with a table MUST be accepted if the firmware in it can be told. Only the firmware is taken from it, unchanged by its own hash, and the page MUST say that the loader and the table in the file are not used. The stock firmware comes as such a file.
 - **FR-020**: The list of known firmwares MUST hold on which model and version each was seen under inkswitch, on a reader or only in the emulator, and what its own update does. The choice of a firmware does not show it. Before the yes, the page MUST say when a chosen version was seen in an emulator only and not on a reader, was never seen under inkswitch, or is newer than what was seen. It MUST also say what the firmware's own update does. (Principles IV and VI)
 - **FR-021**: A firmware that was tried after the boot menu, or in that slot, and not seen to work MUST NOT be kept or offered there. The page MUST say so and which way there is, such as the maker's own update before inkswitch is installed.
 
 **Privacy and access**
 
-- **FR-022**: What is read from the reader MUST NOT leave the computer. The page MUST be held by the browser to the addresses the maintainer approved for lists of releases, and use no analytics. Every script it runs MUST be served with it and fixed by its hash, the serial library included.
+- **FR-022**: What is read from the reader MUST NOT leave the computer. The page MUST be held by the browser to the addresses the maintainer approved, for lists of releases and for the relay, and use no analytics. Every script it runs MUST be served with it and fixed by its hash, the serial library included.
 - **FR-023**: The page MUST say that a backup is private: it can hold Wi-Fi passwords and keys of the reader.
 - **FR-024**: The page MUST carry the loader and the menu app itself, built from the commit it shows. It MUST show their hashes, and they MUST equal those of the command line of that commit.
 - **FR-025**: The page MUST work in the current Chrome, Edge and Firefox on a computer. In any other browser it MUST say so at once and name the command line.
@@ -174,17 +175,25 @@ The reader has an older inkswitch than the page. The page says so and offers the
 On 2026-12-29 the maintainer took the first answer of 1 to 4, and decided the fifth.
 
 1. **How a file comes to the page.** The owner downloads it and picks it. Or the page fetches it: from a project that agreed, or through a small server of inkswitch's own, which somebody has to run and answer for.
+   Changed on 2026-12-31, see [below](#changed-after-the-approval).
 2. **Which lists the page may read.** Only `api.github.com`, which is documented for that. CrossPoint's nightly and the stock firmware get a link without the newest version. Or also `crosspointreader.com` and `api-prod.xteink.cc`: they let other pages read, and nobody was asked.
-3. **One yes for the whole piece of work** (FR-008), typed as in the command line. Or a click.
+3. **One yes for the whole piece of work** (FR-008), typed as in the command line. Or a click. Changed on 2026-12-31, see [below](#changed-after-the-approval).
 4. **The command line sets up both slots at once too** (FR-002). That adds to the contract of the first feature.
 5. **Where the page is served from.** GitHub Pages, at `inkswitch.brennoferrari.com`: an address of its own, because a browser gives the right to a USB port to a whole address. Building and publishing it is a kind of release, and waits for the maintainer. This is [decision-25](../../backlog/decisions/Serve-the-page-from-GitHub-Pages-at-inkswitch.brennoferrari.com.md).
 
 ## Changed after the approval
 
-Both on 2026-12-29, from the maintainer's comments on a clickable draft of the page. The maintainer approved them with the plan, on the same day.
+The first two on 2026-12-29, from the maintainer's comments on a clickable draft of the page. The maintainer approved them with the plan, on the same day.
 
 - **FR-020:** where a firmware was seen working stood on each choice. It helped nobody to choose. Now the page says it before the yes, and only where something was not seen on a reader.
 - **FR-027:** brands were text without logos. Now they may have one, under conditions. The order, and that a model without support cannot be picked, are new.
+
+On 2026-12-31, after the maintainer used the page on their reader. Handling files, folders and a typed yes was in the way, and made an owner doubt.
+
+- **FR-007:** the backup was a chapter of its own, saved by the owner and given back. Now the page makes and keeps it by itself, and the owner may skip it.
+- **FR-008:** the yes of the page was typed. Now it is a click. The command line keeps its typed yes.
+- **FR-012:** after a cut the owner gave the files again. Now the page has them.
+- **FR-016, FR-018, FR-022 and FR-031:** the owner downloaded each firmware. Now the page can fetch it through a relay. The relay goes online only with the maintainer's own yes.
 
 ## Open questions about the hardware
 

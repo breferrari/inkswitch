@@ -34,7 +34,7 @@ The facts are in [research.md](./research.md).
 |---|---|---|
 | I. Firmwares as released | A file's own bytes are written. From a full package only the app is taken, and its own hash proves it unchanged. Nothing is decrypted or hosted | Pass |
 | II. The reader always comes back | Restore on the page is built and tried on a reader before the page offers another write to the public. Until then writes are only in a build with `untried`. No command that touches a fuse, or erases the whole chip, can pass the guard | Pass, on the try of restore |
-| III. Yes and backup first | The rules give no write without a checked backup that equals the reader, and a typed yes to the list | Pass |
+| III. Yes and backup first | The rules give no write without a yes to the list, and without a checked backup that equals the reader unless the owner skipped it | Pass |
 | IV. Updates do not break it | The page says what each firmware's update does, or that it is not known. The boot menu's repair stays as it is | Pass |
 | V. Neutral | Brands, models and firmwares are files in `profiles/`. A check like the one for the C code looks for their names in the page and the rules | Pass |
 | VI. Seen on hardware | Each model and firmware carries what was seen, where and in which version. The page shows it | Pass |
@@ -97,19 +97,14 @@ This comes first of all that is built on the page, as a clickable draft with mad
    - A slot holds a release that was built for another model, by its checksum in the project's list. Or it has the mark of another model in it. Then nothing can be chosen, and the backup stays open.
    - Something else that can be read and differs. To be looked for: the maker's device type in the flash, or the levels of the chip's pins, which are a read.
    - A question about the reader itself, not about what its firmware does with a touch. Which one, is chosen with an X4 Pro in hand. Any other answer than X4 Pro stays on this step, says why, and offers no way on. "I do not know" is an answer, and stops.
-3. **Backup.** All of the flash, compared with the chip's checksum, saved, and read again from the saved file. The page has no way to send it anywhere.
-   - The flash and its description stay together. A restore needs both, and for a reader that no longer equals the backup the description cannot be made again (FR-030). The page says so where it saves.
-   - Where the browser has [`showDirectoryPicker`](https://developer.mozilla.org/docs/Web/API/Window/showDirectoryPicker), as Chrome and Edge do, the owner picks a folder before the read, so a refusal costs no time. The page writes both files into it, closes them, reads them back from the disk and compares. The owner gives nothing back.
-   - Firefox does not have it. There both are downloads, and the owner gives them back once.
-   - The bytes are compared with the chip's checksum in the page's memory. No file is made before they are equal. A file that is there already is never written over: the new one gets another name.
-   - The page asks for the function and not for the browser's name. If the window fails or is closed, nothing was read, and the download is offered.
-   - Only a close that came back counts as saved. Before that there is no backup. Reading the file again shows that the system has those bytes under that name, and not that they are on the disk already. A page cannot ask for more.
-   - The page asks the folder for its own names, one by one, and never for a list of what lies there. It says so beside the button.
-   - The port's window and the folder's window each need a click of their own.
-   - The page shows the names of the files after the save, and again in the list before the yes: they are what brings the reader back, also days later.
-   - To be tried: that what is read back comes from the closed file; a full disk; a folder that the browser refuses, which may be the first an owner picks, such as Documents itself, or one it may not write to; and a file of the same name.
-4. **Choose.** For each slot: keep, a known firmware, the one from a backup, a file. Files are dropped at once, all together. The page knows each by its checksum, or asks which it is.
-5. **The list and the yes.** The rules give the flash as it will be, what goes, what is only in the backup afterwards, and what is not known. The owner types yes.
+3. **Choose.** For each slot: keep, a known firmware, the one from a backup, a file. It is on the screen that shows what is on the reader. The page fetches a known release through the relay (FR-031), or the owner gives the file. The page knows each file by its checksum, or asks which it is.
+4. **The list and the yes.** The rules give the flash as it will be, what goes, what is only in the backup afterwards, and what is not known. The page shows the short of it, and the whole list on a click. The button that names the act is the yes ([decision-28](../../backlog/decisions/Take-one-click-as-the-yes-on-the-page.md)).
+5. **Backup.** The first part of the work, without another click, unless the owner skipped it ([decision-27](../../backlog/decisions/Let-the-owner-skip-the-backup.md)). All of the flash, compared with the chip's checksum, kept, and read again from where it is kept. The page has no way to send it anywhere.
+   - The flash and its description stay together. A restore needs both, and for a reader that no longer equals the backup the description cannot be made again (FR-030).
+   - The page keeps them in the browser's own [storage for files](https://developer.mozilla.org/docs/Web/API/File_System_API/Origin_private_file_system), and asks the browser not to clear it. It closes them, reads them back and compares. Only then there is a backup.
+   - A copy goes to the downloads. The page cannot see whether it arrived, so nothing rests on it. Which form holds flash and description in one file is decided when it is built.
+   - If the browser has no room or refuses, nothing is written.
+   - To be tried: a full disk, a private window, a browser that clears its storage, and Firefox.
 6. **The work.** The rules lead: see below.
 7. **The end.** The reader is told to restart, and the page says how to do it by hand in any case.
 

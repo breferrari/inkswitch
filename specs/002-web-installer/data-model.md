@@ -41,7 +41,7 @@ The name also picks the rule for its version in `profiles/firmwares.txt`.
 What the rules hold from the yes to the end: the kind, the backup, the list of writes, and where it is.
 
 ```text
-planned -> agreed (typed yes) -> at write n of m -> done
+planned -> agreed (the yes) -> at write n of m -> done
                                       |-> stopped: nothing written | starts X (seen to start on this reader, or not) | needs USB
 ```
 

@@ -1,8 +1,10 @@
 ---
+superseded_by: decision-28
+updated_date: '2026-12-31T11:56:46Z'
 id: decision-24
 title: Take one typed yes for the whole set-up
 date: '2026-12-29T19:42:10Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
