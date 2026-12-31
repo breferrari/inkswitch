@@ -1,5 +1,5 @@
 // Draws the restore of a backup.
-import { chooser } from "./backup.js";
+import { quiet } from "./board/draw.js";
 import { rest } from "./connect.js";
 import { element } from "./element.js";
 import { COMMAND_LINE } from "./links.js";
@@ -11,16 +11,34 @@ const actions = (...all) => element("div", { className: "actions" }, all);
 const FROZEN = "Your reader seems frozen now: its screen stays as it is, and its keys do nothing until you start it by hand.";
 const DONT_USE = "Don't use your reader until the restore has ended. A firmware that starts in between would work with settings that don't belong to it, and could change files on the card.";
 
-export function drawGive(model, { take, leave }, said) {
+const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }), time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
+
+/** `kept` are the backups that this browser has. `said` is what is wrong with the last one. */
+export function drawGive(model, kept, { pick, forget, take, back }, said) {
+  const input = element("input", { type: "file", hidden: true, multiple: true, onchange: () => input.files.length && take(input.files) });
+  const zone = element("div", { className: "file drop" }, "Drop it here, or ", button("Choose the file", () => input.click()), input);
+  zone.ondragover = () => zone.classList.add("over");
+  zone.ondragleave = () => zone.classList.remove("over");
+  zone.ondrop = ({ dataTransfer }) => {
+    zone.classList.remove("over");
+    if (dataTransfer.files.length) take(dataTransfer.files);
+  };
   return [
     element("h1", {}, "Restore a backup"),
-    element("p", {}, `Give both files of a backup of this ${model}: the large one that ends in .bin, and the small one that ends in .toml. The page only reads them, and nothing leaves your computer.`),
+    element("p", {}, `Pick a backup of this ${model}. All of your reader is replaced with it.`),
     said ? element("p", { className: "note", role: "status" }, said) : null,
-    chooser("Both files", true, take),
-    element("p", { className: "soft" }, "Nothing is written before you say yes. Your reader stays awake while it waits, and that uses its battery."),
-    actions(button("Not now", leave)),
+    ...(kept.length ? drawKept(kept, pick, forget) : []),
+    zone,
+    actions(button("Back", back)),
   ];
 }
+
+const drawKept = (kept, pick, forget) => [
+  element("h2", {}, "Kept in this browser"),
+  element("ul", { className: "kept" }, kept.map(({ id, at, holds }) => element("li", {}, element("span", {}, at ? `${day.format(at)}, ${time.format(at)}` : "A backup", element("small", {}, holds ?? "")), button("Restore", () => pick(id)), quiet("Delete", () => forget(id))))),
+  element("p", { className: "soft" }, "They hold your Wi-Fi passwords."),
+  element("h2", {}, "Or a file"),
+];
 
 export function drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave, go }) {
   const typed = element("input", { type: "text", id: "yes", autocomplete: "off", autocapitalize: "none", spellcheck: false });
@@ -41,7 +59,7 @@ export function drawPlan({ date, otherModel, overview, inkswitch, doubts, model 
     saveFirst ? element("p", {}, "Do you want to keep that? Save a backup of your reader as it is now, and then come back.") : null,
     saveFirst ? actions(button("Save a backup first", saveFirst)) : null,
     element("p", {}, `It takes some minutes. Leave the cable in and keep your computer awake. ${DONT_USE}`),
-    element("p", {}, "If it is cut off, your reader may not start. Then open this page again and give it the same two files. It goes on where it stopped, as often as it takes."),
+    element("p", {}, "If it is cut off, your reader may not start. Then open this page again and give it the same backup. It goes on where it stopped, as often as it takes."),
     form,
   ];
 }
@@ -72,8 +90,8 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
       element("h1", {}, "Nothing was restored"),
       element("p", {}, element("b", {}, "This time nothing was written to your reader.")),
       reasons,
-      element("p", {}, "Was an earlier restore cut off? Then don't use your reader yet: start again, and give the same two files."),
-      failed ? element("p", {}, "If it stops here again, the ", element("a", { href: COMMAND_LINE }, "command line"), " can restore the same two files.") : null,
+      element("p", {}, "Was an earlier restore cut off? Then don't use your reader yet: start again, and give the same backup."),
+      failed ? element("p", {}, "If it stops here again, the ", element("a", { href: COMMAND_LINE }, "command line"), " can restore the same backup.") : null,
       element("p", {}, FROZEN),
       ...rest(told, again),
     ];
@@ -82,9 +100,9 @@ export function drawEnd({ kind, state, why, failed }, told, again) {
     element("h1", {}, "The restore was cut off"),
     element("p", {}, element("b", {}, "Your reader may not start now. That can be mended.")),
     reasons,
-    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again, connect, and give the same two files. The page writes what is still missing. Do it soon: your reader stays awake, and with an empty battery it turns off and may start by itself later."),
+    element("p", {}, "Leave the reader on the cable, or plug it in again. Then start again, connect, and give the same backup. The page writes what is still missing. Do it soon: your reader stays awake, and with an empty battery it turns off and may start by itself later."),
     element("p", {}, DONT_USE),
-    element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and give the two files."),
+    element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and give the backup."),
     actions(button("Start again", again, "go")),
   ];
 }

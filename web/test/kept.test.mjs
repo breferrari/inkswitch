@@ -8,8 +8,8 @@ before(pages.begin);
 after(pages.end);
 
 /** A page with the module as `kept`, and two made backups. `inside()` names all that lies in the storage. */
-async function opened() {
-  const page = await pages.opened(made());
+async function opened(from = pages.opened(made())) {
+  const page = await from;
   await page.run(`(async () => {
     window.kept = await import(new URL("../files/kept.js", document.querySelector("script[type=module][src]").src));
     window.flash = (first) => new Uint8Array(0x100000).fill(255).fill(first, 0, 9);
@@ -74,19 +74,17 @@ test("what a closed page left is no backup, and goes at the next look", async ()
   })()`), [4, [true], 3]);
 });
 
-test("a look in the middle of a backup, as from a second window, waits and takes nothing away", async () => {
-  const page = await opened();
-  assert.deepEqual(await page.run(`(async () => {
-    let written, go;
-    const half = new Promise((done) => (written = done)), more = new Promise((done) => (go = done));
-    spoil((real, name) => name !== "flash.bin" ? real : { write: async (bytes) => { await real.write(bytes); written(); await more; }, abort: () => real.abort(), close: () => real.close() });
-    const going = failed(kept.keep(flash(1), "first", { at: 1 }));
+test("a second window that looks in the middle of a backup waits, and takes nothing away", async () => {
+  const page = await opened(), second = await opened(page.window());
+  await page.run(`(async () => {
+    const more = new Promise((done) => (window.go = done));
+    const half = new Promise((done) => spoil((real, name) => name !== "flash.bin" ? real : { write: async (bytes) => { await real.write(bytes); done(); await more; }, abort: () => real.abort(), close: () => real.close() }));
+    window.going = failed(kept.keep(flash(1), "first", { at: 1 }));
     await half;
-    const looking = kept.kept();
-    const early = await Promise.race([looking.then(() => "looked"), new Promise((done) => setTimeout(() => done("waits"), 500))]);
-    go();
-    return [early, await going, (await looking).length, await inside()];
-  })()`), ["waits", "kept", 1, ["about.json", "description.toml", "flash.bin"]]);
+  })()`);
+  assert.equal(await second.run(`(async () => { window.looking = kept.kept(); return Promise.race([looking.then(() => "looked"), new Promise((done) => setTimeout(() => done("waits"), 500))]); })()`), "waits");
+  assert.equal(await page.run("(go(), going)"), "kept");
+  assert.deepEqual(await second.run("(async () => [(await looking).length, await inside()])()"), [1, ["about.json", "description.toml", "flash.bin"]]);
 });
 
 test("one of which nothing can be said hides no other, and can be taken and deleted", async () => {

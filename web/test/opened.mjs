@@ -29,6 +29,7 @@ export const restarted = (chip) => chip.commands.some(({ op, data }) => op === 0
 export function opener(build = folder) {
   const servers = [];
   let browser;
+  /** `opened` gives a page, and its `window()` the same address once more. */
   return {
     begin: async () => void (browser = await openBrowser()),
     async end() {
@@ -38,9 +39,12 @@ export function opener(build = folder) {
     async opened(chip, { releases = {}, more = "" } = {}) {
       const server = await serve(build, 0, undefined, wired(chip));
       servers.push(server);
-      const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
-      assert.ok(await page.until("document.documentElement.dataset.ready"));
-      return { ...page, ...steps(page) };
+      const window = async () => {
+        const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
+        assert.ok(await page.until("document.documentElement.dataset.ready"));
+        return { ...page, ...steps(page), window };
+      };
+      return window();
     },
   };
 }
@@ -90,16 +94,19 @@ export async function giveOwn(page, i, bytes) {
   assert.ok(await page.until(`!document.querySelector('.drop')`, 20000), await page.run(text));
 }
 
-/** The browser's private file system stands in for the folder that an owner picks. */
-export const FOLDER = `window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("backups", { create: true });`;
+/** What the page hands out is kept in the page, by name, and no download begins. */
+export const TAKEN = `
+  window.taken = {};
+  const blobs = new Map(), address = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = (blob) => { const at = address(blob); blobs.set(at, blob); return at; };
+  HTMLAnchorElement.prototype.click = function () { if (this.download) window.taken[this.download] = blobs.get(this.href); else this.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };`;
 
 /** Types another name for the firmware in this row of the drawn menu. */
 export const rename = (page, row, name) => page.run(`(() => { const field = document.querySelectorAll('.rename')[${row}]; field.focus(); field.value = ${JSON.stringify(name)}; field.dispatchEvent(new Event('input')); return 0; })()`);
 
-/** Goes on from the choice, through the backup, to what follows it. The page was opened with `more: FOLDER`. */
+/** Goes on from the choice, through the backup, to what follows it. */
 export async function toBackup(page, ms = 120000) {
   await page.press("(b) => b.className === 'go' && b.closest('.actions')");
-  await page.press("(b) => b.textContent === 'Choose a folder'");
   assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", ms), await page.run(text));
 }
 

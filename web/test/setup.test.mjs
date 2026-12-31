@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import { described, holding } from "./made.mjs";
-import { FOLDER, UNTRIED, giveOwn, harmless, opener, owned, rename, restarted, text, toBackup } from "./opened.mjs";
+import { UNTRIED, giveOwn, harmless, opener, owned, rename, restarted, text, toBackup } from "./opened.mjs";
 
 const pages = opener(UNTRIED), normal = opener();
 before(() => Promise.all([pages.begin(), normal.begin()]));
@@ -26,7 +26,7 @@ const writes = (chip) => chip.commands.filter(({ op }) => op === BEGIN || op ===
 
 /** To the list, with these files of the owner's own. `at` has the box of each. */
 async function atList(chip, files, at = files.map((_, i) => (files.length > 1 ? i : 1)), names = []) {
-  const page = await pages.opened(chip, { releases: { "": [] }, more: FOLDER });
+  const page = await pages.opened(chip, { releases: { "": [] } });
   await page.end();
   for (const [i, bytes] of files.entries()) await giveOwn(page, at[i], bytes);
   for (const [row, name] of names.entries()) if (name) await rename(page, row, name);
@@ -51,7 +51,7 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.match(list, /can't tell whether it was tried/);
     assert.match(list, /inkswitch comes with it.*The menu begins on one.*loader and the partition table are replaced.*marked as read-only/);
     assert.match(list, /Nobody looked at what these two versions do to each other/);
-    assert.match(list, /-\d{4}-\d\d-\d\d\.bin.*\.bin\.toml/, "the files of the backup");
+    assert.match(list, /-\d{4}-\d\d-\d\d\.zip/, "the file of the backup");
     assert.match(list, /In steps? 1.*one starts from the first slot: the one that starts now.*nothing starts until the backup is back over USB/);
     harmless(chip, { backup: true });
     await yes(page, "YES");
@@ -120,7 +120,7 @@ describe("the set-up", { concurrency: 2 }, () => {
       await yes(page);
       await has(page, "The set-up was cut off");
       const said = await page.run(text);
-      assert.match(said, /Your backup brings your reader back.*restore a backup, and give these two files.*\.bin.*\.toml/);
+      assert.match(said, /Your backup brings your reader back.*restore a backup, and take this one.*\.zip/);
       assert.ok(!restarted(chip));
       assert.ok(!chip.flash.equals(was));
       // The page opened anew sees a damaged slot, and leads to the restore.
@@ -162,7 +162,7 @@ describe("the set-up", { concurrency: 2 }, () => {
   });
 
   test("the page that cannot write restarts the reader after its backup, and offers no set-up", async () => {
-    const chip = alone(), page = await normal.opened(chip, { releases: { "": [] }, more: FOLDER });
+    const chip = alone(), page = await normal.opened(chip, { releases: { "": [] } });
     await page.end();
     await giveOwn(page, 1, NEW);
     await toBackup(page);

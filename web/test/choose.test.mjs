@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { FIRMWARE, MARKS, described, holding, packed } from "./made.mjs";
-import { FOLDER, box, give, giveOwn, harmless, made, opener, pickFor, rename, restarted, text, toBackup } from "./opened.mjs";
+import { box, give, giveOwn, harmless, made, opener, pickFor, rename, restarted, text, toBackup } from "./opened.mjs";
 
 const pages = opener();
 before(pages.begin);
@@ -38,7 +38,7 @@ const menu = "[...document.querySelectorAll('.screen .row')].map((row) => [row.q
 const caption = "document.querySelector('.caption').textContent";
 const cards = "[...document.querySelectorAll('.fw')].map((card) => [...card.children].map((part) => part.textContent))";
 
-async function atBoard(flash, { answers = releases, states, more = FOLDER } = {}) {
+async function atBoard(flash, { answers = releases, states, more } = {}) {
   const chip = made({ flash: holding(flash, states ?? [[1, 2]]) }), page = await pages.opened(chip, { releases: answers, more });
   await page.end();
   return { page, chip };
