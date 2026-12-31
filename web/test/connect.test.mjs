@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { FIRMWARE, FUSES, MARKS, another, asSold, image, later } from "./made.mjs";
-import { buttons, harmless, made, opener, text } from "./opened.mjs";
+import { buttons, harmless, made, opener, restarted, text } from "./opened.mjs";
 
 const pages = opener();
 const { opened } = pages;
@@ -124,6 +124,17 @@ test("a firmware with the mark of another model stops it, wherever the mark lies
 
 test("without GitHub it says that this was not checked", async () => {
   assert.match(await (await opened(made())).end(), /This fits.*GitHub gave no list.*didn't check/);
+});
+
+test("a browser that loses bytes of long packets reads the reader all the same", async () => {
+  const chip = made({ harm: (bytes) => (bytes.length > 1024 ? bytes.subarray(257) : bytes) }), page = await opened(chip);
+  assert.doesNotMatch(await page.end(), /The connection ended/);
+});
+
+test("a reader whose packets all break is told to restart", async () => {
+  const chip = made({ harm: (bytes) => Buffer.concat([bytes.subarray(0, 9), bytes.subarray(10)]) }), page = await opened(chip);
+  assert.match(await page.end(), /The connection ended/);
+  assert.ok(restarted(chip));
 });
 
 test("a cable that comes out, a reader that falls silent and a closed list end well", async () => {
