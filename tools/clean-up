@@ -32,10 +32,12 @@ const branches = git('for-each-ref', '--format=%(refname:lstrip=2) %(objectname)
 // What would be lost with this folder. `git worktree remove` deletes ignored files without asking, so they count too.
 // The exceptions: Spec Kit's note of the feature it works on, and what a build makes again.
 // Add a line of `git status --porcelain --ignored` for each build folder, such as '!! target/'.
-const spare = ['!! .specify/feature.json', '!! bootloader/build/', '!! menu/build/', '!! common/build/', '!! installer/target/', '!! tests/emulator/app/build/', '!! tests/emulator/__pycache__/']
+const spare = ['!! .specify/feature.json', '!! bootloader/build/', '!! menu/build/', '!! common/build/', '!! installer/target/', '!! tests/emulator/app/build/', '!! tests/emulator/build/', '!! tests/emulator/__pycache__/',
+  '!! tests/browser/node_modules/', '!! web/build/', '!! web/build-untried/', '!! web/build-soon/', '!! web/node_modules/', '!! relay/build/']
+const isSpare = line => spare.includes(line) || /^!! (.*\/)?\.DS_Store$/.test(line) // the Finder's note of a folder
 const files = path => [
   ...git('-C', path, 'status', '--porcelain', '-z', '--untracked-files=all', '--ignored=matching', '--ignore-submodules=none', '--no-renames')
-    .split('\0').filter(l => l && !spare.includes(l)).map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
+    .split('\0').filter(l => l && !isSpare(l)).map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
   // Git was told not to look at these, so status says nothing about them.
   ...git('-C', path, 'ls-files', '-v', '-z').split('\0').filter(l => /^[a-zS]/.test(l)).map(l => `${l.slice(2)} (hidden from git status)`),
 ]

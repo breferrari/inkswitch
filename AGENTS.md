@@ -51,7 +51,7 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap that holds the state of
 2. **Split:** `/speckit-tasks` turns the plan into tasks in the backlog, after the maintainer's yes to the list. Then `/speckit-analyze` reports what does not fit, before the first one is taken. Each finding the maintainer accepts becomes a task. The spec, the plan and the tasks reach `main` in the pull request of the "Shape ..." task, before any task that builds is taken.
 3. **Build:** `/speckit-implement` goes through all the tasks of a feature, phase by phase. `/next-task` takes the one next ready task to a pull request. One task is one pull request. The only exception is a test that fails until another task is built: it shares that task's pull request, so `main` stays working.
 4. **Merge:** the maintainer merges. An agent never merges without their yes for that pull request.
-5. **Clean up:** `/next-task` starts with `tools/clean-up`, which removes the worktree and local branch of each merged task. `--dry-run` only shows. What it leaves for you to decide, never force.
+5. **Clean up:** whoever merges runs `tools/clean-up` right after it. It removes the worktree and local branch of each merged pull request. First stop what you left running in one. Uncommitted changes and work without a merged pull request stay: what it leaves for you to decide, never force. If it leaves a folder for its build output alone, add that output to the list in the tool. `/next-task` starts with it too, for what others merged. `--dry-run` only shows.
 6. **Look back:** when each of a feature's tasks is Done, or in To verify, or has the label `waits`, `/speckit-converge` compares the code with the spec. What is missing becomes new tasks after the maintainer's yes.
 
 A small fix skips steps 1 and 2. `/speckit-checklist` is optional. It runs after the plan and before `/speckit-tasks`. `/speckit-constitution` establishes or amends the principles.
@@ -122,6 +122,10 @@ node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to i
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
+
+**The emulator answers first.** Try in it what it can show, before a real reader is asked for, also for a model that nobody here has. What only a reader can show goes in one list, in the task it belongs to, and holds up nothing else. Do not ask for a reader at each step.
+
+**No note that only says what was not tried on a reader,** in the code, the data, the documents or on the page. It stays behind when the fact changes. Say what was seen and how. A pull request still says what was not checked, because it is about one moment.
 
 **Rules for code.**
 
