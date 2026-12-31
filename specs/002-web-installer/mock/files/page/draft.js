@@ -177,7 +177,7 @@ function whole() {
 let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"]];
 function restore() {
   still(page(), "", true);
-  show([element("h1", {}, "Restore a backup"), p("Give the backup of this X4 Pro. All of your reader is replaced with it."),
+  show([element("h1", {}, "Restore a backup"), p("Pick a backup of this X4 Pro. All of your reader is replaced with it."),
     ...(kept.length ? [element("h2", {}, "Kept in this browser"),
       element("ul", { className: "kept" }, kept.map((one) => element("li", {}, element("span", {}, one[0], element("small", {}, one[1])), button("Restore", () => {}), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); kept = kept.filter((other) => other !== one); restore(); } }, "Delete")))),
       element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")] : []),
