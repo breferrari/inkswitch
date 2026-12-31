@@ -1,6 +1,7 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::install::Built;
+use inkswitch_core::left::left;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
@@ -120,9 +121,14 @@ impl Check {
         if self.asked.is_none() && self.closer && self.overview.is_none() {
             match overview(&self.profile[0], &self.answers, FIRMWARES, &self.marks) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
-                Next::Done(overview) => {
-                    self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
-                }
+                Next::Done(overview) => match left(&self.profile[0], &self.answers, &overview) {
+                    Err(operation) => self.asked = Some(Asked::Of(operation)),
+                    Ok(left) => {
+                        let mut now = Overview::of(&overview, &self.profile[0].model, &self.known);
+                        now.slots.iter_mut().zip(left).for_each(|(slot, is_left)| slot.is_left = is_left);
+                        self.overview = Some(now);
+                    }
+                },
             }
         }
         self.asked.and_then(|asked| self.question(asked))
@@ -249,7 +255,8 @@ impl Check {
     /// Looks at a file that the owner gives for this reader.
     #[must_use]
     pub fn file(&self, bytes: &[u8]) -> File {
-        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes))
+        let picked = Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes);
+        File::of(picked, &self.known, &self.profile[0].model)
     }
 
     /// The same for one that is too long to be read at all. `None` if it is not.
@@ -258,7 +265,7 @@ impl Check {
         // A length is a whole number and far below what a float holds.
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let is_short = may_be_one(&self.profile[0], bytes as u64);
-        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong)))
+        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong), &self.known, &self.profile[0].model))
     }
 
     /// What is in the slots. `None` while there is a question.
@@ -308,7 +315,7 @@ impl Check {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader`,
-    /// `damaged` or `other-model`.
+    /// `unread`, `damaged`, which is the table, or `other-model`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
     pub reasons: Vec<String>,
@@ -333,6 +340,7 @@ impl Found {
             ("lock-unread", report.refusals.iter().any(is_unread_lock)),
             (NEWER, later || report.refusals.contains(&Refusal::OtherInkswitch)),
             ("other-reader", report.refusals.iter().any(is_another)),
+            ("unread", report.refusals.iter().any(|r| !r.is_of_the_table())),
             ("damaged", !report.refusals.is_empty()),
         ];
         let (against, notes): (Vec<&Note>, Vec<&Note>) = report.notes.iter().partition(|n| **n == Note::RecordLater);

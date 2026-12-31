@@ -10,9 +10,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
-import { FOLDER, give } from "../../web/test/opened.mjs";
+import { giveOwn, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
-import { buttons, commandLine, page, text } from "./emulated_page.mjs";
+import { commandLine, page } from "./emulated_page.mjs";
 
 const esptool = process.argv[process.argv.indexOf("--esptool") + 1];
 if (!process.argv.includes("--esptool")) { console.error("name esptool with --esptool"); process.exit(2); }
@@ -21,30 +21,15 @@ for (const image of ["bootloader/build/bootloader/bootloader.bin", "menu/build/i
 const ONE = described("one", "1.0", 0x30000), TWO = described("two", "2.0", 0x28000), NEW = [described("three", "3.0", 0x34000), described("four", "4.0", 0x24000)];
 const SECTOR = 0x1000, BEGIN = 0x02, DATA = 0x03, TRIAL = { build: "build-untried" };
 const differ = (one, other) => { let count = 0; for (let at = 0; at < one.length; at += SECTOR) if (!one.subarray(at, at + SECTOR).equals(other.subarray(at, at + SECTOR))) count++; return count; };
-const press = async (tab, which) => assert.ok(await tab.run(`(() => { const b = ${buttons}.find((b) => !b.disabled && ${which}); b?.click(); return Boolean(b); })()`), `${which}: ${await tab.run(text)}`);
-const click = (tab, words) => press(tab, `b.textContent.startsWith(${JSON.stringify(words)})`);
+const click = (tab, words) => tab.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const has = async (tab, words, ms = 60000) => assert.ok(await tab.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await tab.run(text));
 
-/** Saves a backup, gives the files and types yes. `goes` is the firmware that goes. Gives the names in `told`. */
-const setUp = (files, goes, end, told = {}) => async (tab) => {
-  await tab.run(`(${FOLDER.replace(/;$/, "")}, 0)`);
-  await click(tab, "Save a backup");
-  await click(tab, "Choose a folder");
-  await has(tab, "Your backup is saved", 300000);
-  await click(tab, "Choose the firmwares");
-  await press(tab, `b.className === 'many' && b.children[0].textContent === '${files.length}'`);
-  if (goes) await click(tab, goes);
-  for (const name of ["A file of your own", "Another file of your own"].slice(0, files.length)) await click(tab, name);
+/** Gives a file of the owner's own for each of these boxes, saves a backup and types yes. Gives the names of the menu in `told`. */
+const setUp = (files, end, told = {}) => async (tab) => {
+  for (const [i, bytes] of files) await giveOwn(tab, i, bytes);
+  told.names = await tab.run("[...document.querySelectorAll('.rename')].map((field) => field.value)");
+  await toBackup(tab, 300000);
   await click(tab, "Go on");
-  for (const [i, bytes] of files.entries()) {
-    await give({ run: tab.run }, [[`${i}.bin`, bytes]]);
-    assert.ok(await tab.until(`/${i}\\.bin/.test(${text})`, 20000));
-    if (await tab.run(`${buttons}.some((b) => b.closest('.note') && b.textContent === 'A file of your own')`)) await press(tab, "b.closest('.note') && b.textContent === 'A file of your own'");
-  }
-  await click(tab, "Go on");
-  await has(tab, "The files fit your reader");
-  told.names = await tab.run("[0, 1].map((i) => document.getElementById(`name-${i}`).value)");
-  await click(tab, "Show me the list");
   await has(tab, "This is what your reader gets");
   await tab.run("(document.getElementById('yes').value = 'yes', 0)");
   await click(tab, "Set up my reader");
@@ -70,18 +55,18 @@ async function say(name, run) {
 }
 
 const first = [[1, 2]], second = [[2, 2]];
-// The slots of the reader, which one runs, whether inkswitch is there, the new files, what goes, and what each slot gets: a new file, or what is there.
+// The slots of the reader, which one runs, whether inkswitch is there, the new files, and what each slot gets: a new file, or what is there.
 const starts = [
-  ["one firmware in the first slot", [ONE, null], first, null, [NEW[0]], null, ["keep", 0]],
-  ["one firmware in the second slot", [null, TWO], second, null, [NEW[0]], null, [0, "keep"]],
-  ["two, the first runs", [ONE, TWO], first, null, NEW, null, [0, 1]],
-  ["two, the second runs", [ONE, TWO], second, null, [NEW[0]], "one", [0, "keep"]],
-  ["inkswitch, the first runs", [ONE, TWO], first, "whole", [NEW[0]], "two", ["keep", 0]],
-  ["inkswitch, the second runs", [ONE, TWO], second, "whole", [NEW[0]], "one", [0, "keep"]],
+  ["one firmware in the first slot", [ONE, null], first, null, [NEW[0]], ["keep", 0]],
+  ["one firmware in the second slot", [null, TWO], second, null, [NEW[0]], [0, "keep"]],
+  ["two, the first runs", [ONE, TWO], first, null, NEW, [0, 1]],
+  ["two, the second runs", [ONE, TWO], second, null, [NEW[0]], [0, "keep"]],
+  ["inkswitch, the first runs", [ONE, TWO], first, "whole", [NEW[0]], ["keep", 0]],
+  ["inkswitch, the second runs", [ONE, TWO], second, "whole", [NEW[0]], [0, "keep"]],
 ];
-const called = [["one", "two"], ["three", "four"]]; // the names that the page suggests
-const cases = starts.map(([name, slots, states, ours, files, goes, wanted]) => [name, async (start) => {
-  const was = holding(slots, states, ours), told = {}, names = wanted.map((what, i) => (what === "keep" ? called[0][i] : called[1][what])), [mine, theirs] = await Promise.all([start(was), start(was)]);
+const there = ["one", "two"], both = ["My firmware (first)", "My firmware (second)"]; // the names that the page gives
+const cases = starts.map(([name, slots, states, ours, files, wanted]) => [name, async (start) => {
+  const was = holding(slots, states, ours), told = {}, names = wanted.map((what, i) => (what === "keep" ? there[i] : files.length > 1 ? both[i] : "My firmware")), [mine, theirs] = await Promise.all([start(was), start(was)]);
   const args = ["setup", "--backup", `${theirs.file}.bin`, "--build", folder, "--esptool", esptool];
   for (const [i, slot] of ["first", "second"].entries()) {
     let what = wanted[i];
@@ -89,7 +74,7 @@ const cases = starts.map(([name, slots, states, ours, files, goes, wanted]) => [
     args.push(`--${slot}`, what, `--${slot}-name`, names[i]);
   }
   if (!wanted.includes("keep")) args.push("--start", "1");
-  const [{ code, said }] = await Promise.all([commandLine(theirs.number, args, "yes\n"), page(browser, mine.number, setUp(files, goes, "Your reader is set up", told), TRIAL)]);
+  const [{ code, said }] = await Promise.all([commandLine(theirs.number, args, "yes\n"), page(browser, mine.number, setUp(wanted.flatMap((what, i) => (what === "keep" ? [] : [[i, files[what]]])), "Your reader is set up", told), TRIAL)]);
   assert.equal(code, 0, said);
   assert.deepEqual(told.names, names);
   const [ofPage, ofCommand] = [mine, theirs].map(({ file }) => readFileSync(file));
@@ -103,7 +88,7 @@ async function quiet(file) {
 }
 /** The two files of the backup as this browser has them in its own folder, given to the restore. */
 const goBack = (flash) => async (tab) => {
-  await click(tab, "Restore a backup");
+  await toRestore(tab);
   const full = [];
   for (let at = 0; at < flash.length; at += SECTOR) if (!flash.subarray(at, at + SECTOR).every((byte) => byte === 0xff)) full.push([at, flash.subarray(at, at + SECTOR).toString("base64")]);
   await tab.run(`(async () => {
@@ -119,7 +104,7 @@ const goBack = (flash) => async (tab) => {
   await has(tab, "Your backup is back", 300000);
 };
 // Cut after the first block of the nth range that is written. Then the page is opened anew and brings the backup back.
-for (const [what, slots, ours, goes, at] of [["the new firmware", [ONE, TWO], "whole", "two", 0x7b0000], ["the loader", [ONE, null], null, null, 0], ["the table", [ONE, null], null, null, 0x8000], ["the record", [ONE, TWO], "whole", "two", 0xfce000]]) cases.push([`a cut in ${what}, and back`, async (start) => {
+for (const [what, slots, ours, at] of [["the new firmware", [ONE, TWO], "whole", 0x7b0000], ["the loader", [ONE, null], null, 0], ["the table", [ONE, null], null, 0x8000], ["the record", [ONE, TWO], "whole", 0xfce000]]) cases.push([`a cut in ${what}, and back`, async (start) => {
   const was = holding(slots, first, ours), reader = await start(was);
   let hit = false, gone = false, description;
   const sending = (bytes) => {
@@ -130,7 +115,7 @@ for (const [what, slots, ours, goes, at] of [["the new firmware", [ONE, TWO], "w
     return bytes;
   };
   await page(browser, reader.number, async (tab) => {
-    await setUp([NEW[0]], goes, "The set-up was cut off")(tab);
+    await setUp([[1, NEW[0]]], "The set-up was cut off")(tab);
     description = await tab.run("(async () => { for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) if (name.endsWith('.toml')) return (await handle.getFile()).text(); })()");
   }, { ...TRIAL, sending });
   await quiet(reader.file);

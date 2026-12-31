@@ -10,10 +10,10 @@ async function answer(reader, { kind, offset, length }, progress) {
 }
 
 /**
- * `check` is the object of the rules. Gives what it found. If the chip says no to a question, that is an answer too, and the
+ * `check` is the object of the rules, and `slow()` hears of a reader that gets a second try. Gives what it found. If the chip says no to a question, that is an answer too, and the
  * rules know what follows. Silence is none: a loose cable looks like it, so this ends with an error.
  */
-export async function look(reader, check) {
+export async function look(reader, check, slow) {
   try {
     await reader.detect();
   } catch (error) {
@@ -24,7 +24,7 @@ export async function look(reader, check) {
   await ask(reader, check, async ({ kind }) => {
     // The locks come first, from the chip's own ROM. A locked chip may not take the stub.
     if (kind === "security" || stub) return;
-    await reader.startStub();
+    await reader.startStub(slow);
     stub = true;
   });
   return check.found();

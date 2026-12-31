@@ -49,3 +49,12 @@ test("Reset works at any time, marks the last used and counts again", () => {
   m.arrive();
   assert.equal(m.state, "menu");
 });
+
+test("a menu of one row stays on it, and starts it", () => {
+  const m = new Menu([{ name: "one", version: "1" }]);
+  m.press("Right");
+  m.press("Left");
+  assert.deepEqual([m.marked, m.counts, m.told], [0, false, "one is marked"]);
+  m.press("Power");
+  assert.equal(m.told, "Starting one");
+});

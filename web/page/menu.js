@@ -1,7 +1,7 @@
-// The boot menu as the menu app does it, without a picture: either key goes to the other row, any key ends the countdown, Power starts the marked row, and Reset brings the menu back.
+// The boot menu as the menu app does it, without a picture: either key goes to the next row, any key ends the countdown, Power starts the marked row, and Reset brings the menu back.
 
 export class Menu {
-  /** `rows` are two firmwares, each with `name` and `version`. */
+  /** `rows` are one or two firmwares, each with `name` and `version`. */
   constructor(rows) {
     this.rows = rows;
     this.marked = 0;
@@ -19,7 +19,7 @@ export class Menu {
     } else if (this.state === "menu") {
       this.counts = false;
       if (key === "Power") this.state = "starting";
-      else this.marked = 1 - this.marked;
+      else this.marked = (this.marked + 1) % this.rows.length;
     }
   }
 

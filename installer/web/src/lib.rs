@@ -15,7 +15,7 @@ mod work;
 
 pub use backup::Backup;
 pub use check::{Check, Found, Question};
-pub use choices::Choices;
+pub use choices::{name_fault, names, Choices};
 pub use data::{models, releases, Doubt, Firmware, Model};
 pub use file::File;
 pub use lists::{Lists, Offer, Whose};

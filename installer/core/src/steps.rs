@@ -176,11 +176,15 @@ impl Steps {
         let firm: Vec<Range<usize>> = all.iter().flat_map(|r| without(r, &self.loose)).collect();
         // A write that was cut leaves anything in its own place, and the rest as it was before it.
         let mut flash = backup.flash().to_vec();
-        let mut found = None;
+        let (mut exact, mut found) = (None, None);
         for (i, write) in self.writes.iter().enumerate() {
             let but = write.range();
-            let ranges = if i < self.loose_from { &all } else { &firm };
-            if ranges.iter().flat_map(|r| without(r, &but)).all(|p| flash.get(p.clone()) == reader.get(p)) {
+            let is_so = |ranges: &[Range<usize>]| {
+                ranges.iter().flat_map(|r| without(r, &but)).all(|p| flash.get(p.clone()) == reader.get(p))
+            };
+            if is_so(&all) {
+                exact = Some(i);
+            } else if i >= self.loose_from && is_so(&firm) {
                 found = Some(i);
             }
             write.apply(&mut flash);
@@ -188,7 +192,8 @@ impl Steps {
         if all.iter().all(|r| flash.get(r.clone()) == reader.get(r.clone())) {
             Some(self.writes.len())
         } else {
-            found
+            // Without the loose range a write of it alone would seem done already. So what fits with it counts first.
+            exact.or(found)
         }
     }
 }

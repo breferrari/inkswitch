@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { MARKS, another, described, holding } from "./made.mjs";
-import { UNTRIED, buttons, harmless, opener, owned, restarted, text } from "./opened.mjs";
+import { UNTRIED, buttons, harmless, opener, owned, restarted, text, toRestore } from "./opened.mjs";
 
 const pages = opener(UNTRIED);
 before(pages.begin);
@@ -48,7 +48,7 @@ const isWriting = ({ op }) => op === BEGIN || op === DATA;
 async function atFiles(chip) {
   const page = await pages.opened(chip);
   await page.end();
-  await click(page, "Restore a backup");
+  await toRestore(page);
   await has(page, "Restore a backup");
   return page;
 }
@@ -170,10 +170,10 @@ test("a piece that did not arrive is tried again, and one that never does ends i
 test("a reader whose table or loader is damaged gets its backup", async () => {
   const noLoader = Buffer.from(WAS);
   noLoader.fill(0, 0, 0x1000);
-  for (const [flash, entry] of [[another(), /doesn't look like.*backup of this very reader/], [noLoader, /Restore a backup/]]) {
+  for (const [flash, entry] of [[another(), /doesn't look like.*Restore a backup/], [noLoader, /Restore a backup/]]) {
     const chip = owned(flash), page = await pages.opened(chip);
     assert.match(await page.end(), entry);
-    await click(page, "Restore a backup");
+    await toRestore(page);
     await give(page, WAS);
     await has(page, "This is what your reader gets");
     await type(page, "yes");
@@ -185,14 +185,13 @@ test("a reader whose table or loader is damaged gets its backup", async () => {
 test("a locked reader is offered none", async () => {
   const page = await pages.opened(owned(NOW, { flags: 1 }));
   await page.end();
-  assert.equal(await page.run(`${buttons}.some((b) => b.textContent === 'Restore a backup')`), false);
+  assert.doesNotMatch(await page.run(text), /Restore a backup/);
 });
 
 test("a damaged reader is let go without a restart", async () => {
   const chip = owned(another()), page = await pages.opened(chip);
   await page.end();
-  await click(page, "Not now");
-  await says(page, /take the cable off and press Power/);
+  await page.leave("Back");
   assert.ok(!restarted(chip));
 });
 
