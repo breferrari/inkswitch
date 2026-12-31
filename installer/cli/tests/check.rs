@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
-use bench::{has, port, Bench};
+use bench::{has, port, program, Bench};
 use inkswitch::{arguments, profiles, run, End, Port, Run, COMMANDS};
 use inkswitch_core::{check, Answers, Operation, Step, UsbId};
 use support::{repository, Reader};
@@ -108,7 +108,7 @@ fn an_esptool_that_will_not_do() {
     let ports = [port("/dev/reader")];
     let old = Bench::new(&Reader::as_sold());
     let script = fs::read_to_string(old.folder.join("esptool")).unwrap();
-    fs::write(old.folder.join("esptool"), script.replace("\"esptool v\"", "\"esptool.py v\"")).unwrap();
+    program(&old.folder.join("esptool"), &script.replace("\"esptool v\"", "\"esptool.py v\""));
     let (end, out, _) = old.say("version", "4.4").check(&ports, &[]);
     assert_eq!(end, End::Refusal);
     has(&out, &["this is esptool 4.4", "5.7 or later"]);
