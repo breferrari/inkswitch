@@ -45,13 +45,13 @@ export async function keep(flash, description, about) {
   }
 }
 
-/** The backups with what is said of them, the newest first. What a closed page left is removed. */
+/** The backups with their description and what is said of them, the newest first. What a closed page left is removed. */
 export async function kept() {
   return alone(async () => {
     const all = await place(), found = [];
     for (const id of await Array.fromAsync(all.keys())) {
       const folder = await all.getDirectoryHandle(id);
-      if (await isThere(folder, DESCRIPTION)) found.push({ at: 0, ...(await toldOf(folder)), id });
+      if (await isThere(folder, DESCRIPTION)) found.push({ at: 0, ...(await toldOf(folder)), id, description: await textOf(folder, DESCRIPTION) });
       else await all.removeEntry(id, { recursive: true });
     }
     return found.sort((one, other) => other.at - one.at);

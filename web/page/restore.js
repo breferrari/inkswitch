@@ -1,6 +1,7 @@
 // Leads through a restore: which backup, what they bring, the typed yes, and the writes. Only the build that can write has it.
 import { download, given } from "../files/download.js";
 import { forget, kept, take as takeKept } from "../files/kept.js";
+import { ask } from "../reader/look.js";
 import { drawDescription } from "./backup.js";
 import { rest } from "./connect.js";
 import { drawEnd, drawGive, drawPlan, drawRestoring } from "./restoring.js";
@@ -14,8 +15,18 @@ export function restore(session, saveFirst, back) {
   const letGo = async () => (await reader.close().catch(() => {}), false);
   const stop = async () => show(drawEnd({ state: "untouched" }, await letGo(), again));
 
+  let owner; // whose the reader is, once it was asked
+  /** Whether each of these is from another reader. One of which that can't be told is refused before the first write, if it is. */
+  async function sorted(all) {
+    if (all.length && !owner) {
+      owner = check.owner();
+      if (owner) await ask(reader, owner);
+    }
+    return all.map((one) => ({ ...one, isOther: owner?.is_another(one.description) === true }));
+  }
+
   async function give(said, isNew = said === undefined) {
-    const all = await kept().catch(() => []); // a browser that keeps none still takes a file
+    const all = await kept().then(sorted).catch(() => []); // a browser that keeps none still takes a file
     const drop = async (id) => (await forget(id).catch(() => {}), give(undefined, false));
     show(drawGive(model, all, { pick: async (id) => look(await takeKept(id).catch(() => ({}))), forget: drop, take, back }, said), isNew);
   }
@@ -38,7 +49,7 @@ export function restore(session, saveFirst, back) {
     } catch (why) {
       return give(`This backup can't go to your reader: ${why}.`);
     }
-    return ask(plan, flash);
+    return offer(plan, flash);
   }
 
   /** A flash without its description: it is made again if the reader still has exactly that. */
@@ -52,7 +63,7 @@ export function restore(session, saveFirst, back) {
   }
 
   /** The plan is gone with the answer. After another word than yes nothing happened. */
-  function ask(plan, flash) {
+  function offer(plan, flash) {
     const { date, other_model: otherModel, overview, inkswitch, doubts } = plan.restored;
     show(drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave: stop, go: (typed) => write(plan.begin(typed), flash) }));
   }

@@ -33,12 +33,12 @@ export function drawGive(model, kept, { pick, forget, take, back }, said) {
   ];
 }
 
-const drawKept = (kept, pick, forget) => [
-  element("h2", {}, "Kept in this browser"),
-  element("ul", { className: "kept" }, kept.map(({ id, at, holds }) => element("li", {}, element("span", {}, at ? `${day.format(at)}, ${time.format(at)}` : "A backup", element("small", {}, holds ?? "")), button("Restore", () => pick(id)), quiet("Delete", () => forget(id))))),
-  element("p", { className: "soft" }, "They hold your Wi-Fi passwords."),
-  element("h2", {}, "Or a file"),
-];
+/** Those of another reader can't go to this one, but they hold passwords, so they can be deleted. */
+function drawKept(kept, pick, forget) {
+  const row = ({ id, at, holds, isOther }) => element("li", {}, element("span", {}, at ? `${day.format(at)}, ${time.format(at)}` : "A backup", element("small", {}, holds ?? "")), isOther ? null : button("Restore", () => pick(id)), quiet("Delete", () => forget(id)));
+  const group = (title, all) => (all.length ? [element("h2", {}, title), element("ul", { className: "kept" }, all.map(row))] : []);
+  return [...group("Kept in this browser", kept.filter(({ isOther }) => !isOther)), ...group("From another reader", kept.filter(({ isOther }) => isOther)), element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")];
+}
 
 export function drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave, go }) {
   const typed = element("input", { type: "text", id: "yes", autocomplete: "off", autocapitalize: "none", spellcheck: false });

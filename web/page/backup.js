@@ -29,7 +29,7 @@ export const drawNotKept = (kind, { retry, leave }) => [element("h1", {}, "The b
 /** `give` hands the file out once more. */
 export const drawSaved = (name, give, rest) => [
   element("h1", {}, "Your backup is saved"),
-  element("p", {}, "Your backup is ", quiet(name, give), " in your downloads. It holds your Wi-Fi passwords, so don't share it."),
+  element("p", {}, "Your backup is ", quiet(name, give), " in your downloads. It holds your Wi-Fi passwords, so don't share it. This browser keeps a copy too, until you delete it."),
   nothing(),
   ...rest,
 ];

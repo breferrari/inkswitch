@@ -54,7 +54,7 @@ test("one click makes the backup, keeps it, hands it out, and nothing leaves the
   assert.match(kept.description, /mac = "02:00:00:00:00:ab"/);
   assert.match(kept.description, /compared_with_chip_by_esptool = "esptool-js \d+\.\d+\.\d+"/);
   const end = await page.run(text);
-  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\.Nothing was written to your reader.*told it to restart/);
+  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\.Nothing was written to your reader.*told it to restart/);
   assert.doesNotMatch(end, /02:00|00:ab/, "the address is shown");
   await page.run("(window.taken = {}, [...document.querySelectorAll('#step a')].find((a) => a.textContent.endsWith('.zip')).click(), 0)");
   assert.deepEqual(Object.keys(await page.run("window.taken")), [name], "its name gives it again");
@@ -124,6 +124,19 @@ test("a deleted one is gone, and Back leads to where the owner came from", async
   assert.deepEqual(await page.run("inside()"), []);
   await click(page, "Back");
   await has(page, "This is what your reader gets");
+});
+
+test("one of another reader is in a group of its own, with Delete alone", async () => {
+  const page = await atList(await reader());
+  await click(page, "Back");
+  await page.run(`(async () => { const { kept, take, keep } = await module("kept.js"), [{ id }] = await kept(), { flash, description } = await take(id); await keep(flash, description.replace("00:ab", "00:ac"), { at: 0, holds: "two 2.0" }); })()`);
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDeleteFrom another reader.*two 2\.0DeleteThey hold your Wi-Fi passwords\.Or a file/);
+  assert.doesNotMatch(await page.run(text), /02:00|00:ac/, "an address is shown");
+  await page.run("([...document.querySelectorAll('#step .kept a')][1].click(), 0)");
+  assert.ok(await page.until(`!/From another reader/.test(${text})`));
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
 });
 
 test("a flash without its description gets it again only if the reader still has the same", async () => {
