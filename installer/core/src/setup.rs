@@ -211,12 +211,15 @@ pub fn plan(
             None => Identity::default(),
         };
         let blank = blank(runs, [identity(0), identity(1)]);
+        let has_none = record.is_none();
         let (sector, mut kept) = record.unwrap_or((1, blank));
         let mut renamed = false;
         for (slot, is) in kept.slots.iter_mut().enumerate() {
             let is_kept =
                 now.get(slot).is_some_and(Option::is_some) && matches!(choices.get(slot), Some(Choice::Keep(Some(_))));
-            if is_kept && is.name != names[slot] {
+            // Without a record the menu has the firmware's own word, and the blank one has the new name already.
+            let is_said = now[slot].as_ref().is_some_and(|n| n.name.as_ref() == Some(&names[slot]));
+            if is_kept && (is.name != names[slot] || (has_none && !is_said)) {
                 *is = identity(slot);
                 renamed = true;
             }

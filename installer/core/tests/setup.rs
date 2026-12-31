@@ -15,7 +15,7 @@ use inkswitch_core::setup::{fits, plan, unsaved, Choice, Data, Setup, SetupRefus
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Report};
 use support::made::{
-    after, backup, built, entry, firmware, installed, named, newer, sold, FIRST, NEW_SECOND, OTADATA, SECOND,
+    after, backup, built, entry, firmware, installed, named, newer, seal, sold, FIRST, NEW_SECOND, OTADATA, SECOND,
 };
 use support::{installed_table, marked_table, profile, repository, Reader};
 
@@ -410,6 +410,54 @@ fn one_firmware_in_two_versions_is_marked_only_if_the_owner_put_it_there() {
     }
 }
 
+/// As after an erased record: the menu falls back to what each firmware says of itself.
+#[test]
+fn a_name_alone_is_written_also_where_no_record_is() {
+    let images = [firmware("1.0", 5000), firmware("2.0", 9000)];
+    let reader = sold([Some(&images[0]), Some(&images[1])], [Some((1, u32::MAX)), None]);
+    let set_up = |flash: &[u8], first, second| {
+        let wish = Wish { choices: [Choice::Keep(first), Choice::Keep(second)], start: Some(0) };
+        let report = inside(&[profile()], "ESP32-S3", flash.to_vec());
+        plan(&profile(), &report, &backup(flash), &built(), wish, Data { known: &[], rules: "" }).unwrap()
+    };
+    let mut flash = after(&reader.flash, writes(&set_up(&reader.flash, Some("One"), Some("Two"))));
+    flash[0xFC_E000..0xFD_0000].fill(0xFF);
+    let got = set_up(&flash, Some("Daily"), Some("Two"));
+    assert!(writes(&got).iter().any(|w| w.part == Part::Record), "{:?}", writes(&got).len());
+    let kept = set_up(&after(&flash, writes(&got)), None, None);
+    assert_eq!(kept.after.map(|slot| slot.unwrap().name), ["Daily", "Two"]);
+}
+
+/// The first write is the record's then, and the next one marks the slots. What the menu may change says nothing of how far a list came,
+/// unless it is just as it was before.
+#[test]
+fn a_new_name_is_not_taken_for_written_before_it_is() {
+    let mut images = [firmware("1.0", 5000), firmware("2.0", 9000)];
+    images[1][80..85].copy_from_slice(b"other"); // the name that it gives itself
+    seal(&mut images[1]);
+    let reader = sold([Some(&images[0]), Some(&images[1])], [Some((1, u32::MAX)), None]);
+    let set_up = |flash: &[u8], first| {
+        let wish = Wish { choices: [Choice::Keep(Some(first)), Choice::Keep(Some("Two"))], start: Some(0) };
+        let report = inside(&[profile()], "ESP32-S3", flash.to_vec());
+        plan(&profile(), &report, &backup(flash), &built(), wish, Data { known: &[], rules: "" }).unwrap()
+    };
+    let mut flash = after(&reader.flash, writes(&set_up(&reader.flash, "One")));
+    flash[0x8000..0x8C00].copy_from_slice(&installed_table()); // as an earlier version of inkswitch left it
+    let (got, saved) = (set_up(&flash, "Daily"), backup(&flash));
+    let all = writes(&got);
+    assert_eq!(all.iter().map(|w| w.part).collect::<Vec<_>>(), [Part::Record, Part::Table]);
+    for done in 0..=all.len() {
+        assert_eq!(got.steps.done(&saved, &after(&flash, &all[..done])), Some(done));
+    }
+    // The menu wrote its own in between. That looks as a cut in our write does, so ours is written again.
+    assert_eq!(all[0].range(), 0xFC_E000..0xFD_0000);
+    for sector in [0xFC_E000, 0xFC_F000] {
+        let mut opened = after(&flash, &all[..1]);
+        opened[sector..sector + 0x100].fill(0);
+        assert_eq!(got.steps.done(&saved, &opened), Some(0), "{sector:#x}");
+    }
+}
+
 #[test]
 fn both_slots_can_get_the_same_file() {
     let images = Images::new();
@@ -581,10 +629,11 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
                     flash[RECORD + 0x1000..RECORD + 0x1010].fill(0);
                 }
                 let done = got.steps.done(&case.backup, &flash).unwrap_or_else(|| panic!("{text}: {n} at {cut}"));
-                // The menu may write the record at any time, so a run may pass over ours. A later one sets it right.
+                // The menu may write the record at any time, so a run may pass over ours, which a later one sets right, or write it
+                // again. Nothing else is passed over or done twice.
                 let is_whole = flash[all[n].range()] == all[n].bytes[..];
-                let passed = &all[(n + usize::from(is_whole)).min(done)..done];
-                assert!(done >= n && passed.iter().all(|w| w.part == Part::Record), "{text}: {done}, {n} at {cut}");
+                let between = if done < n { &all[done..n] } else { &all[(n + usize::from(is_whole)).min(done)..done] };
+                assert!(between.iter().all(|w| w.part == Part::Record), "{text}: {done}, {n} at {cut}");
                 let mut again = support::made::after(&flash, &all[done..]);
                 again[0x9000..0x9100].copy_from_slice(&end[0x9000..0x9100]);
                 assert!(again == end, "{text}: write {n} cut at {cut}");
