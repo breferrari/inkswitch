@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T14:44:41Z'
-updated_date: '2026-12-31T15:44:27Z'
+updated_date: '2026-12-31T15:56:41Z'
 field_updated_at:
   status: '2026-12-31T15:44:27.583Z'
   assignee: '2026-12-31T15:44:27.583Z'
+  content: '2026-12-31T15:56:41.432Z'
 labels: []
 dependencies: []
 references:
@@ -21,6 +22,16 @@ workflow_history:
   - at: '2026-12-31T15:44:27Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T15:56:29Z'
+    checked: {ac: [1]}
+  - at: '2026-12-31T15:56:33Z'
+    checked: {ac: [2]}
+  - at: '2026-12-31T15:56:36Z'
+    checked: {ac: [3]}
+  - at: '2026-12-31T15:56:38Z'
+    checked: {ac: [4]}
+  - at: '2026-12-31T15:56:41Z'
+    checked: {ac: [5]}
 ---
 
 ## Description
@@ -31,10 +42,10 @@ Research only. The maintainer asked for it on 2026-12-31. It builds nothing and 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The note says which pairs of firmwares fit beside the menu app, with the sizes and where they come from
-- [ ] #2 It says what the maker's loader and its recovery app do, and what is lost if they are replaced
-- [ ] #3 It says each way back, what it restores, and who tried it: a full backup, the recovery project, the maker's own reinstall
-- [ ] #4 It says what the menu app would need: panel, keys, touch, and the way into download mode
-- [ ] #5 It lists what has to be read from a real Picco first, with commands that only read, and says that such a file is private
+- [x] #1 The note says which pairs of firmwares fit beside the menu app, with the sizes and where they come from
+- [x] #2 It says what the maker's loader and its recovery app do, and what is lost if they are replaced
+- [x] #3 It says each way back, what it restores, and who tried it: a full backup, the recovery project, the maker's own reinstall
+- [x] #4 It says what the menu app would need: panel, keys, touch, and the way into download mode
+- [x] #5 It lists what has to be read from a real Picco first, with commands that only read, and says that such a file is private
 - [ ] #6 The maintainer decided whether the Picco gets a profile
 <!-- AC:END -->
