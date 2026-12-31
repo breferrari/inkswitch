@@ -1,12 +1,15 @@
 ---
 id: ISW-126
 title: Keep the backup in the browser by itself
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2026-12-31T13:29:25Z'
+updated_date: '2026-12-31T19:00:16Z'
 field_updated_at:
   content: '2026-12-31T13:29:25.311Z'
+  status: '2026-12-31T19:00:16.118Z'
+  assignee: '2026-12-31T19:00:16.118Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -21,6 +24,9 @@ ordinal: 110000
 workflow_history:
   - at: '2026-12-31T11:56:26Z'
     status: To Do
+  - at: '2026-12-31T19:00:16Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
