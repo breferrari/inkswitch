@@ -15,7 +15,7 @@ use inkswitch_core::setup::{fits, plan, unsaved, Choice, Data, Setup, SetupRefus
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Report};
 use support::made::{
-    after, backup, built, entry, firmware, installed, named, sold, FIRST, NEW_SECOND, OTADATA, SECOND,
+    after, backup, built, entry, firmware, installed, named, newer, sold, FIRST, NEW_SECOND, OTADATA, SECOND,
 };
 use support::{installed_table, marked_table, profile, repository, Reader};
 
@@ -706,4 +706,21 @@ fn a_reader_is_refused_before_its_backup() {
     assert_eq!(fits(&reader.check().0, false), Err(SetupRefusal::Install(InstallRefusal::NoLoader)));
     reader.flash[0x8000..0x8100].fill(0);
     assert_eq!(fits(&reader.check().0, true), Err(SetupRefusal::Install(InstallRefusal::Checked)));
+}
+
+/// The reader has another build of inkswitch than the installer. A set-up leaves its loader and its menu app, and an update brings them.
+#[test]
+fn another_build_of_inkswitch_is_left_to_an_update() {
+    let images = Images::new();
+    let three = released(&images.0[2]);
+    let case = case(&images, true, "otadata names slot 1; slot 1 whole; slot 2 whole");
+    let parts = |writes: &[Write]| writes.iter().map(|w| w.part).collect::<Vec<_>>();
+
+    let update = inkswitch_core::update::plan(&profile(), &case.backup, &newer(), "").unwrap();
+    assert_eq!(parts(update.steps.writes("yes").unwrap())[..2], [Part::Menu, Part::Loader]);
+
+    let choices = [Choice::Keep(Some("One")), Choice::New(&three, "Three")];
+    let wish = Wish { choices, start: Some(0) };
+    let got = plan(&profile(), &case.report, &case.backup, &newer(), wish, Data { known: &[], rules: "" }).unwrap();
+    assert_eq!(parts(writes(&got)), [Part::Firmware(1), Part::Record]);
 }

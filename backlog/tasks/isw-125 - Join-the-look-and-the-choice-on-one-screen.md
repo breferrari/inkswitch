@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T13:52:02Z'
+updated_date: '2026-12-31T13:59:39Z'
 field_updated_at:
   status: '2026-12-31T13:44:43.133Z'
   assignee: '2026-12-31T13:44:43.133Z'
-  content: '2026-12-31T13:52:02.942Z'
+  content: '2026-12-31T13:59:39.710Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -79,4 +79,6 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 
 <!-- SECTION:NOTES:BEGIN -->
 Not to be built without asking the maintainer: words for another browser after a skipped backup and a cut, and skipping the backup in the command line. A version that ran only in the emulator gets no line. A closed list of ports and an empty one get the same text, because a browser does not tell them apart. All else that was open is in the mock.
+
+Tried with a made reader, in `installer/core/tests/setup.rs`: when the reader has another build of inkswitch, a set-up writes the slot and the record alone. Its loader and its menu app stay, and nothing says so. An update would replace both. What the page does then is open.
 <!-- SECTION:NOTES:END -->
