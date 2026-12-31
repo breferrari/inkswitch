@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2026-12-31T19:04:45Z'
+updated_date: '2026-12-31T20:55:46Z'
 field_updated_at:
   status: '2026-12-31T19:00:16.118Z'
   assignee: '2026-12-31T19:00:16.118Z'
-  content: '2026-12-31T19:04:45.460Z'
+  content: '2026-12-31T20:55:46.532Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -27,6 +27,8 @@ workflow_history:
   - at: '2026-12-31T19:00:16Z'
     from: To Do
     status: In Progress
+  - at: '2026-12-31T20:55:46Z'
+    checked: {ac: [1, 2, 3, 5, 6, 7, 8, 9]}
 ---
 
 ## Description
@@ -37,15 +39,15 @@ In web/files and web/page. The backup is the first part of the work, after the y
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After the yes a backup is made, kept and checked without another click, and a write begins only then (principle III)
-- [ ] #2 If the browser has no room or refuses, nothing is written and the page says what to do
-- [ ] #3 Tried in Chromium and in Firefox
+- [x] #1 After the yes a backup is made, kept and checked without another click, and a write begins only then (principle III)
+- [x] #2 If the browser has no room or refuses, nothing is written and the page says what to do
+- [x] #3 Tried in Chromium and in Firefox
 - [ ] #4 The form of the download is settled, and FR-030 says it
-- [ ] #5 A proof of its own replaces the folder window of p9-browser-backup.md
-- [ ] #6 The page says that the backup holds passwords
-- [ ] #7 Put it back as it was takes the kept backup without a file
-- [ ] #8 Restore a backup lists the kept ones by date and by what they hold, with a way to delete each, and takes a file too
-- [ ] #9 The file name on the last screen gives the file again
+- [x] #5 A proof of its own replaces the folder window of p9-browser-backup.md
+- [x] #6 The page says that the backup holds passwords
+- [x] #7 Restore a backup lists the kept ones by date and by what they hold, with a way to delete each, and takes a file too
+- [x] #8 The file name on the last screen gives the file again
+- [x] #9 A restore takes a kept backup without a file. The button Put it back as it was is in ISW-127
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -65,4 +67,6 @@ In web/files and web/page. The backup is the first part of the work, after the y
 
 <!-- SECTION:NOTES:BEGIN -->
 The mock shows the list, Delete and the link now.
+
+Evidence: docs/proofs/p12-browser-kept-backup.md, and web/test/kept.test.mjs, backup.test.mjs, restore.test.mjs and archive.test.mjs. The maintainer said yes on 2026-12-31 to the archive, the group for backups of another reader, the screen for a backup that could not be kept, and the sentence that the browser keeps a copy. Open is 4: the maintainer's yes to the words of FR-030.
 <!-- SECTION:NOTES:END -->

@@ -118,7 +118,7 @@ node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # aft
 node tests/browser/emulated_restore_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, to the restore in web/page, or to installer/web; its head says what to build; takes some minutes. ONLY=<words> as below
 node tests/browser/emulated_setup_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, to the set-up in web/page, or to installer/web; its head says what to build; takes a quarter of an hour. ONLY=<words> as below
 node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js or gate.js, or to web/reader; takes some minutes. ONLY=<words> runs the cases with these words
-# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md and p9-browser-backup.md say how it was used
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md, p9-browser-backup.md and p12-browser-kept-backup.md say how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.

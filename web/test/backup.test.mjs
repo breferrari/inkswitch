@@ -21,7 +21,7 @@ const reader = async (more = {}) => {
 
 /** `sums()` says what is in what was handed out, and `inside()` what the browser keeps. */
 const LOOK = `${TAKEN}
-  const module = (name) => import(new URL("../files/" + name, document.querySelector("script[type=module][src]").src));
+  const module = window.module = (name) => import(new URL("../files/" + name, document.querySelector("script[type=module][src]").src));
   const sum = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
   window.inside = async () => { const { kept, take } = await module("kept.js"); return Promise.all((await kept()).map(async ({ id, ...told }) => { const { flash, description } = await take(id); return { ...told, sum: await sum(flash), description }; })); };
   window.sums = async () => { const { given } = await module("download.js"), all = {}; for (const [name, blob] of Object.entries(window.taken)) { const { flash, description } = await given([blob]); all[name] = { sum: flash && await sum(flash), description }; } return all; };

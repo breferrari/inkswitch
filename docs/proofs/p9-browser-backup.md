@@ -2,6 +2,8 @@
 
 Task ISW-90, 2026-12-30. In Chromium the page saves the backup of an emulated chip into a folder that was picked in the browser's own window. In Firefox it hands out two downloads and checks what comes back. **No reader was read by the page yet**: that try is ISW-92.
 
+The page has no folder window any more. How it keeps a backup now is in [P12](p12-browser-kept-backup.md).
+
 ## What it was run with
 
 The virtual machine, the browsers, the emulator and the USB port in software are those of [P7](p7-browser-read.md): Chromium 156.0.8078.159 and Firefox 162.0.2 on Debian, eink-qemu 0.12.2 in download mode. The flash was made for the test: the shipped table, one made firmware in the first slot, and nothing of a real reader.
