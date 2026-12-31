@@ -1,15 +1,15 @@
 ---
 id: ISW-125
 title: Join the look and the choice on one screen
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T14:00:13Z'
+updated_date: '2026-12-31T16:18:07Z'
 field_updated_at:
-  status: '2026-12-31T13:44:43.133Z'
+  status: '2026-12-31T16:18:07.849Z'
   assignee: '2026-12-31T13:44:43.133Z'
-  content: '2026-12-31T14:00:13.840Z'
+  content: '2026-12-31T16:17:59.145Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -32,6 +32,11 @@ workflow_history:
     status: In Progress
   - at: '2026-12-31T13:52:02Z'
     unchecked: {ac: [8]}
+  - at: '2026-12-31T16:17:59Z'
+    checked: {ac: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 14, 15]}
+  - at: '2026-12-31T16:18:07Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
@@ -42,21 +47,21 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 From the connected reader to the choice there is one screen
-- [ ] #2 The drawn reader shows the firmwares that the reader will have
-- [ ] #3 The brand and logo at the top lead to the first screen. While the reader is copied or written they do nothing
-- [ ] #4 A quiet link beside Cancel leads to the restore of a backup
-- [ ] #5 A version that was not tried with inkswitch says so in one line under the version, and one that was says nothing
-- [ ] #6 A locked reader, a firmware for another model and a later inkswitch take the place of the screen with what is on the reader, in the same layout: a title with what was found, one sentence, one button. A damaged firmware says so in its box, with Replace beside it
-- [ ] #7 If the list of versions or a firmware cannot be had, the page says so where it would be, says that nothing was written, and offers the way on
-- [x] #8 The footer is the one of the coming-soon page, with the copyright line. Version, commit, checksums and licences are folded under About this version, and nothing of today's footer is lost
-- [ ] #9 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
-- [ ] #10 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
-- [ ] #11 A name is changed in the drawn menu, by a click on it
-- [ ] #12 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen. Why a model does not work is said when it is picked, and in no list
-- [x] #13 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, and can copy the link (FR-025)
-- [ ] #14 Each screen was put beside the mock, and each difference has a yes from the maintainer or from whoever they name for it
-- [ ] #15 A reader that answers late when the page connects gets a second try by itself, and the page says so
+- [x] #1 From the connected reader to the choice there is one screen
+- [x] #2 The drawn reader shows the firmwares that the reader will have
+- [x] #3 The brand and logo at the top lead to the first screen. While the reader is copied or written they do nothing
+- [x] #4 A quiet link beside Cancel leads to the restore of a backup
+- [x] #5 A version that was not tried with inkswitch says so in one line under the version, and one that was says nothing
+- [x] #6 A locked reader, a firmware for another model and a later inkswitch take the place of the screen with what is on the reader, in the same layout: a title with what was found, one sentence, one button. A damaged firmware says so in its box, with Replace beside it
+- [x] #7 The footer is the one of the coming-soon page, with the copyright line. Version, commit, checksums and licences are folded under About this version, and nothing of today's footer is lost
+- [x] #8 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
+- [x] #9 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
+- [x] #10 A name is changed in the drawn menu, by a click on it
+- [x] #11 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen. Why a model does not work is said when it is picked, and in no list
+- [x] #12 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, and can copy the link (FR-025)
+- [x] #13 Each screen was put beside the mock, and each difference has a yes from the maintainer or from whoever they name for it
+- [x] #14 A reader that answers late when the page connects gets a second try by itself, and the page says so
+- [x] #15 If the list of versions cannot be had, the page says so where it would be, in the words of the mock, and a file of the owner's own still goes. A firmware that cannot be fetched belongs to ISW-124
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -83,4 +88,8 @@ Not to be built without asking the maintainer: words for another browser after a
 Tried with a made reader, in `installer/core/tests/setup.rs`: when the reader has another build of inkswitch, a set-up writes the slot and the record alone. Its loader and its menu app stay, and nothing says so. An update would replace both. What the page does then is open.
 
 No version of inkswitch is released, and the record has had one format from the start. Before the first release somebody decides between three: a set-up updates inkswitch too, which adds the write of the loader to it, or the page says that it is older and offers the update by itself, or it refuses until updated. For each released build: does it start what a set-up of today wrote?
+
+Seen on 2026-12-31. Beside the mock by their pictures, in light, dark and at phone size: the choice, both boxes, the versions, one firmware, a damaged one, a slot that a cut left, nothing that starts, the lists that did not come, each file that does not go, equal names, and each screen that stops. The same, but for what is not built yet: Skip the backup (ISW-121), Everything that changes (ISW-127), the fetch (ISW-124). Not compared by a picture: the stock firmware that cannot stay, whose words are in choose.test.mjs. The criterion on a firmware that cannot be had went to ISW-124, which has it.
+
+On the emulated chip in Chromium: the page with the command line in 4 cases, the restore in 10, the set-up in 10. A second try at a late reader was seen with a made chip only.
 <!-- SECTION:NOTES:END -->
