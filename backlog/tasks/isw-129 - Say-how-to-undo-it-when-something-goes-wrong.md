@@ -4,6 +4,9 @@ title: Say how to undo it when something goes wrong
 status: To Do
 assignee: []
 created_date: '2026-12-31T14:36:29Z'
+updated_date: '2026-12-31T14:40:46Z'
+field_updated_at:
+  content: '2026-12-31T14:40:46.523Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
@@ -29,3 +32,9 @@ An owner whose reader no longer starts needs a short answer to what to do now. d
 - [ ] #3 The text says which ways were tried on a reader and which only in the emulator
 - [ ] #4 The maintainer said whether and where the page links to it, and the mock has it first
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The answers are for every reader that inkswitch supports. What differs between models, such as the buttons and the maker's own reinstall, is told for each model.
+<!-- SECTION:NOTES:END -->
