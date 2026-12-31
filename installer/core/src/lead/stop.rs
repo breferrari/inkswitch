@@ -74,11 +74,11 @@ pub struct Stopped {
 }
 
 /// What a reader does after a stop at this write. It goes by the part alone and not by how far the write came: nobody
-/// knows that after a failure. `loader_is_damaged` is for a list that began with a loader that was not whole.
-pub(super) fn state(part: Option<Part>, loader_is_damaged: bool) -> State {
+/// knows that after a failure. `is_nothing_yet` is for a reader on which nothing started before, and nothing does yet.
+pub(super) fn state(part: Option<Part>, is_nothing_yet: bool) -> State {
     match part {
         None | Some(Part::Loader | Part::Table) => State::MayNotStart,
-        Some(_) if loader_is_damaged => State::MayNotStart,
+        Some(_) if is_nothing_yet => State::MayNotStart,
         Some(_) => State::Starts,
     }
 }

@@ -16,6 +16,8 @@ const BEGIN = 0x02, DATA = 0x03;
 const alone = () => owned(holding([ONE, null], [[1, 2]])), both = () => owned(holding([ONE, TWO], [[1, 2]], "whole"));
 /** As its maker's own update leaves it: two whole firmwares, and no inkswitch. */
 const updated = () => owned(holding([ONE, described("two", "2.0", 0x90000)], [[1, 2]])), LONG = described("long", "3.0", 0x60000);
+/** Nothing on it starts. */
+const dead = () => owned(holding([Buffer.from(ONE).fill(0xff, 0x5000), null], [[1, 2]]));
 const click = (page, words) => page.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const has = async (page, words, ms = 90000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 60000), `${words}: ${await page.run(text)}`);
@@ -88,6 +90,15 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.match(await other.run(text), /First slotMy firmware \(first\).*Second slotMy firmware \(second\)/);
   });
 
+  test("a reader on which nothing starts gets a new firmware", async () => {
+    const chip = dead(), page = await atList(chip, [NEW], [0]);
+    assert.match(await page.run(text), /Afterwards.*First slotMy firmware3\.0.*Second slotEmpty/);
+    assert.match(await page.run(text), /In step 1, nothing starts\. Then restore your backup, and go through the set-up again\.In steps 2 to 3, My firmware starts from the first slot: it is new, .*In steps 4 to 5, nothing starts\. Then restore your backup, and go through the set-up again\./);
+    await yes(page);
+    await has(page, "Your reader is set up");
+    assert.ok(restarted(chip) && chip.flash.subarray(0x10000, 0x10000 + NEW.length).equals(NEW));
+  });
+
   test("another name alone is written too", async () => {
     const chip = both(), page = await atList(chip, [], [], ["Daily"]);
     assert.match(await page.run(text), /Afterwards.*First slotDaily.*Second slottwo/);
@@ -101,6 +112,7 @@ describe("the set-up", { concurrency: 2 }, () => {
     ["in a slot that is replaced", updated, LONG, 0x7f4000, /EmptyWas a set-up cut off\? Then restore your backup first\..*Restore a backup$/], // over the beginning of the second one
     ["where both are taken", both, NEW, 0x7c0000, /Damaged firmwareIt may not start.*Restore a backup$/],
     ["in the loader", alone, NEW, 0x4000, /^The set-up was cut off.*Restore the backup from before it\.Restore a backupBack$/], // the loader
+    ["in the loader, where nothing started before,", dead, NEW, 0x4000, /^The set-up was cut off.*Restore the backup from before it\.Restore a backupBack$/],
   ])
     test(`a cut ${where} leaves the reader alone, and the page opened anew leads to the backup`, async () => {
       const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [file]);

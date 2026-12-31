@@ -142,7 +142,7 @@ pub fn firmwares(
     backup: &CheckedBackup,
     rules: &str,
 ) -> Result<Vec<(u8, Option<String>)>, InstallRefusal> {
-    let (_, found, _) = look(profile, reader, backup)?;
+    let (_, found, _) = look_for_one(profile, reader, backup)?;
     Ok(found.iter().map(|f| (f.from, names::suggest(f.name.as_deref(), f.bytes, rules).filter(|n| shown(n)))).collect())
 }
 
@@ -153,7 +153,16 @@ pub(crate) fn shown(name: &str) -> bool {
 
 pub(crate) type Look<'a> = (Places, Vec<Firmware<'a>>, Vec<u8>);
 
-/// What the backup holds, if an install may begin from it on this reader.
+/// The same as [`look`], for what brings no firmware of its own.
+fn look_for_one<'a>(profile: &Profile, reader: &Report, backup: &'a CheckedBackup) -> Result<Look<'a>, InstallRefusal> {
+    let found = look(profile, reader, backup)?;
+    if found.1.is_empty() {
+        return Err(InstallRefusal::NoFirmware);
+    }
+    Ok(found)
+}
+
+/// What the backup holds, if inkswitch may come to this reader. There may be no whole firmware in it.
 pub(crate) fn look<'a>(
     profile: &Profile,
     reader: &Report,
@@ -197,7 +206,7 @@ pub fn plan(
     names: &[String],
     rules: &str,
 ) -> Result<Plan, InstallRefusal> {
-    let (places, firmwares, broken) = look(profile, reader, backup)?;
+    let (places, firmwares, broken) = look_for_one(profile, reader, backup)?;
     if names.len() != firmwares.len() {
         return Err(InstallRefusal::NameCount(firmwares.len()));
     }
@@ -239,7 +248,7 @@ pub fn plan(
         names,
         standing,
         unnamed: [false; 2],
-        runs,
+        runs: Some(runs),
         is_one: pair.as_ref().is_some_and(Pair::is_one),
     };
     let mut order = on_sold(&sold, [None, None])?;
@@ -294,9 +303,6 @@ fn whole_firmwares<'a>(
         let details = image.details.as_ref().map(|d| (d.name.clone(), d.version.clone()));
         let (name, version) = details.unzip();
         whole.push(Firmware { from, bytes, sha256: image.sha256.unwrap_or_default(), name, version });
-    }
-    if whole.is_empty() {
-        return Err(InstallRefusal::NoFirmware);
     }
     Ok((whole, broken))
 }

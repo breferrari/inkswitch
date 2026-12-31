@@ -90,14 +90,15 @@ pub struct Cut {
     pub from: u32,
     /// The last one.
     pub to: u32,
-    /// The slot, 0 or 1, of the firmware that starts then.
+    /// The slot, 0 or 1, of the firmware that starts then. 0 for `none`.
     pub slot: u8,
     /// Its name, if it says one.
     pub name: Option<String>,
     /// `runs`: the one that starts now. `before`: it started before that one. `unnamed`: nothing says that it ever ran here. `copied`:
-    /// the one that starts now, in its new place. `new`: it comes with this and never started here.
+    /// the one that starts now, in its new place. `new`: it comes with this and never started here. `none`: no firmware starts yet, on
+    /// a reader on which none did before.
     pub standing: String,
-    /// Whether nothing starts, because the loader or the table is written.
+    /// Whether nothing starts: the loader or the table is written, or nothing started before.
     pub nothing: bool,
     /// Whether this firmware was tried with inkswitch and not seen to work.
     pub doubtful: bool,
@@ -229,12 +230,14 @@ impl Sharing {
 fn cuts(setup: &Setup, after: &[After; 2], now: &Overview) -> Vec<Cut> {
     let mut cuts: Vec<Cut> = Vec::new();
     for (i, (part, anchor)) in setup.steps.parts().zip(&setup.anchors).enumerate() {
-        let Anchor { slot, standing } = *anchor;
+        let standing = anchor.map(|a| a.standing);
+        let slot = anchor.map_or(0, |Anchor { slot, .. }| slot);
         let runs = || now.slots.iter().find(|slot| slot.starts);
         let name = match standing {
-            Standing::New => after.get(usize::from(slot)).and_then(|a| a.name.clone()),
-            Standing::Copied => runs().and_then(|s| s.name.clone()),
-            _ => now.slots.get(usize::from(slot)).and_then(|s| s.name.clone()),
+            None => None,
+            Some(Standing::New) => after.get(usize::from(slot)).and_then(|a| a.name.clone()),
+            Some(Standing::Copied) => runs().and_then(|s| s.name.clone()),
+            Some(_) => now.slots.get(usize::from(slot)).and_then(|s| s.name.clone()),
         };
         let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
         let cut = Cut {
@@ -243,14 +246,15 @@ fn cuts(setup: &Setup, after: &[After; 2], now: &Overview) -> Vec<Cut> {
             slot,
             name,
             standing: match standing {
-                Standing::Runs => "runs",
-                Standing::Before => "before",
-                Standing::Unnamed => "unnamed",
-                Standing::Copied => "copied",
-                Standing::New => "new",
+                None => "none",
+                Some(Standing::Runs) => "runs",
+                Some(Standing::Before) => "before",
+                Some(Standing::Unnamed) => "unnamed",
+                Some(Standing::Copied) => "copied",
+                Some(Standing::New) => "new",
             }
             .to_owned(),
-            nothing: matches!(part, Part::Loader | Part::Table),
+            nothing: anchor.is_none() || matches!(part, Part::Loader | Part::Table),
             doubtful: setup.doubtful.contains(&i),
         };
         match cuts.last_mut() {

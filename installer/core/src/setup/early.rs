@@ -7,12 +7,12 @@ use crate::releases::{not_seen, Firmware};
 /// Why no set-up can begin from these slots, whatever is chosen.
 #[must_use]
 pub fn against(overview: &Overview) -> Option<SetupRefusal> {
-    let on_trial = (0..).zip(&overview.slots).find(|(_, slot)| slot.update == Some(Update::OnTrial));
-    if let Some((number, _)) = on_trial {
-        return Some(InstallRefusal::OnTrial(number).into());
+    // Where nothing starts, no trial ends, and a new firmware can come.
+    if overview.slots.iter().all(|slot| slot.holds != Holds::Whole) {
+        return None;
     }
-    let is_empty = overview.slots.iter().all(|slot| slot.holds != Holds::Whole);
-    is_empty.then(|| InstallRefusal::NoFirmware.into())
+    let on_trial = (0..).zip(&overview.slots).find(|(_, slot)| slot.update == Some(Update::OnTrial));
+    on_trial.map(|(number, _)| InstallRefusal::OnTrial(number).into())
 }
 
 /// Why the firmware in this slot, 0 or 1, cannot be kept. `model` is brand and name.

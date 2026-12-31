@@ -17,6 +17,11 @@ async function shown(flash, more = {}) {
   return { chip, page };
 }
 
+test("an update on trial that can't start holds nothing up where nothing else starts", async () => {
+  const { page } = await shown(holding([null, Buffer.from(TWO).fill(0xff, 0x5000)], [[1, 2], [2, 1]]));
+  assert.match(await page.run(text), /^This is on your reader.*Give it a firmware\./);
+});
+
 test("an update on trial has to start first, and one that was undone may not start", async () => {
   const [trial, undone] = await Promise.all([1, 4].map((state) => shown(holding([ONE, TWO], [[1, 2], [2, state]]))));
   assert.match(await trial.page.run(text), /^An update isn't finishedUnplug your reader and let it start once\. Then connect it again\.Back$/);

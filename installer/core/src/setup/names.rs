@@ -11,7 +11,7 @@ pub(super) fn names_of(
 ) -> Result<[String; 2], SetupRefusal> {
     let own = |slot: usize| now.get(slot).and_then(Option::as_ref).and_then(|n| n.name.clone()).filter(|n| shown(n));
     // On a reader without inkswitch an empty first slot gets the firmware of the second.
-    let copied = !is_there && now[0].is_none() && !matches!(choices[0], Choice::New(..));
+    let copied = !is_there && now[0].is_none() && now[1].is_some() && !matches!(choices[0], Choice::New(..));
     let mut names = [String::new(), String::new()];
     for (slot, name) in (0u8..).zip(names.iter_mut()) {
         let i = usize::from(slot);

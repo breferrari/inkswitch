@@ -55,8 +55,10 @@ function drawFirmware(after, i, apart) {
 const steps = ({ from, to }) => (from === to ? `In step ${from}` : `In steps ${from} to ${to}`);
 
 /** What a cut in these writes leaves. */
-function drawCut({ from, to, slot, name, standing, nothing, doubtful }) {
+function drawCut({ from, to, slot, name, standing, nothing, doubtful }, i, all) {
   const at = steps({ from, to }), called = name ?? "a firmware that doesn't say its name";
+  // Where nothing started before, the backup starts nothing either. But once a part of inkswitch is there, only it leads on.
+  if (nothing && all[0].standing === "none") return `${at}, nothing starts. Then restore your backup, and go through the set-up again.`;
   if (nothing) return `${at}, nothing starts until the backup is back over USB.`;
   const is = {
     runs: "the one that starts now",
