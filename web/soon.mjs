@@ -5,15 +5,24 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = fileURLToPath(new URL(".", import.meta.url));
-const PARTS = ["style.css", "fonts", "icons", "soon/main.js", "page/drawn-reader.js", "page/menu.js", "page/element.js"];
+const PARTS = ["style.css", "fonts", "icons", "soon/main.js", "page/drawn-reader.js", "page/shape.js", "page/keys.js", "page/menu.js", "page/element.js"];
 const read = (path) => readFileSync(join(WEB, path), "utf8");
 
-/** The entries of a file in profiles/, each with its plain values. The rules check the files as a whole. */
-const entries = (file, kind) =>
-  read(`../profiles/${file}`).split(`[[${kind}]]`).slice(1).map((entry) => (key, all = entry) => new RegExp(`^${key} = "(.+)"`, "m").exec(all)?.[1]);
+/** The entries of a file in profiles/, as text. The rules check the files as a whole. */
+const texts = (file, kind) => read(`../profiles/${file}`).split(`[[${kind}]]`).slice(1);
+/** The plain values of an entry. */
+const entry = (text) => (key) => new RegExp(`^${key} = "(.+)"`, "m").exec(text)?.[1];
 
-const model = entries("models.toml", "model").find((value) => value("profile"));
-const firmwares = entries("releases.toml", "firmware").filter((value) => value("channel") === "release");
+const picked = texts("models.toml", "model").find((text) => entry(text)("profile")), model = entry(picked);
+/** The shape of the reader, in the form that the rules give it to the installer. */
+const numbers = (key) => JSON.parse(new RegExp(`^${key} = (\\[.+\\])$`, "m").exec(picked)[1]);
+const keys = [...picked.matchAll(/\{ (role = .+) \}/g)].map(([, text]) => JSON.parse(`{${text.replace(/(\w+) = /g, '"$1": ')}}`));
+const shape = {
+  body: numbers("body"),
+  screen: numbers("screen"),
+  keys: keys.map(({ role, edge, at, long, front, touch }) => ({ role, on: edge ?? (front ? "front" : "touch"), place: edge ? [at, long] : (front ?? touch) })),
+};
+const firmwares = texts("releases.toml", "firmware").map(entry).filter((value) => value("channel") === "release");
 const names = firmwares.map((value) => value("name"));
 const rows = firmwares.slice(0, 2).map((value) => ({ name: value("name"), version: value("version") }));
 const escaped = (text) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
@@ -23,6 +32,7 @@ const fill = {
   about: escaped(`Keep two firmwares on one e-ink reader, custom or original, and pick one in a menu when it starts. Works with ${new Intl.ListFormat("en").format(names)}.`),
   logo: /<svg [^>]*class="logo".*?<\/svg>/s.exec(read("index.html"))[0],
   rows: escaped(JSON.stringify(rows)),
+  shape: escaped(JSON.stringify(shape)),
   model: escaped(`${model("brand")} ${model("name")}`),
   names: escaped(new Intl.ListFormat("en").format(names)),
 };

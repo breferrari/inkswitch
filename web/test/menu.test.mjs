@@ -24,7 +24,7 @@ test("Power starts the marked row, and Reset brings the menu back with it as the
   m.press("Left"); // too late
   assert.equal(m.marked, 1);
   m.arrive();
-  assert.deepEqual([m.state, m.keys, m.told], ["started", ["Reset"], "two started"]);
+  assert.deepEqual([m.state, m.told], ["started", "two started"]);
   m.press("Power");
   assert.equal(m.state, "started");
   m.press("Reset");
@@ -35,4 +35,17 @@ test("a tap starts its row", () => {
   const m = menu();
   m.tap(1);
   assert.deepEqual([m.state, m.marked], ["starting", 1]);
+});
+
+test("Reset works at any time, marks the last used and counts again", () => {
+  const m = menu();
+  m.press("Right");
+  m.press("Reset");
+  assert.deepEqual([m.state, m.last, m.marked, m.counts], ["menu", 0, 0, true]);
+  m.press("Right");
+  m.press("Power");
+  m.press("Reset"); // before the firmware has drawn anything
+  assert.deepEqual([m.state, m.last, m.marked, m.counts], ["menu", 1, 1, true]);
+  m.arrive();
+  assert.equal(m.state, "menu");
 });

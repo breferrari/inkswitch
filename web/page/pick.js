@@ -1,69 +1,61 @@
-// Draws the choice of the reader: its brand, its model, and the question that tells it from another one.
+// Draws the first two steps: the choice of the reader, by its brand and its model, and the one that connects it.
 import { element } from "./element.js";
-import { UNSURE, answers, mayConnect, withAnswer, withBrand, withModel } from "./steps.js";
+import { mayConnect, withBrand, withModel } from "./steps.js";
 
 const ISSUES = "https://github.com/breferrari/inkswitch/issues";
-const NOTHING_WRITTEN = "Nothing was written to your reader.";
+const PORT = "USB JTAG/serial debug unit"; // what the chip calls itself in the list of the browser
 
-const choice = (text, chosen, choose, more = {}) => element("button", { type: "button", ariaPressed: String(chosen), onclick: choose, ...more }, text);
+const button = (text, className, onclick, more = {}) => element("button", { type: "button", className, onclick, ...more }, text);
 
-/** `models` in the order to show them. `turn(picked)` is called with each choice, and `next()` to go on. */
-export function drawPick(models, picked, turn, next) {
-  const brands = [...new Set(models.map((model) => model.brand))];
-  const works = (brand) => models.some((model) => model.brand === brand && model.works);
-  const tile = (name, can, chosen, choose) => choice([name, can ? null : element("small", {}, "not yet")], chosen, choose, { disabled: !can });
-  const { brand, model } = picked;
+/** `models` in the order to show them. `turn(picked)` is called with each choice, and `next()` to go on. A browser that `cannot` talk to a reader gets the link to take along. */
+export function drawPick(models, picked, turn, next, cannot) {
+  const { brand, model } = picked, goesOn = mayConnect(picked) && !cannot;
+  const working = models.filter((one) => one.works);
+  const tiles = (id, names, works, chosen, choose) => element("div", { className: "tiles", role: "group", "aria-labelledby": id }, names.map((name) => tile(name, works(name), chosen === name, () => turn(choose(name)))));
+  const its = models.filter((one) => one.brand === brand);
   return [
     element("h1", {}, "Two firmwares on one reader"),
-    element("p", {}, "Add a second firmware next to the one you have, or install two new ones. You pick one in a menu when the reader starts."),
+    element("p", {}, "Firmware is the software your reader runs. inkswitch lets it hold two, and you choose one when it starts.", goesOn ? " It takes a few minutes, and your books stay." : null),
     element("h2", { id: "brands" }, "Who makes your reader?"),
-    element("div", { className: "tiles", role: "group", "aria-labelledby": "brands" }, brands.map((name) => tile(name, works(name), brand === name, () => turn(withBrand(picked, name))))),
-    element("small", { className: "ask" }, "Have one of these? ", element("a", { href: ISSUES }, "Tell us on GitHub"), "."),
-    ...(brand ? drawModels(models.filter((one) => one.brand === brand), picked, tile, turn) : []),
-    element(
-      "div",
-      { className: "actions" },
-      element("button", { type: "button", className: "go", disabled: !model, onclick: () => next() }, model ? "Go on" : brand ? "Pick your model" : "Pick a brand first"),
-      element("small", {}, "Use Chrome, Edge or Firefox on a computer. If nothing shows up, try another cable: some only charge."),
-    ),
-  ];
-}
-
-function drawModels(models, picked, tile, turn) {
-  return [
-    element("h2", { id: "models" }, "Which model?"),
-    element("div", { className: "tiles", role: "group", "aria-labelledby": "models" }, models.map((model) => tile(model.name, model.works, picked.model?.name === model.name, () => turn(withModel(picked, model))))),
-    element("details", {}, element("summary", {}, "Why not the others?"), element("ul", {}, models.filter((model) => !model.works).map((model) => element("li", {}, `${model.name}: ${model.why}`)))),
-  ];
-}
-
-/** The last look before the page connects. `connect()` opens the browser's list of ports, so it has to come from a click. */
-export function drawQuestion(models, picked, turn, back, connect) {
-  const { model, said } = picked;
-  const [other] = model.questions;
-  return [
-    element("h1", {}, other ? `Is it really the ${model.name}?` : `Connect your ${model.name}`),
-    ...(other
+    tiles("brands", [...new Set(models.map((one) => one.brand))], (name) => working.some((one) => one.brand === name), brand, (name) => withBrand(models, name)),
+    element("small", { className: "ask" }, `Only the ${working.map((one) => `${one.brand} ${one.name}`).join(", ")} works so far. Have another? `, element("a", { href: ISSUES }, "Tell us on GitHub"), "."),
+    ...(brand
       ? [
-          element("p", {}, `The ${other.model} looks the same over the cable, and inkswitch doesn't work on it.`),
-          element("h2", { id: "question" }, other.text),
-          element("div", { className: "actions close", role: "group", "aria-labelledby": "question" }, answers(model).map((answer) => choice(answer, said === answer, () => turn(withAnswer(picked, answer)), { className: "alt" }))),
+          element("h2", { id: "models" }, "Which model?"),
+          tiles("models", its.map((one) => one.name), (name) => its.find((one) => one.name === name).works, model?.name, (name) => withModel(picked, its.find((one) => one.name === name))),
         ]
       : []),
-    element("div", { role: "status" }, said && !mayConnect(picked) ? refusal(models, picked) : null),
-    element("p", { className: "soft" }, "Plug the reader in and wake it. Your browser then shows a list: pick the reader in it. The page looks at what is on it and writes nothing."),
-    element("p", { className: "soft" }, "It also asks GitHub for the list of releases, to see whether the firmware on your reader was made for another model. Nothing about your reader is sent."),
-    element(
-      "div",
-      { className: "actions" },
-      element("button", { type: "button", className: "go", disabled: !mayConnect(picked), onclick: connect }, "Connect the reader"),
-      element("button", { type: "button", className: "alt", onclick: back }, "Back"),
-    ),
+    element("div", { className: "actions" }, ...(cannot ? elsewhere() : onward(model, next))),
   ];
 }
 
-function refusal(models, { brand, model, said }) {
-  if (said === UNSURE) return element("p", { className: "note" }, element("b", {}, "Please find out first."), ` On another reader the boot menu wouldn't work. ${NOTHING_WRITTEN} You can unplug it and come back.`);
-  const other = models.find((one) => one.brand === brand && one.name === said);
-  return element("p", { className: "note" }, element("b", {}, `inkswitch doesn't work on the ${said} yet, so please don't pick ${model.name} for it.`), ` ${other?.why ?? ""} ${NOTHING_WRITTEN}`);
+/** One that does not work yet can be picked too, and looks different. */
+const tile = (name, works, chosen, choose) => button(name, works ? "" : "notyet", choose, { ariaPressed: String(chosen), ariaLabel: works ? null : `${name}, not yet` });
+
+function onward(model, next) {
+  const why = model && !model.works;
+  return [
+    model ? button("Continue", "go", () => next(), { disabled: why }) : null,
+    why ? element("small", { role: "status" }, element("b", {}, `Not for the ${model.name} yet. `), model.why) : element("small", {}, "Works in Chrome, Edge or Firefox, on a computer. If nothing shows up, try another cable: some only charge."),
+  ];
+}
+
+const elsewhere = () => [
+  element("p", {}, "Open this on a computer, in Chrome, Edge or Firefox."),
+  button("Copy the link", "go", async ({ target }) => {
+    await navigator.clipboard.writeText(location.href);
+    target.textContent = "Copied";
+  }),
+];
+
+/** `connect()` opens the list of the browser, so it has to come from a click. `closed`: that list was closed, and no reader was picked in it. */
+export function drawConnect({ alike }, connect, back, closed) {
+  return [
+    element("h1", {}, "Connect your reader"),
+    closed
+      ? element("p", {}, "Not in the list? Press Power, or try another cable. Some cables only charge.")
+      : element("p", {}, "Plug it in, and press Power if it's asleep. Your browser then shows a list. Pick ", element("b", {}, PORT), ": that is your reader."),
+    element("div", { className: "actions" }, button("Connect", "go", connect), button("Back", "alt", back)),
+    ...alike.map((name) => element("p", { className: "soft" }, `Box says ${name}? inkswitch doesn't work on that one yet.`)),
+  ];
 }

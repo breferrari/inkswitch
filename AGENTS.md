@@ -43,7 +43,7 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap that holds the state of
 - What a feature's tasks have in common is [one document](.claude/skills/speckit-tasks/SKILL.md#the-plan-of-tasks), "Plan of tasks: NNN-name". It is written once and holds no state.
 - Research for a feature's plan is that feature's `research.md`. Research that belongs to no feature yet is a note in `docs/research/`, named by its date and its subject. It gives a source for each claim, and says what it could not verify. It has a task, like other work. A note states facts and decides nothing: what is decided from it is a decision.
 
-**The mock of the web page is binding.** The page is built to match [the mock](specs/002-web-installer/mock/README.md) that the maintainer settled. Anything added, left out, reworded or moved needs a yes before it is built, from the maintainer or from the reviewer they named for the page. A pull request that changes the page shows its screens beside those of the mock.
+**The mock of the web page is binding.** The page is built to match [the mock](specs/002-web-installer/mock/README.md) that the maintainer settled. Anything added, left out, reworded or moved needs a yes before it is built, from the maintainer or from whoever they name for it. A pull request that changes the page shows its screens beside those of the mock.
 
 ## How work moves
 

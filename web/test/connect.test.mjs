@@ -4,45 +4,46 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { FIRMWARE, FUSES, MARKS, another, asSold, image, later } from "./made.mjs";
-import { buttons, harmless, made, opener, text } from "./opened.mjs";
+import { buttons, harmless, made, opener, restarted, text } from "./opened.mjs";
 
 const pages = opener();
 const { opened } = pages;
 before(pages.begin);
 after(pages.end);
 
-test("a model that is not supported can be seen and not picked", async () => {
+test("every model can be picked, and only one that works leads on", async () => {
   const page = await opened(made());
-  const models = readFileSync(new URL("../../profiles/models.toml", import.meta.url), "utf8");
-  const brands = [...new Set([...models.matchAll(/^brand = "(.+)"/gm)].map((found) => found[1]))];
-  const shown = await page.run(`${buttons}.filter((b) => b.closest('.tiles')).map((b) => [b.firstChild.textContent, b.disabled])`);
-  assert.ok(shown.length > 5 && shown.every(([name]) => brands.includes(name)));
-  assert.deepEqual(shown.map(([, disabled]) => disabled), shown.map((_, i) => i > 0));
-  await page.run(`${buttons}.forEach((b) => b.disabled && b.click())`);
-  await page.press("(b) => !b.disabled");
-  const picked = await page.run(`${buttons}.filter((b) => b.closest('[aria-labelledby=models]')).map((b) => b.disabled)`);
-  assert.ok(picked.length > 1 && picked.indexOf(false) === 0 && picked.lastIndexOf(false) === 0);
-  await page.run(`${buttons}.forEach((b) => b.disabled && b.click())`);
-  assert.equal(await page.run(`${buttons}.find((b) => b.classList.contains('go')).disabled`), true);
+  const models = readFileSync(new URL("../../profiles/models.toml", import.meta.url), "utf8").split("[[model]]").slice(1);
+  const value = (model, key) => new RegExp(`^${key} = "(.+)"`, "m").exec(model)?.[1];
+  const shown = models.filter((model) => !value(model, "never")), tile = (label, name) => page.press(`(b) => b.closest('[aria-labelledby=${label}]') && b.textContent === ${JSON.stringify(name)}`);
+  assert.ok(shown.length > 5);
+  for (const model of shown) {
+    const name = value(model, "name"), works = Boolean(value(model, "profile"));
+    await tile("brands", value(model, "brand"));
+    await tile("models", name);
+    assert.equal(await page.run(`${buttons}.find((b) => b.textContent === 'Continue').disabled`), !works, name);
+    const [said, screen] = [await page.run(text), await page.run("document.querySelector('.screen').textContent")];
+    if (works) assert.match(said, /your books stay/);
+    else {
+      assert.ok(said.includes(`Not for the ${name} yet. ${value(model, "why_not")}`), said);
+      assert.ok(screen.includes(`${name}To be continued`), screen);
+    }
+    assert.equal(await page.run("document.querySelectorAll('.case .key').length"), [...model.matchAll(/\{ role = /g)].length, name);
+  }
   assert.equal(await page.run("window.did.filters"), null);
 });
 
-test("any other answer than the picked model leads no further, and says why", async () => {
+test("the step before the browser's list names the port, the model that looks alike, and the key that wakes the reader", async () => {
   const page = await opened(made());
   await page.pick();
-  const answers = await page.run(`${buttons}.filter((b) => b.closest('[aria-labelledby=question]')).map((b) => b.textContent)`);
-  assert.ok(answers.length >= 3);
-  const go = `${buttons}.find((b) => b.textContent === 'Connect the reader')`;
-  assert.equal(await page.run(`${go}.disabled`), true);
-  for (const answer of answers.slice(1)) {
-    await page.press(`(b) => b.textContent === ${JSON.stringify(answer)}`);
-    assert.match(await page.run("document.querySelector('#step [role=status]').textContent"), /Nothing was written to your reader/);
-    await page.run(`${go}.click()`);
-    assert.equal(await page.run(`${go}.disabled`), true, answer);
-  }
-  assert.equal(await page.run("window.did.filters"), null);
-  await page.press(`(b) => b.textContent === ${JSON.stringify(answers[0])}`);
-  assert.equal(await page.run(`${go}.disabled`), false);
+  const said = await page.run(text);
+  assert.match(said, /Plug it in, and press Power.*USB JTAG\/serial debug unit/);
+  const [, alike] = /mixed_up_with\]\]\nmodel = "(.+)"/.exec(readFileSync(new URL("../../profiles/models.toml", import.meta.url), "utf8"));
+  assert.ok(said.includes(`Box says ${alike}? inkswitch doesn't work on that one yet.`), said);
+  assert.deepEqual(await page.run("[...document.querySelectorAll('.key.on')].map((key) => key.textContent)"), ["Power"]);
+  assert.equal(await page.run("document.querySelectorAll('.cable').length"), 1);
+  await page.press("(b) => b.textContent === 'Back'");
+  assert.match(await page.run(text), /Which model/);
 });
 
 test("a reader that fits is found, and told to restart", async () => {
@@ -126,6 +127,17 @@ test("without GitHub it says that this was not checked", async () => {
   assert.match(await (await opened(made())).end(), /This fits.*GitHub gave no list.*didn't check/);
 });
 
+test("a browser that loses bytes of long packets reads the reader all the same", async () => {
+  const chip = made({ harm: (bytes) => (bytes.length > 1024 ? bytes.subarray(257) : bytes) }), page = await opened(chip);
+  assert.doesNotMatch(await page.end(), /The connection ended/);
+});
+
+test("a reader whose packets all break is told to restart", async () => {
+  const chip = made({ harm: (bytes) => Buffer.concat([bytes.subarray(0, 9), bytes.subarray(10)]) }), page = await opened(chip);
+  assert.match(await page.end(), /The connection ended/);
+  assert.ok(restarted(chip));
+});
+
 test("a cable that comes out, a reader that falls silent and a closed list end well", async () => {
   const chip = made();
   chip.silent = (op) => (chip.gone = op === 0xd2);
@@ -140,5 +152,5 @@ test("a cable that comes out, a reader that falls silent and a closed list end w
   const closed = await opened(made(), { more: "window.nothingChosen = true;" });
   await closed.connect();
   assert.ok(await closed.until("window.did.filters"));
-  assert.match(await closed.run(text), /Connect the reader/);
+  assert.match(await closed.run(text), /Not in the list\? Press Power/);
 });

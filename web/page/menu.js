@@ -11,16 +11,16 @@ export class Menu {
     this.state = "menu";
   }
 
-  get keys() {
-    return this.state === "started" ? ["Reset"] : ["Left", "Right", "Power"];
-  }
-
+  /** `key` is Left, Right, Power or Reset. Reset works at any time, and what started before it is the last used. */
   press(key) {
-    if (this.state === "starting" || !this.keys.includes(key)) return;
-    this.counts = key === "Reset";
-    if (key === "Power") this.state = "starting";
-    else if (key === "Reset") [this.state, this.last] = ["menu", this.marked];
-    else this.marked = 1 - this.marked;
+    if (key === "Reset") {
+      if (this.state !== "menu") this.last = this.marked;
+      [this.state, this.marked, this.counts] = ["menu", this.last, true];
+    } else if (this.state === "menu") {
+      this.counts = false;
+      if (key === "Power") this.state = "starting";
+      else this.marked = 1 - this.marked;
+    }
   }
 
   /** A tap marks the row and starts it. */

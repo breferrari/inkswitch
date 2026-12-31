@@ -29,7 +29,7 @@ export async function page(browser, number, then, { build = "build", sending = (
   try {
     const tab = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] }));
     assert.ok(await tab.until("document.documentElement.dataset.ready"));
-    for (const which of ["!b.disabled", "!b.disabled && b.closest('[aria-labelledby=models]')", "b.textContent === 'Go on'", "b.classList.contains('alt')", "b.textContent === 'Connect the reader'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
+    for (const which of ["b.closest('.tiles')", "b.closest('[aria-labelledby=models]')", "b.textContent === 'Continue'", "b.textContent === 'Connect'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
     assert.ok(await tab.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 90000), await tab.run(text));
     const said = await tab.run(text);
     if (then) await then(tab);

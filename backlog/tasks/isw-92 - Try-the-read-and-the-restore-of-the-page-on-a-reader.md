@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-30T20:52:05Z'
+updated_date: '2026-12-31T12:22:01Z'
 field_updated_at:
-  content: '2026-12-30T20:52:05.108Z'
+  content: '2026-12-31T12:22:01.693Z'
 labels:
   - phase-4
   - US2
@@ -65,4 +65,14 @@ ISW-97 changed web/reader/writer.js: it answers the question read, and takes byt
 Also to see: whether a reader leaves the stub as the page says while it stays connected: cable off and Power, and if the screen stays as it is, Reset and then Power.
 
 web/page/restore.js changed with ISW-97 too: it writes through web/page/writing.js, which keeps the screen on where the browser can.
+
+On 2026-12-31 the page read a reader for the first time: an Xteink X4 Pro with inkswitch, CrossPoint 2.1.0-dev+2ef913b and XT Licorice 26102901, in Chrome for Testing 160.0.8195.19 on macOS. Nothing was written to it.
+
+- With packets of 4096 bytes, as the library reads, the read broke in each of four tries. The first ones ran while the computer was busy. The last one, on a quieter one, broke three times in the first 256 KB. The command line read the same reader over the same cable without a loss.
+- With packets of 256 bytes all 16 MB arrived in 73.9 s, no piece was read again, and the chip's own MD5 was the same. The page reads so since then.
+- After such a loss the page could not tell the reader to restart, because the stub still waited in the broken read. The page ends that read now. Not tried on a reader yet.
+- The backup that the page saved, that of the trial page and that of the command line are equal in all 16 MB, though the firmware had started in between. The command line takes the backup of the page.
+- The time of the backup in the page itself was not measured.
+
+Still to see on a reader: the first write from the page also sends long blocks for the first time in this direction, from the browser to the reader. The bytes of 2026-12-31 were lost on the way from the reader. Look for a try that writes no flash first, or tell the owner before their yes that there is none.
 <!-- SECTION:NOTES:END -->

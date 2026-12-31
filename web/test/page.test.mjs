@@ -32,7 +32,7 @@ test("it starts, and shows its version, its commit and the sums of the files tha
   const page = await browser.open(await served());
   assert.ok(await page.until(ready), await page.run(step));
   const foot = await page.run("document.getElementById('foot').textContent");
-  assert.ok(foot.includes(`inkswitch ${build.version}, commit ${build.commit.slice(0, 10)}`), foot);
+  assert.ok(foot.includes(`Version${build.version}, ${build.commit.slice(0, 10)}`), foot);
   assert.equal(build.images.length, 2);
   for (const { file, sha256 } of build.images) {
     const part = parts.find((name) => name.endsWith(`/${file}`));
@@ -42,18 +42,25 @@ test("it starts, and shows its version, its commit and the sums of the files tha
   }
 });
 
-test("the drawn menu can be used", async () => {
+test("the drawn menu can be used with the keys of the drawn reader", async () => {
   const page = await browser.open(await served());
   assert.ok(await page.until(ready));
-  const press = (key) => page.run(`[...document.querySelectorAll('.keys button')].find((b) => b.textContent === '${key}').click()`);
+  const key = (role) => `[...document.querySelectorAll('button.key')].find((b) => b.ariaLabel.startsWith('${role}:'))`;
+  const press = (role) => page.run(`${key(role)}.click()`);
+  const says = (role) => page.run(`${key(role)}.ariaLabel`);
   const second = await page.run("document.querySelectorAll('.screen .row')[1].firstChild.textContent");
+  assert.deepEqual([await says("Left"), await says("Power"), await says("Reset"), await says("Home")], ["Left: move", "Power: select", "Reset: restart", "Home: does nothing here"]);
+  await press("Home");
   await press("Right");
   assert.equal(await page.run("document.querySelector('.screen .marked').firstChild.textContent"), second);
   await press("Power");
+  assert.equal(await page.run(`${key("Power")}.classList.contains('down')`), true);
   assert.ok(await page.until("document.querySelector('.screen .started')"));
+  assert.equal(await page.run(`${key("Power")}.classList.contains('down')`), false);
   assert.equal(await page.run("document.querySelector('.screen .started').firstChild.textContent"), second);
   await press("Reset");
   assert.ok(await page.until("document.querySelector('.screen .row')"));
+  assert.equal(await page.run("document.querySelectorAll('.reader button:not(.key)').length"), 0);
 });
 
 test("a part that was changed does not run, and the page says so by itself", async () => {
@@ -110,10 +117,10 @@ test("it reaches no other place, and runs nothing that is written into it", asyn
   assert.equal(allowed, "'self' https://api.github.com");
 });
 
-test("a browser without a serial port is told at once, with the command line named", async () => {
+test("a browser without a serial port is told at once, and gives the link to take along", async () => {
   const page = await browser.open(await served(), "delete Navigator.prototype.serial");
   assert.ok(await page.until(ready));
-  assert.match(await page.run(step), /cannot talk to a reader.*command line/);
+  assert.match(await page.run(step), /Open this on a computer, in Chrome, Edge or Firefox.*Copy the link/);
 });
 
 test("it does nothing inside another page", async () => {

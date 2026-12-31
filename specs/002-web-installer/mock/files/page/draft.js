@@ -87,7 +87,7 @@ function begin(which = who) {
   back = () => draw(true);
   draw(true);
 }
-let back, short = false, cannot = false;
+let back, short = false, cannot = false, slow = false;
 const PORT = "USB JTAG/serial debug unit";
 /** The screen of the drawn reader with other content, and no keys. */
 const still = (content, says, cable = false, marks = []) => { picture(USUAL, marks, marks.length ? "still" : "names"); $("reader").querySelector(".screen").replaceChildren(...content); $("reader").querySelector(".caption").textContent = says; if (cable) $("reader").querySelector(".case").append(element("div", { className: "cable" })); };
@@ -105,13 +105,15 @@ function connect(failed) {
 /** Stands for the browser's own window. */
 function list() {
   const box = element("dialog", { className: "browser" }, element("p", {}, b("Your browser's list"), " (pretend)"),
-    button(PORT, () => { box.remove(); look(); }), button("It is empty", () => { box.remove(); connect(["Not in the list? Press Power, or try another cable. Some cables only charge."]); }), button("Close it", () => { box.remove(); connect(["Nothing was picked."]); }));
+    button(PORT, () => { box.remove(); look(); }), button("It is empty", () => { box.remove(); connect(["Not in the list? Press Power, or try another cable. Some cables only charge."]); }), button("Close it", () => { box.remove(); connect(["Not in the list? Press Power, or try another cable. Some cables only charge."]); }));
   document.body.append(box); box.showModal();
 }
 function look() {
   const bar = element("progress", { max: 1, value: 0, ariaLabel: "How far it is" }); still(page(), "", true);
   show([element("h1", {}, "Looking at your reader"), bar, element("p", { className: "soft" }, "Its screen won't change.")]);
-  let at = 0; timer = setInterval(() => { at += 4; bar.value = at / 100; if (at >= 100) board(); }, 90);
+  let at = 0, wait = slow ? 25 : 0; const say = $("step").querySelector(".soft"), usual = say.textContent;
+  if (slow) say.textContent = "Your reader is slow to answer. Trying again.";
+  timer = setInterval(() => { if (wait && --wait) return; say.textContent = usual; at += 4; bar.value = at / 100; if (at >= 100) board(); }, 90);
 }
 const after = () => is.map((x, i) => { const v = choice[i] && by(choice[i]); return v ? { name: names[i] || v.name, version: v.version ?? "" } : x && { name: names[i] || x[0], version: x[1] }; });
 /** The menu as the reader will have it. A click on a name changes it there. */
@@ -156,7 +158,7 @@ function board(isNew = true) {
     title ? null : p(is[1] ? "Replace one, or both." : "Add a second firmware, or replace the first."),
     element("ul", { className: "pair" }, box(0), box(1)),
     ...grid, ...files,
-    can && element("ul", { className: "reasons" }, ["Your books stay.", gone.length && `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} removed.${skip ? "" : gone.length > 1 ? " They stay in your backup." : " It stays in your backup."}`].filter(Boolean).map((t) => element("li", {}, t))),
+    can && element("ul", { className: "reasons" }, ["Your books stay.", gone.length && `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} removed.${skip ? "" : gone.length > 1 ? " They stay in your backup." : " It stays in your backup."}`, "Keep the cable in until it's done. If it comes out, your reader may not start until you fix it here."].filter(Boolean).map((t) => element("li", {}, t))),
     can && element("p", { className: "skip" }, element("label", { htmlFor: "skip" }, tick, " Skip the backup")),
     actions(...[can && button(title + (skip ? ", without a backup" : ""), () => work(skip ? 40 : 0), "go"), element("span", { className: "together" }, button("Cancel", () => begin()), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); restore(); } }, "Restore a backup"))].filter(Boolean)),
     can && element("details", { open: folded, ontoggle: (e) => { folded = e.target.open; } }, element("summary", {}, "Everything that changes"), whole()),
@@ -171,9 +173,14 @@ function whole() {
     ...list("What is written", [...rows.flatMap((x, i) => (choice[i] ? [`${place(i)}: ${full(x)}`] : [])), "The names in the menu", "Both slots are marked as read-only, so that no firmware puts its own update over the other one. To update one, come back to this page."]),
     ...list("What stays", ["Your books and everything else on the card", ...rows.flatMap((x, i) => (choice[i] || !x ? [] : [`${place(i)}: ${full(x)}`]))]));
 }
+/** The backups that this browser kept, made up. */
+let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"]];
 function restore() {
   still(page(), "", true);
   show([element("h1", {}, "Restore a backup"), p("Give the backup of this X4 Pro. All of your reader is replaced with it."),
+    ...(kept.length ? [element("h2", {}, "Kept in this browser"),
+      element("ul", { className: "kept" }, kept.map((one) => element("li", {}, element("span", {}, one[0], element("small", {}, one[1])), button("Restore", () => {}), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); kept = kept.filter((other) => other !== one); restore(); } }, "Delete")))),
+      element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")] : []),
     element("div", { className: "file drop" }, "Drop it here, or ", button("Choose the file", () => {}, "alt", { style: "padding:6px 12px" })), actions(button("Back", () => board()))]);
 }
 /** The box in front of a step. The check mark is cut out of the ink: a pen of 2 by 3 pixels goes through these places. */
@@ -210,12 +217,13 @@ const cut = (at) => show(at < 50
 const done = () => { paint(false); $("reader").querySelector(".caption").textContent = "Try it. Waking from sleep opens your book, not the menu."; show([
   element("h1", {}, "Your reader is set up"),
   p("Unplug it and press Power. The menu opens."),
-  skip ? null : p("Your backup is ", b("x4-pro-2026-12-31.bin"), " in your downloads. It holds your Wi-Fi passwords, so don't share it."),
+  skip ? null : p("Your backup is ", element("a", { href: "#", onclick: (e) => e.preventDefault() }, "x4-pro-2026-12-31.bin"), " in your downloads. It holds your Wi-Fi passwords, so don't share it."),
   element("p", { className: "soft" }, "Nothing happens? Press Reset, then Power."),
   element("p", { className: "soft" }, skip ? "To change this, come back to this page." : "To change or undo this, come back to this page."),
 ]); };
 for (const [id, turn] of [["pretend", () => (pretend = !pretend)], ["short", () => (short = !short)], ["cannot", () => (cannot = !cannot)]]) $(id).onclick = (e) => { e.target.ariaPressed = String(turn()); begin(); };
 // The mark leads to the first screen. While the reader is copied or written it does nothing: leaving would cut that off.
+$("slow").onclick = (e) => { slow = !slow; e.target.ariaPressed = String(slow); begin(); };
 $("home").onclick = (e) => { e.preventDefault(); if ($("cut").hidden) { document.querySelector("dialog")?.remove(); begin(); } };
 for (const one of document.querySelectorAll("#who [data-who]")) one.onclick = () => begin(one.dataset.who);
 begin();
