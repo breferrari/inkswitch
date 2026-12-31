@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-31T11:37:52Z'
+updated_date: '2026-12-31T12:22:01Z'
 field_updated_at:
-  content: '2026-12-31T11:37:52.304Z'
+  content: '2026-12-31T12:22:01.693Z'
 labels:
   - phase-4
   - US2
@@ -73,4 +73,6 @@ On 2026-12-31 the page read a reader for the first time: an Xteink X4 Pro with i
 - After such a loss the page could not tell the reader to restart, because the stub still waited in the broken read. The page ends that read now. Not tried on a reader yet.
 - The backup that the page saved, that of the trial page and that of the command line are equal in all 16 MB, though the firmware had started in between. The command line takes the backup of the page.
 - The time of the backup in the page itself was not measured.
+
+Still to see on a reader: the first write from the page also sends long blocks for the first time in this direction, from the browser to the reader. The bytes of 2026-12-31 were lost on the way from the reader. Look for a try that writes no flash first, or tell the owner before their yes that there is none.
 <!-- SECTION:NOTES:END -->

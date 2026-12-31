@@ -76,7 +76,7 @@ export class Chip {
     return this.registers.get(at) ?? 0;
   }
 
-  /** All packets of a piece go at once, and its MD5 when the page says that they arrived. The stub waits for a word on each: that would be slow here. */
+  /** All packets of a piece go at once, and its MD5 when the page says that they arrived. The stub waits for a word on each, which would be slow here: tests/browser/emulated_test.mjs has the real one. */
   #more(packet) {
     const now = this.reading;
     if (packet && packet.length !== 4) return void (this.reading = null); // so ends the stub a read that broke
