@@ -28,9 +28,9 @@ export class Port {
   async close() { this.readable = this.writable = null; }
 }
 
-export async function chip(file) {
+export async function chip(file, machine = "x4pro") {
   const free = await new Promise(done => { const server = net.createServer().listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => done(port)); }); });
-  const child = spawn(qemu, ["-machine", "x4pro", "-display", "none", "-nic", "none", "-global", "driver=esp32s3.gpio,property=strap_mode,value=0x07",
+  const child = spawn(qemu, ["-machine", machine, "-display", "none", "-nic", "none", "-global", "driver=esp32s3.gpio,property=strap_mode,value=0x07",
     "-drive", `file=${file},if=mtd,format=raw`, "-serial", `tcp:127.0.0.1:${free},server=on,wait=off`], { stdio: "ignore" });
   const ended = new Promise(done => child.once("exit", done));
   await sleep(1500);

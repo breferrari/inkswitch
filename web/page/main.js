@@ -98,7 +98,9 @@ async function connect(port, model, again) {
   show(drawn);
   const gate = writing?.closedGate() ?? null, reader = new Reader({ ...library, md5 }, port, { gate });
   const leave = () => reader.leave();
-  const session = { reader, gate, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
+  // The loader is the same for each reader, and the menu app is not.
+  const images = build.images.filter((image) => !image.model || image.model === `${model.brand} ${model.name}`);
+  const session = { reader, gate, images, model: model.name, tool: build.library, show, again, leave, rest: (told) => rest(told, again) };
   const stopIt = async () => show(drawStopped(await leave(), again));
   let result; // how to draw the end, once it is known whether the reader took its restart
   try {
@@ -137,10 +139,10 @@ async function connect(port, model, again) {
 
 /** The choice, and the set-up after it, with the reader still connected. So each step before the yes can let go of it. */
 function staying(session, { overview, lists, backup, inkswitch }) {
-  const { check, gate, reader, model, again, leave: restart } = session;
+  const { check, gate, reader, model, images, again, leave: restart } = session;
   const leave = async () => show(drawStopped(await restart(), again));
   const stop = async (stop) => show(drawStop(model, stop, await restart(), again));
-  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images: build.images, show, restart, leave, again }, chosen, back);
+  const setUp = (chosen, back) => writing.setUp({ reader, check, gate, backup, now: { overview, inkswitch }, images, show, restart, leave, again }, chosen, back);
   const withLeave = (drawn, isNew) => show([...drawn, element("div", { className: "actions" }, notNow(leave))], isNew);
   choose({ check, overview, lists, model, show: withLeave, stop, setUp, rest: () => [] });
 }

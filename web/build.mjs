@@ -13,10 +13,7 @@ import { parseArgs } from "node:util";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const WEB = join(ROOT, "web");
-const IMAGES = [
-  { title: "Loader", from: "bootloader/build/bootloader/bootloader.bin" },
-  { title: "Menu app", from: "menu/build/inkswitch_menu.bin" },
-];
+const IMAGES = [{ title: "Loader", from: "bootloader/build/bootloader/bootloader.bin" }, ...menus()];
 // What talks to the chip, from npm at the version of package.json. Its other parts are not in the page. A file with another sum is refused.
 const LIBRARY = [
   { as: "reader/esptool.js", from: "esptool-js/bundle.js", sha256: "a19b9baeb7a29aeb497f60aa547c207a975d60d0f6360a3f1d5644d9beec14df" },
@@ -108,18 +105,29 @@ function licences() {
   return Buffer.from(all.map((file) => `${file}\n\n${readFileSync(join(WEB, "node_modules", file), "utf8")}`).join("\n\n"));
 }
 
-/** The loader or the menu app. The menu app says of which commit it is, and the two are built together. */
-function image({ title, from }) {
+/** The menu app of each model that inkswitch works on. The one that is built without a word about the reader is in menu/build itself. */
+function menus() {
+  const models = readFileSync(join(ROOT, "profiles/models.toml"), "utf8").split("[[model]]").slice(1);
+  const field = (model, name) => new RegExp(`^${name} = "(.+)"`, "m").exec(model)?.[1];
+  return models.filter((model) => field(model, "profile") && !field(model, "why_not")).map((model) => {
+    const folder = field(model, "profile"), own = `menu/build/${folder}/inkswitch_menu.bin`, of = `${field(model, "brand")} ${field(model, "name")}`;
+    return existsSync(join(ROOT, own)) ? { title: `Menu app, ${of}`, from: own, model: of, as: `inkswitch_menu-${folder}.bin` } : { title: "Menu app", from: "menu/build/inkswitch_menu.bin", model: of };
+  });
+}
+
+/** The loader or a menu app. The menu app says of which commit it is, and the two are built together. */
+function image({ title, from, model, as }) {
   if (!existsSync(join(ROOT, from))) stop(`${from} is not there. Build the loader and the menu app first.`);
   const bytes = readFileSync(join(ROOT, from));
-  const file = posix.basename(from);
+  const file = as ?? posix.basename(from), builtFor = /inkswitch boot menu for the ([ -~]+)/.exec(bytes.toString("latin1"))?.[1];
+  if (model && builtFor !== model && !(asked.trial && !builtFor)) stop(`${from} is for ${builtFor ?? "no model that it names"}, and not for the ${model}. AGENTS.md says how to build that one.`);
   parts.set(file, bytes);
   // esp_app_desc_t lies behind the headers of the image and of its first part: 0xABCD5432, and the version 16 bytes on.
   const app = bytes.readUInt32LE(32) === 0xabcd5432;
   const version = app ? bytes.subarray(48, 80).toString("latin1").split("\0")[0] : null;
   const other = app && !(version.length >= 7 && commit.startsWith(version));
   if (other && !asked.trial) stop(`${from} is of ${version}, and this is ${commit.slice(0, 7)}. Build it again, or give --trial.`);
-  return { title, file, sha256: sum(bytes, "hex"), integrity: integrity(bytes), other };
+  return { title, file, model, sha256: sum(bytes, "hex"), integrity: integrity(bytes), other };
 }
 
 /** The loader does not say of which commit it is. So its build has to say that nothing changed since, or the job of CI that made both. */

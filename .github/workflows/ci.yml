@@ -65,6 +65,21 @@ jobs:
           xtensa-esp32s3-elf-nm -C menu/build/inkswitch_menu.elf | sed 's/^[0-9a-f ]* [A-Za-z] //' > names
           grep -qx app_main names && grep -q 'FreeInkDisplay::begin' names
           if grep -E '^(nvs_|nvs::|esp_wifi_)' names; then echo "the firmwares' settings, or a network"; exit 1; fi
+      - name: Build the menu app for the other readers
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          for profile in profiles/*/; do
+            reader=$(basename "$profile")
+            model=$(sed -n 's/^model = "\(.*\)"$/\1/p' "$profile/reader.toml")
+            if xtensa-esp32s3-elf-strings menu/build/inkswitch_menu.bin | grep -xF "inkswitch boot menu for the $model"; then continue; fi   # built above
+            idf.py -C menu -B "menu/build/$reader" -DISW_READER="$reader" app
+            size=$(stat -c %s "menu/build/$reader/inkswitch_menu.bin")
+            room=$(($(awk -F', *' '$1 == "menu" { print $5 }' "$profile/partitions.csv")))
+            echo "menu app for $reader: $size bytes of $room"
+            test "$size" -le "$room"
+            xtensa-esp32s3-elf-strings "menu/build/$reader/inkswitch_menu.bin" | grep -xF "inkswitch boot menu for the $model"   # by which the installer knows it
+          done
       - name: Build the menu app with the trial of the card
         shell: bash
         run: |
@@ -94,9 +109,10 @@ jobs:
           if grep -E '^(sdmmc_write_.*|f_write|card_trial)$' with; then echo "it could write a card, or has the trial"; exit 1; fi
           if grep -aq 'can be put back' menu/build/inkswitch_menu.bin; then echo "a reader would get the row"; exit 1; fi
           grep -aq 'can be put back' menu/build/back/inkswitch_menu.bin
-      - name: Say of which commit the two are
+      - name: Say of which commit they are
         run: |
-          sums=$(sha256sum bootloader/build/bootloader/bootloader.bin menu/build/inkswitch_menu.bin | cut -d' ' -f1)
+          others=$(for profile in profiles/*/; do find menu/build -path "menu/build/$(basename "$profile")/inkswitch_menu.bin"; done)
+          sums=$(sha256sum bootloader/build/bootloader/bootloader.bin menu/build/inkswitch_menu.bin $others | cut -d' ' -f1)
           printf '%s\n' "$GITHUB_SHA" "$sums" > menu/build/built.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -105,6 +121,9 @@ jobs:
             menu/build/built.txt
             bootloader/build/bootloader/bootloader.bin
             menu/build/inkswitch_menu.bin
+            menu/build/*/inkswitch_menu.bin
+            !menu/build/card/**
+            !menu/build/back/**
           if-no-files-found: error
 
   common:

@@ -10,10 +10,10 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 export const text = "document.getElementById('step').textContent", buttons = "[...document.querySelectorAll('#step button')]";
 
 /**
- * What the page says at the end, with the chip's own answers. `build` is the folder of the page in web/. `sending(bytes)` sees each packet
- * for the chip, and gives what of it goes out. Once it gives nothing, the cable is out.
+ * What the page says at the end, with the chip's own answers. `build` is the folder of the page in web/, and `model` the name of the reader to
+ * pick, or the first. `sending(bytes)` sees each packet for the chip, and gives what of it goes out. Once it gives nothing, the cable is out.
  */
-export async function page(browser, number, then, { build = "build", sending = (bytes) => bytes } = {}) {
+export async function page(browser, number, then, { build = "build", model, sending = (bytes) => bytes } = {}) {
   const socket = net.connect(number, "127.0.0.1").setNoDelay(true);
   await new Promise((done, wrong) => socket.once("connect", done).once("error", wrong));
   const wire = {
@@ -29,7 +29,8 @@ export async function page(browser, number, then, { build = "build", sending = (
   try {
     const tab = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] }));
     assert.ok(await tab.until("document.documentElement.dataset.ready"));
-    for (const which of ["b.closest('.tiles')", "b.closest('[aria-labelledby=models]')", "b.textContent === 'Continue'", "b.textContent === 'Connect'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
+    const isModel = `b.closest('[aria-labelledby=models]')${model ? ` && b.textContent.startsWith(${JSON.stringify(model)})` : ""}`;
+    for (const which of ["b.closest('.tiles')", isModel, "b.textContent === 'Continue'", "b.textContent === 'Connect'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
     assert.ok(await tab.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 90000), await tab.run(text));
     const said = await tab.run(text);
     if (then) await then(tab);
