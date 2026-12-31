@@ -88,6 +88,14 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.match(await other.run(text), /First slotMy firmware \(first\).*Second slotMy firmware \(second\)/);
   });
 
+  test("a reader on which nothing starts gets a new firmware", async () => {
+    const chip = owned(holding([Buffer.from(ONE).fill(0xff, 0x5000), null], [[1, 2]])), page = await atList(chip, [NEW], [0]);
+    assert.match(await page.run(text), /Afterwards.*First slotMy firmware3\.0.*Second slotEmpty/);
+    await yes(page);
+    await has(page, "Your reader is set up");
+    assert.ok(restarted(chip) && chip.flash.subarray(0x10000, 0x10000 + NEW.length).equals(NEW));
+  });
+
   test("another name alone is written too", async () => {
     const chip = both(), page = await atList(chip, [], [], ["Daily"]);
     assert.match(await page.run(text), /Afterwards.*First slotDaily.*Second slottwo/);
