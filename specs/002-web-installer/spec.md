@@ -113,7 +113,7 @@ The reader has an older inkswitch than the page. The page says so and offers the
 - **FR-007**: Before the first write the page MUST have read the whole flash, compared it with the reader's own checksum, saved it, and read what it saved again. It does so by itself after the yes. It keeps the backup in the browser and also gives it as a download, asks for no folder, and asks for no file back. It MUST say that the backup holds passwords, and let the owner delete a kept one. The owner MAY skip the backup with one checkbox, which is off at each visit. The button that begins the work then says that it goes without a backup. Outside of begun work the backup MUST equal the flash as it is now, by the reader's own checksum. If it does not, the page makes a new one. (Principle III)
 - **FR-008**: The page MUST show the flash as it is and as it will be, with what changes, what goes away and what stays, and write only after a yes to it. The yes is one click on the button that begins the work. What a newcomer does not need for it is folded away. One yes covers the whole piece of work that was shown. (Principle III)
 - **FR-009**: Restore on the page MUST have been tried on a real reader before the page offers any other write to the public. A write that was not tried yet MUST be left out of the normal build, as in the command line, and the page MUST show which build it is. (Principle II)
-- **FR-030**: The backup is the flash and its description, in two files or in one that holds both. The page MUST be able to make the description again when the flash file equals what is on the connected reader. In any other case it MUST refuse the flash file alone.
+- **FR-030**: The backup is the flash and its description. The page gives both in one archive without compression, from which any tool can take them, and takes that archive or the two files. The page MUST be able to make the description again when the flash file equals what is on the connected reader. In any other case it MUST refuse the flash file alone.
 
 **During and after a write**
 
@@ -197,7 +197,7 @@ On 2026-12-31, after the maintainer used the page on their reader. Handling file
 - **FR-027:** a model without support could not be picked. Now it can, to look at it, and the page says why it does not go on.
 - **FR-011, for a reader on which nothing starts:** it was refused. Now a new firmware can come, and the rule for a cut begins with the first one that can start.
 - **FR-025:** another browser named the command line. Now it says where the page works, and gives the link to take along.
-- **FR-030:** the backup was two files. Now it may be one.
+- **FR-030:** the backup was two files. Now the page gives one archive that holds both.
 - **FR-013, FR-020 and FR-031:** before the yes, the page said what is known of settings that two firmwares share, and which version ran only in the emulator. It was also to say what the relay sees. The maintainer took these out: the [mock](mock/README.md) does not have them.
 - **FR-016, FR-018, FR-022 and FR-031:** the owner downloaded each firmware. Now the page can fetch it through a relay. The relay goes online only with the maintainer's own yes.
 
