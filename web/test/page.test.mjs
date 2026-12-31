@@ -123,6 +123,27 @@ test("a browser without a serial port is told at once, and gives the link to tak
   assert.match(await page.run(step), /Open this on a computer, in Chrome, Edge or Firefox.*Copy the link/);
 });
 
+test("if the browser doesn't copy the link, its address stands there to be taken by hand", async () => {
+  const address = await served();
+  const page = await browser.open(address, "delete Navigator.prototype.serial; Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => ({ writeText: () => Promise.reject(new Error('no')) }) })");
+  assert.ok(await page.until(ready));
+  await page.run("document.querySelector('#step .go').click()");
+  assert.ok(await page.until("document.querySelector('#step .address')", 5000));
+  assert.deepEqual(await page.run("[document.querySelector('.address').textContent, document.querySelector('#step .go').textContent]"), [address, "Copy the link"]);
+});
+
+test("a build that is not for the public says so, also when all it has more is the writes that nobody tried", async () => {
+  for (const [kind, says] of [[{}, false], [{ untried: true }, true], [{ changed: true }, true], [{ trial: true }, true]]) {
+    const as = JSON.stringify({ ...build, changed: false, trial: false, untried: false, ...kind });
+    // `untried` loads files that this folder doesn't have, so the footer is drawn from the part itself.
+    const page = await browser.open(await served());
+    assert.ok(await page.until(ready));
+    const about = parts.find((name) => name.endsWith("/page/about.js"));
+    const foot = await page.run(`import(${JSON.stringify(about)}).then(({ drawAbout }) => { const place = document.createElement("footer"); drawAbout(place, ${as}, ["one"]); return place.textContent; })`);
+    assert.equal(foot.includes("(a trial build)"), says, as);
+  }
+});
+
 test("it does nothing inside another page", async () => {
   // From the same address, so that the test can look inside.
   const page = await browser.open(await served((path, bytes) => (path === "/" ? Buffer.from(`<iframe src="/index.html"></iframe>`) : bytes)));

@@ -33,7 +33,7 @@ async function start() {
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
   if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
-  const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [tried.at(0), tried.at(-1)]; // for the drawn menu
+  const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [...new Set([tried.at(0), tried.at(-1)])].filter(Boolean); // for the drawn menu
   drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name));
 
   pick(models().map(plain), new DrawnReader(place("reader")), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
