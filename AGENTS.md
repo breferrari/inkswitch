@@ -125,7 +125,7 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 
 **The emulator answers first.** Try in it what it can show, before a real reader is asked for, also for a model that nobody here has. What only a reader can show goes in one list, in the task it belongs to, and holds up nothing else. Do not ask for a reader at each step.
 
-**No note that only says what was not tried on a reader,** in the code, the data, the documents or on the page. It stays behind when the fact changes. Say what was seen and how. A pull request still says what was not checked, because it is about one moment.
+**What was not seen on a reader is marked in one place.** The constitution asks for the mark. It is a field of the record that the claim belongs to, such as `on` and `proof` in `profiles/releases.toml`, or one line where there is no such field, and it is replaced when a reader shows it. No sentence repeats it elsewhere: not in the code, in another document or in a task, and on the page only where its spec asks for it. Such sentences stay behind when the fact changes. Say what was seen and how.
 
 **Rules for code.**
 

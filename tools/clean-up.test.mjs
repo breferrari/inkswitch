@@ -34,7 +34,7 @@ mkdirSync(repo); mkdirSync(bin); gh(working)
 git(repo, 'init', '-q', '-b', 'main')
 writeFileSync(join(repo, '.gitignore'), '/dist/\nbuild/\nbuild-untried/\nbuild-soon/\nnode_modules/\n.DS_Store\ntarget/\nsdkconfig\n.env\n/.specify/feature.json\n/.specify/notes\n'); writeFileSync(join(repo, 'a.txt'), 'one')
 mkdirSync(join(repo, '.specify')); writeFileSync(join(repo, '.specify', 'a.txt'), 'one')
-for (const f of ['bootloader', 'menu', 'common', 'installer', 'tests/emulator/app', 'tests/browser', 'web', 'relay']) { mkdirSync(join(repo, f), { recursive: true }); writeFileSync(join(repo, f, 'a.txt'), 'one') }
+for (const f of ['bootloader', 'menu', 'common', 'installer', 'tests/emulator/app', 'tests/browser', 'web']) { mkdirSync(join(repo, f), { recursive: true }); writeFileSync(join(repo, f, 'a.txt'), 'one') }
 git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'one')
 
 const refused = {} // branch: what clean-up has to say about it
@@ -56,9 +56,10 @@ writeFileSync(join(merged('untracked'), 'note é.txt'), 'x'); refused.untracked 
 writeFileSync(join(merged('private'), '.env'), 'x'); refused.private = /\.env/
 mkdirSync(join(merged('ignored-folder'), 'dist')); writeFileSync(join(at('ignored-folder'), 'dist', 'x'), 'x'); refused['ignored-folder'] = /dist\//
 // Build output beside something else: only the something else is named. A generated sdkconfig may hold a setting made by hand.
-const built = name => { for (const f of ['bootloader/build', 'menu/build', 'common/build', 'installer/target', 'tests/emulator/app/build', 'tests/emulator/build', 'tests/browser/node_modules', 'web/build', 'web/build-untried', 'web/build-soon', 'web/node_modules', 'relay/build']) { mkdirSync(join(at(name), f), { recursive: true }); writeFileSync(join(at(name), f, 'x'), 'x') } }
+const built = name => { for (const f of ['bootloader/build', 'menu/build', 'common/build', 'installer/target', 'tests/emulator/app/build', 'tests/emulator/build', 'tests/browser/node_modules', 'web/build', 'web/build-untried', 'web/build-soon', 'web/node_modules']) { mkdirSync(join(at(name), f), { recursive: true }); writeFileSync(join(at(name), f, 'x'), 'x') } }
 merged('built-private'); built('built-private'); writeFileSync(join(at('built-private'), '.env'), 'x'); refused['built-private'] = /still has \.env \(ignored\)$/
 merged('built-config'); built('built-config'); writeFileSync(join(at('built-config'), 'menu', 'sdkconfig'), 'x'); refused['built-config'] = /still has menu\/sdkconfig \(ignored\)$/
+merged('failed-run'); built('failed-run'); mkdirSync(join(at('failed-run'), 'tests/emulator/build/failed')); writeFileSync(join(at('failed-run'), 'tests/emulator/build/failed', 'log'), 'x'); refused['failed-run'] = /still has tests\/emulator\/build\/failed \(what a failed run left\)$/
 mkdirSync(join(merged('other-build'), 'elsewhere', 'build'), { recursive: true }); writeFileSync(join(at('other-build'), 'elsewhere', 'build', 'x'), 'x'); refused['other-build'] = /elsewhere\//
 merged('spec-notes'); for (const f of ['feature.json', 'notes']) writeFileSync(join(at('spec-notes'), '.specify', f), 'x'); refused['spec-notes'] = /still has \.specify\/notes \(ignored\)$/
 git(merged('hidden'), 'update-index', '--skip-worktree', 'a.txt'); writeFileSync(join(at('hidden'), 'a.txt'), 'edited'); refused.hidden = /a\.txt/
