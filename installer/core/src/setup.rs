@@ -4,6 +4,7 @@
 mod called;
 mod early;
 mod names;
+mod noted;
 mod order;
 mod refusal;
 mod there;
@@ -32,6 +33,7 @@ use there::{sold, with_inkswitch, Now, There};
 
 pub use called::{called, Called};
 pub use early::{against, against_keeping};
+pub use noted::noted;
 pub(crate) use order::{blank, on_sold, New, Order, Sold, Stuck, Whole};
 pub use order::{Anchor, Standing};
 pub use refusal::SetupRefusal;

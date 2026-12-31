@@ -3,6 +3,7 @@
 use inkswitch_core::apart::{Keeps, Pair};
 use inkswitch_core::backup::{CheckedBackup, Description};
 use inkswitch_core::install::Built;
+use inkswitch_core::lead::Found;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::releases::{Firmware, Place};
 use inkswitch_core::setup::{fits, plan, Anchor, Data, Setup, Standing};
@@ -114,13 +115,15 @@ pub(crate) struct Given<'a> {
 }
 
 impl Plan {
-    /// `whole` is the flash of the reader, as its chip says, and `chip` its number.
+    /// `whole` is the flash of the reader, as its chip says, and `chip` its number. `there` is what a look read on a reader that a set-up
+    /// was cut off on, and then `report` is that of the backup.
     pub(crate) fn set_up(
         profile: &Profile,
         given: &Given,
         reader: (&Report, FlashRange, u32),
         saved: (Vec<u8>, &str),
         choices: &Choices,
+        there: Option<Vec<u8>>,
     ) -> Result<Self, String> {
         let ((report, whole, chip), (flash, description)) = (reader, saved);
         let description = Description::parse(description).map_err(|e| e.to_string())?;
@@ -129,13 +132,20 @@ impl Plan {
         let data = Data { rules: FIRMWARES, known: given.known };
         let setup = plan(profile, report, &backup, &given.built, choices.wish(), data).map_err(|e| e.to_string())?;
 
+        let found = match there {
+            None => None,
+            Some(flash) => {
+                let begin = setup.steps.done(&backup, &flash);
+                Some(Found { begin: begin.ok_or("the names are not those that this set-up was begun with")?, flash })
+            }
+        };
         let mut after = flash;
         setup.steps.apply(&mut after);
         let overview = Overview::inside(profile, (given.known, given.marks), whole, after)
             .ok_or("the list leaves a reader that the page cannot read")?;
         let told = Sets::of(&setup, given, choices, overview);
         let (backup, setup, told) = (Box::new(backup), Box::new(setup), Box::new(told));
-        Ok(Self { description, chip, what: What::SetUp { backup, setup, told } })
+        Ok(Self { description, chip, what: What::SetUp { backup, setup, told, found } })
     }
 }
 

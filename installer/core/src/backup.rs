@@ -185,7 +185,9 @@ impl CheckedBackup {
         self.part(range.offset(), range.length()).unwrap_or_default()
     }
 
-    pub(crate) fn flash(&self) -> &[u8] {
+    /// All of its bytes.
+    #[must_use]
+    pub fn flash(&self) -> &[u8] {
         &self.flash
     }
 
