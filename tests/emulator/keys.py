@@ -8,6 +8,11 @@ Build what run.py needs, and the menu app twice more, for the reader with the th
 
 Then: tests/emulator/keys.py --qemu <path to qemu-system-xtensa of eink-qemu>
 
+With --reader x4c it goes through the same on an X4C, without the fingers, and presses the keys below its screen too:
+
+    idf.py -C menu -B menu/build/xteink-x4c -DISW_READER=xteink-x4c app
+    idf.py -C menu -B menu/build/xteink-x4c/hangs -DISW_READER=xteink-x4c -DISW_BOARD=$PWD/tests/emulator/hangs.h app
+
 The pictures are compared with menu.png, moved.png, undone.png, again.png and back.png beside this file. --save writes them anew: look at them then.
 """
 import argparse
@@ -324,6 +329,33 @@ CASES = {
         + three_starts("two", "app1"), ("otadata", "iswrec"), 1),
 }
 
+# The keys below the screen of a reader that has some.
+BELOW = {
+    "the keys below the screen move and select": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[right]", "menu: at 1", "[left]", "menu: at 0", "[left]", "menu: at 1", "[confirm]",
+        "menu: start app1"] + three_starts("two", "app1"), ("otadata", "iswrec"), 1),
+    "Back does nothing": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "menu: ready", "[back]", "(wait)", "!menu: at", "!menu: start", "menu: start app0", f"loader {SOFTWARE}"], (), 0),
+    # A stuck key counts for nothing, and the other one with the same job still does.
+    "Left is stuck, and the one below the screen moves": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "inkswitch boot menu", "[+up]", "menu: ready", "!menu: at", "[left]", "menu: at 1", "(wait)", "1x menu: at", "[confirm]",
+        "menu: start app1", app(1, 1)], ("otadata", "iswrec"), 1),
+    "Power is stuck, and OK selects": ("x4pro", 0, BOTH, (), record(0, ONE, TWO), [
+        "inkswitch boot menu", "[+power]", "menu: ready", "!menu: start", "[down]", "menu: at 1", "[confirm]", "menu: start app1",
+        app(1, 1)], ("otadata", "iswrec"), 1),
+}
+
+
+def cases():
+    """Those for the reader that is emulated, on its machine."""
+    if flash.MACHINE == "x4pro":
+        return CASES
+    here = {}
+    for name, (machine, *case) in {**CASES, **BELOW}.items():
+        if flash.HAS_TOUCH or not any(re.match(r"\([-+\d]", step) for step in case[4]):
+            here[name] = (re.sub("^x4pro", flash.MACHINE, machine), *case)
+    return here
+
 
 def follow(emulator, steps, limit, save):
     """The first thing that is not as the steps say, or None."""
@@ -375,9 +407,9 @@ def follow(emulator, steps, limit, save):
 
 
 def run_case(qemu, folder, name, limit, save):
-    machine, slot, slots, damaged, kept, steps, written, chosen, *more = CASES[name]
+    machine, slot, slots, damaged, kept, steps, written, chosen, *more = cases()[name]
     orders, state = (*more, None, None)[:2]
-    menu = "menu for x4c" if machine.startswith("x4c") else "menu whose panel hangs" if name.startswith(HANGS) else "menu"
+    menu = "menu for x4c" if not machine.startswith(flash.MACHINE) else "menu whose panel hangs" if name.startswith(HANGS) else "menu"
     content = flash.image(slot, slots, damaged, (kept,), menu=menu, **({"orders": orders} if orders else {}))
     began, wrong = time.monotonic(), None
     try:
@@ -407,7 +439,7 @@ def shortest_press(qemu, folder, limit):
     """Taps for less than one look, and for a little more than two, five times each, on a clock no faster than a reader's.
     A tap counts by how long it was: at most, for one that must not be seen, and at least, for one that must."""
     name, began = SHORTEST, time.monotonic()
-    emulator, wrong = WithClock(qemu, folder, name, "x4pro", flash.image(0, BOTH, (), (record(0, ONE, TWO),))), None
+    emulator, wrong = WithClock(qemu, folder, name, flash.MACHINE, flash.image(0, BOTH, (), (record(0, ONE, TWO),))), None
 
     def moves():
         return sum(line.startswith("menu: at") for line in emulator.said())
@@ -478,9 +510,9 @@ def main():
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--save", action="store_true", help="keep the pictures as the right ones")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the logs in")
-    args = args.parse_args()
-    flash.need(*flash.BUILT)
-    names, bad = [n for n in [*CASES, SHORTEST] if args.only in n], 0
+    args = flash.parsed(args)
+    flash.need("loader", "table", "one", "two", "menu", "menu whose panel hangs", *["menu for x4c"] * (flash.MACHINE == "x4pro"))
+    names, bad = [n for n in [*cases(), SHORTEST] if args.only in n], 0
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(4) as pool:
         folder = pathlib.Path(folder)
         for job in [pool.submit(shortest_press, args.qemu, folder, args.limit) if n == SHORTEST else

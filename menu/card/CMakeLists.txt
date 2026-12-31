@@ -18,7 +18,7 @@ idf_component_register(SRCS ${own} "${fat}/ff.c" "${fat}/ffunicode.c"
                        PRIV_INCLUDE_DIRS "${fat}"
                        REQUIRES common esp_partition
                        PRIV_REQUIRES esp_driver_gpio esp_driver_sdmmc mbedtls sdmmc)
-target_compile_definitions(${COMPONENT_LIB} PRIVATE "ISW_BOARD_FILE=\"${ISW_BOARD}\"")
+target_compile_definitions(${COMPONENT_LIB} PRIVATE "ISW_BOARD_FILE=\"${ISW_BOARD}\"" "ISW_PINS_FILE=\"${ISW_PROFILE}/pins.h\"")
 
 # FatFs has functions that these settings do not use.
 set_source_files_properties("${fat}/ff.c" PROPERTIES COMPILE_OPTIONS "-Wno-unused-function")

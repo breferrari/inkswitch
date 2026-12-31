@@ -84,7 +84,19 @@ pub(crate) fn loader(profile: &Profile, built: &Built) -> Result<Vec<u8>, Instal
     Ok(bytes)
 }
 
+/// The model that a menu app was built for, as the first line of its log has it: `menu/main/menu_main.c`. `None` for one from before it
+/// said so.
+fn built_for(menu: &[u8]) -> Option<String> {
+    const SAYS: &[u8] = b"inkswitch boot menu for the ";
+    let at = menu.windows(SAYS.len()).position(|w| w == SAYS)? + SAYS.len();
+    let model: Vec<u8> = menu.iter().skip(at).take_while(|b| (b' '..=b'~').contains(b)).copied().collect();
+    String::from_utf8(model).ok()
+}
+
 pub(crate) fn menu(profile: &Profile, built: &Built, places: &Places) -> Result<Vec<u8>, InstallRefusal> {
+    if let Some(other) = built_for(&built.menu).filter(|model| *model != profile.model) {
+        return Err(InstallRefusal::MenuOfAnother(other));
+    }
     match read(&built.menu, places.menu.size) {
         Some(image) if is_menu(&image) && whole(profile, &built.menu, places.menu.size) => Ok(built.menu.clone()),
         _ => Err(InstallRefusal::Built(Part::Menu)),

@@ -10,17 +10,13 @@ import built
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FLASH_BYTES = 16 * 1024 * 1024
-TABLE = ROOT / "profiles/xteink-x4-pro/partitions.csv"
+# The readers that the scripts take: the machine of the emulator, the folder in profiles/, and what the builds of its menu app are in.
+READERS = {"x4pro": ("xteink-x4-pro", "menu/build"), "x4c": ("xteink-x4c", "menu/build/xteink-x4c")}
 BUILT = {
     "loader": ROOT / "bootloader/build/bootloader/bootloader.bin",
     "table": ROOT / "bootloader/build/partition_table/partition-table.bin",
-    "menu": ROOT / "menu/build/inkswitch_menu.bin",
     "one": ROOT / "tests/emulator/app/build/one/isw_test_one.bin",
     "menu for x4c": ROOT / "menu/build/x4c/inkswitch_menu.bin",
-    "menu whose panel hangs": ROOT / "menu/build/hangs/inkswitch_menu.bin",
-    "menu with the card": ROOT / "menu/build/card/inkswitch_menu.bin",
-    "menu that puts back, and hangs": ROOT / "menu/build/backhangs/inkswitch_menu.bin",
-    "menu that puts back": ROOT / "menu/build/back/inkswitch_menu.bin",
     "two": ROOT / "tests/emulator/app/build/two/isw_test_two.bin",
 }
 
@@ -31,7 +27,7 @@ LATER += struct.pack("<I", zlib.crc32(LATER))
 
 
 def offsets():
-    rows = csv.reader(line for line in TABLE.read_text().splitlines() if line and not line.startswith("#"))
+    rows = csv.reader(line for line in (PROFILE / "partitions.csv").read_text().splitlines() if line and not line.startswith("#"))
     return {row[0].strip(): (int(row[3], 0), int(row[4], 0)) for row in rows}
 
 
@@ -135,18 +131,49 @@ def changed(before, after):
 
 APP = "idf.py -C tests/emulator/app -B tests/emulator/app/build/{0} -DISW_APP_NAME={0} build"
 HANGS = "-DISW_BOARD=$PWD/tests/emulator/hangs.h"
+# The builds of the menu app: what the folder of each is called behind that of the reader, and what it is built with.
+MENUS = {
+    "menu": ("", ""),
+    "menu whose panel hangs": ("hangs", HANGS),
+    "menu with the card": ("card", "-DISW_CARD_TRIAL=1"),
+    "menu that puts back": ("back", "-DISW_PUT_BACK=1"),
+    "menu that puts back, and hangs": ("backhangs", f"-DISW_PUT_BACK=1 {HANGS}"),
+}
 BUILD = {
     "loader": "idf.py -C bootloader bootloader",
     "table": "idf.py -C bootloader bootloader partition-table",
-    "menu": "idf.py -C menu app",
     "one": APP.format("one"),
     "two": APP.format("two"),
     "menu for x4c": "idf.py -C menu -B menu/build/x4c -DISW_BOARD=$PWD/tests/emulator/x4c.h app",
-    "menu whose panel hangs": f"idf.py -C menu -B menu/build/hangs {HANGS} app",
-    "menu with the card": "idf.py -C menu -B menu/build/card -DISW_CARD_TRIAL=1 app",
-    "menu that puts back": "idf.py -C menu -B menu/build/back -DISW_PUT_BACK=1 app",
-    "menu that puts back, and hangs": f"idf.py -C menu -B menu/build/backhangs -DISW_PUT_BACK=1 {HANGS} app",
 }
+
+
+def menu_of(reader, name):
+    """Where this build of the menu app is, and how it is made."""
+    (profile, folder), (more, how) = READERS[reader], MENUS[name]
+    folder += f"/{more}" * bool(more)
+    words = ["idf.py -C menu"] + [f"-B {folder}"] * (folder != "menu/build") + [f"-DISW_READER={profile}"] * (reader != "x4pro")
+    return ROOT / folder / "inkswitch_menu.bin", " ".join([*words, *[how] * bool(how), "app"])
+
+
+def use(reader):
+    """The reader that is emulated from now on, by the name of its machine."""
+    global MACHINE, PROFILE, HAS_TOUCH
+    MACHINE, PROFILE = reader, ROOT / "profiles" / READERS[reader][0]
+    HAS_TOUCH = "ISW_TOUCH_CHIP none" not in (PROFILE / "touch.cmake").read_text()
+    for name in MENUS:
+        BUILT[name], BUILD[name] = menu_of(reader, name)
+
+
+def parsed(args):
+    """The options of a script, which gets one for the reader."""
+    args.add_argument("--reader", choices=READERS, default=MACHINE, help="the reader to emulate")
+    args = args.parse_args()
+    use(args.reader)
+    return args
+
+
+use("x4pro")
 
 
 def need(*names):

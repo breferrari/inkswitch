@@ -93,6 +93,8 @@ make -C common test                                    # common/: the shared C c
 (cd installer && RECORD=1 cargo test -p inkswitch --all-features --test calls)   # no check: it writes the record of the calls to esptool anew. Only when a change of the calls, or of the made firmwares, is meant. The pull request says which lines changed and why
 (cd installer && cargo build -p inkswitch-core --target wasm32-unknown-unknown)   # the rules still build for a browser
 idf.py -C bootloader bootloader && idf.py -C menu app  # needs ESP-IDF v5.5.5; CI builds both and checks their sizes
+idf.py -C menu -B menu/build/<folder> -DISW_READER=<folder> app   # the menu app for the reader of another folder of profiles/. CI builds each
+# --reader x4c runs run, keys, install, add, setup, remove, update, back or put_back of tests/emulator on that reader: after a change to its folder in profiles/, and after one to the menu app
 tests/emulator/run.py --qemu <file>                    # after a change to the loader, or to which images the installer calls whole; its head says what to build, and with which emulator
 tests/emulator/keys.py --qemu <file>                   # after a change to the menu app; look at the pictures if they change
 tests/emulator/install.py --qemu <file>                # after a change to the list of an install, or to the loader

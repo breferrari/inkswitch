@@ -30,10 +30,27 @@ pub enum Support {
         /// The models that pass the same checks.
         mixed_up_with: Vec<MixedUp>,
     },
-    /// Not yet, for this reason.
-    NotYet(String),
+    /// Not yet.
+    NotYet {
+        /// Why not.
+        why: String,
+        /// The folder of its profile, if it has one already.
+        folder: Option<String>,
+    },
     /// Never, because its boot region must not be written. It is not shown.
     Never(String),
+}
+
+impl Support {
+    /// The folder of the profile in `profiles/`, also of a model that inkswitch does not work on yet.
+    #[must_use]
+    pub fn folder(&self) -> Option<&str> {
+        match self {
+            Self::Profile { folder, .. } => Some(folder),
+            Self::NotYet { folder, .. } => folder.as_deref(),
+            Self::Never(_) => None,
+        }
+    }
 }
 
 /// Another model that no check tells from this one.
@@ -89,10 +106,10 @@ pub fn models(text: &str, profiles: &[&str]) -> Result<Vec<Model>, ProfileError>
         models.push(model);
     }
     for model in &models {
-        let Support::Profile { folder, mixed_up_with } = &model.support else { continue };
-        if !profiles.contains(&folder.as_str()) {
+        if let Some(folder) = model.support.folder().filter(|folder| !profiles.contains(folder)) {
             return Err(wrong(&format!("{} names the profile {folder}, which is not there", model.full_name())));
         }
+        let Support::Profile { mixed_up_with, .. } = &model.support else { continue };
         for other in mixed_up_with {
             if other.model == model.name || !models.iter().any(|m| m.brand == model.brand && m.name == other.model) {
                 return Err(wrong(&format!(
@@ -117,13 +134,13 @@ fn read(table: &Toml) -> Result<Model, ProfileError> {
     let mixed = table.get("mixed_up_with").and_then(Value::as_array);
     let support = match (one("profile")?, one("why_not")?, one("never")?) {
         (Some(folder), None, None) => Support::Profile { folder, mixed_up_with: mixed_up(mixed)? },
-        (None, Some(why), None) => Support::NotYet(why),
+        (folder, Some(why), None) => Support::NotYet { why, folder },
         (None, None, Some(why)) => Support::Never(why),
         (Some(_), _, Some(_)) => return Err(bad("its boot region must not be written, so it gets no profile")),
         _ => return Err(bad("it needs one of profile, why_not and never")),
     };
     if mixed.is_some() && !matches!(support, Support::Profile { .. }) {
-        return Err(bad("only one with a profile can be mixed up"));
+        return Err(bad("only one that works can be mixed up"));
     }
     let logo = table.get("logo").map(|logo| {
         let logo = logo.as_table().ok_or_else(|| bad("logo"))?;

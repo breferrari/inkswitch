@@ -56,7 +56,7 @@ A backup holds what your reader holds, saved Wi-Fi passwords included, so [keep 
 
 [From one firmware to two](docs/from-one-firmware-to-two.md) goes through all of it, step by step.
 
-No reader at hand? The loader, the menu and the installer also run on an emulated X4 Pro. [AGENTS.md](AGENTS.md#checks) has the commands.
+No reader at hand? The loader, the menu and the installer also run on an emulated X4 Pro, and the loader and the menu on an emulated X4C. [AGENTS.md](AGENTS.md#checks) has the commands.
 
 ## What comes next
 

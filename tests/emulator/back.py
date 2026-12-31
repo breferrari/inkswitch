@@ -47,7 +47,7 @@ class Run:
     app sleeps."""
 
     def __init__(self, job, name, content, over, drive=(), wake=False):
-        emulator = Emulator(job.qemu, job.folder, name, "x4pro", content, extra=drive)
+        emulator = Emulator(job.qemu, job.folder, name, flash.MACHINE, content, extra=drive)
         try:
             came = True
             if wake:
@@ -310,7 +310,7 @@ def main():
     args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--some", type=int, default=1, help="cut only at every so many steps, and at the last one")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
-    args = args.parse_args()
+    args = flash.parsed(args)
     flash.need("loader", "menu", "menu with the card", NEW, OTHER)
     began, bad = time.monotonic(), 0
     with tempfile.TemporaryDirectory() as folder, concurrent.futures.ThreadPoolExecutor(6) as pool:

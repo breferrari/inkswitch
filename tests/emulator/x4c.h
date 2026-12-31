@@ -1,4 +1,5 @@
-// The X4 Classic of the emulator. It is the one ESP32-S3 machine there that can have an SSD1677. Only for the tests.
+// The X4 Pro's menu app on the wires of the emulator's X4C, which can have an SSD1677 where its X4 Pro cannot. Only for the
+// tests of the X4 Pro. The app for an X4C is made from the profile of that one.
 #pragma once
 #include "../../profiles/xteink-x4-pro/pins.h"
 #undef ISW_PIN_DC

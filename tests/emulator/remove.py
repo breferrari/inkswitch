@@ -64,7 +64,7 @@ def updates(qemu, folder, case, program, limit):
     for _, offset, data in steps:
         content = install.applied(content, offset, data)
     content = install.applied(content, ORDERS, b"update done\0")
-    emulator = Emulator(qemu, own, "update", "x4pro", content)
+    emulator = Emulator(qemu, own, "update", flash.MACHINE, content)
     try:
         emulator.until(lambda: "test app: done" in emulator.said(), limit)
         complaint = emulator.complaint()
@@ -82,7 +82,7 @@ def main():
     args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
-    args = args.parse_args()
+    args = flash.parsed(args)
     flash.need("loader", "menu", "one", "two")
     if not install.STOCK.exists():
         sys.exit("ESP-IDF's own loader is not built yet. See --help.")

@@ -22,7 +22,6 @@ import tomllib
 import flash
 from emulator import FAILED, LIMIT, Emulator, ends, keep_log
 
-PROFILE = flash.TABLE.parent
 STOCK = flash.ROOT / "tests/emulator/app/build/one/bootloader/bootloader.bin"
 KINDS = {"nvs": (1, 2), "otadata": (1, 0), "app0": (0, 0x10), "app1": (0, 0x11), "littlefs": (1, 0x83), "coredump": (1, 3)}
 
@@ -40,7 +39,7 @@ CASES = {
 
 
 def as_sold(slots, sequences):
-    table = tomllib.loads((PROFILE / "reader.toml").read_text())["table_as_shipped"]
+    table = tomllib.loads((flash.PROFILE / "reader.toml").read_text())["table_as_shipped"]
     content = bytearray(b"\xff" * flash.FLASH_BYTES)
 
     def put(offset, data):
@@ -60,7 +59,7 @@ def list_writes(program, what, folder, content, *more):
     """The core's list for this flash: what each write is, where it begins, and its bytes."""
     folder.mkdir(exist_ok=True)
     (folder / "flash.bin").write_bytes(content)
-    ran = subprocess.run([program, what, PROFILE, folder, folder / "flash.bin", *more], capture_output=True, text=True)
+    ran = subprocess.run([program, what, flash.PROFILE, folder, folder / "flash.bin", *more], capture_output=True, text=True)
     if ran.returncode:
         sys.exit(f"The core made no list: {ran.stderr}")
     lines = [line.split(maxsplit=3) for line in (folder / "list.txt").read_text().splitlines()]
@@ -121,7 +120,7 @@ def states(case, program, folder):
 
 def start(qemu, folder, name, content, app, menu, limit):
     """Presses nothing. A menu that opens starts the chosen firmware by itself after its wait."""
-    emulator = Emulator(qemu, folder, name, "x4pro", content)
+    emulator = Emulator(qemu, folder, name, flash.MACHINE, content)
 
     def started():
         return [s for s in emulator.said() if s.startswith("test app: name=")]
@@ -166,7 +165,7 @@ def main():
     args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--only", default="", help="cases with this text in their name")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
-    args = args.parse_args()
+    args = flash.parsed(args)
     flash.need("loader", "menu", "one", "two")
     if not STOCK.exists():
         sys.exit("ESP-IDF's own loader is not built yet. See --help.")

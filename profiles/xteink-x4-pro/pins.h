@@ -7,6 +7,7 @@
 #define ISW_PIN_PREVIOUS 0
 #define ISW_PIN_NEXT 7
 #define ISW_PIN_POWER 3
+#define ISW_KEYS {ISW_PIN_POWER, ISW_KEY_SELECT}, {ISW_PIN_NEXT, ISW_KEY_NEXT}, {ISW_PIN_PREVIOUS, ISW_KEY_PREVIOUS}
 
 #define ISW_PIN_RAIL 1 // high gives power to the panel
 #define ISW_PIN_SCLK 12

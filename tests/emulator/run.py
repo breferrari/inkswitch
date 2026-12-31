@@ -104,8 +104,9 @@ def revision_cases():
 
 
 def starts(log):
-    """What starts, without what the menu app says beside it."""
-    return [line for line in said(log) if not re.match(r"menu: (app\d is|panel|shown|ready|at) ?", line)]
+    """What starts, without what the menu app says beside it. That no touch chip answers is a fault on a reader that has one."""
+    beside = r"menu: (app\d is|panel|shown|ready|at) ?" + "|menu: no touch chip answers" * (not flash.HAS_TOUCH)
+    return [line for line in said(log) if not re.match(beside, line)]
 
 
 def start(qemu, folder, name, case, limit, chip=None):
@@ -114,7 +115,7 @@ def start(qemu, folder, name, case, limit, chip=None):
     stops_early = expected[-1] == MORE
     expected = expected[:-1] if stops_early else expected
     began, emulator = time.monotonic(), Emulator(
-        qemu, folder, name, "x4pro", content, revisions.fuses(folder, name, chip) if chip else ())
+        qemu, folder, name, flash.MACHINE, content, revisions.fuses(folder, name, chip) if chip else ())
     try:
         # Look on for a moment after the last expected line, so that one start too many is seen.
         if emulator.until(lambda: len(starts(emulator.text())) >= len(expected), limit):
@@ -135,7 +136,7 @@ def main():
     args.add_argument("--qemu", required=True)
     args.add_argument("--limit", type=float, default=LIMIT, help="seconds on the reader's clock for each thing it waits for")
     args.add_argument("--logs", type=pathlib.Path, help="a folder to keep the images' logs in")
-    args = args.parse_args()
+    args = flash.parsed(args)
     flash.need("loader", "table", "menu", "one", "two")
 
     chips = {name: chip for name, _, chip in revision_cases()}

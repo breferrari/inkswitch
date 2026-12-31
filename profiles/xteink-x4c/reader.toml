@@ -1,0 +1,25 @@
+# Xteink X4C. A fact here is "seen" only with the reader, firmware and date it was seen on.
+# Everything else is "read": taken from source or documents, and unverified (principle VI).
+
+model = "Xteink X4C"
+# Left is on the same boot strap as the X4 Pro's (freeink-sdk), and Reset is on the top edge.
+download_mode = "Hold Left, press and release Reset, and keep Left held for a few seconds more."
+
+[chip]
+name = "ESP32-S3"
+revisions = []             # none was seen
+flash_bytes = 16777216
+usb_id = "303A:1001"       # the chip's own
+
+[loader_as_shipped]
+sha256 = ""                # the one its image carries. Not known yet
+
+[table_as_shipped]         # that of the maker's full package 20261124: docs/research/2026-12-30-x4c-and-x4-pro.md
+nvs      = { offset = 0x9000,   size = 0x5000 }
+otadata  = { offset = 0xE000,   size = 0x2000 }
+app0     = { offset = 0x10000,  size = 0x7E0000 }
+app1     = { offset = 0x7F0000, size = 0x7E0000 }
+littlefs = { offset = 0xFD0000, size = 0x14000 }
+coredump = { offset = 0xFE4000, size = 0x1C000 }
+
+[types_installed_before]   # none: this reader got inkswitch after the slip of the X4 Pro's

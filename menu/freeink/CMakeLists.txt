@@ -3,7 +3,6 @@
 if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/sdk/idf")
     message(FATAL_ERROR "freeink-sdk is missing. Run: git submodule update --init")
 endif()
-include("${CMAKE_CURRENT_LIST_DIR}/../../profiles/xteink-x4-pro/freeink.cmake")
 set(display "sdk/libs/display/FreeInkDisplay")
 list(TRANSFORM ISW_FREEINK_DRIVERS PREPEND "${display}/src/driver/" OUTPUT_VARIABLE drivers)
 list(TRANSFORM drivers APPEND ".cpp")

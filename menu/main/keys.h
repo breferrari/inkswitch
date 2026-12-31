@@ -2,7 +2,7 @@
 
 #include "isw_menu.h"
 
-// The three buttons.
+// The keys of the reader, by what each does in the menu. ISW_KEYS in its profile says which.
 
 void keys_open(void);
 

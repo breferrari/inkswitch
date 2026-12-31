@@ -71,7 +71,8 @@ void app_main(void)
     bool usable[2];
     isw_menu_t menu;
 
-    printf("inkswitch boot menu\n");
+    // The installer finds the model in the image by these words: another one has other pins. installer/core/src/list.rs has them too.
+    printf("inkswitch boot menu for the " ISW_MODEL "\n");
     keys_open();
 #ifdef ISW_CARD_TRIAL
     card_trial();

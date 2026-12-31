@@ -82,7 +82,7 @@ fn each_profile_is_named_by_one_model_and_has_its_name() {
     for folder in folders() {
         let text = |name: &str| fs::read_to_string(repository().join("profiles").join(&folder).join(name)).unwrap();
         let profile = Profile::parse(&text("reader.toml"), &text("partitions.csv")).unwrap();
-        let of_it = |m: &&Model| matches!(&m.support, Support::Profile { folder: f, .. } if *f == folder);
+        let of_it = |m: &&Model| m.support.folder() == Some(folder.as_str());
         let named: Vec<String> = all.iter().filter(of_it).map(Model::full_name).collect();
         assert_eq!(named, [profile.model]);
     }
@@ -105,7 +105,8 @@ fn a_model_that_does_not_fit_is_refused() {
         (folder.as_str(), "nowhere", "nowhere"),
         ("why_not = \"Later.\"", "", "needs one of"),
         ("why_not = \"Later.\"", "why_not = \"\"", "why_not"),
-        ("why_not = \"Later.\"", "why_not = \"Later.\"\nprofile = \"x\"", "needs one of"),
+        ("why_not = \"Later.\"", "why_not = \"Later.\"\nprofile = \"x\"", "names the profile x"),
+        ("why_not = \"Later.\"", "why_not = \"Later.\"\nnever = \"No.\"", "needs one of"),
         ("why_not = \"Later.\"", "why_not = \"Later.\"\nmixed_up_with = []", "mixed up"),
         ("model = \"two\"", "model = \"three\"", "three"),
         ("model = \"two\"", "model = \"one\"", "mixed up with one"),
@@ -114,6 +115,17 @@ fn a_model_that_does_not_fit_is_refused() {
     ] {
         refused(read_models, &text, from, to, why);
     }
+}
+
+/// It has all that a build needs, and nobody is offered it.
+#[test]
+fn a_model_with_a_profile_and_a_reason_against_it_does_not_work_yet() {
+    let folder = folders()[0].clone();
+    let text = format!("[[model]]\nbrand = \"B\"\nname = \"one\"\nprofile = {folder:?}\nwhy_not = \"Later.\"\n");
+    let model = read_models(&text).unwrap().remove(0);
+    assert!(!model.works());
+    assert_eq!(model.support.folder(), Some(folder.as_str()));
+    assert!(read_models(&text.replace("why_not = \"Later.\"\n", "")).unwrap()[0].works());
 }
 
 #[test]

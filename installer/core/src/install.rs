@@ -52,6 +52,8 @@ pub enum InstallRefusal {
     Name(String),
     /// The loader or the menu app of this build is not one, or does not fit.
     Built(Part),
+    /// The menu app of this build is for this other model, which has other pins.
+    MenuOfAnother(String),
     /// The loader of the backup and ours have other flash settings in their headers. The reader is known to start with
     /// those of the first one only.
     Settings(Settings, Settings),
@@ -86,6 +88,7 @@ impl fmt::Display for InstallRefusal {
             Self::NameCount(want) => write!(f, "there have to be {want} names, one for each firmware"),
             Self::Name(name) => write!(f, "{name:?} is no name that the menu can show: 1 to 32 plain characters"),
             Self::Built(_) => f.write_str("this build of inkswitch is not whole"),
+            Self::MenuOfAnother(model) => write!(f, "the menu app of this build is for the {model}"),
             Self::Settings(shipped, ours) => write!(
                 f,
                 "the reader's loader has the flash settings {shipped}, and this build's has {ours}. The reader is only \

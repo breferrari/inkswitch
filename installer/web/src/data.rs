@@ -136,7 +136,7 @@ fn model(from: models::Model) -> Model {
         Support::Profile { mixed_up_with, .. } => {
             (None, mixed_up_with.into_iter().map(|m| Doubt { model: m.model, text: m.question }).collect())
         }
-        Support::NotYet(why) | Support::Never(why) => (Some(why), Vec::new()),
+        Support::NotYet { why, .. } | Support::Never(why) => (Some(why), Vec::new()),
     };
     Model { brand: from.brand, name: from.name, works, why_not, questions, shape: from.shape.map(shape) }
 }

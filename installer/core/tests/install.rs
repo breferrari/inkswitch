@@ -11,7 +11,7 @@ use inkswitch_core::record::{self, Sector};
 use inkswitch_core::steps::{Part, Write};
 use inkswitch_core::{inside, table, Inkswitch, Refusal};
 use support::made::{
-    after, backup, built, described, firmware, firmware_of, named, seal, sold, undone, FIRST, NEW_SECOND,
+    after, backup, built, described, firmware, firmware_of, menu_for, named, seal, sold, undone, FIRST, NEW_SECOND,
 };
 use support::{installed_table, marked_table, profile, repository, Reader};
 
@@ -263,6 +263,12 @@ fn what_is_refused() {
     menu.menu = a.clone();
     assert_eq!(with(&loader), InstallRefusal::Built(Part::Loader));
     assert_eq!(with(&menu), InstallRefusal::Built(Part::Menu));
+    // Another reader has other pins, so its menu app does not go on this one. One that names none is from before they did.
+    for (model, is_ours) in [("Another reader", false), (profile().model.as_str(), true)] {
+        let named = Built { menu: menu_for(model), ..built() };
+        let got = plan(&profile(), &reader.check().0, &backup(&reader.flash), &named, &names.map(str::to_owned), "");
+        assert_eq!(got.err(), (!is_ours).then(|| InstallRefusal::MenuOfAnother(model.to_owned())));
+    }
     let mut other = described(&reader.flash);
     other.model = "Another reader".to_owned();
     let other = CheckedBackup::new(&other, reader.flash.clone()).unwrap();

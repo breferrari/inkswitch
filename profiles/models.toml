@@ -1,6 +1,7 @@
 # The readers for the picker of the web installer. installer/core/src/models.rs says what the fields mean and refuses what does not fit.
 # The order here means nothing: the page shows what works first, and then A to Z.
 # Facts are from specs/002-web-installer/research.md, read and not seen, but for the X4 Pro.
+# A model with a "profile" works. One that has a "why_not" beside it can be built and tried, and is offered to nobody yet.
 # "marks" are texts in the app of a firmware that was built for this model, each with the file that it was seen in. They tell
 # about the firmware and not about the reader. docs/research/2026-12-30-x4c-and-x4-pro.md says how they were looked for: do it
 # again when a firmware or a version is added to releases.toml. What has another chip needs none, because the chip stops it.
@@ -39,6 +40,7 @@ marks = [
     { text = "ESP32S3_X4_CLA", seen = "the maker's package 20261124" },
     { text = "CROSSPOINT-BOARD-V1:x4c;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
 ]
+profile = "xteink-x4c"
 why_not = "Its keys and screen are different, so the menu has to be made for it first."
 [model.shape]
 body = [69, 114]

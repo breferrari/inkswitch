@@ -58,7 +58,7 @@ class Job:
         beginning of a line that must not have come so far."""
         self.starts += 1
         # Not the fast clock: there the 30 seconds of the menu are one second here, and a key may come too late.
-        emulator = WithClock(self.args.qemu, self.folder, name, "x4pro", content, extra=drive)
+        emulator = WithClock(self.args.qemu, self.folder, name, flash.MACHINE, content, extra=drive)
         wrong, at = None, 0
         try:
             for step in steps:
@@ -297,7 +297,7 @@ def main():
     args.add_argument("--some", type=int, default=1, help="cut the slot only at every so many steps. Those of the record and the header are all cut")
     args.add_argument("--pictures", type=pathlib.Path, help="a folder to keep the screens in")
     args.add_argument("--logs", type=pathlib.Path, default=FAILED, help="a folder to keep the logs of failures in")
-    args = args.parse_args()
+    args = flash.parsed(args)
     flash.need("loader", MENU, HANGS, "one", "two")
     if args.pictures:
         args.pictures.mkdir(parents=True, exist_ok=True)

@@ -99,6 +99,15 @@ fn build(text: &str, length: usize) -> Built {
     Built { loader, menu }
 }
 
+/// A menu app that says in the first line of its log for which model it was built.
+pub fn menu_for(model: &str) -> Vec<u8> {
+    let mut menu = firmware_of("inkswitch_menu", "a menu", 5000);
+    let text = format!("inkswitch boot menu for the {model}\0");
+    menu[0x400..0x400 + text.len()].copy_from_slice(text.as_bytes());
+    seal(&mut menu);
+    menu
+}
+
 pub fn described(flash: &[u8]) -> Description {
     let text = String::new;
     Description {
