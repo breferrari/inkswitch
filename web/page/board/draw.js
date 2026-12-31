@@ -54,9 +54,9 @@ const theOne = (name) => (name.endsWith(" firmware") ? `The ${name.slice(0, -" f
 const drawGone = (gone) => (gone.length ? [`${gone.join(" and ")} ${gone.length > 1 ? "are removed. They stay" : "is removed. It stays"} in your backup.`] : []);
 
 /** What the button does, in its own words, or null while nothing is chosen. */
-function drawTitle({ wanted, offers }) {
+function drawTitle({ wanted, offers, fault }) {
   const changed = wanted.changed.map((i) => ({ was: titleOf(wanted.slots[i]), now: wanted.at(i).pick === OWN ? "my firmware" : nameOf(wanted.at(i).pick, offers) }));
-  if (!changed.length) return wanted.isRenamed ? "Change the names" : null;
+  if (!changed.length) return wanted.isRenamed && !fault ? "Change the names" : null;
   const [one, other] = changed;
   if (!other) return one.was ? `Replace ${one.was} with ${one.now}` : `Add ${one.now}`;
   if (Boolean(one.was) === Boolean(other.was)) return one.was ? "Replace both" : "Add both";

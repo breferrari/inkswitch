@@ -196,6 +196,7 @@ test("a name is typed over in the drawn menu, and what does not go is said there
   assert.deepEqual([await page.run(go), await page.run(caption)], [null, "The menu can't show ü"]);
   await rename(page, 0, "two");
   assert.deepEqual([await page.run(go), await page.run(caption)], [null, "Give them two different names"]);
+  assert.equal(await page.run(title), "This is on your reader", "nothing is promised for names that do not go");
   await rename(page, 0, "");
   await page.run("(document.activeElement.dispatchEvent(new Event('change')), 0)");
   assert.deepEqual([await page.run(menu), await page.run(go)], [[["one", "1.0"], ["two", "2.0"]], null]);
