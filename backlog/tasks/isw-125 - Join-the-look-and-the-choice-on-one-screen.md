@@ -1,12 +1,15 @@
 ---
 id: ISW-125
 title: Join the look and the choice on one screen
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T13:37:23Z'
+updated_date: '2026-12-31T13:44:43Z'
 field_updated_at:
-  content: '2026-12-31T13:37:23.256Z'
+  content: '2026-12-31T13:44:43.133Z'
+  status: '2026-12-31T13:44:43.133Z'
+  assignee: '2026-12-31T13:44:43.133Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -24,6 +27,9 @@ workflow_history:
     checked: {ac: [8]}
   - at: '2026-12-31T13:37:21Z'
     checked: {ac: [13]}
+  - at: '2026-12-31T13:44:43Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
@@ -50,6 +56,18 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 - [ ] #14 Each screen was put beside the mock, and each difference has a yes from the maintainer or from whoever they name for it
 - [ ] #15 A reader that answers late when the page connects gets a second try by itself, and the page says so
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Mock first. It shows no state in which something is wrong. Put each of these into it, in the layout of its other screens, and get a yes to the words: a locked reader, one that looks like another model, a firmware for another model, a newer inkswitch, a part of inkswitch, a reader that does not answer; a damaged firmware and one that cannot stay, in its box; a list that did not come; a file that is damaged, for another model, or not the one that was chosen; a name that the menu cannot show. Build nothing of it before.
+2. web/page/board/: one folder for the screen. state.js decides and draws nothing: for each slot what is there, what is chosen, which version, which file, which name, and what is still missing. draw.js draws it, changes.js the folded list, lead.js asks GitHub, reads the files with the rules and redraws. place() of choice.js stays, and says which file goes where. What is left of choice.js, choose.js, firmwares.js and overview.js goes.
+3. The drawn reader shows the menu as it will be, with a field on each name. The rules check the names, as today.
+4. The reader stays connected from the look on. Until ISW-126 and ISW-127 the button leads to the backup, the list and the typed yes of today, without the step for the names. The build that cannot write says so after the backup, as today.
+5. A late answer of the stub gets one more try, in web/reader, with the line of the mock.
+6. The logo leads to the first screen. While the reader is read, copied or written it does nothing. Else it restarts the reader first.
+7. Tests: state.js without a browser, for each case of the slots and the files. The screen with a made chip, in Chromium and Firefox. Each state beside the mock by its pictures.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
