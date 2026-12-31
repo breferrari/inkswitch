@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:10:01Z'
-updated_date: '2026-12-31T11:07:08Z'
+updated_date: '2026-12-31T11:08:44Z'
 field_updated_at:
   status: '2026-12-31T11:05:13.063Z'
   assignee: '2026-12-31T11:05:13.063Z'
-  content: '2026-12-31T11:07:08.645Z'
+  content: '2026-12-31T11:08:44.079Z'
 labels:
   - phase-5
   - US3
@@ -48,15 +48,16 @@ The object Work in installer/web and web/page/. What was begun is read from the 
 <!-- SECTION:PLAN:BEGIN -->
 1. Core: a look that ends in Neither keeps what it read, so the caller can hold it against another list. No new question, and no change to the calls to esptool.
 2. installer/web/src/again.rs: the owner gives the two files of the backup and the files of the new firmwares, all at once and in any order. The rules read the reader once, over the ranges that a list may write, and plan from the backup alone, as the first run did. Each way to put the files into the slots is one plan. The one of which a cut leaves this very reader is the set-up that was begun. Nothing is taken from the page's memory.
-   - None fits: nothing is written, and the page leads to the restore.
-   - Two fit only where the cut was in the first firmware: the one of which the slot has the beginning is taken. If neither has begun, the reader is as in the backup, and the page says that nothing was begun.
+   - None fits: nothing is written, and the page leads to the restore. It says what can be the reason: other files, a choice in the boot menu or an update since the cut, or a loader or menu app of another version of this page where the reader has one.
+   - Two fit only where the cut was in the first firmware: the one of which the slot has the beginning is taken. Where that doesn't tell them apart, as after an erase, the page asks.
+   - The reader is as in the backup: nothing was begun from this one. If a slot in it is empty or not whole, the page says that it may be a backup from after the cut.
    - Everything is there already: the page says so.
 3. The names: from the record on the reader where this set-up wrote it, for each firmware that it names. They cannot be changed then. Any other name is asked for, filled in with the suggestion.
 4. It goes on at every write, those in the loader and the table too, because the plan needs only the backup. What the reader is refused for beyond its table still counts. The command line stays as it is.
 5. The list says what was there before the set-up, what will be there, which steps are done, what the reader does until then (from the rules, and as 'may not start' in the loader and the table), and asks for a typed yes.
 6. The lead looks once more after the yes, as always. A second run that stops before its first write says that this run wrote nothing, and not that the reader is untouched. The page restarts the reader only when all is done.
 7. The page: 'Go on with a set-up' beside 'Restore a backup' where a reader is damaged or has a part of inkswitch, and with the question about a cut on the first screen. The end of a cut set-up names both ways and the files for them. Only in the build with --untried.
-8. Tests: each start and choice, cut at the first and the last piece of each write, gone on with files in the other order, against the flash of a run without a cut; a second cut; other files; another reader; a loader of another build. The page in Chromium and Firefox. On the emulated chip in both: cuts in a firmware, otadata, the menu app, the record, the loader and the table, and the page opened anew.
+8. Tests: each start and choice, cut at the first and the last piece of each write, gone on with files in the other order, against the flash of a run without a cut; a second cut in the same write and in a later one; a cut inside the record, gone on with other names; a cut right after the erase; the backup from after the cut; a choice in the menu since; other files; another reader; a loader of another build. The page in Chromium and Firefox. On the emulated chip in both: cuts in a firmware, otadata, the menu app, the record, the loader and the table, and the page opened anew.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
