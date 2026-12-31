@@ -51,7 +51,7 @@ picture(USUAL);
 drawAbout($("foot"), { ...JSON.parse($("build").textContent) }, known.filter((f) => !f.nightly).map((f) => f.name));
 const lists = new Lists(MODEL.brand, MODEL.name); let answered = await fill(lists);
 offers = new Map(lists.offers().map((o) => { const { firmware, under, which, version, size, address } = o, page = lists.page(firmware); return [`${firmware} ${which}`, { firmware, under, which, version, size, address, page, from: new URL(page).host.replace(/^www\./, ""), listed: lists.has_list(firmware), stays: false }]; }));
-const HAS = { two: [["CrossPoint", "2.1.0"], ["Licorice", "26102901"]], one: [["Stock firmware", "7.6.8"], null] };
+const HAS = { two: [["CrossPoint", "2.1.0"], ["Licorice", "26102901"]], one: [["Stock firmware", "7.6.8, doesn't work beside the boot menu", true], null] };
 let is, choice, open, names;
 const all4 = [...new Set([...offers].map(([, o]) => o.under))].map((name) => ({ name, versions: [...offers].filter(([, o]) => o.under === name).map(([pick, o]) => ({ pick, ...o })) }));
 const OWN = { name: "My firmware", versions: [{ pick: "own", which: "current" }], own: true };
@@ -117,7 +117,9 @@ function look() {
   if (slow) say.textContent = "Your reader is slow to answer. Trying again.";
   timer = setInterval(() => { if (wait && --wait) return; say.textContent = usual; at += 4; bar.value = at / 100; if (at >= 100) board(); }, 90);
 }
-const after = () => is.map((x, i) => { const v = choice[i] && by(choice[i]); return v ? { name: names[i] || v.name, version: v.version ?? "" } : x && !x[2] && { name: names[i] || x[0], version: x[1] }; });
+/** Two that would have the same name: the new one gets its version behind it. */
+const called = (i) => { const v = by(choice[i]), j = 1 - i, other = choice[j] ? by(choice[j]) : null; return v.version && (other ? other.name === v.name : is[j]?.[0] === v.name) ? `${v.name} ${v.version}` : v.name; };
+const after = () => is.map((x, i) => { const v = choice[i] && by(choice[i]); return v ? { name: names[i] || called(i), version: v.version ?? "" } : x && !x[2] && { name: names[i] || x[0], version: x[1] }; });
 /** The menu as the reader will have it. A click on a name changes it there. */
 function paint(set = true) {
   const rows = after(), is2 = rows.filter(Boolean); picture(is2, set ? [] : ["Power", "Reset"]); if (!set) return;
@@ -130,6 +132,13 @@ function paint(set = true) {
 }
 const act = () => { const now = choice.map((c, i) => c && [is[i]?.[0], by(c).own ? "my firmware" : by(c).name]).filter(Boolean); return !now.length ? (names.some((n, i) => n && n !== is[i]?.[0]) && !["name", "same"].includes(wrong) ? "Change the names" : null) : now.length > 1 && is[1] ? "Replace both" : now.length > 1 ? `Replace ${is[0][0]} and add ${by(choice[1]).own ? "my firmware" : by(choice[1]).name}` : now[0][0] ? `Replace ${now[0][0]} with ${now[0][1]}` : `Add ${now[0][1]}`; };
 let more = null, folded = false, filed = [false, false];
+/** Whether the firmware in this box can stay. The third entry says that it can't, or that it is damaged. */
+const stays = (i) => Boolean(is[i]) && !is[i][2];
+/** A firmware that stays is replaced only if another one can start meanwhile. */
+const may = (i) => !stays(i) || stays(1 - i) || Boolean(choice[1 - i]);
+/** Whether one that can't stay beside the menu still needs a new one, here or in the other box. */
+const isShort = () => [0, 1].some((i) => is[i]?.[2] && is[i][0] !== DAMAGED && (!choice[i] || (!stays(1 - i) && !choice[1 - i])));
+const DAMAGED = "Damaged firmware";
 /** Whether the page has all it needs for this choice. */
 const ready = (i) => !choice[i] || (Boolean(by(choice[i]).version) && wrong !== "fileother") || filed[i];
 function board(isNew = true) {
@@ -137,10 +146,11 @@ function board(isNew = true) {
   const turn = (f) => { f(); board(false); };
   const small = (text, press) => element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); turn(press); } }, text);
   const opens = (i, text) => button(text, () => turn(() => { open = open === i ? null : i; more = null; }), "alt", { ariaExpanded: String(open === i), ariaPressed: String(open === i), style: "padding:7px 12px" });
-  const undo = (i) => () => { choice[i] = null; names[i] = ""; open = more = null; filed[i] = false; };
+  const drop = (i) => { choice[i] = null; names[i] = ""; filed[i] = false; };
+  const undo = (i) => () => { drop(i); if (choice[1 - i] && !may(1 - i)) drop(1 - i); open = more = null; };
   const box = (i) => {
     const mine = choice[i] && by(choice[i]), was = is[i], row = (...all) => element("div", { className: "actions close", style: "margin:8px 0 4px;align-items:center" }, all);
-    if (!mine) return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, was ? was[0] : "Empty"), element("small", {}, was ? was[1] : wrong === "empty" ? "Was a set-up cut off? Then restore your backup first." : wrong === "none" ? "Room for a firmware" : "Room for a second firmware"), row(opens(i, was ? "Replace" : "Add a firmware")));
+    if (!mine) return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, was ? was[0] : "Empty"), element("small", {}, was ? was[1] : wrong === "empty" ? "Was a set-up cut off? Then restore your backup first." : wrong === "none" ? "Room for a firmware" : "Room for a second firmware"), may(i) ? row(opens(i, was ? "Replace" : "Add a firmware")) : "");
     const versions = mine.own ? [] : all4.find((f) => f.name === mine.name).versions;
     return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, mine.name),
       element("small", {}, mine.version ?? (filed[i] ? "Your file" : "Needs its file"), versions.length > 1 && more !== i ? [" ", small("Another version", () => { more = i; open = null; })] : ""),
@@ -154,11 +164,11 @@ function board(isNew = true) {
   const grid = open === null ? [] : [element("div", { className: open ? "joined second" : "joined" }, element("h2", {}, is[open] ? `Replace ${is[open][0]} with` : "Add"), element("div", { className: "fws", role: "group", ariaLabel: "The firmwares" }, [...(wrong === "list" ? [] : all4), OWN].map(card)))];
   const files = [0, 1].filter((i) => !ready(i)).map((i) => { const mine = by(choice[i]);
     return element("div", { className: "file drop" }, ...(mine.own ? ["Drop your file here, or "] : [element("a", { href: "#", onclick: (e) => e.preventDefault() }, `Download ${mine.name} from ${mine.from}`), ". Then drop it here, or "]), button("Choose the file", () => turn(() => { filed[i] = true; }), "alt", { style: "padding:6px 12px" })); });
-  const gone = is.filter((x, i) => x && choice[i]).map((x) => x[0]), title = act(), can = title && open === null && ready(0) && ready(1);
+  const gone = is.filter((x, i) => x && choice[i]).map((x) => x[0]), title = act(), can = title && open === null && ready(0) && ready(1) && !isShort();
   const tick = element("input", { type: "checkbox", id: "skip", checked: skip, onchange: () => turn(() => { skip = tick.checked; }) });
   show([
     element("h1", {}, title ? "This is what your reader gets" : "This is on your reader"),
-    title ? null : p(wrong === "none" ? "Nothing on it can start. Give it a firmware." : is[1] ? "Replace one, or both." : "Add a second firmware, or replace the first."),
+    title && !isShort() ? null : p(wrong === "none" ? "Nothing on it can start. Give it a firmware." : is[1] ? "Replace one, or both." : is[0][2] ? "Pick two firmwares. The stock one doesn't work beside the boot menu." : "Add a second firmware."),
     element("ul", { className: "pair" }, box(0), box(1)),
     ...(wrong === "list" && open !== null ? [element("div", { className: "note", role: "status" }, "Couldn't get the list of versions. A file of your own still works. ", quiet("Try again", () => { wrong = ""; board(false); }))] : []), ...grid, ...files, refusal(),
     can && element("ul", { className: "reasons" }, ["Your books stay.", gone.length && `${gone.join(" and ")} ${gone.length > 1 ? "are" : "is"} removed.${skip ? "" : gone.length > 1 ? " They stay in your backup." : " It stays in your backup."}`, "Keep the cable in until it's done. If it comes out, your reader may not start until you fix it here."].filter(Boolean).map((t) => element("li", {}, t))),
@@ -190,6 +200,7 @@ const SCREENS = {
   newer: () => stopped("Your reader has a newer inkswitch", p("This page is older and doesn't know it. Load the page again."), actions(button("Load it again", () => begin(), "go"))),
   cut: () => cut(60),
   cutelse: () => stopped("The set-up was cut off", p(b("Your reader may not start now, and that can be fixed.")), p("Restore the backup from before it."), actions(button("Restore a backup", () => restore(), "go"), button("Back", () => begin()))),
+  trial: () => stopped("An update isn't finished", p("Unplug your reader and let it start once. Then connect it again."), actions(start())),
   changed: () => stopped("Your reader has changed", p(b("Nothing was written to it.")), p("It is not as the page saw it before."), actions(button("Look again", () => look(), "go"))),
 };
 const FILES = { filebad: "That file is damaged.", filemodel: "That file was made for another model.", filebig: "That file is too big for this reader.", fileold: "That version doesn't work with inkswitch.", fileno: "That file is not a firmware.", fileother: "That file is not CrossInk 2.1.0." };
@@ -197,10 +208,10 @@ const refusal = () => FILES[wrong] && element("p", { className: "note", role: "s
 function showWrong(which) {
   begin("two"); wrong = which;
   if (SCREENS[which]) return SCREENS[which]();
-  if (which === "damaged") is = [is[0], ["Damaged firmware", "It may not start", true]];
+  if (which === "damaged") is = [is[0], [DAMAGED, "It may not start", true]];
   if (which === "stay") is = [is[0], ["Stock firmware", "7.6.8, doesn't work beside the boot menu", true]];
-  if (which === "empty") is = [is[0], null];
-  if (which === "none") is = [["Damaged firmware", "It may not start", true], null];
+  if (which === "empty" || which === "single") is = [is[0], null];
+  if (which === "none") is = [[DAMAGED, "It may not start", true], null];
   if (which === "list") open = 1;
   if (which === "nosum") { choice = [null, "own"]; filed = [false, true]; }
   if (which === "name") names = ["Leitür \u263A", ""];
