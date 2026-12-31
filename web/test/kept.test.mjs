@@ -88,3 +88,16 @@ test("a look in the middle of a backup, as from a second window, waits and takes
     return [early, await going, (await looking).length, await inside()];
   })()`), ["waits", "kept", 1, ["about.json", "description.toml", "flash.bin"]]);
 });
+
+test("one of which nothing can be said hides no other, and can be taken and deleted", async () => {
+  const page = await opened();
+  assert.deepEqual(await page.run(`(async () => {
+    const good = await kept.keep(flash(1), "first", { at: 1 }), bad = await kept.keep(flash(2), "second", { at: 2 });
+    const folder = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("backups")).getDirectoryHandle(bad);
+    const file = await (await folder.getFileHandle("about.json")).createWritable();
+    await file.write("{"); await file.close();
+    const all = await kept.kept(), back = await kept.take(bad);
+    await kept.forget(bad);
+    return [all.map(({ id, at }) => [id === good ? "good" : id === bad ? "bad" : "?", at]), back.description, (await kept.kept()).length];
+  })()`), [[["good", 1], ["bad", 0]], "second", 1]);
+});

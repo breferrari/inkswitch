@@ -51,12 +51,15 @@ export async function kept() {
     const all = await place(), found = [];
     for (const id of await Array.fromAsync(all.keys())) {
       const folder = await all.getDirectoryHandle(id);
-      if (await isThere(folder, DESCRIPTION)) found.push({ id, ...JSON.parse(await textOf(folder, ABOUT)) });
+      if (await isThere(folder, DESCRIPTION)) found.push({ at: 0, ...(await toldOf(folder)), id });
       else await all.removeEntry(id, { recursive: true });
     }
     return found.sort((one, other) => other.at - one.at);
   });
 }
+
+/** What is said of a backup. If that can't be read, the backup still counts: its description says whether it is whole. */
+const toldOf = (folder) => textOf(folder, ABOUT).then(JSON.parse).catch(() => null);
 
 /** The bytes of the flash, and the description. */
 export async function take(id) {
