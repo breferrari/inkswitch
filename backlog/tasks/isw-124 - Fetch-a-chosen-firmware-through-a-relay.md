@@ -1,12 +1,15 @@
 ---
 id: ISW-124
 title: Fetch a chosen firmware through a relay
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T11:37:01Z'
-updated_date: '2026-12-31T13:29:18Z'
+updated_date: '2026-12-31T15:44:21Z'
 field_updated_at:
   content: '2026-12-31T13:29:18.155Z'
+  status: '2026-12-31T15:44:21.549Z'
+  assignee: '2026-12-31T15:44:21.549Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
@@ -23,6 +26,9 @@ workflow_history:
     status: To Do
   - at: '2026-12-31T11:56:19Z'
     checked: {ac: [1]}
+  - at: '2026-12-31T15:44:21Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
