@@ -91,6 +91,7 @@ describe("the set-up", { concurrency: 2 }, () => {
   test("a reader on which nothing starts gets a new firmware", async () => {
     const chip = owned(holding([Buffer.from(ONE).fill(0xff, 0x5000), null], [[1, 2]])), page = await atList(chip, [NEW], [0]);
     assert.match(await page.run(text), /Afterwards.*First slotMy firmware3\.0.*Second slotEmpty/);
+    assert.match(await page.run(text), /In step 1, nothing starts\. Then go through the set-up again\.In steps 2 to 3, My firmware starts from the first slot: it is new, .*In steps 4 to 5, nothing starts\. Then go through the set-up again\./);
     await yes(page);
     await has(page, "Your reader is set up");
     assert.ok(restarted(chip) && chip.flash.subarray(0x10000, 0x10000 + NEW.length).equals(NEW));
