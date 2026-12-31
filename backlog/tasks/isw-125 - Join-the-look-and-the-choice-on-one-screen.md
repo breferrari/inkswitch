@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T13:44:43Z'
+updated_date: '2026-12-31T13:48:15Z'
 field_updated_at:
-  content: '2026-12-31T13:44:43.133Z'
   status: '2026-12-31T13:44:43.133Z'
   assignee: '2026-12-31T13:44:43.133Z'
+  content: '2026-12-31T13:48:15.072Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -61,12 +61,16 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 
 <!-- SECTION:PLAN:BEGIN -->
 1. Mock first. It shows no state in which something is wrong. Put each of these into it, in the layout of its other screens, and get a yes to the words: a locked reader, one that looks like another model, a firmware for another model, a newer inkswitch, a part of inkswitch, a reader that does not answer; a damaged firmware and one that cannot stay, in its box; a list that did not come; a file that is damaged, for another model, or not the one that was chosen; a name that the menu cannot show. Build nothing of it before.
-2. web/page/board/: one folder for the screen. state.js decides and draws nothing: for each slot what is there, what is chosen, which version, which file, which name, and what is still missing. draw.js draws it, changes.js the folded list, lead.js asks GitHub, reads the files with the rules and redraws. place() of choice.js stays, and says which file goes where. What is left of choice.js, choose.js, firmwares.js and overview.js goes.
+2. web/page/board/: one folder for the screen. state.js draws nothing and decides nothing that the rules decide: it holds for each slot what is there, what is chosen, which version, which file, which name, and what is still missing. draw.js draws it, changes.js the folded list, steps.js asks GitHub, reads the files with the rules and redraws. place() of choice.js stays, and says which file goes where. What is left of choice.js, choose.js, firmwares.js and overview.js goes.
 3. The drawn reader shows the menu as it will be, with a field on each name. The rules check the names, as today.
 4. The reader stays connected from the look on. Until ISW-126 and ISW-127 the button leads to the backup, the list and the typed yes of today, without the step for the names. The build that cannot write says so after the backup, as today.
 5. A late answer of the stub gets one more try, in web/reader, with the line of the mock.
 6. The logo leads to the first screen. While the reader is read, copied or written it does nothing. Else it restarts the reader first.
 7. Tests: state.js without a browser, for each case of the slots and the files. The screen with a made chip, in Chromium and Firefox. Each state beside the mock by its pictures.
+8. Before the screen: a test with a made reader that has an older build of inkswitch, to see whether a set-up leaves its loader and menu app without a word. What the page then says needs a yes.
+9. From "The page can't read your reader" nothing leads to a write. On "This doesn't look like ..." a backup of another reader is refused: a test holds it.
+10. The late first answer that arrives after the second try began has a test too. The second try was never seen on a reader: it goes on the list of ISW-92.
+11. The pull request says which tests of the old screens went and which carried over, and that the steps behind the button are still the old ones. The emulated set-up and restore run again in Chromium and in Firefox.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
