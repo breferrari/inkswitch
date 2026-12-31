@@ -14,22 +14,6 @@ const Slot = (number) => `${number ? "Second" : "First"} slot`;
 const NOTHING = bold("Nothing was written to your reader.");
 const UNNAMED = "A firmware that doesn't say its name";
 
-export function drawNames(titles, names, { next, back, leave }, said) {
-  const fields = titles.map((title, i) => title && element("input", { type: "text", className: "name", id: `name-${i}`, value: names[i], maxLength: 32, autocomplete: "off", spellcheck: false }));
-  const form = element(
-    "form",
-    { className: "yes", onsubmit: (event) => (event.preventDefault(), next(fields.map((field) => field?.value.trim() ?? ""))) },
-    fields.flatMap((field, i) => field && [element("label", { htmlFor: field.id }, `${Slot(i)}: ${titles[i]}`), element("br"), field, element("br")]),
-    actions(element("button", { type: "submit", className: "go" }, "Show me the list"), button("Back", back), button("Not now", leave)),
-  );
-  return [
-    element("h1", {}, "The files fit your reader"),
-    text("The boot menu shows each firmware by a name. You can change it here."),
-    said ? element("p", { className: "note", role: "status" }, sentence(said)) : null,
-    form,
-  ];
-}
-
 export const drawNoList = (why, { back, leave }) => [element("h1", {}, "Your reader can't be set up like this"), text(NOTHING), items([sentence(why)]), actions(button("Back", back), button("Not now", leave))];
 
 /** How far a firmware was tried with inkswitch. */
@@ -85,7 +69,7 @@ function drawCut({ from, to, slot, name, standing, nothing, doubtful }) {
 }
 
 /** `now` has the overview of the reader as it is, and whether inkswitch is on it. `sets` is what the rules say of the list, and `files` are the names of the backup. */
-export function drawList(now, sets, files, { go, back, leave }) {
+export function drawList(now, sets, files, { go, back, leave }, said) {
   const { overview, after, start, goes, damaged, comes, table, apart, pair, shared, cuts } = sets;
   const typed = element("input", { type: "text", id: "yes", autocomplete: "off", autocapitalize: "none", spellcheck: false });
   const form = element(
@@ -99,6 +83,7 @@ export function drawList(now, sets, files, { go, back, leave }) {
   const two = after.every(({ name }) => name);
   return [
     element("h1", {}, "This is what your reader gets"),
+    said ? element("p", { className: "note", role: "status" }, said) : null,
     element("h2", {}, "Now"),
     drawSlots(now.overview, now.inkswitch),
     element("h2", {}, "Afterwards"),

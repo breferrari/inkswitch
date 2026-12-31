@@ -17,6 +17,30 @@ export class DrawnReader {
 
   /** A boot menu with these two firmwares, and keys that work. `marks` are the roles of the keys to point at. */
   menu(shape, rows, marks = []) {
+    this.#live(shape, rows, marks, `${CLICK} a key to try the menu.`);
+  }
+
+  /** The same with the firmwares that the reader will have, each with its box as `i`. A name can be typed over: `rename(i, name)` gives what the menu calls it then, and `fault()` what stands against the names. */
+  names(shape, rows, { rename, fault }) {
+    let say = () => {};
+    const field = (row) => element("input", {
+      className: "rename", value: row.name, maxLength: 32, ariaLabel: `Name ${rows.indexOf(row) + 1} in the menu`, autocomplete: "off", spellcheck: false,
+      oninput: ({ target }) => ((row.name = rename(row.i, target.value)), say(told())),
+      onchange: ({ target }) => (target.value = row.name), // an empty one gets back what the page calls it
+    });
+    const told = () => {
+      const wrong = fault();
+      return wrong === "same" ? "Give them two different names" : wrong ? `The menu can't show ${wrong}` : `${CLICK} a name to change it`;
+    };
+    if (rows.length > 1) return void (say = this.#live(shape, rows, [], told(), field));
+    const { screen, caption } = this.#show(shape, (role) => namedKey(role, false, false));
+    screen.append(...list(new Menu(rows), () => {}, field));
+    say = (text) => (caption.textContent = text);
+    say(told());
+  }
+
+  /** Gives what changes the words below the reader. */
+  #live(shape, rows, marks, usual, field) {
     const menu = new Menu(rows), told = element("span", { className: "told", role: "status" });
     const act = (what) => {
       what();
@@ -26,14 +50,16 @@ export class DrawnReader {
       if (menu.state === "starting") this.#arrives = setTimeout(() => act(() => menu.arrive()), STARTS_IN);
     };
     const { screen, caption } = this.#show(shape, (role) => liveKey(role, menu, (key) => act(() => menu.press(key)), marks.includes(role)), told);
+    const say = () => (caption.textContent = menu.state === "started" ? `${CLICK} Reset to open the menu again.` : usual);
     const draw = () => {
-      screen.replaceChildren(...(menu.state === "started" ? started(menu) : list(menu, (row) => act(() => menu.tap(row)))));
+      screen.replaceChildren(...(menu.state === "started" ? started(menu) : list(menu, (row) => act(() => menu.tap(row)), field)));
       screen.classList.remove("blink");
       void screen.offsetWidth; // the browser starts the animation anew only after it looked
       screen.classList.add("blink");
-      caption.textContent = menu.state === "started" ? `${CLICK} Reset to open the menu again.` : `${CLICK} a key to try the menu.`;
+      say();
     };
     draw();
+    return (text) => ((usual = text), say());
   }
 
   /** The reader is on, with a book, and on the cable. */
@@ -68,10 +94,11 @@ export class DrawnReader {
 
 const title = (text) => element("div", { className: "title" }, text);
 
-function list(menu, tap) {
-  const row = ({ name, version }, i) =>
-    element("div", { className: i === menu.marked ? "row marked" : "row", onclick: () => tap(i) }, name,
-      element("span", {}, version, element("span", {}, i === menu.last ? "last used" : "")));
+/** `field(row)` gives what stands for a name that can be changed. Then a tap goes there and starts nothing. */
+function list(menu, tap, field) {
+  const row = (one, i) =>
+    element("div", { className: i === menu.marked ? "row marked" : "row", onclick: field ? null : () => tap(i) }, field ? field(one) : one.name,
+      element("span", {}, one.version, element("span", {}, i === menu.last ? "last used" : "")));
   return [
     title("Choose a firmware"),
     ...menu.rows.map(row),

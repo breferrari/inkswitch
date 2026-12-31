@@ -59,30 +59,47 @@ function steps(page) {
     await pick();
     await press("(b) => b.textContent === 'Connect'");
   };
-  /** Connects, and gives what the page says at the end. */
+  /** Connects, and gives what the page says once it looked: what is on the reader, or what stands in the way. */
   const end = async () => {
     await connect();
-    assert.ok(await page.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 30000), await page.run(text));
+    assert.ok(await page.until("!/^(Connect|Looking at) your reader$/.test(document.querySelector('#step h1')?.textContent)", 30000), await page.run(text));
     return page.run(text);
   };
-  /** Lets go of a reader that nothing stands against, and gives what the page says then. */
-  const leave = async () => {
-    await press("(b) => b.textContent === 'Not now'");
-    assert.ok(await page.until(`${buttons}.some((b) => b.textContent === 'Start again')`, 10000));
-    return page.run(text);
+  /** Leaves with a button that leads to the first screen. */
+  const leave = async (words = "Cancel") => {
+    await press(`(b) => b.textContent === '${words}'`);
+    assert.ok(await page.until(`/^Two firmwares/.test(${text})`, 10000), await page.run(text));
   };
-  return { press, pick, connect, end, leave };
+  /** Follows a link that does something on this page. */
+  const quiet = async (words) => assert.ok(await page.run(`(() => { const a = [...document.querySelectorAll('#step a.quiet')].find((a) => a.textContent === ${JSON.stringify(words)}); a?.click(); return Boolean(a); })()`), `${words} on: ${await page.run(text)}`);
+  return { press, pick, connect, end, leave, quiet };
+}
+
+/** The box of a slot, 0 or 1: each of its texts. */
+export const box = (page, i) => page.run(`[...document.querySelectorAll('.slot')[${i}].children].flatMap((part) => (part.className === 'actions' ? [...part.children] : [part])).map((part) => part.textContent)`);
+/** Picks a firmware for a box, by the words on its card. */
+export async function pickFor(page, i, name) {
+  await page.press(`(b) => b.id === 'open-${i}'`);
+  await page.press(`(b) => b.className === 'fw' && b.children[0].textContent === ${JSON.stringify(name)}`);
+}
+/** Picks a file of the owner's own for a box, and gives it. */
+export async function giveOwn(page, i, bytes) {
+  await pickFor(page, i, "A file of your own");
+  await give(page, [["mine.bin", bytes]]);
+  assert.ok(await page.until(`!document.querySelector('.drop')`, 20000), await page.run(text));
 }
 
 /** The browser's private file system stands in for the folder that an owner picks. */
 export const FOLDER = `window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("backups", { create: true });`;
 
-/** Goes on from the look at a reader, through its backup, to the choice of the firmwares. The page was opened with `more: FOLDER`. */
-export async function toChoice(page) {
-  for (const [words, title] of [["Save a backup", "Save a backup"], ["Choose a folder", "Your backup is saved"], ["Choose the firmwares", ""]]) {
-    await page.press(`(b) => b.textContent === '${words}'`);
-    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 120000), await page.run(text));
-  }
+/** Types another name for the firmware in this row of the drawn menu. */
+export const rename = (page, row, name) => page.run(`(() => { const field = document.querySelectorAll('.rename')[${row}]; field.focus(); field.value = ${JSON.stringify(name)}; field.dispatchEvent(new Event('input')); return 0; })()`);
+
+/** Goes on from the choice, through the backup, to what follows it. The page was opened with `more: FOLDER`. */
+export async function toBackup(page) {
+  await page.press("(b) => b.className === 'go' && b.closest('.actions')");
+  await page.press("(b) => b.textContent === 'Choose a folder'");
+  assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", 120000), await page.run(text));
 }
 
 /** Gives files to the page, by name and bytes, as an owner picks or drops them. */

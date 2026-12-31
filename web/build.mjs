@@ -39,7 +39,7 @@ const policy = (scripts) =>
 
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
 /** What writes to a reader, and the steps that lead there. */
-const WRITES = ["page/restore.js", "page/restoring.js", "page/setting.js", "page/setup.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
+const WRITES = ["page/overview.js", "page/restore.js", "page/restoring.js", "page/setting.js", "page/setup.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
 const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
 const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
 const stop = (why) => {
@@ -54,7 +54,7 @@ if (asked.public && asked.untried) stop("A page for the public has nothing that 
 if (asked.public && (changed || asked.trial)) stop("A page for the public has no changes that are not committed, and is no trial.");
 const parts = new Map(); // the path in the folder, and the bytes
 
-for (const folder of ["page", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => !/\.(md|py)$/.test(n) && (asked.untried || !WRITES.includes(`${folder}/${n}`)))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
+for (const folder of ["page", "page/board", "reader", "files", "fonts"]) for (const name of readdirSync(join(WEB, folder)).filter((n) => n.includes(".") && !/\.(md|py)$/.test(n) && (asked.untried || !WRITES.includes(`${folder}/${n}`)))) parts.set(`${folder}/${name}`, readFileSync(join(WEB, folder, name)));
 parts.set("style.css", readFileSync(join(WEB, "style.css")));
 for (const { as, from, sha256 } of LIBRARY) parts.set(as, library(from, sha256));
 parts.set("reader/LICENSES.txt", licences());

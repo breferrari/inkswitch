@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import { described, holding } from "./made.mjs";
-import { FOLDER, UNTRIED, buttons, give, harmless, opener, owned, restarted, text, toChoice } from "./opened.mjs";
+import { FOLDER, UNTRIED, giveOwn, harmless, opener, owned, rename, restarted, text, toBackup } from "./opened.mjs";
 
 const pages = opener(UNTRIED), normal = opener();
 before(() => Promise.all([pages.begin(), normal.begin()]));
@@ -15,35 +15,22 @@ const ONE = described("one", "1.0"), TWO = described("two", "2.0", 0xb000), NEW 
 const BEGIN = 0x02, DATA = 0x03;
 const alone = () => owned(holding([ONE, null], [[1, 2]])), both = () => owned(holding([ONE, TWO], [[1, 2]], "whole"));
 /** As its maker's own update leaves it: two whole firmwares, and no inkswitch. */
-const updated = () => owned(holding([ONE, TWO], [[1, 2]])), LONG = described("long", "3.0", 0x60000);
+const updated = () => owned(holding([ONE, described("two", "2.0", 0x90000)], [[1, 2]])), LONG = described("long", "3.0", 0x60000);
 const click = (page, words) => page.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const has = async (page, words, ms = 90000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 60000), `${words}: ${await page.run(text)}`);
 const fill = (page, id, words) => page.run(`(document.getElementById('${id}').value = ${JSON.stringify(words)}, 0)`);
 const writes = (chip) => chip.commands.filter(({ op }) => op === BEGIN || op === DATA).length;
 
-/** To the names, with these files of the owner's own. `goes` is the button of the firmware that goes, if one has to. */
-async function atNames(chip, files, goes) {
+/** To the list, with these files of the owner's own. `at` has the box of each. */
+async function atList(chip, files, at = files.map((_, i) => (files.length > 1 ? i : 1)), names = []) {
   const page = await pages.opened(chip, { releases: { "": [] }, more: FOLDER });
   await page.end();
-  await toChoice(page);
+  for (const [i, bytes] of files.entries()) await giveOwn(page, at[i], bytes);
+  for (const [row, name] of names.entries()) if (name) await rename(page, row, name);
+  await toBackup(page);
   assert.ok(!restarted(chip), "the reader stays connected after its backup");
-  await page.press(`(b) => b.className === 'many' && b.children[0].textContent === '${files.length}'`);
-  if (goes) await click(page, goes);
-  for (const name of ["A file of your own", "Another file of your own"].slice(0, files.length)) await click(page, name);
   await click(page, "Go on");
-  for (const [i, bytes] of files.entries()) {
-    await give(page, [[`${i}.bin`, bytes]]);
-    await says(page, new RegExp(`${i}\\.bin`));
-    if (await page.run(`${buttons}.some((b) => b.textContent === 'A file of your own' && b.closest('.note'))`)) await page.press("(b) => b.closest('.note') && !b.disabled");
-  }
-  await click(page, "Go on");
-  await has(page, "The files fit your reader");
-  return page;
-}
-async function atList(...how) {
-  const page = await atNames(...how);
-  await click(page, "Show me the list");
   await has(page, "This is what your reader gets");
   return page;
 }
@@ -57,8 +44,8 @@ describe("the set-up", { concurrency: 2 }, () => {
   test("a reader with one firmware gets inkswitch and a second one, after the typed yes", async () => {
     const chip = alone(), was = Buffer.from(chip.flash), page = await atList(chip, [NEW]);
     const list = await page.run(text);
-    assert.match(list, /Now.*First slotone1\.0.*Second slotEmpty.*Afterwards.*First slotone1\.0.*begins on this one.*Second slotthree3\.0/);
-    assert.match(list, /Nothing is written before you say yes.*What changes.*oneFirst slot\. It stays\..*threeSecond slot\. It is new\./);
+    assert.match(list, /Now.*First slotone1\.0.*Second slotEmpty.*Afterwards.*First slotone1\.0.*begins on this one.*Second slotMy firmware3\.0/);
+    assert.match(list, /Nothing is written before you say yes.*What changes.*oneFirst slot\. It stays\..*My firmwareSecond slot\. It is new\./);
     assert.match(list, /can't tell whether it was tried/);
     assert.match(list, /inkswitch comes with it.*The menu begins on one.*loader and the partition table are replaced.*marked as read-only/);
     assert.match(list, /Nobody looked at what these two versions do to each other/);
@@ -77,44 +64,46 @@ describe("the set-up", { concurrency: 2 }, () => {
   });
 
   test("without a yes nothing is written, and the owner can go back and on", async () => {
-    const chip = both(), page = await atList(chip, [NEW], "two");
+    const chip = both(), page = await atList(chip, [NEW]);
     assert.match(await page.run(text), /two goes\. Afterwards it is only in your backup.*The loader stays|two goes.*loader and the partition table stay/);
     await yes(page, "maybe");
     await says(page, /You didn't type yes, so nothing was written/);
     await click(page, "Back");
-    await has(page, "Get the file");
-    await click(page, "Go on");
-    await has(page, "The files fit your reader");
+    await has(page, "This is what your reader gets");
+    assert.match(await page.run(text), /My firmware.*replaces two/, "the choice is as it was");
+    const read = chip.commands.length;
+    await click(page, "Replace two with my firmware");
+    await says(page, /Afterwards it is only in your backup/);
+    assert.equal(chip.commands.length, read, "its backup counts for as long as it stays connected");
     harmless(chip, { backup: true });
     await click(page, "Not now");
     await has(page, "You stopped it");
     assert.ok(restarted(chip) && writes(chip) === 0);
   });
 
-  test("two versions of one firmware get two names, and the same name twice is said at the field", async () => {
-    const page = await atNames(both(), [described("three", "3.0"), described("three", "3.1")]);
-    assert.deepEqual(await page.run("[0, 1].map((i) => document.getElementById(`name-${i}`).value)"), ["three 3.0", "three 3.1"]);
-    await fill(page, "name-1", "three 3.0");
-    await click(page, "Show me the list");
-    await says(page, /same name/i);
-    await fill(page, "name-1", "");
-    await click(page, "Show me the list");
-    await says(page, /role|name/);
-    await has(page, "The files fit your reader");
-    await fill(page, "name-1", "Mine");
-    await click(page, "Show me the list");
-    await has(page, "This is what your reader gets");
-    assert.match(await page.run(text), /Mine.*versions of the same firmware, so the slots are not marked|Mine.*marked as read-only/);
+  test("the menu gets the names that the owner typed, and two of the owner's own are told apart", async () => {
+    const page = await atList(both(), [described("three", "3.0"), described("three", "3.1")], [0, 1], [null, "Mine"]);
+    assert.match(await page.run(text), /Afterwards.*First slotMy firmware.*Second slotMine.*marked as read-only/);
+    const other = await atList(both(), [NEW, OTHER], [0, 1]);
+    assert.match(await other.run(text), /First slotMy firmware \(first\).*Second slotMy firmware \(second\)/);
   });
 
-  for (const [where, reader, file, goes, at, then] of [
-    ["in the free slot", alone, NEW, null, 0x7c0000, /This fits the.*First slotone.*Your reader starts this one.*Was a set-up cut off on this reader\?.*Restore that first/], // no slot begins there yet, so nothing has changed for the owner
-    ["in a slot that is replaced", updated, LONG, "two", 0x7f4000, /First slotone.*Second slotEmpty.*Was a set-up cut off on this reader\?.*Restore that first/], // over the beginning of the second one
-    ["where both are taken", both, NEW, "two", 0x7c0000, /A set-up that was cut off looks like this.*your earlier backup still has what was here\. Restore that first/],
-    ["in the loader", alone, NEW, null, 0x4000, /A part of inkswitch is on it\. An install that was cut off looks like this.*Restore a backup/], // the loader
+  test("another name alone is written too", async () => {
+    const chip = both(), page = await atList(chip, [], [], ["Daily"]);
+    assert.match(await page.run(text), /Afterwards.*First slotDaily.*Second slottwo/);
+    await yes(page);
+    await has(page, "Your reader is set up");
+    assert.ok(chip.flash.subarray(0x10000, 0x10000 + ONE.length).equals(ONE) && chip.flash.includes("Daily"));
+  });
+
+  for (const [where, reader, file, at, then] of [
+    ["in the free slot", alone, NEW, 0x7c0000, /This is on your readerAdd a second firmware\.one1\.0EmptyRoom for a second firmware/], // no slot begins there yet, so nothing has changed for the owner
+    ["in a slot that is replaced", updated, LONG, 0x7f4000, /EmptyWas a set-up cut off\? Then restore your backup first\..*Restore a backup$/], // over the beginning of the second one
+    ["where both are taken", both, NEW, 0x7c0000, /Damaged firmwareIt may not start.*Restore a backup$/],
+    ["in the loader", alone, NEW, 0x4000, /^The set-up was cut off.*Restore the backup from before it\.Restore a backupBack$/], // the loader
   ])
     test(`a cut ${where} leaves the reader alone, and the page opened anew leads to the backup`, async () => {
-      const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [file], goes);
+      const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [file]);
       chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
       await yes(page);
       await has(page, "The set-up was cut off");
@@ -155,9 +144,8 @@ describe("the set-up", { concurrency: 2 }, () => {
   test("the page that cannot write restarts the reader after its backup, and offers no set-up", async () => {
     const chip = alone(), page = await normal.opened(chip, { releases: { "": [] }, more: FOLDER });
     await page.end();
-    await click(page, "Save a backup");
-    await click(page, "Choose a folder");
-    await has(page, "Your backup is saved");
+    await giveOwn(page, 1, NEW);
+    await toBackup(page);
     assert.ok(restarted(chip));
     assert.doesNotMatch(await page.run(text), /still connected/);
   });

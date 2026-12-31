@@ -14,7 +14,7 @@ export const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart
 export class OtherChip extends Error {}
 
 export class Reader {
-  #loader; #transport; #way; #library; #known = false; #failures = [];
+  #loader; #transport; #way; #library; #known = false; #isOpen = true; #failures = [];
 
   /** `way` is "small" for packets of 256 bytes, one at a time, or "library" for its own read: Chrome on macOS lost bytes of that one. */
   constructor(library, port, { way = "small", reset = "default_reset", log = () => {}, gate = null } = {}) {
@@ -52,8 +52,23 @@ export class Reader {
     }
   }
 
-  /** The stub reads the flash. It lies in the chip's memory and is gone with the next start. */
-  async startStub() {
+  /**
+   * The stub reads the flash. It lies in the chip's memory and is gone with the next start. The library waits a moment for its first word, and a chip that is late then
+   * gets a second try from the beginning. `slow()` hears of that. The late word goes with the port, which is opened anew.
+   */
+  async startStub(slow = () => {}) {
+    try {
+      return await this.#runStub();
+    } catch (error) {
+      if (this.refused(error)) throw error;
+    }
+    slow();
+    await this.#transport.disconnect();
+    await this.detect();
+    await this.#runStub();
+  }
+
+  async #runStub() {
     // To choose a stub, the library asks for the revision where the older ESP32 has it. The ESP32-S3 has nothing there.
     this.#loader.chip.getChipRevision = undefined;
     await this.#loader.runStub();
@@ -147,7 +162,13 @@ export class Reader {
     await new Promise(done => setTimeout(done, 500));
   }
 
-  close() { return this.#transport.disconnect(); }
+  /** Whether the port may still be in use. */
+  get isOpen() { return this.#isOpen; }
+
+  close() {
+    this.#isOpen = false;
+    return this.#transport.disconnect();
+  }
 
   /** Restarts the reader if it is known to be of this chip, and lets go of the port. Gives whether the reader took the restart. */
   async leave() {
