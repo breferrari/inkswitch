@@ -49,7 +49,7 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 - [ ] #5 A version that was not tried with inkswitch says so in one line under the version, and one that was says nothing
 - [ ] #6 A locked reader, a firmware for another model and a later inkswitch take the place of the screen with what is on the reader, in the same layout: a title with what was found, one sentence, one button. A damaged firmware says so in its box, with Replace beside it
 - [ ] #7 If the list of versions or a firmware cannot be had, the page says so where it would be, says that nothing was written, and offers the way on
-- [ ] #8 The footer is the one of the coming-soon page, with the copyright line. Version, commit, checksums and licences are folded under About this version, and nothing of today's footer is lost
+- [x] #8 The footer is the one of the coming-soon page, with the copyright line. Version, commit, checksums and licences are folded under About this version, and nothing of today's footer is lost
 - [ ] #9 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
 - [ ] #10 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
 - [ ] #11 A name is changed in the drawn menu, by a click on it
