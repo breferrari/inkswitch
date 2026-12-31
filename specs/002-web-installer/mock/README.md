@@ -1,0 +1,15 @@
+# The agreed mock of the page
+
+The maintainer settled this mock on 2026-12-31. The page is built to match it: each screen, each text, each control, and the order of the steps.
+
+**A deviation needs a yes before it is built,** from the maintainer or from the reviewer they named for the page. This holds for anything added, left out, reworded or moved, also when a review, the spec or a limit of the browser asks for it. Show the difference beside the mock and ask. The change then goes into the mock first, in the same pull request, and the text of that pull request names it.
+
+Where the mock and another document differ in what an owner sees or does, the mock holds, and the document is corrected.
+
+Run it, from the root of the repository:
+
+```sh
+node web/serve.mjs specs/002-web-installer/mock 8128
+```
+
+It opens no port and writes nothing. The dashed strip at the top belongs to the mock, not to the page: it chooses which reader to pretend, and `Pull the cable` shows what a cut looks like. The versions are those of the day it was made. The files to download under "About this version" are not in it.

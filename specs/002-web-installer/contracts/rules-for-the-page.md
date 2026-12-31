@@ -9,8 +9,8 @@
 | `Backup` | From a file and its description: whole or why not, whether it equals the reader, what is in it. Its description as text for a new one: for that it asks the chip for the two words of the reader's address. Beside it only `Work` reads them, and the page never shows them |
 | `Lists` | From the releases that the page got: which file a slot holds, if it was made for another model, which lists did not come, and the current version of a firmware, the one before it, and a nightly where the project has one. Each has its version, size and address where the project's list gives them. Also the page of a project, whose file one is by its checksum, what the list says of a file, and whether a file calls itself another known firmware |
 | `File` | From a picked file: what it is, version, length, hash, whether it was taken out of a full package, whether it fits a slot and why not. Also refused is a version that was not seen to work, and a firmware with the mark of another model |
-| `Plan` | From a report, a backup and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update |
-| `Work` | From a plan and the yes: the lead. No other way gives a write |
+| `Plan` | From a report and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update. A choice is a `File`, or a release by its version, size and checksum in the project's list. A restore also takes its `Backup` |
+| `Work` | From a plan and the yes, a `File` for each release in it that has the checksum of the plan, and a `Backup` that equals the reader or the word that the owner skipped it: the lead. No other way gives a write. A `File` that does not fit the plan is a refusal |
 
 `Work.next(answer)` gives one of:
 
@@ -19,12 +19,12 @@
 | `compare`, offset, bytes | whether the chip's MD5 of that range is that of the bytes |
 | `read`, offset, length | the bytes |
 | `word`, address | the four bytes. Only for the reader's address |
-| `ready` | nothing. The address is that of the backup, and what follows writes |
+| `ready` | nothing. The reader is the one that the work was begun for, and what follows writes |
 | `write`, offset, a source and a range in it, a name for the owner, how often to try a piece again | done, once the chip's own sum of the whole range was right, or the error. It erases the range first, and the range is whole sectors |
 | `stopped`, the state of the reader, what to do | nothing |
 | `done` | nothing |
 
-Before the first `write`, `Work` compares the reader's address with that of the backup, and stops if it is another. A `write` carries no bytes: the page takes them from the source that it names.
+Before the first `write`, `Work` compares the reader's address with that of the backup, and stops if it is another. Without a backup it takes the address that it read when the work began. The browser keeps it with the list, so that after a cut the work goes on only on the same reader. A `write` carries no bytes: the page takes them from the source that it names.
 
 Before the first `write`, `Work.ranges()` gives all ranges of the list. The guard is opened with them once.
 

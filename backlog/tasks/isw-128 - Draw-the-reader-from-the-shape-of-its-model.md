@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T12:10:17Z'
-updated_date: '2026-12-31T13:04:16Z'
+updated_date: '2026-12-31T13:14:29Z'
 field_updated_at:
-  content: '2026-12-31T12:59:25.989Z'
+  content: '2026-12-31T13:14:29.373Z'
   status: '2026-12-31T13:04:16.035Z'
   assignee: '2026-12-31T13:04:16.035Z'
 labels:
@@ -16,6 +16,7 @@ milestone: 002-web-installer
 dependencies: []
 references:
   - specs/002-web-installer/spec.md
+  - specs/002-web-installer/mock/README.md
 documentation:
   - doc-2
 ordinal: 112000
