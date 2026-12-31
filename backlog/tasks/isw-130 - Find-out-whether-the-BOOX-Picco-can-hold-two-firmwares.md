@@ -5,16 +5,18 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T14:44:41Z'
-updated_date: '2026-12-31T15:56:41Z'
+updated_date: '2026-12-31T16:01:06Z'
 field_updated_at:
   status: '2026-12-31T15:44:27.583Z'
   assignee: '2026-12-31T15:44:27.583Z'
-  content: '2026-12-31T15:56:41.432Z'
+  content: '2026-12-31T16:01:06.405Z'
 labels: []
 dependencies: []
 references:
   - specs/002-web-installer/research.md
   - docs/research/2026-12-30-x4c-and-x4-pro.md
+decisions:
+  - decision-30
 ordinal: 114000
 workflow_history:
   - at: '2026-12-31T14:44:43Z'
@@ -32,6 +34,8 @@ workflow_history:
     checked: {ac: [4]}
   - at: '2026-12-31T15:56:41Z'
     checked: {ac: [5]}
+  - at: '2026-12-31T16:01:06Z'
+    checked: {ac: [6]}
 ---
 
 ## Description
@@ -47,5 +51,5 @@ Research only. The maintainer asked for it on 2026-12-31. It builds nothing and 
 - [x] #3 It says each way back, what it restores, and who tried it: a full backup, the recovery project, the maker's own reinstall
 - [x] #4 It says what the menu app would need: panel, keys, touch, and the way into download mode
 - [x] #5 It lists what has to be read from a real Picco first, with commands that only read, and says that such a file is private
-- [ ] #6 The maintainer decided whether the Picco gets a profile
+- [x] #6 The maintainer decided whether the Picco gets a profile
 <!-- AC:END -->

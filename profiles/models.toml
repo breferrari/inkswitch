@@ -268,4 +268,4 @@ name = "Picco"
 marks = [
     { text = "CROSSPOINT-BOARD-V1:picco;", seen = "CrossPoint 2.1.0 and CrossInk 2.1.0" },
 ]
-never = "Its maker's boot region must not be written, and no way back is documented."
+never = "Not before its support is planned: nobody of this project saw one, and no key is known that leads into download mode."

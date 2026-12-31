@@ -47,7 +47,7 @@ The 16 models of [CrossPoint's list](https://github.com/crosspoint-reader/crossp
 | Xteink X4 Pro | ESP32-S3 | supported |
 | Xteink X4C | ESP32-S3 | a menu app for its pins and keys, its stock table, and a way to tell it from the X4 Pro |
 | Seeed Sticky, M5Paper S3, M5 PaperMono, LilyGo T5, Metalio E-INK4, EEGO A4, Waveshare 3.97, MindReset Read Pico | ESP32-S3 | a menu app for the panel and keys of each, and its stock table, which was not found |
-| BOOX Picco | ESP32-S3 | not planned: its maker's boot region must not be touched, and no way back is documented |
+| BOOX Picco | ESP32-S3 | two firmwares of other projects, and a restore to the maker's own ([decision-30](../../backlog/decisions/Support-the-BOOX-Picco-with-two-firmwares-of-other-projects.md)). What it needs and what is not known: [the note](../../docs/research/2026-12-31-boox-picco.md) |
 | Xteink X4, X3 | ESP32-C3 | a loader for that chip too |
 | M5Paper v1.1 | ESP32 | the same, and its loader is at 0x1000 |
 | Metalio E-INK4 Plus | ESP32-S31 | the same, at 0x2000. Whether ESP-IDF 5.5.5 can build it was not checked |
