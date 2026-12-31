@@ -1,4 +1,5 @@
 ---
+updated_date: '2026-12-31T13:18:37Z'
 id: decision-27
 title: Let the owner skip the backup
 date: '2026-12-31T11:55:23Z'
@@ -19,7 +20,7 @@ The tool makes the backup by itself. The owner may skip it, each time by their o
 ## Consequences
 
 <!-- SECTION:CONSEQUENCES:BEGIN -->
-Without a backup there is no way back to what was on the reader. After a cut only the browser that began can finish. The tool says so where the choice is made.
+Without a backup there is no way back to what was on the reader. After a cut only the browser that began can finish. The button that begins the work says that it goes without a backup.
 <!-- SECTION:CONSEQUENCES:END -->
 
 ## Alternatives

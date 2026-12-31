@@ -4,9 +4,9 @@ title: Join the look and the choice on one screen
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T13:14:36Z'
+updated_date: '2026-12-31T13:18:42Z'
 field_updated_at:
-  content: '2026-12-31T13:14:36.648Z'
+  content: '2026-12-31T13:18:42.262Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -41,9 +41,9 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 - [ ] #9 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
 - [ ] #10 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
 - [ ] #11 A name is changed in the drawn menu, by a click on it
-- [ ] #12 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, can copy the link, and still finds the command line (FR-025)
-- [ ] #13 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen. Why a model does not work is said when it is picked, and in no list
-- [ ] #14 Each screen was put beside the mock, and each difference has a yes from the maintainer or the reviewer they named
+- [ ] #12 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen. Why a model does not work is said when it is picked, and in no list
+- [ ] #13 Each screen was put beside the mock, and each difference has a yes from the maintainer or the reviewer they named
+- [ ] #14 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, and can copy the link (FR-025)
 <!-- AC:END -->
 
 ## Implementation Notes

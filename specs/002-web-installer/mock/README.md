@@ -12,4 +12,4 @@ Run it, from the root of the repository:
 node web/serve.mjs specs/002-web-installer/mock 8128
 ```
 
-It opens no port and writes nothing. The dashed strip at the top belongs to the mock, not to the page: it chooses which reader to pretend, and `Pull the cable` shows what a cut looks like. The versions are those of the day it was made. The files to download under "About this version" are not in it.
+It opens no serial port and writes to no reader. The dashed strip at the top belongs to the mock, not to the page: it chooses which reader to pretend, and `Pull the cable` shows what a cut looks like. The versions are those of the day it was made, and `files/rules/` is a build of that day: leave it as it is. The mock may name models and firmwares, which the page may not (principle V). The files to download under "About this version" are not in it.
