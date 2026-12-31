@@ -4,9 +4,9 @@ title: Join the look and the choice on one screen
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T13:09:53Z'
+updated_date: '2026-12-31T13:13:04Z'
 field_updated_at:
-  content: '2026-12-31T13:09:53.035Z'
+  content: '2026-12-31T13:13:04.942Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -37,11 +37,11 @@ In web/page. The page shows what is on the reader and asks for the new firmwares
 - [ ] #6 A locked reader, a firmware for another model and a later inkswitch take the place of the screen with what is on the reader, in the same layout: a title with what was found, one sentence, one button. A damaged firmware says so in its box, with Replace beside it
 - [ ] #7 If the list of versions or a firmware cannot be had, the page says so where it would be, says that nothing was written, and offers the way on
 - [ ] #8 The footer is the one of the coming-soon page, with the copyright line. Version, commit, checksums and licences are folded under About this version, and nothing of today's footer is lost
-- [ ] #9 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen, and Why not the others stays
-- [ ] #10 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
-- [ ] #11 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
-- [ ] #12 A name is changed in the drawn menu, by a click on it
-- [ ] #13 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, can copy the link, and still finds the command line (FR-025)
+- [ ] #9 No screen has another layout than in the draft of 2026-12-31. The brand and model screen changes only as ISW-128 and the texts of the draft say
+- [ ] #10 Each box offers what fits it: Replace, or Add a firmware where nothing is, and after a choice Change it, and Keep or Leave it empty. Another version opens Current, Previous and Nightly. Both can be replaced in one go
+- [ ] #11 A name is changed in the drawn menu, by a click on it
+- [ ] #12 Another browser or a phone is told to use Chrome, Edge or Firefox on a computer, can copy the link, and still finds the command line (FR-025)
+- [ ] #13 The texts are the ones the maintainer settled in the draft of 2026-12-31: plain words, no text twice on a screen. Why a model does not work is said when it is picked, and in no list
 <!-- AC:END -->
 
 ## Implementation Notes
