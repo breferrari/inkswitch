@@ -134,7 +134,7 @@ On a reader with inkswitch only 5 and 6 are left, beginning with the slot that i
 - **The record never names a firmware to start that is in `not_seen_to_work`,** also not in between.
 - **Tables:** `install` takes the maker's table as in the profile, and no other. CrossPoint's own table for other models has slots of 0x640000 and a large data partition, which this list would write over. It stays refused. The maker's older table, where the small partition is called `spiffs`, is refused today too. A reader that shipped with it and updated itself keeps it, so this may be many readers. Nobody counted. The refusal says so in an owner's words. Taking that table is a task of its own, before the page goes public.
 - **Between the loader and the table** our loader meets the old table and starts what otadata names. So only a cut inside one of the two needs USB, not one between them. `install.py` has that case, and the new list gets it too.
-- **Refused:** a slot left empty beside a new firmware when there is no anchor, a firmware that is too long, one on trial, and what `install` and `add` refuse today.
+- **Refused:** a new firmware over the only one that starts, when nothing comes beside it, a firmware that is too long, one on trial, and what `install` and `add` refuse today.
 - The writes are the ones that `install` and `add` have, and both become cases of this list. Their bytes stay the same, which their tests hold.
 - Each case, with the first and with the second slot running before, is started in the emulator after each write and after cuts inside it, as [`install.py`](../../tests/emulator/install.py) does it.
 
