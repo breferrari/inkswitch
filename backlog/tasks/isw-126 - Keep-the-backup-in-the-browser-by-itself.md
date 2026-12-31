@@ -4,9 +4,9 @@ title: Keep the backup in the browser by itself
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2026-12-31T13:14:21Z'
+updated_date: '2026-12-31T13:29:25Z'
 field_updated_at:
-  content: '2026-12-31T13:14:21.758Z'
+  content: '2026-12-31T13:29:25.311Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -38,4 +38,12 @@ In web/files and web/page. The backup is the first part of the work, after the y
 - [ ] #5 A proof of its own replaces the folder window of p9-browser-backup.md
 - [ ] #6 The page says that the backup holds passwords
 - [ ] #7 Put it back as it was takes the kept backup without a file
+- [ ] #8 Restore a backup lists the kept ones by date and by what they hold, with a way to delete each, and takes a file too
+- [ ] #9 The file name on the last screen gives the file again
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The mock shows the list, Delete and the link now.
+<!-- SECTION:NOTES:END -->

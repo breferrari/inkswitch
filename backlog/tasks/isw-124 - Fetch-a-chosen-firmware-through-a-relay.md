@@ -4,9 +4,9 @@ title: Fetch a chosen firmware through a relay
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:37:01Z'
-updated_date: '2026-12-31T13:14:34Z'
+updated_date: '2026-12-31T13:29:18Z'
 field_updated_at:
-  content: '2026-12-31T13:14:34.265Z'
+  content: '2026-12-31T13:29:18.155Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
@@ -37,11 +37,10 @@ The maintainer asked for it on 2026-12-31: to download each file and give it to 
 - [ ] #2 One click fetches a chosen release, and a file with another checksum than that of GitHub's list is refused
 - [ ] #3 The relay passes on only release files of the projects that are listed, and stores nothing
 - [ ] #4 Without an answer of the relay the page offers the download by hand
-- [ ] #5 The page says before the click where it asks, and what is seen there
-- [ ] #6 The licence of each listed project was read, and allows that its file is passed on
-- [ ] #7 The terms and limits of the host were read, and allow this use
-- [ ] #8 The maintainer put the relay online
-- [ ] #9 A fetched file that is another one, or that cannot go into its slot, ends the work before any write
+- [ ] #5 The licence of each listed project was read, and allows that its file is passed on
+- [ ] #6 The terms and limits of the host were read, and allow this use
+- [ ] #7 The maintainer put the relay online
+- [ ] #8 A fetched file that is another one, or that cannot go into its slot, ends the work before any write
 <!-- AC:END -->
 
 ## Implementation Plan
