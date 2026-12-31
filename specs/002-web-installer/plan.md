@@ -113,7 +113,7 @@ This comes first of all that is built on the page, as a clickable draft with mad
 
 ### The list for both slots
 
-One rule makes the order: **something whole starts after every write but those of the loader and the table.** A firmware that is there and starts is the anchor, also when it goes in the end. A write goes to the other slot. Then what was written is the anchor, and the first slot can be replaced.
+One rule makes the order: **something whole starts after every write but those of the loader and the table.** Where nothing started before, otadata names the slot of the first new firmware, that one is written, and from then on the rule holds. Alone in the second slot of a reader without inkswitch, it starts once the table is there. A firmware that is there and starts is the anchor, also when it goes in the end. A write goes to the other slot. Then what was written is the anchor, and the first slot can be replaced.
 
 On a reader without inkswitch:
 
