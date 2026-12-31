@@ -159,7 +159,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
         Err(why) => {
             own.stays(out)?;
             let ended = refused(&why, out);
-            if why == SetupRefusal::NothingToStart(1) {
+            if why == SetupRefusal::NothingToStart(1) && new[0].is_none() {
                 words::has_moved(out)?;
             }
             return ended;

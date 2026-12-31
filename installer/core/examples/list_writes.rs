@@ -7,7 +7,7 @@
 //! `list_writes update <profile folder> <folder for the writes> <flash> <loader> <menu app>`
 //! `list_writes setup <profile folder> <folder for the writes> <flash> <loader> <menu app> <first> <its name> <second>
 //! <its name> <slot to start, 0 or 1>`, where `<first>` is an image, or `keep`. It writes `anchors.txt` too: what the plan
-//! says that starts after a cut in each write.
+//! says that starts after a cut in each write, or `Nothing 0`.
 use std::error::Error;
 use std::fmt::Write as _;
 use std::{env, fs, path::Path};
@@ -120,7 +120,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             let known = releases::releases(&read("../releases.toml")?, std::slice::from_ref(&profile.model))?;
             let wish = Wish { choices, start: Some(start.parse()?) };
             let setup = setup::plan(&profile, &reader, &now, &built, wish, Data { known: &known, rules: &rules })?;
-            let anchors = setup.anchors.iter().map(|a| format!("{:?} {}\n", a.standing, a.slot));
+            let anchors = setup.anchors.iter().map(|anchor| match anchor {
+                Some(a) => format!("{:?} {}\n", a.standing, a.slot),
+                None => "Nothing 0\n".to_owned(),
+            });
             fs::write(Path::new(out).join("anchors.txt"), anchors.collect::<String>())?;
             setup.steps
         }

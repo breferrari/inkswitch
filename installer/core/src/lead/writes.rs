@@ -74,7 +74,7 @@ impl Lead {
                     let state = match (job.work, place) {
                         (Work::Pieces(_), _) if self.wrote => State::MayNotStart,
                         (Work::Pieces(_), _) | (_, None) => State::Untouched,
-                        (_, Some(at)) => state(at.part, job.loader_is_damaged()),
+                        (_, Some(at)) => state(at.part, job.is_nothing_yet(at.number - 1)),
                     };
                     Some(Stopped { at: place, why, state })
                 }
@@ -184,8 +184,8 @@ impl<'a> Job<'a> {
         }
     }
 
-    fn loader_is_damaged(&self) -> bool {
-        matches!(self.work, Work::List(_, steps) if steps.loader_is_damaged())
+    fn is_nothing_yet(&self, i: usize) -> bool {
+        matches!(self.work, Work::List(_, steps) if steps.is_nothing_yet(i))
     }
 }
 

@@ -82,7 +82,8 @@ pub struct Steps {
     loose: Range<usize>,
     /// The first write after which it may have.
     loose_from: usize,
-    loader_is_damaged: bool,
+    /// Before this write no firmware starts, wherever it is cut.
+    nothing_until: usize,
 }
 
 impl Steps {
@@ -96,12 +97,12 @@ impl Steps {
             };
             compared.iter().map(shared).sum::<usize>() == range.len()
         };
-        writes.iter().all(inside).then_some(Self { writes, compared, loose, loose_from: 0, loader_is_damaged: false })
+        writes.iter().all(inside).then_some(Self { writes, compared, loose, loose_from: 0, nothing_until: 0 })
     }
 
-    /// For a list that begins with a loader that is not whole: nothing starts before the list is done.
-    pub(crate) fn with_damaged_loader(self, loader_is_damaged: bool) -> Self {
-        Self { loader_is_damaged, ..self }
+    /// For a reader on which nothing starts now: a cut before this write, from 0 on, leaves it like that.
+    pub(crate) fn nothing_until(self, write: usize) -> Self {
+        Self { nothing_until: write, ..self }
     }
 
     /// For a list that brings the menu app: only from this write on it may have changed anything.
@@ -109,8 +110,9 @@ impl Steps {
         Self { loose_from: write, ..self }
     }
 
-    pub(crate) fn loader_is_damaged(&self) -> bool {
-        self.loader_is_damaged
+    /// Whether nothing starts after a cut in this write because nothing did before.
+    pub(crate) fn is_nothing_yet(&self, write: usize) -> bool {
+        write < self.nothing_until
     }
 
     /// Without the yes. Only for what asks for it itself, or writes nothing.

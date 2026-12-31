@@ -67,13 +67,14 @@ def list_writes(program, what, folder, content, *more):
     return [(part, int(offset, 0), (folder / f"{i}.bin").read_bytes()) for i, offset, _, part in lines]
 
 
-def starts_after_a_stop(folder):
+def starts_after_a_stop(folder, nothing=0):
     """For each write of the list in this folder: whether the lead says that the reader starts after a stop there. A script
-    then starts what a cut leaves there. The lead skips a write whose bytes are there already."""
+    then starts what a cut leaves there. The lead skips a write whose bytes are there already. `nothing` is how many writes come
+    first in which the plan says that nothing starts yet."""
     lines = [line.split(maxsplit=3) for line in (folder / "list.txt").read_text().splitlines()]
     for i, _, state, part in lines:
         # A yes that is wrong shows as a start that fails. A no would only leave starts out.
-        if (state == "MayNotStart") != (part in ("Loader", "Table")):
+        if (state == "MayNotStart") != (part in ("Loader", "Table") or int(i) < nothing):
             sys.exit(f"The lead says {state} for a stop at write {i}, {part}")
     return [state != "MayNotStart" for _, _, state, _ in lines]
 

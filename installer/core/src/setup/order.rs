@@ -1,6 +1,8 @@
 //! The order of the writes: after each of them something whole starts, but after those of the loader and the table.
 //!
 //! The firmware that starts meanwhile is the anchor. A write goes to the other slot, and then that one can be the anchor.
+//! On a reader on which nothing starts there is no anchor until the first new firmware can start. There otadata names its slot
+//! before it comes: the menu app starts by itself only what otadata names.
 use crate::apart;
 use crate::held::List;
 use crate::install::{Built, InstallRefusal};
@@ -52,8 +54,8 @@ pub(crate) struct Whole {
 /// A list in the making, and what starts after a cut in each of its writes.
 pub(crate) struct Order<'a> {
     pub(crate) list: List<'a>,
-    /// One for each write.
-    pub(crate) anchors: Vec<Anchor>,
+    /// One for each write. `None` where nothing starts, because nothing did before.
+    pub(crate) anchors: Vec<Option<Anchor>>,
     /// Each firmware that a record of the list names to start.
     pub(crate) recorded: Vec<Anchor>,
     pub(crate) slots: [Option<Whole>; 2],
@@ -61,7 +63,7 @@ pub(crate) struct Order<'a> {
     pub(crate) unnamed: [bool; 2],
     /// Whether the table that is written marks both slots as read-only.
     pub(crate) apart: bool,
-    now: Anchor,
+    now: Option<Anchor>,
 }
 
 /// Why the list cannot go on.
@@ -75,8 +77,8 @@ pub(crate) enum Stuck {
 }
 
 impl<'a> Order<'a> {
-    /// `runs` is the slot that starts now. It is whole.
-    pub(crate) fn new(list: List<'a>, slots: [Option<Whole>; 2], runs: u8) -> Self {
+    /// `runs` is the slot that starts now. It is whole. `None` if neither is.
+    pub(crate) fn new(list: List<'a>, slots: [Option<Whole>; 2], runs: Option<u8>) -> Self {
         Self {
             list,
             anchors: Vec::new(),
@@ -84,12 +86,27 @@ impl<'a> Order<'a> {
             slots,
             unnamed: [false; 2],
             apart: false,
-            now: Anchor { slot: runs, standing: Standing::Runs },
+            now: runs.map(|slot| Anchor { slot, standing: Standing::Runs }),
         }
     }
 
     fn whole(&self, slot: u8) -> Option<&Whole> {
         self.slots.get(usize::from(slot))?.as_ref()
+    }
+
+    /// Whether otadata names this slot already, and not for a trial.
+    fn is_named(&self, slot: u8) -> bool {
+        self.list.otadata.slot() == Some(slot) && !self.list.otadata.on_trial()
+    }
+
+    /// Lets otadata alone name a slot, unless it does.
+    fn name(&mut self, slot: u8) -> Result<(), Stuck> {
+        if !self.is_named(slot) {
+            let write = list::choice(self.list.places, &mut self.list.otadata, slot).ok_or(Stuck::Profile)?;
+            self.list.writes.push(write);
+            self.mark();
+        }
+        Ok(())
     }
 
     /// Whatever was written since is cut with the anchor of now.
@@ -108,7 +125,7 @@ impl<'a> Order<'a> {
         self.list.choose(slot).ok_or(Stuck::Profile)?;
         // The first write is the one that changes it.
         self.anchors.push(self.now);
-        self.now = next;
+        self.now = Some(next);
         self.note();
         Ok(())
     }
@@ -127,25 +144,31 @@ impl<'a> Order<'a> {
         Ok(())
     }
 
-    /// Puts a firmware into a slot of inkswitch's table, while the other one starts.
+    /// Puts a firmware into a slot of inkswitch's table, while the other one starts. Where nothing starts, it is the first that does.
     pub(crate) fn put(&mut self, slot: u8, new: &New) -> Result<(), Stuck> {
         let other = 1u8.checked_sub(slot).ok_or(Stuck::Profile)?;
-        let needs = self.whole(other).ok_or(Stuck::NothingElse(slot))?.piece.clone();
+        let needs = self.whole(other).map(|w| w.piece.clone());
+        let is_first = needs.is_none();
+        if is_first && self.now.is_some() {
+            return Err(Stuck::NothingElse(slot));
+        }
         if let Some((_, record)) = &mut self.list.record {
             // Both slots get what the owner wants in them, so no firmware is missing any more.
             record.layout_changed = false;
             record.displaced.clear();
             record.displaced_sha256 = [0; 32];
         }
-        if self.list.otadata.slot() != Some(other) {
+        if is_first {
+            self.name(slot)?;
+        } else if !self.is_named(other) {
             self.choose(other)?;
         }
         let offset = self.list.places.slots.get(usize::from(slot)).ok_or(Stuck::Profile)?.offset;
         // From here on nothing but the other firmware starts, until this one is whole.
-        self.write(Part::Firmware(slot), offset, new.bytes.to_vec(), Some(needs));
+        self.write(Part::Firmware(slot), offset, new.bytes.to_vec(), needs);
         self.hold(slot, offset, new.bytes, Standing::New)?;
         if let Some((_, record)) = &mut self.list.record {
-            record.chosen = if self.unnamed.get(usize::from(other)) == Some(&true) { slot } else { other };
+            record.chosen = if is_first || self.unnamed.get(usize::from(other)) == Some(&true) { slot } else { other };
             *record.slots.get_mut(usize::from(slot)).ok_or(Stuck::Profile)? = new.is.clone();
         }
         self.note_alone()
@@ -155,13 +178,11 @@ impl<'a> Order<'a> {
     /// alone. `renamed` writes it also where the slot starts already.
     pub(crate) fn finish(&mut self, slot: u8, renamed: bool) -> Result<(), Stuck> {
         let standing = self.whole(slot).ok_or(Stuck::NothingToStart(slot))?.standing;
-        if self.list.otadata.slot() == Some(slot) {
+        if self.is_named(slot) {
             return if renamed { self.note_alone() } else { Ok(()) };
         }
-        let write = list::choice(self.list.places, &mut self.list.otadata, slot).ok_or(Stuck::Profile)?;
-        self.list.writes.push(write);
-        self.mark();
-        self.now = Anchor { slot, standing };
+        self.name(slot)?;
+        self.now = Some(Anchor { slot, standing });
         if let Some((_, record)) = &mut self.list.record {
             record.chosen = slot;
         }
@@ -187,7 +208,7 @@ impl<'a> Order<'a> {
         // The slot that otadata names starts as soon as it is whole, and the first one where it names none.
         let named = self.list.otadata.slot().unwrap_or(0);
         if let Some(whole) = self.whole(named) {
-            self.now = Anchor { slot: named, standing: whole.standing };
+            self.now = Some(Anchor { slot: named, standing: whole.standing });
         }
         Ok(())
     }
@@ -207,7 +228,8 @@ pub(crate) struct Sold<'a> {
     pub(crate) standing: [Standing; 2],
     /// See [`Order::unnamed`].
     pub(crate) unnamed: [bool; 2],
-    pub(crate) runs: u8,
+    /// `None` if no slot holds a whole firmware. Then a new one comes.
+    pub(crate) runs: Option<u8>,
     /// Whether the two that are there are one firmware in two versions, and nothing new comes. See [`apart::Pair`].
     pub(crate) is_one: bool,
 }
@@ -235,11 +257,14 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
     // The first slot begins at the same place in both tables. The menu app finds the versions by itself, with the rules in
     // profiles/firmwares.txt.
     let [new_first, new_second] = new;
+    if runs.is_none() {
+        order.name(u8::from(new_first.is_none())).map_err(stuck)?;
+    }
     let begin = places.slots[0].offset;
     let mut later = None;
     let mut moves = there(1);
     let first = match (new_first, there(0)) {
-        (Some(new), _) if runs == 1 => {
+        (Some(new), _) if runs != Some(0) => {
             let needs = order.whole(1).map(|w| w.piece.clone());
             order.write(Part::Firmware(0), begin, new.bytes.to_vec(), needs);
             order.hold(0, begin, new.bytes, Standing::New).map_err(stuck)?;
@@ -249,6 +274,7 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
             later = new;
             named(first_name, kept.sha256)
         }
+        (_, None) if runs.is_none() => Identity::default(),
         (_, None) => {
             let copied = moves.take().ok_or(InstallRefusal::NoFirmware)?;
             order.write(Part::Firmware(0), begin, copied.bytes.to_vec(), None);
@@ -256,10 +282,12 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
             named(first_name, copied.sha256)
         }
     };
-    if order.list.otadata.slot() != Some(0) {
-        order.choose(0).map_err(stuck)?;
+    if let Some(standing) = order.whole(0).map(|w| w.standing) {
+        if !order.is_named(0) {
+            order.choose(0).map_err(stuck)?;
+        }
+        order.now = Some(Anchor { slot: 0, standing });
     }
-    order.now = Anchor { slot: 0, standing: order.whole(0).ok_or_else(refused)?.standing };
 
     // The second slot's new place runs through the start of its old one. From here on only the first firmware starts.
     let standing = order.whole(1).map_or(Standing::New, |w| w.standing);
@@ -277,11 +305,14 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
         order.hold(1, offset, bytes, standing).map_err(stuck)?;
         identities[1] = is;
     }
+    // Alone in the second slot it cannot start before our table is there, because the shipped one has that slot at another place.
+    let waits = if order.whole(0).is_none() { order.now.take() } else { None };
 
     order.write(Part::Menu, places.menu.offset, list::menu(profile, built, places)?, None);
     // The first one also clears the other sector, which holds a piece of the shipped second slot.
     // The first one goes, and the record is not to name it meanwhile: the second is there already.
-    let chosen = u8::from(later.is_some() && order.unnamed[0] && order.slots[1].is_some());
+    let is_second = order.whole(0).is_none() || (later.is_some() && order.unnamed[0] && order.slots[1].is_some());
+    let chosen = u8::from(is_second);
     order.list.record = Some((1, blank(chosen, identities)));
     order.note_alone().map_err(stuck)?;
 
@@ -294,6 +325,7 @@ pub(crate) fn on_sold<'a>(sold: &Sold<'a>, new: [Option<New>; 2]) -> Result<Orde
     let parts = if order.apart { apart::marked(&profile.installed) } else { profile.installed.clone() };
     let table = table::build(&parts).ok_or_else(refused)?;
     order.write(Part::Table, crate::check::TABLE_AT, table, None);
+    order.now = order.now.or(waits);
 
     if let Some(new) = later {
         order.put(0, &new).map_err(stuck)?;

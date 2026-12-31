@@ -169,7 +169,8 @@ fn planned(case: &Case, new: [Option<&Released>; 2], start: u8) -> Result<Setup,
 fn hold(case: &Case, got: &Setup, images: &Images, text: &str) {
     let old = &case.flash[..];
     let mut flash = old.to_vec();
-    let runs = starts(old, images).unwrap_or_else(|| panic!("{text}: nothing ran before"));
+    let runs = starts(old, images).map(|(slot, _)| slot);
+    assert_eq!(runs.is_none(), !case.slots.contains(&"whole"), "{text}");
     let place = |slot: u8| {
         if slot == 0 {
             FIRST
@@ -191,18 +192,24 @@ fn hold(case: &Case, got: &Setup, images: &Images, text: &str) {
             if matches!(write.part, Part::Choice(_)) && cut >= 32 {
                 continue; // the entry is whole, and as good as written
             }
-            let (slot, bytes) = starts(&flash, images).unwrap_or_else(|| panic!("{text}: nothing starts in write {n}"));
-            assert_eq!(slot, anchor.slot, "{text}: write {n}, cut at {cut}");
+            let (now, says) = (starts(&flash, images), anchor.map(|a| a.slot));
+            assert_eq!(now.map(|(slot, _)| slot), says, "{text}: write {n}, cut at {cut}");
+            let (Some((slot, bytes)), Some(anchor)) = (now, anchor) else {
+                assert_eq!(runs, None, "{text}: something started before write {n}");
+                continue;
+            };
+            // The menu starts by itself only what otadata names. Here that costs no write more.
+            assert!(runs.is_some() || named(&flash) == Some(u32::from(slot)), "{text}: write {n} needs the menu");
             let is = images.0.iter().position(|i| bytes.starts_with(i)).unwrap();
             let was = |at: usize| images.0.iter().position(|i| old[at..].starts_with(i));
             match anchor.standing {
-                Standing::Runs => assert_eq!((slot, Some(is)), (runs.0, was(place(runs.0))), "{text}: write {n}"),
+                Standing::Runs => assert_eq!((Some(slot), Some(is)), (runs, was(place(slot))), "{text}: write {n}"),
                 Standing::Copied => {
-                    assert_eq!((1 - slot, Some(is)), (runs.0, was(place(runs.0))), "{text}: write {n}");
+                    assert_eq!((Some(1 - slot), Some(is)), (runs, was(place(1 - slot))), "{text}: write {n}");
                 }
                 Standing::Before => assert_eq!((case.before, Some(is)), (Some(slot), was(place(slot))), "{text}: {n}"),
                 Standing::Unnamed => {
-                    assert_ne!(slot, runs.0, "{text}: write {n}");
+                    assert_ne!(Some(slot), runs, "{text}: write {n}");
                     assert_ne!(case.before, Some(slot), "{text}: write {n}");
                     assert_eq!(Some(is), was(place(slot)), "{text}: write {n}");
                 }
@@ -211,7 +218,9 @@ fn hold(case: &Case, got: &Setup, images: &Images, text: &str) {
         }
         flash[write.range()].copy_from_slice(&whole);
         write.apply(&mut flash);
-        assert!(starts(&flash, images).is_some(), "{text}: nothing starts after write {n}");
+        // What starts after a write is what a cut in the next one leaves. After the last one something does.
+        let says = got.anchors.get(n + 1).is_none_or(Option::is_some);
+        assert_eq!(starts(&flash, images).is_some(), says, "{text}: after write {n}");
         if let Some(record) = record(&flash) {
             let there = &record.slots[usize::from(record.chosen)];
             assert!(!there.name.is_empty(), "{text}: after {n} the record names a slot without a firmware to start");
@@ -253,7 +262,8 @@ fn every_case(is_there: bool) -> String {
                         hold(&case, &got, &images, &text);
                         for (write, anchor) in writes(&got).iter().zip(&got.anchors) {
                             let needs_usb = matches!(write.part, Part::Loader | Part::Table);
-                            let anchor = format!("{:?} {}", anchor.standing, anchor.slot + 1);
+                            let anchor = anchor.map(|a| format!("{:?} {}", a.standing, a.slot + 1));
+                            let anchor = anchor.unwrap_or_else(|| "nothing".to_owned());
                             write!(lists, " {:?} [{}];", write.part, if needs_usb { "USB" } else { &anchor }).unwrap();
                         }
                         let kept_undone = case.is_undone && case.slots[1] == "whole" && !pair[1];
@@ -266,7 +276,7 @@ fn every_case(is_there: bool) -> String {
                         let one = pair.iter().zip(whole).filter(|(new, whole)| **new || *whole).count();
                         match why {
                             SetupRefusal::Install(InstallRefusal::NoFirmware) => {
-                                assert_eq!(whole, [false; 2], "{text}")
+                                assert_eq!((whole, pair), ([false; 2], [false; 2]), "{text}");
                             }
                             SetupRefusal::NothingToStart(_) => assert_eq!(one, 1, "{text}"),
                             SetupRefusal::NothingElse(slot) => {
@@ -298,12 +308,12 @@ fn as_written_down(file: &str, now: &str) {
 }
 
 #[test]
-fn something_whole_starts_after_every_write_on_a_reader_as_sold() {
+fn what_the_plan_says_starts_after_every_write_on_a_reader_as_sold() {
     as_written_down("setup_lists_sold.txt", &every_case(false));
 }
 
 #[test]
-fn something_whole_starts_after_every_write_with_inkswitch_there() {
+fn what_the_plan_says_starts_after_every_write_with_inkswitch_there() {
     as_written_down("setup_lists_there.txt", &every_case(true));
 }
 
@@ -586,7 +596,7 @@ fn a_firmware_that_was_not_seen_to_work_is_neither_kept_nor_named() {
         )
         .unwrap();
         assert_eq!(got.doubtful.first(), Some(&0));
-        assert!(got.doubtful.iter().all(|i| got.anchors[*i].slot == 0), "{:?}", got.doubtful);
+        assert!(got.doubtful.iter().all(|i| got.anchors[*i].is_some_and(|a| a.slot == 0)), "{:?}", got.doubtful);
         for write in writes(&got) {
             write.apply(&mut there);
             let names_it = record(&there).is_some_and(|r| r.chosen == 0) && there[FIRST..].starts_with(bad);
@@ -606,6 +616,10 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         (false, "otadata names slot 2; slot 1 empty; slot 2 whole", [false, true], 1),
         (true, "otadata names slot 2; slot 1 whole; slot 2 whole", [true, true], 1),
         (true, "otadata names slot 1; slot 1 whole; slot 2 empty", [false, true], 1),
+        (false, "otadata names slot 2; slot 1 damaged; slot 2 damaged", [true, true], 1),
+        (false, "otadata names slot 1; slot 1 damaged; slot 2 empty", [false, true], 1),
+        (true, "otadata names slot 1; slot 1 empty; slot 2 damaged", [true, true], 1),
+        (true, "otadata names nothing; slot 1 empty; slot 2 empty", [true, false], 0),
     ];
     for (is_there, text, pair, start) in cases {
         let case = case(&images, is_there, text);
@@ -686,7 +700,8 @@ fn without_a_word_what_starts_now_starts_afterwards() {
     }
 }
 
-/// With one new firmware nobody has to say which one starts: either one that was there does, or there is no list at all.
+/// With one new firmware nobody has to say which one starts: one that was there does, or the new one where none was, or there is no
+/// list at all.
 #[test]
 fn one_new_firmware_never_leaves_the_start_open() {
     let images = Images::new();
@@ -697,11 +712,72 @@ fn one_new_firmware_never_leaves_the_start_open() {
             match plan_without_start(&case, choices) {
                 Ok(got) => {
                     let standing = got.after.each_ref().map(|slot| slot.as_ref().map(|s| s.standing));
-                    assert_ne!(standing[usize::from(got.start)], Some(Standing::New), "{}", case.text);
+                    let is_new = standing[usize::from(got.start)] == Some(Standing::New);
+                    assert_eq!(is_new, !case.slots.contains(&"whole"), "{}", case.text);
                     let at_once = [Standing::Runs, Standing::Copied].map(|s| standing.contains(&Some(s)));
                     assert_ne!(at_once, [true, true], "{}", case.text);
                 }
                 Err(why) => assert_ne!(why, SetupRefusal::NoStart, "{}", case.text),
+            }
+        }
+    }
+}
+
+/// What did not start before is named nowhere, although the record knew both.
+#[test]
+fn a_damaged_firmware_that_stays_is_not_named() {
+    let images = Images::new();
+    let new = released(&images.0[2]);
+    let (_, mut flash) = installed([true, true], 1);
+    assert_eq!(record(&flash).unwrap().slots.map(|s| s.name), ["One", "Two"]);
+    for at in [FIRST, NEW_SECOND] {
+        flash[at + 0x1000] ^= 1;
+    }
+    let report = inside(&[profile()], "ESP32-S3", flash.clone());
+    for slot in [0, 1] {
+        let mut choices = [Choice::Keep(None); 2];
+        choices[slot] = Choice::New(&new, "Three");
+        let set_up = |start| {
+            let wish = Wish { choices, start };
+            plan(&profile(), &report, &backup(&flash), &built(), wish, Data { known: &[], rules: "" })
+        };
+        let other = u8::try_from(1 - slot).unwrap();
+        assert_eq!(set_up(Some(other)).unwrap_err(), SetupRefusal::NothingToStart(other));
+        let got = set_up(None).unwrap();
+        assert_eq!((usize::from(got.start), &got.broken[..], got.goes.len()), (slot, &[0, 1][..], 0));
+        assert_eq!(got.after[1 - slot], None);
+        let end = after(&flash, writes(&got));
+        let record = record(&end).unwrap();
+        assert_eq!((usize::from(record.chosen), record.slots[slot].name.as_str()), (slot, "Three"));
+        assert_eq!(record.slots[1 - slot].name, "");
+        assert_eq!(named(&end), u32::try_from(slot).ok());
+    }
+}
+
+/// Such an update can never say that it works, because it does not start. The end is on trial no more.
+#[test]
+fn an_update_on_trial_that_is_not_whole_stops_nothing_where_nothing_starts() {
+    let images = Images::new();
+    let new = [released(&images.0[2]), released(&images.0[3])];
+    for is_there in [false, true] {
+        for (slot, entries) in [(1, [Some((1, 2)), Some((2, 1))]), (0, [Some((3, 0)), Some((2, 2))])] {
+            let case = &mut case(&images, is_there, "otadata names nothing; slot 1 damaged; slot 2 empty");
+            for (at, (sequence, state)) in [OTADATA, OTADATA + 0x1000].into_iter().zip(entries.map(Option::unwrap)) {
+                case.flash[at..at + 32].copy_from_slice(&entry(sequence, state));
+            }
+            case.backup = backup(&case.flash);
+            let none = plan_without_start(case, [Choice::Keep(None); 2]);
+            assert_eq!(none.unwrap_err(), SetupRefusal::Install(InstallRefusal::NoFirmware));
+            for (pair, start) in [([true, false], 0), ([false, true], 1), ([true, true], 0), ([true, true], 1)] {
+                let files = [pair[0].then_some(&new[0]), pair[1].then_some(&new[1])];
+                let got = planned(case, files, start).unwrap();
+                let text = format!("on trial in {slot}, new {pair:?}, start {start}, inkswitch there: {is_there}");
+                hold(case, &got, &images, &text);
+                let end = after(&case.flash, writes(&got));
+                assert_eq!(named(&end), Some(u32::from(start)), "{text}");
+                let sequence = |at: usize| u32::from_le_bytes(end[at..at + 4].try_into().unwrap());
+                let last = [OTADATA, OTADATA + 0x1000].into_iter().max_by_key(|at| sequence(*at)).unwrap();
+                assert_eq!(end[last + 24..last + 28], [0xFF; 4], "{text}: on trial");
             }
         }
     }
