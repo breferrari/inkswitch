@@ -1,12 +1,15 @@
 ---
 id: ISW-98
 title: Go on after a cut from the page
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-29T22:10:01Z'
-updated_date: '2026-12-29T23:26:37Z'
+updated_date: '2026-12-31T11:05:13Z'
 field_updated_at:
   content: '2026-12-29T23:26:37.182Z'
+  status: '2026-12-31T11:05:13.063Z'
+  assignee: '2026-12-31T11:05:13.063Z'
 labels:
   - phase-5
   - US3
@@ -21,6 +24,9 @@ ordinal: 84000
 workflow_history:
   - at: '2026-12-29T22:10:04Z'
     status: To Do
+  - at: '2026-12-31T11:05:13Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
