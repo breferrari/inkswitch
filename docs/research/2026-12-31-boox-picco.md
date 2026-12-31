@@ -1,6 +1,6 @@
 # Whether the BOOX Picco can hold two firmwares
 
-On 2026-12-31. A note of facts, for ISW-130. It decides nothing. Nothing was tried on a reader, and nobody here has a Picco. No emulated Picco was used either. What was done here: sources were read at the commits named, and the maker's eight firmware files were fetched and read with scripts that only read. No file of the maker is in this repository, and the scripts are not.
+On 2026-12-31. A note of facts, for ISW-130. It decides nothing. Nothing was tried on a reader, and nobody here has a Picco. What was done here: sources were read at the commits named, the maker's eight firmware files were fetched and read with scripts that only read, and firmwares were started in an emulated Picco: see [what was seen there](#what-was-seen-in-the-emulator). An emulator shows how code behaves, not how a reader does. No file of the maker is in this repository, no picture of its screens, and the scripts are not.
 
 | Short | What |
 |---|---|
@@ -13,7 +13,8 @@ On 2026-12-31. A note of facts, for ISW-130. It decides nothing. Nothing was tri
 | `M` | The maker's list of firmwares, [`en-data.boox.com/api/firmware/nano/list`](https://en-data.boox.com/api/firmware/nano/list), and the eight files it links, each with the MD5 that the list gives |
 | `W` | The maker's page, [booxtiles.com/firmware](https://www.booxtiles.com/firmware): its script `assets/FirmwareFlashPage-CzwqACMa.js` and the English texts in `assets/index-BDqw6B_o.js`, as served on 2026-12-31 |
 | `E` | ESP-IDF v5.5.5: [the page on partition tables](https://github.com/espressif/esp-idf/blob/v5.5.5/docs/en/api-guides/partition-tables.rst), [`efuse_reg.h`](https://github.com/espressif/esp-idf/blob/v5.5.5/components/soc/esp32s3/register/soc/efuse_reg.h), [`rtc_cntl_reg.h`](https://github.com/espressif/esp-idf/blob/v5.5.5/components/soc/esp32s3/register/soc/rtc_cntl_reg.h) |
-| `G` | GitHub's lists of releases, for sizes and SHA-256: [CrossPoint](https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases), [CrossInk](https://api.github.com/repos/uxjulia/CrossInk/releases), [CrossPlay](https://api.github.com/repos/ma-r-s/crossplay/releases), [inx-pro](https://api.github.com/repos/obijuankenobiii/inx-pro/releases), [the fork that PiccoLoader starts](https://api.github.com/repos/dbenjaminb/crosspoint-reader-picco-ota/releases). These files were not fetched |
+| `G` | GitHub's lists of releases, for sizes and SHA-256: [CrossPoint](https://api.github.com/repos/crosspoint-reader/crosspoint-reader/releases), [CrossInk](https://api.github.com/repos/uxjulia/CrossInk/releases), [CrossPlay](https://api.github.com/repos/ma-r-s/crossplay/releases), [inx-pro](https://api.github.com/repos/obijuankenobiii/inx-pro/releases), [the fork that PiccoLoader starts](https://api.github.com/repos/dbenjaminb/crosspoint-reader-picco-ota/releases). Of these files two were fetched, for the emulator: CrossPoint 2.1.0 and CrossInk 2.1.0 for the Picco. Their SHA-256 are the ones of the lists |
+| `Q` | [eink-qemu 0.12.2](https://github.com/serialx/eink-qemu/releases/tag/0.12.2), an emulator of e-ink readers, and its `EINK-QEMU.md`. Its machine `picco` has the chip, 16 MB of flash, a panel with an SSD1677, the three keys, the touch chip TMA525C, a card, the clock chip and one charger |
 
 "Seen on a Picco" below means seen by the authors of `R` or `L` on their own readers, as they write it. This project saw none.
 
@@ -25,6 +26,7 @@ On 2026-12-31. A note of facts, for ISW-130. It decides nothing. Nothing was tri
 - **The maker publishes full packages since version 1.2.0.** Each holds the loader, the table, an empty `nvs`, `otadata`, the recovery app and the firmware. So the maker's loader and recovery app can be had from the maker. `R` says that the maker's downloads hold only the firmware: that is so for 1.1.1 and 1.0.5, the two it lists.
 - **No key is known to lead into download mode.** The way in is a reset over USB. How a Picco that hangs with its USB port closed is reached, nobody wrote down.
 - The Picco is sold with more than one touch chip, panel and charger chip, by `F`.
+- **In the emulator** the maker's loader starts a released CrossPoint and a released CrossInk from either of two slots inside the maker's app area, and so does this project's loader, with its menu. The maker's recovery app starts when no slot can. A full backup, written back with esptool, gives the same bytes and a flash that starts. That is the code, not a reader.
 
 ## The flash as sold
 
@@ -76,7 +78,7 @@ The others, from `G`:
 
 - **An app partition starts at a multiple of 0x10000.** Its size is a multiple of 4 KB. A size of 64 KB multiples is asked only with Secure Boot V1 (`E`, lines 220 to 222). Nothing asks where a slot ends.
 - **A firmware for this chip is not built for a place in the flash.** The loader maps it to the addresses that the image names. `L` runs the unchanged file of its fork at 0x100000 and at 0x820000, seen on one Picco. inkswitch moves a firmware by 256 KB on the X4 Pro, byte for byte ([what an install changes](../install-and-ways-back.md)).
-- A firmware finds its own partition by the address it runs from. Under a table of inkswitch each slot is a partition. Whether each of the firmwares above then runs was not tried. The maker's has checks of its own, below.
+- A firmware finds its own partition by the address it runs from. Under a table of inkswitch each slot is a partition. CrossPoint 2.1.0 and CrossInk 2.1.0 run so in the emulator, see below. The others were not tried. The maker's has checks of its own, below.
 - **The menu app and the record take 0x80000 together:** 0x7E000 and 0x2000, as on the X4 Pro. So one 64 KB block is the unit for all that follows.
 
 ## Which pairs fit
@@ -216,9 +218,113 @@ Beside the pins, by what inkswitch has today:
 - The X4 Pro has three keys for the menu. The Picco has Power, Up and Down, and the touch.
 - CrossPoint offers no update of its own on the Picco (`C`, `SettingsActivity.cpp`), and CrossPlay does not either (`Y`). Whether they would under a table with two slots was not read.
 
-## What has to be read from a real Picco first
+## What was seen in the emulator
 
-Each command below only reads. The first one restarts the reader into download mode, so close a book first. esptool loads a small program into the chip's memory to read faster: the flash stays as it is. `esptool` and `espefuse` are version 5.
+With `Q`, version 0.12.2, machine `picco`, on an Apple silicon Mac. Every run had no network, a card of 64 MB with FAT32, and a flash image of 16 MB put together for it: nothing was written to a reader. "Picture" means the panel of the emulator, saved and looked at. The log is the chip's own serial line and its USB console.
+
+**None of this was seen on a Picco.** The emulator has one kind of panel, one touch chip and one charger. Its flash names another maker than the one `L` read. It does not have the power latch as a reader has it, and no USB cable.
+
+The files: the maker's from `M`. CrossPoint 2.1.0, `crosspoint-2.1.0-picco.bin`, SHA-256 `197207c5…134f3f1d`. CrossInk 2.1.0, `firmware-picco-v2.1.0.bin`, SHA-256 `fbc61fea…a66bcb35`. Both hashes are the ones of `G`. This project's loader and menu app were built from this repository at 7296410, the menu app with a file of the Picco's pins that is not in the repository.
+
+### The maker's loader and its recovery app
+
+| Flash | Seen |
+|---|---|
+| The full package 1.4.0, the rest empty | The chip's ROM loads the maker's loader: `entry 0x403c8898`. Neither the loader nor the firmware writes a line. After about 60 seconds the panel is drawn. Picture: the maker's choice of a language |
+| The full package 1.3.0 | The same, after about 100 seconds. On its first start the firmware wrote to `nvs`, `otadata` and the first 8 KB of `spiffs` |
+| 1.4.0, `otadata` erased | The recovery app: `[RECOVERY] boot recovery partition`. Picture: "Restart", "Firmware Update", "Recovery v1.0". Nothing written |
+| 1.4.0, the app area erased | The recovery app: `app descriptor read failed`, `appBootable=0` |
+| 1.4.0, one byte of the firmware changed | The recovery app. So the loader checks the hash of the image, and falls back |
+| 1.4.0, Power and Up held from power-on | The maker's firmware starts, restarts the chip (`rst:0xc`), and the recovery app runs: `app partition ok ver=1.4.0+4157`, `appBootable=1`. So the hold is read by the firmware, here |
+| 1.4.0, Power and Up held for 12 seconds while it runs | A panel "Power Off". No restart |
+| 1.4.0, the app area and `safeboot` erased | The loader restarts without end: `rst:0x3 (RTC_SW_SYS_RST)`, some thousand times a second. Nothing is drawn. This run shows that a trial here can fail |
+
+The 60 seconds are the emulator's: by `Q` the maker's firmware waits that long there after a check that fails without a network.
+
+### One firmware, as released, at 0xE0000
+
+Behind the maker's loader, table and recovery app, in place of the maker's firmware.
+
+| Firmware | Seen |
+|---|---|
+| CrossPoint 2.1.0 | `[MAIN] Device: picco`, `[SD] SDMMC card mounted`, `[EPD] Picco panel DEPG0397`. Picture: its home screen |
+| CrossInk 2.1.0 | After a power-on: `Wake route: AfterUSBPower`, `returning to sleep`, nothing drawn. After a press of Power: `Wake route: PowerButton`, the card mounted. Picture: "What's New v2.1.0" |
+
+Each wrote to one block of `nvs`, at 0x9000, and to nothing else in 45 seconds.
+
+### Two slots inside the maker's app area
+
+The table for it: everything below 0xE0000 as sold, then `app0` at 0xE0000 and `app1` at 0x7D0000 with 0x6F0000 each, the menu app at 0xEC0000, its record at 0xF3E000, and `spiffs` and `coredump` where they are. The two firmwares are the released files, unchanged.
+
+| Loader | Table | Seen |
+|---|---|---|
+| The maker's | `safeboot` kept as the factory app, `otadata` names a slot | CrossPoint starts from the first slot and from the second, CrossInk from the second: the same lines and pictures as alone. **The maker's loader reads a table that is not its own** |
+| The maker's | the same, the named slot empty | It starts the other slot |
+| The maker's | the same, both slots empty | The recovery app: `running=0x00020000 boot=0x007d0000 appBootable=0` |
+| ESP-IDF 5.5.5 as released, the one `Q` brings | the same | CrossPoint starts from the second slot |
+| This project's | the same | `[boot] inkswitch loader: reset reason 1, by hand`, then the recovery app. This loader starts the factory app after a power-on, and here that is `safeboot` |
+| This project's | no entry for `safeboot`, the menu app as the factory app, but its place empty | `image at 0xec0000 has invalid magic byte`, then the slot that `otadata` names: CrossPoint and CrossInk, each from the second slot |
+| This project's | the same, with the menu app | Picture: "Choose a firmware", two entries. Up moves (`menu: at 0`), Power starts: `menu: start app0`, `reset reason 12, restart`, then CrossPoint. Left alone, it starts the last used one after 30 seconds |
+
+More from these runs:
+
+- **`nvs`, `spiffs` and the card are found** from either slot. CrossInk logs `spiffs offset=0xf50000 size=0x80000`. Both mount the card. Both write to the one `nvs`: they share it.
+- Neither firmware wrote to the table, to `otadata` or to the other slot in these runs. No update was started. By their sources both take the next slot for an update (`esp_ota_get_next_update_partition`), so under this table an update would go over the other firmware. inkswitch has an answer to that on the X4 Pro. It was not tried here.
+- Sleep and wake under this project's loader: Power held in CrossPoint gives its sleep screen, a press gives `rst:0x5 (DSLEEP)`, `reset reason 5, wake`, and CrossPoint again without the menu.
+- The menu app drew with the pins of `F` and the SSD1677 driver it has. It logs `no touch chip answers`: it has no driver for the TMA525C. The keys were enough.
+- This project's loader has 40 MHz in its header, the maker's 80 MHz. The emulator does not tell them apart.
+- The maker's firmware was not tried from a slot. Version 1.4.0 fits in none.
+
+### What can start from inside the app area
+
+- **This project's loader, put at 0xE0000, does not start:** the maker's loader goes to the recovery app. A loader is no app image.
+- **The menu app, put at 0xE0000, starts** behind the maker's loader and draws: `inkswitch boot menu`, `menu record: cannot be read`, `menu: shown`. Under the maker's table it has no record and no slots.
+- **It cannot hand over.** The menu app writes its choice to `otadata` and restarts, and the loader starts what is named (`menu/main/slots.c`, `menu_main.c`). The maker's loader knows one slot under its own table, the whole area from 0xE0000. An image at another place inside it is nothing it can be told to start.
+- So that way takes a loader of its own inside the app area, as `L` has it: an app image of at most 64 KB that copies a second loader into memory, which then reads a table or a state of its own. Nothing of that is in `bootloader/` or `menu/`. It was not built here.
+- A third way shows in the table above: **the maker's loader kept, and only the table changed.** It starts either slot by `otadata` and falls back to `safeboot`. It opens no menu by itself. The maker's page refuses its update then, as under any table not the maker's.
+
+### A backup through download mode
+
+The emulated chip was started in download mode, with esptool 5.7.0 on a socket of the same computer, as `tests/emulator/chip.py` does it.
+
+| Step | Seen |
+|---|---|
+| A flash in which the maker's 1.4.0 had run was read whole | 16,777,216 bytes, the same as the file behind the chip |
+| This project's loader, the table with two slots, `otadata`, CrossInk and CrossPoint were written | `Hash of data verified`. 11,027,180 bytes differ from the backup: the trial could have failed |
+| The backup was written back from 0 | The flash is the backup again, byte for byte |
+| That flash was started | The maker's firmware, as before the change |
+
+Times mean nothing here: the emulator was slow, and other work ran beside it.
+
+### A loader that restarts without end
+
+The emulator shows the loop on the serial line, and it shows that the chip in download mode reads and writes a flash whose content starts nothing: the table was read from such a one. **It cannot show the way in.** Its download mode is set when it starts, not by a reset over USB: a socket has no such lines. Whether esptool catches a Picco that restarts some thousand times a second is a question for a reader.
+
+## Still open in the emulator
+
+The work was stopped here. These the emulator can answer, and has not:
+
+- The maker's full package, written at 0 with esptool over a flash that holds two other firmwares: the same bytes, and does it start. The write was begun and stopped before its end. The package put into an empty flash by a script does start, see above.
+- The maker's full package 1.2.0. Only 1.3.0 and 1.4.0 were started.
+- An update that a firmware starts by itself, from the card or the network, under the table with two slots: where it writes, and what this project's loader does then.
+- CrossInk from the first slot under this project's loader, and the menu's touch, which needs a driver for the TMA525C first.
+- The installer of this project against the emulated Picco. It has no profile for it, and none was made.
+- CrossPlay and inx-pro. Neither was fetched.
+- A loader of its own inside the app area, as `L` has it. None was built.
+
+## What only a real Picco can show
+
+Nothing of this holds up the next step. It is one list, for the day a Picco is at hand.
+
+- **The eFuses:** that `SECURE_BOOT_EN`, `SPI_BOOT_CRYPT_CNT`, `DIS_DOWNLOAD_MODE`, `ENABLE_SECURITY_DOWNLOAD`, `DIS_USB_SERIAL_JTAG` and `DIS_USB_SERIAL_JTAG_DOWNLOAD_MODE` are all 0 on a Picco as sold today. `L` read one reader.
+- **The way into download mode:** by a reset over USB from each state, from a loader that restarts without end, and with which USB ids. The emulator has no cable.
+- **The power:** how long it stays before GPIO4 is high, and what a press of Power is to the chip, from off and from sleep. The emulator gave a power-on and a wake from sleep, as its model has them.
+- **The other kinds:** the panel SE0400NQW47, the touch chip FT6336U, the second charger. The emulator has one of each.
+- **The flash at speed:** a loader with 40 MHz or 80 MHz in its header, and how long a backup and a write take.
+- That a backup, written back, makes a Picco as it was, and that the maker's page takes it from there.
+- What is in a reader as sold beside the maker's package: `spiffs`, and the 128 KB behind 0xFE0000.
+
+The commands for it only read. The first one restarts the reader into download mode, so close a book first.
 
 ```sh
 esptool --port <port> --after no-reset flash-id
@@ -242,26 +348,4 @@ dd if=picco-1.bin bs=4096 skip=3920 count=128 | shasum -a 256   # spiffs
 dd if=picco-1.bin bs=4096 skip=4064 count=32 | xxd | head       # the 128 KB that no table names
 ```
 
-What is wanted from it:
-
-| Question | From |
-|---|---|
-| Are `SECURE_BOOT_EN`, `SPI_BOOT_CRYPT_CNT`, `DIS_DOWNLOAD_MODE`, `ENABLE_SECURITY_DOWNLOAD`, `DIS_USB_SERIAL_JTAG` and `DIS_USB_SERIAL_JTAG_DOWNLOAD_MODE` all off | `espefuse summary`, `get-security-info` |
-| Chip revision, maker and size of the flash, PSRAM | `flash-id` |
-| Do both reads give the same file | `shasum` |
-| Are the loader and the table the maker's | the two hashes |
-| Which versions of `safeboot` and of the firmware, and are their hashes right | `image-info` |
-| Is anything in `spiffs` and behind 0xFE0000 | the last two lines |
-| The USB ids while the maker's firmware runs, in the recovery screen, and in download mode | the computer's list of USB devices |
-| Which touch chip and which panel | not by a read alone. The log of a firmware of another project names both |
-
-One Picco answers for one Picco. `F` knows two touch chips, two kinds of panel and two chargers, so readers of more than one batch are needed.
-
-## What only a try can show
-
-- That a full backup, written back, makes a Picco as it was.
-- That the maker's full package, written at 0, starts.
-- That the menu app's panel and touch drivers work on both kinds.
-- How long the power stays before GPIO4 is high, and what a press of Power is to the chip.
-- What reaches a Picco whose software hangs.
-- Whether a firmware of another project runs from a slot that is not at 0xE0000, and whether the maker's does.
+One Picco answers for one Picco.
