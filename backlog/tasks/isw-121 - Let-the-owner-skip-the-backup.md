@@ -4,9 +4,9 @@ title: Let the owner skip the backup
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:34:11Z'
-updated_date: '2026-12-31T11:56:44Z'
+updated_date: '2026-12-31T12:59:14Z'
 field_updated_at:
-  content: '2026-12-31T11:56:44.342Z'
+  content: '2026-12-31T12:59:14.516Z'
 labels: []
 milestone: 002-web-installer
 dependencies:
@@ -35,4 +35,5 @@ Asked for by the maintainer on 2026-12-31, for somebody who builds a firmware an
 - [ ] #3 After a cut the same browser finishes the work from what it kept, on the emulated chip
 - [ ] #4 The command line has an option for the same, which its contract names
 - [ ] #5 The time of a write with and without a backup is written down
+- [ ] #6 The checkbox Skip the backup stands right above the main button, and is not inside anything that is folded
 <!-- AC:END -->

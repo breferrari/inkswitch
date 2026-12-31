@@ -4,9 +4,9 @@ title: Draw the reader from the shape of its model
 status: To Do
 assignee: []
 created_date: '2026-12-31T12:10:17Z'
-updated_date: '2026-12-31T12:21:14Z'
+updated_date: '2026-12-31T12:59:25Z'
 field_updated_at:
-  content: '2026-12-31T12:21:14.326Z'
+  content: '2026-12-31T12:59:25.989Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -35,7 +35,9 @@ In web/page/drawn-reader.js, web/style.css and the data of the models. The drawi
 - [ ] #4 The menu in the drawing fits each shape, also on a phone
 - [ ] #5 Every brand and model can be picked. One that doesn't work yet is drawn with its own shape, its screen says so, and the page doesn't go on and says why
 - [ ] #6 The drawn keys can be pressed, with a pointer and with the keyboard. Each says what it does in the boot menu, and one of a model that doesn't work yet says only its name
-- [ ] #7 The keys below the drawing show which key they stand for, and a pressed key goes in for a moment, unless the owner asks for less motion
+- [ ] #7 There are no other buttons for the keys than the drawn ones. A pressed key goes in for a moment, unless the owner asks for less motion
+- [ ] #8 The keys are outlined, stand out of the body, and fill when pointed at or pressed. The dots of the shadow are fainter than the outline, in light and dark
+- [ ] #9 A label on a marked key is small, stands outside the reader, and covers neither text nor the drawn screen
 <!-- AC:END -->
 
 ## Implementation Notes

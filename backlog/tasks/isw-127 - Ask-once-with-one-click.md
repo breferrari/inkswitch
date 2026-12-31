@@ -4,9 +4,9 @@ title: Ask once, with one click
 status: To Do
 assignee: []
 created_date: '2026-12-31T11:56:38Z'
-updated_date: '2026-12-31T11:56:42Z'
+updated_date: '2026-12-31T12:59:20Z'
 field_updated_at:
-  content: '2026-12-31T11:56:42.279Z'
+  content: '2026-12-31T12:59:20.301Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -35,4 +35,7 @@ In web/page/setting.js, web/page/setup.js and web/reader/gate.js. Names, what ch
 - [ ] #2 The gate opens once, for the list that was shown, as before
 - [ ] #3 The screen says that the books stay, what is removed, and that a backup comes first
 - [ ] #4 The end says how to open the boot menu another time
+- [ ] #5 Below the bar is a list of the steps of this run: a backup unless it is skipped, each firmware that is fetched, the write, the check
+- [ ] #6 The box of the current step fills in three patterns by its own progress. A finished one turns to the page colour for a moment and then is solid with a check mark in pixels, at once for who asks for less motion
+- [ ] #7 Everything that changes lists what is on the reader, what is written and what stays, and is folded
 <!-- AC:END -->
