@@ -3,6 +3,7 @@
 use toml::{Table as Toml, Value};
 
 use crate::profile::{string, wrong, ProfileError};
+use crate::shape::{self, Shape};
 
 /// One model of reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +16,8 @@ pub struct Model {
     pub support: Support,
     /// The brand's logo, if its owner gave one and its use was checked.
     pub logo: Option<Logo>,
+    /// How it looks from the front, if that is known.
+    pub shape: Option<Shape>,
 }
 
 /// Whether inkswitch works on a model.
@@ -126,7 +129,11 @@ fn read(table: &Toml) -> Result<Model, ProfileError> {
         let logo = logo.as_table().ok_or_else(|| bad("logo"))?;
         Ok(Logo { file: plain(logo, "file")?, from: plain(logo, "from")?, allowed_by: plain(logo, "allowed_by")? })
     });
-    Ok(Model { support, logo: logo.transpose()?, brand, name })
+    let shape = table.get("shape").map(|shape| {
+        let shape = shape.as_table().ok_or_else(|| bad("shape"))?;
+        shape::shape(shape).map_err(|e| bad(&e.to_string()))
+    });
+    Ok(Model { support, logo: logo.transpose()?, shape: shape.transpose()?, brand, name })
 }
 
 fn mixed_up(others: Option<&Vec<Value>>) -> Result<Vec<MixedUp>, ProfileError> {
