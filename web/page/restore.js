@@ -20,13 +20,13 @@ export function restore(session, saveFirst, back) {
   async function sorted(all) {
     if (all.length && !owner) {
       owner = check.owner();
-      if (owner) await ask(reader, owner);
+      if (owner) await ask(reader, owner).catch(() => {}); // a reader that is gone hides none of them
     }
     return all.map((one) => ({ ...one, isOther: owner?.is_another(one.description) === true }));
   }
 
   async function give(said, isNew = said === undefined) {
-    const all = await kept().then(sorted).catch(() => []); // a browser that keeps none still takes a file
+    const all = await sorted(await kept().catch(() => [])); // a browser that keeps none still takes a file
     const drop = async (id) => (await forget(id).catch(() => {}), give(undefined, false));
     show(drawGive(model, all, { pick: async (id) => look(await takeKept(id).catch(() => ({}))), forget: drop, take, back }, said), isNew);
   }
@@ -38,7 +38,7 @@ export function restore(session, saveFirst, back) {
     } catch (why) {
       return give(`This backup can't go to your reader: ${why.message}.`);
     }
-    return two.flash && !two.description && files.length === 1 ? alone(files[0].name, two.flash) : look(two);
+    return two.flash && !two.description && files.length === 1 ? alone(two.name, two.flash) : look(two);
   }
 
   function look({ flash, description }) {

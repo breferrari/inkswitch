@@ -6,7 +6,8 @@ use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::check::Question;
 
-/// The address of the connected reader. It is asked for only here, for a new backup and before a write, and is never given out.
+/// The address of the connected reader. It is asked for when a backup is made, when the kept ones are listed, and before a
+/// write. It is never given out.
 #[wasm_bindgen]
 pub struct Owner {
     words: [FuseRegister; 2],

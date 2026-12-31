@@ -4,7 +4,7 @@ Task ISW-126, 2026-12-31. One click makes the backup. The browser keeps it, and 
 
 ## In windows of real browsers
 
-Chromium 156.0.8078.159 and Firefox 162.0.2 on Debian, in the virtual machine of [P7](p7-browser-read.md). The page is that of commit 5cfac56, put together with `--trial`. The chip was made in software and stood in for the port, with a made flash of 16 MB. A script pressed the button of the page, so the browser had seen no click of a person when the download came.
+Chromium 156.0.8078.159 and Firefox 162.0.2 on Debian, in the virtual machine of [P7](p7-browser-read.md). The page is that of commit 5cfac56, put together with `--trial`. The chip was made in software and stood in for the port, with a made flash of 16 MB. A script pressed the button of the page, so the browser had seen no click of a person when the download came. Since then the page keeps a copy only in the build that can restore one. The other build hands out the same archive and keeps nothing.
 
 | Case | Chromium | Firefox |
 |---|---|---|
@@ -22,6 +22,7 @@ The archive was also opened with `unzip`, which compares the sums of both files.
 - A full storage, one that refuses, one that fails, and one that gives back other bytes: no backup, nothing left behind, and no download. Another try reads nothing from the reader again.
 - What a page left that was closed in the middle is no backup, and goes at the next look.
 - A second window that looks in the middle of a backup waits, and takes nothing away. Without the lock this test fails.
+- A reader that does not answer hides none of the kept backups.
 - A backup of another reader is in a group of its own, and can only be deleted.
 
 ## On the emulated chip

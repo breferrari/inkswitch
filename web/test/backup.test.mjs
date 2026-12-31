@@ -31,7 +31,7 @@ const click = (page, words) => page.press(`(b) => b.textContent === '${words}'`)
 const has = async (page, words, ms = 60000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 
 /** On the screen with the button that begins. */
-async function ready(chip, from = pages) {
+async function ready(chip, from = writing) {
   const page = await from.opened(chip, { releases: { "": [] }, more: LOOK });
   await page.end();
   await rename(page, 0, "Daily"); // a change that needs no file
@@ -54,11 +54,22 @@ test("one click makes the backup, keeps it, hands it out, and nothing leaves the
   assert.match(kept.description, /mac = "02:00:00:00:00:ab"/);
   assert.match(kept.description, /compared_with_chip_by_esptool = "esptool-js \d+\.\d+\.\d+"/);
   const end = await page.run(text);
-  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\.Nothing was written to your reader.*told it to restart/);
+  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\.Nothing was written to your reader.*still connected/);
   assert.doesNotMatch(end, /02:00|00:ab/, "the address is shown");
   await page.run("(window.taken = {}, [...document.querySelectorAll('#step a')].find((a) => a.textContent.endsWith('.zip')).click(), 0)");
   assert.deepEqual(Object.keys(await page.run("window.taken")), [name], "its name gives it again");
   assert.ok(chip.commands.slice(sent).some(({ op }) => op === 0x13), "the chip's own checksum");
+  harmless(chip, { backup: true });
+});
+
+test("the page that has no restore keeps nothing, and hands out the same file", async () => {
+  const chip = await reader(), page = await ready(chip, pages);
+  await click(page, "Change the names");
+  await has(page, "Your backup is saved");
+  const [out] = Object.values(await page.run("sums()"));
+  assert.equal(out.sum, SHA);
+  assert.deepEqual(await page.run("inside()"), []);
+  assert.match(await page.run(text), /so don't share it\.Nothing was written to your reader.*told it to restart/);
   harmless(chip, { backup: true });
 });
 
@@ -97,7 +108,7 @@ test("bytes that the chip does not have make no backup, and neither does a cable
 
 /** A page that can write, at its list of backups, with the one that it just made. */
 async function atList(chip) {
-  const page = await ready(chip, writing);
+  const page = await ready(chip);
   await click(page, "Change the names");
   await has(page, "Your backup is saved");
   await click(page, "Go on");
@@ -139,11 +150,22 @@ test("one of another reader is in a group of its own, with Delete alone", async 
   assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
 });
 
+test("a reader that doesn't answer hides no kept backup", async () => {
+  const chip = await reader(), page = await atList(chip);
+  await click(page, "Back");
+  chip.gone = true;
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
+  await page.run("(document.querySelector('#step .kept a').click(), 0)");
+  assert.ok(await page.until("!document.querySelector('#step .kept')", 30000), "it can still be deleted");
+});
+
 test("a flash without its description gets it again only if the reader still has the same", async () => {
-  for (const same of [true, false]) {
+  for (const [same, isPacked] of [[true, false], [true, true], [false, false]]) {
     const page = await atList(await reader());
     await page.run(`(async () => { const all = new Uint8Array(${FLASH.length}).fill(255); for (const [at, part] of ${JSON.stringify(parts(FLASH))}) all.set(Uint8Array.from(atob(part), (c) => c.charCodeAt(0)), at); all[0x9000] ^= ${same ? 0 : 1};
-      const files = new DataTransfer(), input = document.querySelector("#step input[type=file]"); files.items.add(new File([all], "old.bin")); input.files = files.files; input.dispatchEvent(new Event("change")); })()`);
+      const files = new DataTransfer(), input = document.querySelector("#step input[type=file]"); ${isPacked ? `const { packed } = await module("archive.js"), whole = new Blob(packed("old", all, "").parts); files.items.add(new File([whole], "renamed.zip"));` : `files.items.add(new File([all], "old.bin"));`} input.files = files.files; input.dispatchEvent(new Event("change")); })()`);
     if (!same) {
       assert.ok(await page.until(`/without its description, and it is not what is on your reader/.test(${text})`, 30000), await page.run(text));
       continue;

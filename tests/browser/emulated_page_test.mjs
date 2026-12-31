@@ -61,7 +61,7 @@ try {
       await giveOwn(tab, 1, described("new", "1.0"));
       await toBackup(tab, 600000);
       saved = await newest(tab);
-    });
+    }, { build: "build-untried" }); // the other build keeps none
   } finally { await end(); }
   assert.ok(readFileSync(file).equals(flash), "the flash of the chip was changed");
   assert.equal(saved.flash, createHash("sha256").update(flash).digest("hex"), "the saved bytes are not the chip's");

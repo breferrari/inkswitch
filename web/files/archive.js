@@ -47,6 +47,14 @@ export const isPacked = (bytes) => bytes.length > END_BYTES && new DataView(byte
 
 /** The files in an archive by their names, also in one that another tool packed again without compression. Throws if it is none that can be read. */
 export function unpacked(bytes) {
+  try {
+    return read(bytes);
+  } catch (error) {
+    throw error instanceof RangeError ? new Error("the archive is damaged") : error; // a place in it lies behind its end
+  }
+}
+
+function read(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), found = [];
   let end = bytes.length - END_BYTES;
   while (end >= 0 && view.getUint32(end, true) !== END) end--;

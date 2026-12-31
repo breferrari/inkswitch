@@ -26,10 +26,10 @@ const WHY = {
 
 export const drawNotKept = (kind, { retry, leave }) => [element("h1", {}, "The backup wasn't saved"), nothing(), element("p", {}, WHY[kind] ?? WHY.failed), actions(button("Try again", retry, "go"), button("Back", leave))];
 
-/** `give` hands the file out once more. */
-export const drawSaved = (name, give, rest) => [
+/** `give` hands the file out once more. `isKept`: whether the browser has it too. */
+export const drawSaved = (name, give, isKept, rest) => [
   element("h1", {}, "Your backup is saved"),
-  element("p", {}, "Your backup is ", quiet(name, give), " in your downloads. It holds your Wi-Fi passwords, so don't share it. This browser keeps a copy too, until you delete it."),
+  element("p", {}, "Your backup is ", quiet(name, give), ` in your downloads. It holds your Wi-Fi passwords, so don't share it.${isKept ? " This browser keeps a copy too, until you delete it." : ""}`),
   nothing(),
   ...rest,
 ];

@@ -29,6 +29,9 @@ test("the page takes its own back, and says no to one that is cut off or changed
   const [flash, told] = unpacked(bytes);
   assert.ok(FLASH.equals(flash.bytes) && Buffer.from(told.bytes).toString() === TOLD);
   assert.throws(() => unpacked(bytes.subarray(0, bytes.length - 30)), /cut off/);
+  const lost = bytes.slice();
+  lost.fill(0xff, lost.length - 6, lost.length - 2); // where the list begins
+  assert.throws(() => unpacked(lost), /the archive is damaged/);
   const changed = bytes.slice();
   changed[0x1000] ^= 1;
   assert.throws(() => unpacked(changed), /damaged/);

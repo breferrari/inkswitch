@@ -32,13 +32,13 @@ export async function save(session) {
   /** The page has the bytes, so another try needs no second read. */
   async function store() {
     try {
-      await keep(flash, description, { at: Date.now(), holds, name: base });
+      if (stays) await keep(flash, description, { at: Date.now(), holds, name: base }); // without a restore nobody could take or delete it
     } catch ({ kind }) {
       return show(drawNotKept(kind, { retry: store, leave: async () => show(drawStopped(told ?? (await leave()), again)) }));
     }
     const { name, parts } = packed(base, flash, description), give = () => download(name, parts);
     give();
-    return show(drawSaved(name, give, onward(told, told === null ? { flash, description, name } : null)));
+    return show(drawSaved(name, give, stays, onward(told, told === null ? { flash, description, name } : null)));
   }
 }
 
