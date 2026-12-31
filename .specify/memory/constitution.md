@@ -3,7 +3,7 @@ Sync Impact Report
 Version: 2.0.0 -> 3.0.0
 Principle III: the owner may skip the backup, each time by their own choice. Principle II: the way back to the state before a write is not promised then. The maintainer decided it on 2026-12-31
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
-Follow-up: ISW-121 brings the same choice to the command line, and with it FR-008 of specs/001-boot-menu and its contract installer-cli.md
+Follow-up: none. The command line keeps its backup, as FR-008 of specs/001-boot-menu has it
 -->
 
 # inkswitch Constitution
