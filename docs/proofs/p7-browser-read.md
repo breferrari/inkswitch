@@ -1,6 +1,6 @@
 # P7: read the whole flash in a browser
 
-Task ISW-11, 2026-12-29. The page reads all 16 MB of an emulated chip in Chromium and in Firefox, through the browser's own serial port, and every byte arrives. **No reader was read yet**: that try is open.
+Task ISW-11, 2026-12-29. The page reads all 16 MB of an emulated chip in Chromium and in Firefox, through the browser's own serial port, and every byte arrives. A reader was read [on 2026-12-31](#on-a-reader).
 
 The module that talks to the chip, `reader.js` with `guard.js`, was in `tests/browser` then. Since ISW-88 it is in [`web/reader`](../../web/reader), and the page here uses it from there.
 
@@ -43,8 +43,19 @@ Before that, the page ran once in Brave with a port made in the page. It found t
 **What this does not show.**
 
 - The restarts at the beginning and at the end. The port in software passes on no reset, and the emulated chip was in download mode from the start.
-- A real cable and the USB part of a real chip, with their timing. [Long reads in a browser have failed for owners of such readers](../../specs/001-boot-menu/research-installer-stack.md#3-a-16-mb-backup-in-a-browser). How long a real read takes.
+- A real cable and the USB part of a real chip, with their timing: see [below](#on-a-reader). [Long reads in a browser have failed for owners of such readers](../../specs/001-boot-menu/research-installer-stack.md#3-a-16-mb-backup-in-a-browser). How long a real read takes.
 - The serial code of a browser on macOS or Windows, where it is another one than on Linux.
+
+## On a reader
+
+2026-12-31, an Xteink X4 Pro with inkswitch and two firmwares, the same trial page at commit 7452083, Chrome for Testing 160.0.8195.19 on macOS. Nothing was written to it.
+
+| Packets | What was seen |
+|---|---|
+| 4096 bytes, the library's read | Broken three times in the first 256 KB, so it ended: a packet of 0xbf6 bytes, and two that never came to their end |
+| 256 bytes | All 16 MB, both MD5 the same, no piece read again. 73.9 s |
+
+The command line read the same reader over the same cable, and its file equals that of the 256-byte packets in every byte. Why bytes of the long packets are lost was not found out. No other size was tried, and no other browser or system. The page reads in packets of 256 bytes since then.
 
 ## What a web installer has to do itself
 

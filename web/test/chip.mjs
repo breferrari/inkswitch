@@ -9,9 +9,10 @@ const words = (...values) => Buffer.from(Uint32Array.from(values).buffer);
 const framed = (bytes) => Buffer.from([END, ...[...bytes].flatMap((byte) => (byte === END ? [ESCAPE, 0xdc] : byte === ESCAPE ? [ESCAPE, 0xdd] : [byte])), END]);
 
 export class Chip {
-  /** `registers` maps addresses to values. `refuses(op, data)` says no to a command, and `silent(op, data)` leaves it without an answer. */
-  constructor({ flash, registers = {}, flags = 0, chip = 9, id = 0x184020, refuses = () => false, silent = () => false }) {
-    Object.assign(this, { flash, flags, chip, id, refuses, silent, registers: new Map(Object.entries(registers).map(([at, value]) => [Number(at), value])) });
+  /** `registers` maps addresses to values. `refuses(op, data)` says no to a command, and `silent(op, data)` leaves it without an answer.
+   * `harm(bytes)` gives what arrives of a packet of a read. */
+  constructor({ flash, registers = {}, flags = 0, chip = 9, id = 0x184020, refuses = () => false, silent = () => false, harm = (bytes) => bytes }) {
+    Object.assign(this, { flash, flags, chip, id, refuses, silent, harm, registers: new Map(Object.entries(registers).map(([at, value]) => [Number(at), value])) });
     this.commands = []; // each command that came: { op, data }
     this.stub = false;
     this.waiting = Buffer.alloc(0);
@@ -62,7 +63,7 @@ export class Chip {
     } else if (op === 0x13) this.#answer(op, 0, createHash("md5").update(this.#range(data)).digest());
     else if (op === 0xd2 && this.stub) {
       this.#answer(op);
-      this.reading = { bytes: this.#range(data), sent: 0, told: 0, block: word(data, 8), ahead: word(data, 12) };
+      this.reading = { bytes: this.#range(data), sent: 0, told: 0, block: word(data, 8) };
       this.#more();
     } else this.#answer(op, 0, Buffer.alloc(0), [1, 5]);
   }
@@ -75,12 +76,13 @@ export class Chip {
     return this.registers.get(at) ?? 0;
   }
 
-  /** The stub sends some packets ahead, and goes on as the page says how much arrived. */
+  /** All packets of a piece go at once, and its MD5 when the page says that they arrived. The stub waits for a word on each: that would be slow here. */
   #more(packet) {
     const now = this.reading;
+    if (packet && packet.length !== 4) return void (this.reading = null); // so ends the stub a read that broke
     if (packet) now.told = word(packet, 0);
-    while (now.sent < now.bytes.length && now.sent - now.told < now.block * now.ahead) {
-      this.send(framed(now.bytes.subarray(now.sent, (now.sent += now.block))));
+    while (now.sent < now.bytes.length) {
+      this.send(this.harm(framed(now.bytes.subarray(now.sent, (now.sent += now.block)))));
     }
     if (now.told < now.bytes.length) return;
     this.reading = null;
