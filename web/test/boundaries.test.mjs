@@ -18,7 +18,11 @@ test("only the step of the backup writes files, and asks a folder for no list of
   assert.deepEqual(having(/createWritable|showDirectoryPicker/), ["files/folder.js"]);
   assert.deepEqual(having(/createObjectURL/), ["files/download.js"]);
   assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), []);
-  assert.deepEqual(having(/console\./), []);
+});
+
+test("only an error of the look at the reader goes to the console", () => {
+  assert.deepEqual(having(/console\./), ["page/main.js"]);
+  assert.deepEqual(readFileSync(new URL("../page/main.js", import.meta.url), "utf8").match(/console\..*/g), ["console.error(error);"]);
 });
 
 test("the page asks one other place, in one module, and nothing else leaves it", () => {

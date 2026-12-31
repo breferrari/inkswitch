@@ -104,7 +104,7 @@ function pick(all, drawn, rows) {
 const ask = () => navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF }] }).catch(() => null);
 
 /** What each stop of the rules is on the page. */
-const STOPS = { "no-answer": "unread", "lock-unread": "unread", damaged: "unread", locked: "locked", newer: "newer", "other-reader": "other", "other-model": "made" };
+const STOPS = { "no-answer": "unread", "lock-unread": "unread", unread: "unread", damaged: "repair", locked: "locked", newer: "newer", "other-reader": "other", "other-model": "made" };
 
 /** Looks at the reader, and leads to the screen with what is on it, or to what stands in the way. */
 async function connect(port, model, drawn, { again, retry }) {
@@ -125,11 +125,11 @@ async function connect(port, model, drawn, { again, retry }) {
     await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow);
     const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? () => writing.restore(session, saveFirst) : null);
-    const isPart = !found.stop && found.inkswitch === "partial";
+    const isPart = (!found.stop || found.stop === "damaged") && found.inkswitch === "partial";
     if (isPart || (found.stop && canRestore)) {
       // An earlier restore may have been cut off, and nobody can see that. So this reader is let go without a restart.
       session.leave = () => reader.close().then(() => false, () => false);
-      return await stop(isPart || found.stop === "damaged" ? "cut" : STOPS[found.stop], restore(null));
+      return await stop(isPart ? "cut" : STOPS[found.stop], restore(null));
     }
     if (found.stop) return await stop(STOPS[found.stop]);
     const overview = await lookCloser(reader, check, read), { slots } = overview;
@@ -157,7 +157,9 @@ async function connect(port, model, drawn, { again, retry }) {
     const toRestore = restore(() => go(null));
     const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), toRestore())), go });
     return draw();
-  } catch {
+  } catch (error) {
+    // The screen says the same for each cause, also for a mistake in the page. Only here can somebody find out which it was.
+    console.error(error);
     session.leave = () => reader.leave();
     return stop("unread");
   }

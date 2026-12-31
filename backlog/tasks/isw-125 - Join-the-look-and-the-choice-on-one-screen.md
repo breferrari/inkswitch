@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:20Z'
-updated_date: '2026-12-31T16:18:07Z'
+updated_date: '2026-12-31T16:32:49Z'
 field_updated_at:
   status: '2026-12-31T16:18:07.849Z'
   assignee: '2026-12-31T13:44:43.133Z'
-  content: '2026-12-31T16:17:59.145Z'
+  content: '2026-12-31T16:32:49.401Z'
 labels:
   - US3
 milestone: 002-web-installer
@@ -92,4 +92,6 @@ No version of inkswitch is released, and the record has had one format from the 
 Seen on 2026-12-31. Beside the mock by their pictures, in light, dark and at phone size: the choice, both boxes, the versions, one firmware, a damaged one, a slot that a cut left, nothing that starts, the lists that did not come, each file that does not go, equal names, and each screen that stops. The same, but for what is not built yet: Skip the backup (ISW-121), Everything that changes (ISW-127), the fetch (ISW-124). Not compared by a picture: the stock firmware that cannot stay, whose words are in choose.test.mjs. The criterion on a firmware that cannot be had went to ISW-124, which has it.
 
 On the emulated chip in Chromium: the page with the command line in 4 cases, the restore in 10, the set-up in 10. A second try at a late reader was seen with a made chip only.
+
+From the review of the pull request, on 2026-12-31. The maintainer said yes to a title of its own for a damaged table without parts of inkswitch, "Your reader needs a repair", and to the change of the contract. A flash that cannot be read is told from a damaged table. An error of the look at the reader goes to the console. In a build that cannot write, this screen and the one of a set-up that was cut off have no button for the restore yet.
 <!-- SECTION:NOTES:END -->

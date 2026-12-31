@@ -200,6 +200,7 @@ const SCREENS = {
   newer: () => stopped("Your reader has a newer inkswitch", p("This page is older and doesn't know it. Load the page again."), actions(button("Load it again", () => begin(), "go"))),
   cut: () => cut(60),
   cutelse: () => stopped("The set-up was cut off", p(b("Your reader may not start now, and that can be fixed.")), p("Restore the backup from before it."), actions(button("Restore a backup", () => restore(), "go"), button("Back", () => begin()))),
+  repair: () => stopped("Your reader needs a repair", p(b("Your reader may not start now, and that can be fixed.")), p("Restore a backup of it."), actions(button("Restore a backup", () => restore(), "go"), button("Back", () => begin()))),
   trial: () => stopped("An update isn't finished", p("Unplug your reader and let it start once. Then connect it again."), actions(start())),
   changed: () => stopped("Your reader has changed", p(b("Nothing was written to it.")), p("It is not as the page saw it before."), actions(button("Look again", () => look(), "go"))),
 };
