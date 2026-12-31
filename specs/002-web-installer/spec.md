@@ -118,7 +118,7 @@ The reader has an older inkswitch than the page. The page says so and offers the
 **During and after a write**
 
 - **FR-010**: Each write MUST be compared with the reader's own checksum. After a failure the page MUST stop, say what state the reader is in, and say what to do next. If nothing was written it MUST say that.
-- **FR-011**: A cut MUST leave a reader that starts a whole firmware or the boot menu by itself, at each point except while the loader or the table is written. Those writes MUST be as few and as short as they can be. A cut in them MUST be repaired by the page over USB, which rests on an open question below, but for another browser after a skipped backup (FR-012), and the page MUST say before the yes that this moment exists.
+- **FR-011**: A cut MUST leave a reader that starts a whole firmware or the boot menu by itself, at each point except while the loader or the table is written. On a reader on which no firmware started before, this holds from the first new firmware that can start on, and the list MUST say until when none does. Those writes MUST be as few and as short as they can be. A cut in them MUST be repaired by the page over USB, which rests on an open question below, but for another browser after a skipped backup (FR-012), and the page MUST say before the yes that this moment exists.
 - **FR-012**: After a cut, a new visit with the same backup MUST be able to finish or undo the work. How far the work came MUST be read from the reader, and never from what the page remembers. The page compares the reader with the backup and the firmwares. In the same browser it takes those that it kept, and asks for no file. After a skipped backup only the same browser can finish the work, from the firmwares and the list of writes that it kept, and nothing can undo it.
 - **FR-013**: The settings that firmwares keep in the small parts of the flash MUST stay as they are. The page MUST NOT erase them. A firmware may still change what another one keeps there.
 - **FR-014**: At the end the page MUST say how to restart the reader by hand, whether or not it was told to restart.
@@ -195,6 +195,7 @@ On 2026-12-31, after the maintainer used the page on their reader. Handling file
 - **FR-008:** the yes of the page was typed. Now it is a click. The command line keeps its typed yes.
 - **FR-011 and FR-012:** after a cut the owner gave the files again. Now the page has them. After a skipped backup no other browser can go on.
 - **FR-027:** a model without support could not be picked. Now it can, to look at it, and the page says why it does not go on.
+- **FR-011, for a reader on which nothing starts:** it was refused. Now a new firmware can come, and the rule for a cut begins with the first one that can start.
 - **FR-025:** another browser named the command line. Now it says where the page works, and gives the link to take along.
 - **FR-030:** the backup was two files. Now it may be one.
 - **FR-013, FR-020 and FR-031:** before the yes, the page said what is known of settings that two firmwares share, and which version ran only in the emulator. It was also to say what the relay sees. The maintainer took these out: the [mock](mock/README.md) does not have them.

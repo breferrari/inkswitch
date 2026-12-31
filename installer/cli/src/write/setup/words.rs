@@ -88,6 +88,7 @@ pub(super) fn explain(told: &Told, begin: usize, unsaved: &[Held], out: &mut dyn
         writeln!(out, "If it is cut off in the last step, the partition table, the reader does not start.")?;
         writeln!(out, "Then it needs USB: go one of the ways back below.")?;
     }
+    nothing(setup, out)?;
     doubtful(setup, out)?;
     writeln!(out, "Whenever you want the reader as it was before this, this is the way:")?;
     back(told.port, told.profile, &told.ready.own.place, out)?;
@@ -135,6 +136,7 @@ fn starts(told: &Told, out: &mut dyn Write) -> io::Result<()> {
     if told.ready.start.is_none() {
         let why = match after.standing {
             Standing::Runs | Standing::Copied => "it is the one that starts now",
+            Standing::New => "it is the only one",
             _ => "it is the one that stays",
         };
         writeln!(out, "  You named none with --start, so inkswitch took it: {why}.")?;
@@ -163,6 +165,21 @@ fn goes(setup: &Setup, begin: usize, unsaved: &[Held], out: &mut dyn Write) -> i
         writeln!(out, "  No backup has that one, so keep its file if you want it again.")?;
     }
     Ok(())
+}
+
+/// The first writes on a reader on which nothing starts.
+fn nothing(setup: &Setup, out: &mut dyn Write) -> io::Result<()> {
+    let last = setup.anchors.iter().take_while(|anchor| anchor.is_none()).count();
+    if last == 0 {
+        return Ok(());
+    }
+    let steps = if last == 1 { "step 1".to_owned() } else { format!("steps 1 to {last}") };
+    writeln!(
+        out,
+        "No firmware on this reader starts now. If it is cut off in {steps} of {}, none does yet.",
+        setup.steps.count()
+    )?;
+    writeln!(out, "Then run the same command again over USB.")
 }
 
 /// The writes in which a cut lets a firmware start that was not seen to work with the menu.

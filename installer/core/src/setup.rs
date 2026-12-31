@@ -52,7 +52,7 @@ pub struct Wish<'a> {
     /// For each slot.
     pub choices: [Choice<'a>; 2],
     /// The slot that starts in the end, 0 or 1. `None` takes the firmware that starts now, wherever it ends up, or else the
-    /// other one that is kept. Where both are new, one has to be named.
+    /// other one that is kept, or else the only one that there is. Where both are new, one has to be named.
     pub start: Option<u8>,
 }
 
@@ -93,8 +93,9 @@ pub struct Setup {
     pub broken: Vec<u8>,
     /// The slot that starts in the end, 0 or 1.
     pub start: u8,
-    /// What starts if the write with the same number is cut. A cut in the loader or the table needs USB.
-    pub anchors: Vec<Anchor>,
+    /// What starts if the write with the same number is cut. A cut in the loader or the table needs USB. `None` where no
+    /// firmware starts: only on a reader on which none did before, and only in the first writes.
+    pub anchors: Vec<Option<Anchor>>,
     /// The writes, by their number from 0 on, that leave a firmware to inkswitch's loader which was not seen to work there. It
     /// is whole and it starts, but its owner may need the backup over USB.
     pub doubtful: Vec<usize>,
@@ -152,19 +153,19 @@ pub fn plan(
     } else {
         sold(profile, reader, backup, data.rules)?
     };
-    if let Some(slot) = otadata.slot().filter(|_| otadata.on_trial()) {
-        return Err(InstallRefusal::OnTrial(slot).into());
-    }
     let There { now, broken, record } = there;
     let is_whole = |slot: &u8| now.get(usize::from(*slot)).is_some_and(Option::is_some);
-    let runs = otadata
-        .slot()
-        .filter(is_whole)
-        .or_else(|| [0, 1].into_iter().find(is_whole))
-        .ok_or(InstallRefusal::NoFirmware)?;
+    let runs = otadata.slot().filter(is_whole).or_else(|| [0, 1].into_iter().find(is_whole));
+    let Wish { mut choices, start } = wish;
+    if runs.is_none() && !choices.iter().any(|choice| matches!(choice, Choice::New(..))) {
+        return Err(InstallRefusal::NoFirmware.into());
+    }
+    // Where nothing starts, no trial ends.
+    if let Some(slot) = otadata.slot().filter(|_| runs.is_some() && otadata.on_trial()) {
+        return Err(InstallRefusal::OnTrial(slot).into());
+    }
 
     // A new firmware that is there already is one to keep, under its new name.
-    let Wish { mut choices, start } = wish;
     for (choice, now) in choices.iter_mut().zip(&now) {
         if let Choice::New(released, name) = *choice {
             if now.as_ref().is_some_and(|n| n.bytes == released.bytes()) {
@@ -174,7 +175,7 @@ pub fn plan(
     }
     let names = names_of(choices, &now, is_there)?;
     let standing = [0, 1].map(|slot| match otadata.before() {
-        _ if slot == runs => Standing::Runs,
+        _ if Some(slot) == runs => Standing::Runs,
         Some(before) if before == slot => Standing::Before,
         _ => Standing::Unnamed,
     });
@@ -210,9 +211,12 @@ pub fn plan(
             Some(n) => Identity { name: names[slot].clone(), version: String::new(), sha256: n.carried },
             None => Identity::default(),
         };
-        let blank = blank(runs, [identity(0), identity(1)]);
+        let blank = blank(runs.unwrap_or_default(), [identity(0), identity(1)]);
         let has_none = record.is_none();
         let (sector, mut kept) = record.unwrap_or((1, blank));
+        if runs.is_none() {
+            kept.slots = Default::default(); // it may name what does not start any more
+        }
         let mut renamed = false;
         for (slot, is) in kept.slots.iter_mut().enumerate() {
             let is_kept =
@@ -227,8 +231,10 @@ pub fn plan(
         let list = List { places: &places, otadata, record: Some((sector, kept)), writes: Vec::new() };
         let mut order = Order::new(list, [whole(0), whole(1)], runs);
         order.unnamed = unnamed;
-        // The slot that does not start first: then what is new in it can be the anchor for the other one.
-        for slot in [1 - runs, runs] {
+        // The slot that does not start first: then what is new in it can be the anchor for the other one. Where nothing starts,
+        // the one that shall.
+        let last = runs.unwrap_or(u8::from(start != Some(1)));
+        for slot in [1 - last, last] {
             if let Some(new) = new(usize::from(slot)) {
                 order.put(slot, &new).map_err(stuck)?;
                 renamed = false;
@@ -288,28 +294,34 @@ pub fn plan(
     // Until our loader is there, it starts as it always did.
     let ours_from = order.list.writes.iter().position(|w| w.part == Part::Loader).map_or(0, |at| at + 1);
     let is_doubtful = |a: &Anchor| {
-        a.standing != Standing::New
-            && unnamed.get(usize::from(if a.standing == Standing::Copied { runs } else { a.slot })) == Some(&true)
+        let from = if a.standing == Standing::Copied { runs } else { Some(a.slot) };
+        a.standing != Standing::New && from.is_some_and(|slot| unnamed.get(usize::from(slot)) == Some(&true))
     };
+    let is_doubtful = |a: &Option<Anchor>| a.as_ref().is_some_and(is_doubtful);
     let doubtful = (0..).zip(&anchors).filter(|(i, a)| *i >= ours_from && is_doubtful(a)).map(|(i, _)| i).collect();
-    let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?;
+    let nothing_until = anchors.iter().take_while(|a| a.is_none()).count();
+    let steps = steps(profile, &places, order.list.writes, is_there).ok_or_else(refused)?.nothing_until(nothing_until);
     Ok(Setup { after, goes, broken, start, anchors, doubtful, originals, apart, pair, steps })
 }
 
-/// The slot of the firmware that starts now, or else of another one that was there. `None` if both are new. A list never ends with the
-/// one that starts now both in its place and copied: it is copied only from the second slot, and that is empty or gets a new one then.
+/// The slot of the firmware that starts now, or else of another one that was there, or else of the only one. `None` if both are
+/// new. A list never ends with the one that starts now both in its place and copied: it is copied only from the second slot, and
+/// that is empty or gets a new one then.
 fn still_there(order: &Order) -> Option<u8> {
     let find = |is: fn(Standing) -> bool| {
         (0u8..).zip(&order.slots).find(|(_, w)| w.as_ref().is_some_and(|w| is(w.standing))).map(|(slot, _)| slot)
     };
-    find(|s| matches!(s, Standing::Runs | Standing::Copied)).or_else(|| find(|s| s != Standing::New))
+    let is_one = order.slots.iter().flatten().count() == 1;
+    find(|s| matches!(s, Standing::Runs | Standing::Copied))
+        .or_else(|| find(|s| s != Standing::New))
+        .or_else(|| find(|_| true).filter(|_| is_one))
 }
 
 /// Refuses what may not be kept, not start after a cut, or not come.
 fn may_run(
     order: &Order,
     now: &[Option<Now>; 2],
-    runs: u8,
+    runs: Option<u8>,
     choices: [Choice; 2],
     model: &str,
     known: &[Known],
@@ -318,14 +330,16 @@ fn may_run(
     let old = |anchor: Anchor| {
         let slot = match anchor.standing {
             Standing::New => return None,
-            Standing::Copied => runs,
+            Standing::Copied => runs?,
             _ => anchor.slot,
         };
         Some((slot, now.get(usize::from(slot))?.as_ref()?))
     };
     let kept = (0u8..).zip(&order.slots).filter_map(|(slot, w)| Some(Anchor { slot, standing: w.as_ref()?.standing }));
     let kept: Vec<Anchor> = kept.collect();
-    if let Some((slot, _)) = kept.iter().chain(&order.anchors).filter_map(|a| old(*a)).find(|(_, n)| n.undone) {
+    if let Some((slot, _)) =
+        kept.iter().chain(order.anchors.iter().flatten()).filter_map(|a| old(*a)).find(|(_, n)| n.undone)
+    {
         return Err(SetupRefusal::Undone(slot));
     }
     for (slot, now) in kept.iter().chain(&order.recorded).filter_map(|a| old(*a)) {

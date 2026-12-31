@@ -2,7 +2,7 @@
 // Removes the worktree and the local branch of every task whose pull request is merged.
 // --dry-run only shows what it would do. Anything that may exist nowhere else stays, for a person to decide.
 const { execFileSync } = require('node:child_process')
-const { existsSync } = require('node:fs')
+const { existsSync, readdirSync } = require('node:fs')
 const { join } = require('node:path')
 
 const args = process.argv.slice(2), dry = args.includes('--dry-run')
@@ -32,10 +32,15 @@ const branches = git('for-each-ref', '--format=%(refname:lstrip=2) %(objectname)
 // What would be lost with this folder. `git worktree remove` deletes ignored files without asking, so they count too.
 // The exceptions: Spec Kit's note of the feature it works on, and what a build makes again.
 // Add a line of `git status --porcelain --ignored` for each build folder, such as '!! target/'.
-const spare = ['!! .specify/feature.json', '!! bootloader/build/', '!! menu/build/', '!! common/build/', '!! installer/target/', '!! tests/emulator/app/build/', '!! tests/emulator/__pycache__/']
+const spare = ['!! .specify/feature.json', '!! bootloader/build/', '!! menu/build/', '!! common/build/', '!! installer/target/', '!! tests/emulator/app/build/', '!! tests/emulator/build/', '!! tests/emulator/__pycache__/',
+  '!! tests/browser/node_modules/', '!! web/build/', '!! web/build-untried/', '!! web/build-soon/', '!! web/node_modules/']
+const isSpare = line => spare.includes(line) || /^!! (.*\/)?\.DS_Store$/.test(line) // the Finder's note of a folder
+// What a failed run of the emulator's scripts left. A rare failure may never come again.
+const FAILED = 'tests/emulator/build/failed'
+const failures = path => existsSync(join(path, FAILED)) && readdirSync(join(path, FAILED)).length ? [`${FAILED} (what a failed run left)`] : []
 const files = path => [
   ...git('-C', path, 'status', '--porcelain', '-z', '--untracked-files=all', '--ignored=matching', '--ignore-submodules=none', '--no-renames')
-    .split('\0').filter(l => l && !spare.includes(l)).map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
+    .split('\0').filter(l => l && !isSpare(l)).map(l => l.slice(3) + (l.startsWith('!!') ? ' (ignored)' : '')),
   // Git was told not to look at these, so status says nothing about them.
   ...git('-C', path, 'ls-files', '-v', '-z').split('\0').filter(l => /^[a-zS]/.test(l)).map(l => `${l.slice(2)} (hidden from git status)`),
 ]
@@ -46,7 +51,7 @@ const linked = path => links(path).filter(l => existsSync(join(path, l, '.git'))
   return [...files(inside), ...linked(inside), ...git('-C', inside, 'log', '--format=%h %s', 'HEAD', '--branches', '--not', '--remotes').split('\n'),
     ...git('-C', inside, 'stash', 'list').split('\n')].filter(Boolean).map(what => `${l}: ${what}`)
 })
-const inIt = path => [...files(path), ...linked(path)]
+const inIt = path => [...files(path), ...failures(path), ...linked(path)]
 // The local copy may only be behind, when the last commits came from another clone. GitHub keeps the head of a merged pull request.
 const behind = (tip, pull) => {
   try {

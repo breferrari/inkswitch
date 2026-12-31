@@ -32,20 +32,20 @@ otadata names nothing; slot 1 damaged; slot 2 whole; new and new, start 1: Firmw
 otadata names nothing; slot 1 damaged; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [New 1]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names nothing; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names nothing; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names nothing; slot 1 damaged; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names nothing; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names nothing; slot 1 damaged; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names nothing; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names nothing; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names nothing; slot 1 damaged; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names nothing; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names nothing; slot 1 damaged; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 damaged; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names nothing; slot 1 empty; slot 2 whole; keep and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Copied 1]; Menu [Copied 1]; Record [Copied 1]; Loader [USB]; Table [USB];
 otadata names nothing; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names nothing; slot 1 empty; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [New 1]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -56,20 +56,20 @@ otadata names nothing; slot 1 empty; slot 2 whole; new and new, start 1: Firmwar
 otadata names nothing; slot 1 empty; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [New 1]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names nothing; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names nothing; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names nothing; slot 1 empty; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names nothing; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names nothing; slot 1 empty; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names nothing; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names nothing; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names nothing; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names nothing; slot 1 empty; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names nothing; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names nothing; slot 1 empty; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names nothing; slot 1 empty; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 whole; slot 2 whole; keep and keep, start 1: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB];
 otadata names slot 1; slot 1 whole; slot 2 whole; keep and keep, start 2: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB]; Choice(1) [Runs 1]; Record [Unnamed 2];
 otadata names slot 1; slot 1 whole; slot 2 whole; new and keep, start 1: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB]; Choice(1) [Runs 1]; Record [Unnamed 2]; Firmware(0) [Unnamed 2]; Record [Unnamed 2]; Choice(0) [Unnamed 2]; Record [New 1];
@@ -104,20 +104,20 @@ otadata names slot 1; slot 1 damaged; slot 2 whole; new and new, start 1: Firmwa
 otadata names slot 1; slot 1 damaged; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1; slot 1 damaged; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1; slot 1 damaged; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 damaged; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 empty; slot 2 whole; keep and keep, start 1: Firmware(0) [Runs 2]; Menu [Copied 1]; Record [Copied 1]; Loader [USB]; Table [USB];
 otadata names slot 1; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names slot 1; slot 1 empty; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -128,20 +128,20 @@ otadata names slot 1; slot 1 empty; slot 2 whole; new and new, start 1: Firmware
 otadata names slot 1; slot 1 empty; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1; slot 1 empty; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1; slot 1 empty; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1; slot 1 empty; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1; slot 1 empty; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1; slot 1 empty; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 whole; slot 2 whole; keep and keep, start 1: Choice(0) [Runs 2]; Firmware(1) [Unnamed 1]; Menu [Unnamed 1]; Record [Unnamed 1]; Loader [USB]; Table [USB];
 otadata names slot 2; slot 1 whole; slot 2 whole; keep and keep, start 2: Choice(0) [Runs 2]; Firmware(1) [Unnamed 1]; Menu [Unnamed 1]; Record [Unnamed 1]; Loader [USB]; Table [USB]; Choice(1) [Unnamed 1]; Record [Runs 2];
 otadata names slot 2; slot 1 whole; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -176,20 +176,20 @@ otadata names slot 2; slot 1 damaged; slot 2 whole; new and new, start 1: Firmwa
 otadata names slot 2; slot 1 damaged; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2; slot 1 damaged; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2; slot 1 damaged; slot 2 empty; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 damaged; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 empty; slot 2 whole; keep and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Menu [Copied 1]; Record [Copied 1]; Loader [USB]; Table [USB];
 otadata names slot 2; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names slot 2; slot 1 empty; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -200,20 +200,20 @@ otadata names slot 2; slot 1 empty; slot 2 whole; new and new, start 1: Firmware
 otadata names slot 2; slot 1 empty; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2; slot 1 empty; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2; slot 1 empty; slot 2 damaged; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2; slot 1 empty; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2; slot 1 empty; slot 2 empty; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2; slot 1 empty; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 whole; slot 2 whole; keep and keep, start 1: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB];
 otadata names slot 1, before it slot 2; slot 1 whole; slot 2 whole; keep and keep, start 2: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB]; Choice(1) [Runs 1]; Record [Before 2];
 otadata names slot 1, before it slot 2; slot 1 whole; slot 2 whole; new and keep, start 1: Firmware(1) [Runs 1]; Menu [Runs 1]; Record [Runs 1]; Loader [USB]; Table [USB]; Choice(1) [Runs 1]; Record [Before 2]; Firmware(0) [Before 2]; Record [Before 2]; Choice(0) [Before 2]; Record [New 1];
@@ -248,20 +248,20 @@ otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 whole; new and ne
 otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 damaged; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 whole; keep and keep, start 1: Firmware(0) [Runs 2]; Menu [Copied 1]; Record [Copied 1]; Loader [USB]; Table [USB];
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -272,20 +272,20 @@ otadata names slot 1, before it slot 2; slot 1 empty; slot 2 whole; new and new,
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, before it slot 2; slot 1 empty; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 whole; slot 2 whole; keep and keep, start 1: Choice(0) [Runs 2]; Firmware(1) [Before 1]; Menu [Before 1]; Record [Before 1]; Loader [USB]; Table [USB];
 otadata names slot 2, before it slot 1; slot 1 whole; slot 2 whole; keep and keep, start 2: Choice(0) [Runs 2]; Firmware(1) [Before 1]; Menu [Before 1]; Record [Before 1]; Loader [USB]; Table [USB]; Choice(1) [Before 1]; Record [Runs 2];
 otadata names slot 2, before it slot 1; slot 1 whole; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -320,20 +320,20 @@ otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 whole; new and ne
 otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 damaged; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 whole; keep and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Menu [Copied 1]; Record [Copied 1]; Loader [USB]; Table [USB];
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 whole; new and keep, start 1: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
@@ -344,20 +344,20 @@ otadata names slot 2, before it slot 1; slot 1 empty; slot 2 whole; new and new,
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 whole; new and new, start 2: Firmware(0) [Runs 2]; Choice(0) [Runs 2]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 damaged; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and keep, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; keep and new, start 2: Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and new, start 1: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 2, before it slot 1; slot 1 empty; slot 2 empty; new and new, start 2: Choice(0) [nothing]; Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, and slot 2 was undone; slot 1 whole; slot 2 whole; keep and keep, start 1: refused, Undone(1)
 otadata names slot 1, and slot 2 was undone; slot 1 whole; slot 2 whole; keep and keep, start 2: refused, Undone(1)
 otadata names slot 1, and slot 2 was undone; slot 1 whole; slot 2 whole; new and keep, start 1: refused, Undone(1)
@@ -392,20 +392,20 @@ otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 whole; new a
 otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 whole; new and new, start 2: refused, Undone(1)
 otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 damaged; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 whole; keep and keep, start 1: refused, Undone(1)
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 whole; keep and keep, start 2: refused, NothingToStart(1)
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 whole; new and keep, start 1: refused, Undone(1)
@@ -416,17 +416,17 @@ otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 whole; new and
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 whole; new and new, start 2: refused, Undone(1)
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 damaged; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and keep, start 1: refused, Install(NoFirmware)
 otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and keep, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and keep, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and new, start 2: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and new, start 1: refused, Install(NoFirmware)
-otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and new, start 2: refused, Install(NoFirmware)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and keep, start 1: Firmware(0) [nothing]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and keep, start 2: refused, NothingToStart(1)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and new, start 1: refused, NothingToStart(0)
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; keep and new, start 2: Choice(1) [nothing]; Firmware(1) [nothing]; Menu [nothing]; Record [nothing]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and new, start 1: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB];
+otadata names slot 1, and slot 2 was undone; slot 1 empty; slot 2 empty; new and new, start 2: Firmware(0) [nothing]; Firmware(1) [New 1]; Menu [New 1]; Record [New 1]; Loader [USB]; Table [USB]; Choice(1) [New 1]; Record [New 2];
