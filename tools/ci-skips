@@ -9,7 +9,7 @@ const TEXTS = ['docs/research/', 'backlog/', '.specify/', '.claude/', 'README.md
 const NOT_READ = {
   // Its tests read installer/, profiles/, common/testdata/, and the proofs that profiles/releases.toml names, which are in docs/ and specs/.
   // The page is made from it, and not the other way round.
-  installer: [...TEXTS, 'web/', 'tests/browser/'],
+  installer: [...TEXTS, 'web/', 'relay/', 'tests/browser/'],
   // The loader, the menu app, and the page that carries them.
   page: [...TEXTS, 'docs/', 'specs/'],
 }

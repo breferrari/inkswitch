@@ -1,0 +1,24 @@
+# How Cloudflare is to run the relay. Nobody deployed it. `node relay/build.mjs` makes what "main" names.
+# It has no address: without "routes" and with "workers_dev" off nothing reaches it. Whoever puts it online adds the address.
+name = "inkswitch-relay"
+main = "build/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+
+# A new Worker logs each request, with its address and headers, unless this says no.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+persist = false
+
+[observability.traces]
+enabled = false
+persist = false
+
+[observability.issues]
+enabled = false

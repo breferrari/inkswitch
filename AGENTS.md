@@ -109,6 +109,7 @@ node --test tools/ci-skips.test.mjs                    # after a change to tools
 (cd web && npm ci --ignore-scripts)                    # once in each worktree: the one package of the page
 node web/build.mjs && node web/build.mjs --untried --to web/build-untried && node --test web/test/*.test.mjs   # after a change to web/ or installer/web. It takes the loader and the menu app that are built, if they are of this tree, and wasm-bindgen of the version it names. BROWSER names the browser: a Chromium, then a Firefox. web/serve.mjs serves the page. The second build can write to a reader, and is never public
 node web/soon.mjs                                      # the page that says that the installer is coming, into web/build-soon. The workflow `publish` puts it online
+node --test relay/test/*.test.mjs                      # after a change to relay/, or to profiles/releases.toml. It asks nobody. `node relay/serve.mjs` runs the relay for the pages of this computer, and asks the real GitHub
 python3 tests/emulator/built_test.py                   # after a change to how the emulator's scripts see an old build
 python3 tests/emulator/emulator_test.py                # after a change to how they wait
 # tests/browser/reader is a link to web/reader. On Windows git has to be told to make links
@@ -129,6 +130,7 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - `bootloader/` is the loader: it stays under 32 KB, and uses no display, no card and no network (principle VII). `menu/` is the menu app. `common/` is the C of both that decides and touches no hardware, with a test that runs on a computer.
 - `installer/core` decides and never acts: no serial port, no file, no network, and it builds for `wasm32-unknown-unknown`. `installer/cli` holds the only code that talks to a reader. `installer/web` gives the rules to the page and adds none.
 - `web/` is the page: plain files, no framework, and one package, esptool-js, fixed by its version and by the hash of each file taken from it. Only `web/reader/reader.js` has the port, and each command goes through `web/reader/guard.js`. Only `web/files` has folders and files of the owner's computer. No model and no firmware is named there. Each script is fixed by its hash, nothing is loaded from another place, and there is no service worker, because it would outlive a corrected page.
+- `relay/` passes a release file on to the page: plain JavaScript, no package. `allowed.js` decides and asks nobody, `pass.js` fetches. It passes on only what `profiles/releases.toml` lists for it, and it logs and keeps nothing. Nobody but the maintainer puts it online.
 - A format that exists in C and in Rust, such as the record, is checked in both against the same test data.
 - No reader model and no firmware is named outside `profiles/` and test data (principle V).
 - Rust: no `unwrap`, `expect` or `panic!` outside tests, no `unsafe`, a doc comment on every public item. C: warnings are errors.

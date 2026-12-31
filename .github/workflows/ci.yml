@@ -170,6 +170,7 @@ jobs:
           node-version: 24
       - run: node tools/clean-up.test.mjs
       - run: node --test tools/ci-skips.test.mjs
+      - run: node --test relay/test/*.test.mjs
       - run: python3 tests/emulator/built_test.py
       - run: python3 tests/emulator/emulator_test.py
       - run: npm ci --ignore-scripts && node --test guard_test.mjs gate_test.mjs
