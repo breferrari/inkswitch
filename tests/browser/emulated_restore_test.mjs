@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
-import { giveOwn, text, toBackup, toRestore } from "../../web/test/opened.mjs";
+import { giveOwn, newest, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -65,7 +65,7 @@ async function savedByPage(browser, name) {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
       await toBackup(tab, 300000);
-      description = await tab.run("(async () => { for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) if (name.endsWith('.toml')) return (await handle.getFile()).text(); })()");
+      ({ description } = await newest(tab));
     }, { build: "build-untried" });
   } finally { await end(); }
   return { flash: WAS, description };

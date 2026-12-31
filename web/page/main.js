@@ -152,6 +152,7 @@ async function connect(port, model, drawn, { again, retry }) {
     Object.assign(session, { stays: Boolean(writing), holds: slots.map(titled).filter(Boolean).join(" and "), suffix: slots.some(({ holds }) => holds === "damaged") ? "-damaged" : "" });
     const go = (chosen) => {
       session.isFree = false;
+      drawn.reading(model.shape);
       const setUp = () => (session.isFree = false, writing.setUp({ reader, check, gate, backup: session.backup, now: { overview, inkswitch: found.inkswitch }, images: build.images, show, restart: session.leave, again, leave: async () => show(drawStopped(await session.leave(), again)) }, chosen, draw));
       session.onward = (told, backup) => {
         if (!writing) return [drawReadOnly(), ...rest(told, again)];
@@ -161,7 +162,7 @@ async function connect(port, model, drawn, { again, retry }) {
       return session.backup ? setUp() : save();
     };
     const toRestore = restore(() => go(null));
-    const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), toRestore(draw))), go });
+    const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), drawn.reading(model.shape), toRestore(draw))), go });
     return draw();
   } catch (error) {
     // The screen says the same for each cause, also for a mistake in the page. Only here can somebody find out which it was.

@@ -110,6 +110,13 @@ export async function toBackup(page, ms = 120000) {
   assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", ms), await page.run(text));
 }
 
+/** The newest backup that the browser keeps: its description, and the SHA-256 of its flash. */
+export const newest = (page) => page.run(`(async () => {
+  const { kept, take } = await import(new URL("../files/kept.js", document.querySelector("script[type=module][src]").src));
+  const { flash, description } = await take((await kept())[0].id);
+  return { description, flash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", flash))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+})()`);
+
 /** The way there is a link where it is not the first thing to do, and else the button. */
 export const toRestore = async (page) => page.run("(([...document.querySelectorAll('#step button, #step a')].find((one) => one.textContent === 'Restore a backup')).click(), 0)");
 
