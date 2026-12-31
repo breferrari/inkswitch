@@ -45,7 +45,8 @@ export function opener(build = folder) {
   };
 }
 
-function steps(page) {
+/** What a test does on an open page, in the page's own words. */
+export function steps(page) {
   const press = async (which) => {
     if (await page.run(`(() => { const b = ${buttons}.find(${which}), can = Boolean(b) && !b.disabled; b?.click(); return can; })()`)) return;
     assert.fail(`${which} on: ${await page.run(text)}`);
@@ -60,9 +61,9 @@ function steps(page) {
     await press("(b) => b.textContent === 'Connect'");
   };
   /** Connects, and gives what the page says once it looked: what is on the reader, or what stands in the way. */
-  const end = async () => {
+  const end = async (ms = 30000) => {
     await connect();
-    assert.ok(await page.until("!/^(Connect|Looking at) your reader$/.test(document.querySelector('#step h1')?.textContent)", 30000), await page.run(text));
+    assert.ok(await page.until("!/^(Connect|Looking at) your reader$/.test(document.querySelector('#step h1')?.textContent)", ms), await page.run(text));
     return page.run(text);
   };
   /** Leaves with a button that leads to the first screen. */
@@ -96,11 +97,14 @@ export const FOLDER = `window.showDirectoryPicker = async () => (await navigator
 export const rename = (page, row, name) => page.run(`(() => { const field = document.querySelectorAll('.rename')[${row}]; field.focus(); field.value = ${JSON.stringify(name)}; field.dispatchEvent(new Event('input')); return 0; })()`);
 
 /** Goes on from the choice, through the backup, to what follows it. The page was opened with `more: FOLDER`. */
-export async function toBackup(page) {
+export async function toBackup(page, ms = 120000) {
   await page.press("(b) => b.className === 'go' && b.closest('.actions')");
   await page.press("(b) => b.textContent === 'Choose a folder'");
-  assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", 120000), await page.run(text));
+  assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", ms), await page.run(text));
 }
+
+/** The way there is a link where it is not the first thing to do, and else the button. */
+export const toRestore = async (page) => page.run("(([...document.querySelectorAll('#step button, #step a')].find((one) => one.textContent === 'Restore a backup')).click(), 0)");
 
 /** Gives files to the page, by name and bytes, as an owner picks or drops them. */
 export const give = (page, files, how = "pick") =>

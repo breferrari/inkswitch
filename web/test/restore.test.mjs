@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { MARKS, another, described, holding } from "./made.mjs";
-import { UNTRIED, buttons, harmless, opener, owned, restarted, text } from "./opened.mjs";
+import { UNTRIED, buttons, harmless, opener, owned, restarted, text, toRestore } from "./opened.mjs";
 
 const pages = opener(UNTRIED);
 before(pages.begin);
@@ -44,9 +44,6 @@ const type = async (page, words) => {
 };
 const written = (chip) => chip.commands.filter(({ op }) => op === BEGIN).map(({ data }) => data.readUInt32LE(12));
 const isWriting = ({ op }) => op === BEGIN || op === DATA;
-
-/** The way there is a link where it is not the first thing to do, and else the button. */
-const toRestore = async (page) => page.run("(([...document.querySelectorAll('#step button, #step a')].find((one) => one.textContent === 'Restore a backup')).click(), 0)");
 
 async function atFiles(chip) {
   const page = await pages.opened(chip);

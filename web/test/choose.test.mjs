@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { MARKS, described, holding, packed } from "./made.mjs";
+import { FIRMWARE, MARKS, described, holding, packed } from "./made.mjs";
 import { FOLDER, box, give, giveOwn, harmless, made, opener, pickFor, rename, restarted, text, toBackup } from "./opened.mjs";
 
 const pages = opener();
@@ -185,6 +185,14 @@ test("a damaged one, an empty slot after a cut, and nothing that starts", async 
   const page = await pages.opened(made({ flash }), { releases });
   await page.end();
   assert.deepEqual(await box(page, 1), ["Empty", "Was a set-up cut off? Then restore your backup first.", "Add a firmware"]);
+});
+
+test("a firmware that says no name and one of the owner's own are told apart", async () => {
+  const { page } = await atBoard([FIRMWARE, null]);
+  assert.deepEqual([await box(page, 0), (await page.run(menu))[0][0]], [["My firmware", ""], "My firmware"]);
+  await giveOwn(page, 1, MINE);
+  assert.deepEqual((await page.run(menu)).map(([name]) => name), ["My firmware (first)", "My firmware (second)"]);
+  assert.equal(await page.run(go), "Add my firmware");
 });
 
 test("a name is typed over in the drawn menu, and what does not go is said there", async () => {

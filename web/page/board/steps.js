@@ -16,9 +16,12 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
 
   /** What the menu calls the firmware in each slot. The owner's own word goes before that of the rules. */
   function names() {
+    const { filled } = wanted, their = wanted.slots.map((_, i) => offers.get(wanted.at(i).pick)?.version ?? "");
     const calls = wanted.slots.map((_, i) => wanted.at(i).name || (wanted.at(i).pick ? nameOf(wanted.at(i).pick, offers) : ""));
-    const said = suggest(check, calls, wanted.slots.map((_, i) => offers.get(wanted.at(i).pick)?.version ?? ""));
-    return wanted.slots.map((_, i) => (wanted.filled.includes(i) ? wanted.at(i).name || said[i] || nameOf(OWN) : ""));
+    const said = suggest(check, calls, their);
+    // One that says no name is called as its box calls it, and the rules tell it from another one of that name.
+    const all = filled.every((i) => said[i]) ? said : suggest(check, calls.map((name, i) => name || (filled.includes(i) && !said[i] ? nameOf(OWN) : "")), their);
+    return wanted.slots.map((_, i) => (filled.includes(i) ? wanted.at(i).name || all[i] : ""));
   }
 
   function draw(isNew = true) {

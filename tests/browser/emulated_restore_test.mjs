@@ -9,8 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
+import { giveOwn, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
-import { buttons, commandLine, page, text } from "./emulated_page.mjs";
+import { commandLine, page } from "./emulated_page.mjs";
 
 const esptool = process.argv[process.argv.indexOf("--esptool") + 1];
 if (!process.argv.includes("--esptool")) { console.error("name esptool with --esptool"); process.exit(2); }
@@ -28,7 +29,7 @@ async function quiet(file) {
 
 /** Gives both files of the backup, and types yes. */
 const restore = (words, { flash, description }) => async (tab) => {
-  await tab.run(`${buttons}.find((b) => b.textContent === 'Restore a backup').click()`);
+  await toRestore(tab);
   const full = [];
   for (let at = 0; at < flash.length; at += SECTOR) if (!flash.subarray(at, at + SECTOR).every((byte) => byte === 0xff)) full.push([at, flash.subarray(at, at + SECTOR).toString("base64")]);
   await tab.run(`(() => {
@@ -40,7 +41,7 @@ const restore = (words, { flash, description }) => async (tab) => {
   })()`);
   assert.ok(await tab.until(title("This is what your reader gets"), 60000), await tab.run(text));
   await tab.run("(document.querySelector('#yes').value = 'yes', 0)");
-  await tab.run(`${buttons}.find((b) => b.textContent === 'Restore').click()`);
+  await tab.press("(b) => b.textContent === 'Restore'");
   assert.ok(await tab.until(title(words), 300000), await tab.run(text));
 };
 
@@ -62,9 +63,8 @@ async function savedByPage(browser, name) {
   let description;
   try {
     await page(browser, port.number, async (tab) => {
-      await tab.run("(window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true }), 0)");
-      for (const words of ["Save a backup", "Choose a folder"]) await tab.run(`${buttons}.find((b) => b.textContent === '${words}').click()`);
-      assert.ok(await tab.until(title("Your backup is saved"), 300000), await tab.run(text));
+      await giveOwn(tab, 1, described("new", "1.0"));
+      await toBackup(tab, 300000);
       description = await tab.run("(async () => { for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) if (name.endsWith('.toml')) return (await handle.getFile()).text(); })()");
     }, { build: "build-untried" });
   } finally { await end(); }
