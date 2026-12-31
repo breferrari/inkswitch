@@ -12,7 +12,7 @@ use std::fs;
 use bench::{port, Bench};
 use inkswitch::End;
 use inkswitch_core::backup::{Description, Hashes};
-use inkswitch_web::{Check, Choices, Lists, Next, Plan, Work};
+use inkswitch_web::{names, Check, Choices, File, Lists, Next, Plan, Work};
 use sent::{made, sent, ADDRESS};
 use support::made::{built, firmware, firmware_of, installed, package, sold};
 use support::{profile, Reader};
@@ -58,8 +58,11 @@ fn planned(reader: &Reader, files: [Option<&[u8]>; 2]) -> (Result<Plan, String>,
             file
         })
     });
+    let says = |text: fn(&File) -> Option<String>| {
+        [&first, &second].map(|file| file.as_ref().and_then(text).unwrap_or_default()).to_vec()
+    };
+    let names = names(&check, says(|file| file.name.clone()), says(|file| file.version.clone()));
     let mut choices = Choices::new(first, second);
-    let names: Vec<String> = choices.suggested(&check);
     let [first, second] =
         [0, 1].map(|i| if names[i].is_empty() { ["Mine", "Yours"][i].to_owned() } else { names[i].clone() });
     assert_eq!(choices.call(&check, &first, &second), None);
@@ -326,7 +329,8 @@ fn what_cannot_be_set_up_is_refused_before_the_yes() {
         check.set_up(flash.to_vec(), description, loader.to_vec(), menu, choices).map(|_| ()).unwrap_err()
     };
     let mut choices = Choices::new(None, Some(check.file(&new[0])));
-    assert_eq!(choices.suggested(&check), ["one", "three"]);
+    let called = names(&check, vec![String::new(), "three".to_owned()], vec![String::new(); 2]);
+    assert_eq!(called, ["one", "three"]);
     assert!(choices.call(&check, "One", "One").unwrap().contains("same name"));
     assert!(choices.call(&check, "One", "").is_some() && choices.call(&check, "One", &"x".repeat(33)).is_some());
     assert_eq!(choices.call(&check, "One", "Two"), None);

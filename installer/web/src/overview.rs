@@ -28,6 +28,8 @@ pub struct Overview {
 pub struct Holding {
     /// `nothing`, `whole`, `damaged` or `unread`.
     pub holds: String,
+    /// Whether something is left in a slot that holds `nothing`, as after a write that was cut off. Only [`crate::Check`] looks for it.
+    pub is_left: bool,
     /// What the firmware is called, if it says so. Somebody else wrote it.
     pub name: Option<String>,
     /// Its version, in the same way.
@@ -103,6 +105,7 @@ impl Holding {
         let mut called = called.filter(|n| n.app_name.is_some() && n.app_name == from.name);
         Self {
             holds: holds.to_owned(),
+            is_left: false,
             name: called.find_map(|n| n.called.clone()).or_else(|| from.name.clone()),
             version: from.version.clone(),
             update: from.update.map(|update| update.says(number)),

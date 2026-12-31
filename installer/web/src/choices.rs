@@ -5,7 +5,7 @@ use inkswitch_core::picked::Picked;
 use inkswitch_core::setup::{called, Called, Choice, SetupRefusal, Wish};
 use wasm_bindgen::prelude::wasm_bindgen;
 
-use crate::check::{Check, FIRMWARES};
+use crate::check::Check;
 use crate::file::File;
 use crate::overview::Holding;
 
@@ -24,22 +24,6 @@ impl Choices {
     pub fn new(first: Option<File>, second: Option<File>) -> Self {
         let files = [first, second].map(|file| file.and_then(|file| file.picked));
         Self { files, names: [String::new(), String::new()] }
-    }
-
-    /// A name for each slot that the owner can change. Empty where the firmware does not say one, or where there is none.
-    #[must_use]
-    pub fn suggested(&self, check: &Check) -> Vec<String> {
-        let slots = holdings(check);
-        let says = self.files.each_ref().map(|file| file.as_ref().map(|f| f.called(FIRMWARES)));
-        let two = [0, 1].map(|slot| {
-            let there = slots[slot].as_ref();
-            let (name, version, stays) = match &says[slot] {
-                Some((name, version)) => (name, version, false),
-                None => there.map(|there| (&there.name, &there.version, true))?,
-            };
-            Some(Called { name: name.as_deref(), version: version.as_deref(), stays })
-        });
-        called(two).map(Option::unwrap_or_default).to_vec()
     }
 
     /// Takes the names of the owner. Gives why they do not go, or nothing.

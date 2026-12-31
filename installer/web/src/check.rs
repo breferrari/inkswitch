@@ -1,6 +1,7 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::install::Built;
+use inkswitch_core::left::left;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
@@ -120,9 +121,14 @@ impl Check {
         if self.asked.is_none() && self.closer && self.overview.is_none() {
             match overview(&self.profile[0], &self.answers, FIRMWARES, &self.marks) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
-                Next::Done(overview) => {
-                    self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
-                }
+                Next::Done(overview) => match left(&self.profile[0], &self.answers, &overview) {
+                    Err(operation) => self.asked = Some(Asked::Of(operation)),
+                    Ok(left) => {
+                        let mut now = Overview::of(&overview, &self.profile[0].model, &self.known);
+                        now.slots.iter_mut().zip(left).for_each(|(slot, is_left)| slot.is_left = is_left);
+                        self.overview = Some(now);
+                    }
+                },
             }
         }
         self.asked.and_then(|asked| self.question(asked))
