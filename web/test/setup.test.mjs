@@ -107,14 +107,13 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.match(await page.run(text), /Mine.*versions of the same firmware, so the slots are not marked|Mine.*marked as read-only/);
   });
 
-  test("a cut leaves the reader alone, and the page opened anew leads to the backup", async () => {
-    const places = [
-      [alone, NEW, null, 0x7c0000, /This fits the.*First slotone.*Your reader starts this one.*Was a set-up cut off on this reader\?.*Restore that first/], // no slot begins there yet, so nothing has changed for the owner
-      [updated, LONG, "two", 0x7f4000, /First slotone.*Second slotEmpty.*Was a set-up cut off on this reader\?.*Restore that first/], // over the beginning of the second one
-      [both, NEW, "two", 0x7c0000, /A set-up that was cut off looks like this.*your earlier backup still has what was here\. Restore that first/],
-      [alone, NEW, null, 0x4000, /A part of inkswitch is on it\. An install that was cut off looks like this.*Restore a backup/], // the loader
-    ];
-    await Promise.all(places.map(async ([reader, file, goes, at, then]) => {
+  for (const [where, reader, file, goes, at, then] of [
+    ["in the free slot", alone, NEW, null, 0x7c0000, /This fits the.*First slotone.*Your reader starts this one.*Was a set-up cut off on this reader\?.*Restore that first/], // no slot begins there yet, so nothing has changed for the owner
+    ["in a slot that is replaced", updated, LONG, "two", 0x7f4000, /First slotone.*Second slotEmpty.*Was a set-up cut off on this reader\?.*Restore that first/], // over the beginning of the second one
+    ["where both are taken", both, NEW, "two", 0x7c0000, /A set-up that was cut off looks like this.*your earlier backup still has what was here\. Restore that first/],
+    ["in the loader", alone, NEW, null, 0x4000, /A part of inkswitch is on it\. An install that was cut off looks like this.*Restore a backup/], // the loader
+  ])
+    test(`a cut ${where} leaves the reader alone, and the page opened anew leads to the backup`, async () => {
       const chip = reader(), was = Buffer.from(chip.flash), page = await atList(chip, [file], goes);
       chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
       await yes(page);
@@ -127,8 +126,7 @@ describe("the set-up", { concurrency: 2 }, () => {
       Object.assign(chip, { gone: false, silent: () => false });
       const again = await pages.opened(chip, { releases: { "": [] } });
       assert.match(await again.end(), then);
-    }));
-  });
+    });
 
   test("a reader that changed after its backup is left as it is", async () => {
     const chip = alone(), page = await atList(chip, [NEW]);

@@ -81,9 +81,9 @@ export class Chip {
     const now = this.reading;
     if (packet && packet.length !== 4) return void (this.reading = null); // so ends the stub a read that broke
     if (packet) now.told = word(packet, 0);
-    while (now.sent < now.bytes.length) {
-      this.send(this.harm(framed(now.bytes.subarray(now.sent, (now.sent += now.block)))));
-    }
+    const packets = [];
+    while (now.sent < now.bytes.length) packets.push(this.harm(framed(now.bytes.subarray(now.sent, (now.sent += now.block)))));
+    if (packets.length) this.send(Buffer.concat(packets)); // in one go: a write for each of a thousand keeps the browser from the other pages of a test
     if (now.told < now.bytes.length) return;
     this.reading = null;
     this.send(framed(createHash("md5").update(now.bytes).digest()));
