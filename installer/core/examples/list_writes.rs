@@ -52,7 +52,7 @@ fn answer(flash: &mut [u8], ask: Ask) -> Answer {
 
 /// What the lead says of the reader when the write with this number, from 1 on, fails. `None` if it leaves that write out.
 fn state(steps: &Steps, backup: &CheckedBackup, flash: &[u8], number: usize) -> Result<Option<State>, Box<dyn Error>> {
-    let job = Job { address: "", work: Work::List(backup, steps) };
+    let job = Job { address: "", work: Work::List(backup.before(), steps) };
     let mut flash = flash.to_vec();
     let (mut look, mut given) = (Look::default(), Answer::Begin);
     let found = loop {

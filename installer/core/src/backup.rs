@@ -152,9 +152,37 @@ impl Description {
     }
 }
 
+/// What a flash held before a list of writes. Only what the list compares counts.
+pub struct Before {
+    flash: Vec<u8>,
+}
+
+impl Before {
+    pub(crate) fn new(flash: Vec<u8>) -> Self {
+        Self { flash }
+    }
+
+    /// The bytes at a range of the flash. Empty if it is shorter.
+    #[must_use]
+    pub fn bytes(&self, range: FlashRange) -> &[u8] {
+        let begin = range.offset() as usize;
+        self.flash.get(begin..begin + range.length() as usize).unwrap_or_default()
+    }
+
+    /// How long the flash is, in bytes.
+    #[must_use]
+    pub fn length(&self) -> usize {
+        self.flash.len()
+    }
+
+    pub(crate) fn flash(&self) -> &[u8] {
+        &self.flash
+    }
+}
+
 /// A backup that is the one its description describes.
 pub struct CheckedBackup {
-    flash: Vec<u8>,
+    before: Before,
     pub(crate) chip: String,
     pub(crate) model: String,
 }
@@ -163,33 +191,39 @@ impl CheckedBackup {
     /// What `check` finds inside it.
     #[must_use]
     pub fn holds(&self, profiles: &[Profile]) -> Report {
-        inside(profiles, &self.chip, self.flash.clone())
+        inside(profiles, &self.chip, self.flash().to_vec())
     }
 
     /// Whether these are the bytes that passed the check.
     #[must_use]
     pub fn is(&self, bytes: &[u8]) -> bool {
-        self.flash == bytes
+        self.flash() == bytes
     }
 
     /// # Errors
     /// Says why the file does not pass.
     pub fn new(description: &Description, flash: Vec<u8>) -> Result<Self, BackupFault> {
         description.compare(&Hashes::of(&flash))?;
-        Ok(Self { flash, chip: description.chip.clone(), model: description.model.clone() })
+        Ok(Self { before: Before::new(flash), chip: description.chip.clone(), model: description.model.clone() })
     }
 
     /// The bytes at a range of the flash. Empty if the backup is shorter.
     #[must_use]
     pub fn bytes(&self, range: FlashRange) -> &[u8] {
-        self.part(range.offset(), range.length()).unwrap_or_default()
+        self.before.bytes(range)
+    }
+
+    /// It as what was there before a list of writes that was planned from it.
+    #[must_use]
+    pub fn before(&self) -> &Before {
+        &self.before
     }
 
     pub(crate) fn flash(&self) -> &[u8] {
-        &self.flash
+        self.before.flash()
     }
 
     pub(crate) fn part(&self, offset: u32, length: u32) -> Option<&[u8]> {
-        self.flash.get(offset as usize..offset.checked_add(length)? as usize)
+        self.flash().get(offset as usize..offset.checked_add(length)? as usize)
     }
 }

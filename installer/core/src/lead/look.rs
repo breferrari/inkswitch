@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use super::{Answer, Ask, Job, Why, Work};
-use crate::backup::CheckedBackup;
+use crate::backup::Before;
 use crate::chip::FlashRange;
 use crate::steps::Steps;
 
@@ -23,11 +23,11 @@ impl Found {
     /// What a look finds if nothing changed since the backup and nothing was written yet. A [`Lead`](super::Lead) from it stops
     /// before the first write if the reader is any other way.
     #[must_use]
-    pub fn as_saved(backup: &CheckedBackup, steps: &Steps) -> Self {
-        let mut flash = vec![0xFF; backup.flash().len()];
+    pub fn as_saved(before: &Before, steps: &Steps) -> Self {
+        let mut flash = vec![0xFF; before.flash().len()];
         for range in steps.compared() {
             let begin = range.offset() as usize;
-            let bytes = backup.bytes(*range);
+            let bytes = before.bytes(*range);
             if let Some(place) = flash.get_mut(begin..begin + bytes.len()) {
                 place.copy_from_slice(bytes);
             }
@@ -74,14 +74,14 @@ impl Look {
         self.asked = self.open.pop_front();
         match (self.asked, job.work) {
             (Some(Question::Address), _) => Looked::Ask(Ask::Address),
-            (Some(Question::Range(range) | Question::Piece(range)), Work::List(backup, _)) => {
-                Looked::Ask(Ask::Compare { offset: range.offset(), bytes: backup.bytes(range) })
+            (Some(Question::Range(range) | Question::Piece(range)), Work::List(before, _)) => {
+                Looked::Ask(Ask::Compare { offset: range.offset(), bytes: before.bytes(range) })
             }
             (Some(Question::Read(range)), _) => Looked::Ask(Ask::Read(range)),
-            (None, Work::List(backup, steps)) => {
+            (None, Work::List(before, steps)) => {
                 let flash = std::mem::take(&mut self.flash);
                 steps
-                    .done(backup, &flash)
+                    .done(before, &flash)
                     .map_or(Looked::No(Why::Neither), |begin| Looked::Found(Found { begin, flash }))
             }
             (_, Work::Whole(_) | Work::Pieces(_)) => Looked::Found(Found { begin: 0, flash: Vec::new() }),
@@ -92,18 +92,18 @@ impl Look {
         match (self.asked, answer, job.work) {
             (None, Answer::Begin, work) => {
                 self.open.push_back(Question::Address);
-                if let Work::List(backup, steps) = work {
-                    self.flash = vec![0xFF; backup.flash().len()];
+                if let Work::List(before, steps) = work {
+                    self.flash = vec![0xFF; before.flash().len()];
                     self.open.extend(steps.compared().iter().map(|range| Question::Range(*range)));
                 }
             }
             (Some(Question::Address), Answer::Address(address), _) if address == job.address => {}
             (Some(Question::Address), Answer::Address(_), _) => return Err(Why::OtherReader),
-            (Some(Question::Range(range) | Question::Piece(range)), Answer::Holds(true), Work::List(backup, _)) => {
-                self.put(range, backup.bytes(range));
+            (Some(Question::Range(range) | Question::Piece(range)), Answer::Holds(true), Work::List(before, _)) => {
+                self.put(range, before.bytes(range));
             }
-            (Some(Question::Range(range)), Answer::Holds(false), Work::List(backup, _)) => {
-                pieces(range, backup).rev().for_each(|piece| self.open.push_front(Question::Piece(piece)));
+            (Some(Question::Range(range)), Answer::Holds(false), Work::List(before, _)) => {
+                pieces(range, before).rev().for_each(|piece| self.open.push_front(Question::Piece(piece)));
             }
             (Some(Question::Piece(range)), Answer::Holds(false), _) => self.open.push_front(Question::Read(range)),
             (Some(Question::Read(range)), Answer::Bytes(bytes), _) if bytes.len() == range.length() as usize => {
@@ -122,9 +122,9 @@ impl Look {
     }
 }
 
-fn pieces(range: FlashRange, backup: &CheckedBackup) -> impl DoubleEndedIterator<Item = FlashRange> {
+fn pieces(range: FlashRange, before: &Before) -> impl DoubleEndedIterator<Item = FlashRange> {
     let end = range.offset() + range.length();
-    let size = u32::try_from(backup.flash().len()).unwrap_or(u32::MAX);
+    let size = u32::try_from(before.flash().len()).unwrap_or(u32::MAX);
     let begins = (range.offset()..end).step_by(PIECE as usize);
     begins.filter_map(move |at| FlashRange::new(at, PIECE.min(end - at), size))
 }

@@ -72,7 +72,7 @@ fn it_goes_on_after_each_cut() {
         }
         for cut in [flash.clone(), cut] {
             assert_eq!(fits(&look(&cut), false), Ok(()), "{i}");
-            let begin = update.steps.done(&backup(&now), &cut).unwrap();
+            let begin = update.steps.done(backup(&now).before(), &cut).unwrap();
             let went_on = after(&cut, &writes(&update)[begin..]);
             assert!(
                 begin == i && went_on[..0x9000] == end[..0x9000] && went_on[MENU..0xFC_E000] == end[MENU..0xFC_E000]
@@ -80,11 +80,11 @@ fn it_goes_on_after_each_cut() {
         }
         write.apply(&mut flash);
     }
-    assert_eq!(update.steps.done(&backup(&now), &end), Some(2));
+    assert_eq!(update.steps.done(backup(&now).before(), &end), Some(2));
     // Another build than the one that was cut.
     let mut other = end;
     other[MENU + 100] ^= 1;
-    assert_eq!(update.steps.done(&backup(&now), &other), None);
+    assert_eq!(update.steps.done(backup(&now).before(), &other), None);
 }
 
 /// The backup of the first run may be lost after a cut. A new one is of a reader without a whole loader or menu app.
@@ -171,7 +171,7 @@ fn two_firmwares_are_kept_apart_from_now_on() {
         cut[0x8000..0x9000].fill(0xFF);
         assert!(matches!(fits(&look(&cut), false), Err(UpdateRefusal::Reader(_))));
         assert_eq!(fits(&look(&cut), true), Ok(()));
-        assert_eq!(got.steps.done(&backup(&old), &cut), Some(order.len() - 1));
+        assert_eq!(got.steps.done(backup(&old).before(), &cut), Some(order.len() - 1));
     }
     assert_eq!(update(&marked, &newer()).unwrap().apart, None, "it has the mark already");
 

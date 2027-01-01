@@ -457,14 +457,14 @@ fn a_new_name_is_not_taken_for_written_before_it_is() {
     let all = writes(&got);
     assert_eq!(all.iter().map(|w| w.part).collect::<Vec<_>>(), [Part::Record, Part::Table]);
     for done in 0..=all.len() {
-        assert_eq!(got.steps.done(&saved, &after(&flash, &all[..done])), Some(done));
+        assert_eq!(got.steps.done(saved.before(), &after(&flash, &all[..done])), Some(done));
     }
     // The menu wrote its own in between. That looks as a cut in our write does, so ours is written again.
     assert_eq!(all[0].range(), 0xFC_E000..0xFD_0000);
     for sector in [0xFC_E000, 0xFC_F000] {
         let mut opened = after(&flash, &all[..1]);
         opened[sector..sector + 0x100].fill(0);
-        assert_eq!(got.steps.done(&saved, &opened), Some(0), "{sector:#x}");
+        assert_eq!(got.steps.done(saved.before(), &opened), Some(0), "{sector:#x}");
     }
 }
 
@@ -626,8 +626,8 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         let got = planned(&case, [pair[0].then_some(&new[0]), pair[1].then_some(&new[1])], start).unwrap();
         let all = writes(&got);
         let end = support::made::after(&case.flash, all);
-        assert_eq!(got.steps.done(&case.backup, &case.flash), Some(0), "{text}");
-        assert_eq!(got.steps.done(&case.backup, &end), Some(all.len()), "{text}");
+        assert_eq!(got.steps.done(case.backup.before(), &case.flash), Some(0), "{text}");
+        assert_eq!(got.steps.done(case.backup.before(), &end), Some(all.len()), "{text}");
         let table = all.iter().position(|w| w.part == Part::Table);
         for n in 0..all.len() {
             let before = support::made::after(&case.flash, &all[..n]);
@@ -642,7 +642,8 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
                 if menu_opens {
                     flash[RECORD + 0x1000..RECORD + 0x1010].fill(0);
                 }
-                let done = got.steps.done(&case.backup, &flash).unwrap_or_else(|| panic!("{text}: {n} at {cut}"));
+                let done =
+                    got.steps.done(case.backup.before(), &flash).unwrap_or_else(|| panic!("{text}: {n} at {cut}"));
                 // The menu may write the record at any time, so a run may pass over ours, which a later one sets right, or write it
                 // again. Nothing else is passed over or done twice.
                 let is_whole = flash[all[n].range()] == all[n].bytes[..];

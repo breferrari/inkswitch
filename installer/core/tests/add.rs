@@ -123,11 +123,11 @@ fn starts_after_each_cut(now: &[u8], got: &Addition) {
             let whole = cut[SLOTS[starts]..].starts_with(&images()[starts]);
             assert!(whole || (as_before && part < write.bytes.len()), "{:?} cut at {part}", write.part);
             assert!(!matches!(write.part, Part::Firmware(slot) if usize::from(slot) == starts));
-            assert!(got.steps.done(&backup(now), &cut).is_some(), "no run goes on after {:?}", write.part);
+            assert!(got.steps.done(backup(now).before(), &cut).is_some(), "no run goes on after {:?}", write.part);
         }
         write.apply(&mut flash);
     }
-    assert_eq!(got.steps.done(&backup(now), &flash), Some(got.steps.count()));
+    assert_eq!(got.steps.done(backup(now).before(), &flash), Some(got.steps.count()));
 }
 
 /// After a cut before the last write the menu app may open, and write the record as often as it likes.
@@ -145,7 +145,7 @@ fn a_record_that_the_menu_wrote_in_the_middle_does_not_count() {
             let bytes = encode(&wrong).unwrap();
             flash[sector..sector + bytes.len()].copy_from_slice(&bytes);
         }
-        assert_eq!(got.steps.done(&backup(&now), &flash), Some(first.len()));
+        assert_eq!(got.steps.done(backup(&now).before(), &flash), Some(first.len()));
         last.apply(&mut flash);
         assert!(flash == after(&now, writes(&got)));
         assert_eq!(record(&flash).unwrap().1.slots[usize::from(got.slot)].name, "Three");
@@ -441,7 +441,7 @@ fn it_marks_both_slots_at_the_end() {
             let report = inside(&[profile()], "ESP32-S3", cut.clone());
             assert!(matches!(fits(&report, false), Err(AddRefusal::Reader(_))), "cut at {part}");
             assert_eq!(fits(&report, true), Ok(()), "cut at {part}");
-            assert_eq!(got.steps.done(&backup(&now), &cut), Some(before.len()), "cut at {part}");
+            assert_eq!(got.steps.done(backup(&now).before(), &cut), Some(before.len()), "cut at {part}");
         }
     }
 }

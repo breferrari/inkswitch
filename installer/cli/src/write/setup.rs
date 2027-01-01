@@ -167,7 +167,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     };
 
     let hands = Hands { esptool, file: None };
-    let job = Job { address: &description.mac, work: Work::List(backup, &setup.steps) };
+    let job = Job { address: &description.mac, work: Work::List(backup.before(), &setup.steps) };
     let whole = report.inkswitch == Some(Inkswitch::Whole);
     let told = words::Told { setup: &setup, names: &names, new, ready, port, profile };
     let explain = |found: &Found, out: &mut dyn Write| {

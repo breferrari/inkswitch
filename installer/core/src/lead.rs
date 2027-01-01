@@ -8,7 +8,7 @@ mod look;
 mod stop;
 mod writes;
 
-use crate::backup::CheckedBackup;
+use crate::backup::Before;
 use crate::chip::FlashRange;
 use crate::steps::{Part, Steps};
 
@@ -28,8 +28,8 @@ pub struct Job<'a> {
 /// What a [`Job`] writes.
 #[derive(Clone, Copy)]
 pub enum Work<'a> {
-    /// The list of a command, and the backup that it was made from.
-    List(&'a CheckedBackup, &'a Steps),
+    /// A list, and what was there before it.
+    List(&'a Before, &'a Steps),
     /// These bytes from the beginning of the flash on, in one write: a whole backup.
     Whole(&'a [u8]),
     /// The same in pieces of [`PIECE`] bytes. Each is compared first and written only if it differs, so a run after a cut

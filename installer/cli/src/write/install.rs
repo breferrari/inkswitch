@@ -78,7 +78,7 @@ pub(super) fn run(
         }
     };
     let hands = Hands { esptool, file: None };
-    let job = Job { address: &ready.description.mac, work: Work::List(&ready.backup, &plan.steps) };
+    let job = Job { address: &ready.description.mac, work: Work::List(ready.backup.before(), &plan.steps) };
     let found = match hands.look(&job, out) {
         Ok(found) => found,
         Err(why) => {

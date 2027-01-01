@@ -70,7 +70,7 @@ impl Made {
     }
 
     fn job(&self) -> Job<'_> {
-        Job { address: OURS, work: Work::List(&self.backup, &self.steps) }
+        Job { address: OURS, work: Work::List(self.backup.before(), &self.steps) }
     }
 
     fn after(&self) -> Vec<u8> {
@@ -287,7 +287,7 @@ fn what_has_to_be_whole_is_compared_before_the_write() {
     let report = inkswitch_core::inside(&[profile()], "ESP32-S3", sold.clone());
     let names = ["One".to_owned(), "Two".to_owned()];
     let steps = inkswitch_core::install::plan(&profile(), &report, &backup, &built(), &names, "").unwrap().steps;
-    let job = Job { address: OURS, work: Work::List(&backup, &steps) };
+    let job = Job { address: OURS, work: Work::List(backup.before(), &steps) };
     let needed: Vec<usize> =
         steps.writes("yes").unwrap().iter().enumerate().filter(|(_, w)| w.needs.is_some()).map(|(i, _)| i).collect();
     assert!(!needed.is_empty());

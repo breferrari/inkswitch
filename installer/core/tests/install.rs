@@ -160,8 +160,8 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         let plan = planned(&reader, &["One", "Two"][..slots.iter().flatten().count()]).unwrap();
         let all = writes(&plan);
         let end = after(&reader.flash, all);
-        assert_eq!(plan.steps.done(&saved, &reader.flash), Some(0));
-        assert_eq!(plan.steps.done(&saved, &end), Some(all.len()));
+        assert_eq!(plan.steps.done(saved.before(), &reader.flash), Some(0));
+        assert_eq!(plan.steps.done(saved.before(), &end), Some(all.len()));
         for n in 0..all.len() {
             let before = after(&reader.flash, &all[..n]);
             for cut in [0, 16, all[n].bytes.len() / 2] {
@@ -170,7 +170,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
                 let at = all[n].range().start;
                 flash[at..at + cut].copy_from_slice(&all[n].bytes[..cut]);
                 flash[0x9000..0x9100].fill(0); // a firmware ran in between, and changed its settings
-                let done = plan.steps.done(&saved, &flash).unwrap();
+                let done = plan.steps.done(saved.before(), &flash).unwrap();
                 // Half of a sector may be all that there is to write in it.
                 let whole = flash[all[n].range()] == all[n].bytes[..];
                 assert!(done == n + usize::from(whole), "{done} and not {n}, cut at {cut}");
@@ -181,7 +181,7 @@ fn a_run_after_a_cut_ends_in_the_same_flash() {
         }
         let mut other = after(&reader.flash, &all[..2]);
         other[0x20_0000] ^= 1;
-        assert_eq!(plan.steps.done(&saved, &other), None, "somebody else wrote to it");
+        assert_eq!(plan.steps.done(saved.before(), &other), None, "somebody else wrote to it");
     }
 }
 

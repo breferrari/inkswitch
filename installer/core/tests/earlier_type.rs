@@ -41,7 +41,7 @@ fn cut_in(flash: &[u8], write: &Write) -> Vec<u8> {
 /// A run after this cut ends as one without a cut. The record is not compared: the menu may write its own in between.
 fn goes_on(what: &str, now: &[u8], cut: &[u8], steps: &Steps) {
     let writes = steps.writes("yes").unwrap();
-    let begin = steps.done(&backup(now), cut).unwrap_or_else(|| panic!("{what}: no run goes on"));
+    let begin = steps.done(backup(now).before(), cut).unwrap_or_else(|| panic!("{what}: no run goes on"));
     let (got, end) = (after(cut, &writes[begin..]), after(now, writes));
     assert!(got[..RECORD.start] == end[..RECORD.start] && got[RECORD.end..] == end[RECORD.end..], "{what}");
 }
@@ -72,7 +72,7 @@ fn holds(what: &str, now: &[u8], steps: &Steps) {
         goes_on(&format!("{what}: write {n}"), now, &cut, steps);
         write.apply(&mut flash);
     }
-    assert_eq!(steps.done(&backup(now), &flash), Some(writes.len()), "{what}");
+    assert_eq!(steps.done(backup(now).before(), &flash), Some(writes.len()), "{what}");
     assert!(flash[0x8000..0x8C00] == marked()[..], "{what}: the table is another one");
     assert_eq!(look(&flash).inkswitch, Some(Inkswitch::Whole), "{what}");
 }

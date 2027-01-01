@@ -1,6 +1,6 @@
 //! Leads the page through what a plan writes, after the yes. It has the bytes and the list, so the page can change neither.
 
-use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, State, Work as Kind};
+use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, Look, Looked, State, Stopped, Work as Kind};
 use inkswitch_core::raw;
 use wasm_bindgen::prelude::wasm_bindgen;
 
@@ -43,6 +43,14 @@ pub struct Next {
     pub why: Option<String>,
 }
 
+/// How far a piece of work is.
+enum Way {
+    /// It looks for where to go on.
+    Look(Look),
+    /// It writes, and compares once more before the first write.
+    Lead(Lead),
+}
+
 /// A piece of work that is under way.
 #[wasm_bindgen]
 pub struct Work {
@@ -51,7 +59,9 @@ pub struct Work {
     /// Where the chip has the reader's address, and what it said so far.
     words: [u32; 2],
     heard: Vec<u32>,
-    lead: Lead,
+    /// The yes, for the writes that follow a look.
+    typed: String,
+    way: Way,
     answer: Option<Answer>,
     /// What was asked last.
     asked: Option<Next>,
@@ -66,19 +76,23 @@ impl Plan {
     #[must_use]
     pub fn begin(self, typed: &str) -> Option<Work> {
         let words = raw::address_words(self.chip)?.map(|word| word.address());
-        let found = match &self.what {
+        let lead = |found: &Found| Lead::new(found, typed);
+        let nothing = Found { begin: 0, flash: Vec::new() };
+        let way = match &self.what {
             // Whatever is on the reader is written over, so there is nothing to look for first but whose reader it is.
-            What::Restore { .. } => Found { begin: 0, flash: Vec::new() },
+            What::Restore { .. } => Way::Lead(lead(&nothing)?),
+            // How far the work came is not known yet, but without a yes nothing begins.
+            What::GoOn(_) => lead(&nothing).map(|_| Way::Look(Look::default()))?,
             // The backup was just made, and the reader was not let go since. The lead stops if it changed all the same.
-            What::SetUp { backup, setup, .. } => Found::as_saved(backup, &setup.steps),
+            What::SetUp { backup, setup, .. } => Way::Lead(lead(&Found::as_saved(backup.before(), &setup.steps))?),
         };
-        let lead = Lead::new(&found, typed)?;
         Some(Work {
             what: self.what,
-            address: self.description.mac,
+            address: self.address,
             words,
             heard: Vec::new(),
-            lead,
+            typed: typed.to_owned(),
+            way,
             answer: Some(Answer::Begin),
             asked: None,
             held: Vec::new(),
@@ -91,12 +105,12 @@ impl Work {
     /// Each range that may be written, as pairs of where it begins and how long it is. The guard is opened with them once.
     #[must_use]
     pub fn ranges(&self) -> Vec<u32> {
-        match &self.what {
-            What::Restore { flash, .. } => vec![0, count(flash.len())],
-            What::SetUp { setup, .. } => {
-                setup.steps.ranges().iter().flat_map(|range| [count(range.start), count(range.len())]).collect()
-            }
-        }
+        let steps = match &self.what {
+            What::Restore { flash, .. } => return vec![0, count(flash.len())],
+            What::SetUp { setup, .. } => &setup.steps,
+            What::GoOn(kept) => &kept.steps,
+        };
+        steps.ranges().iter().flat_map(|range| [count(range.start), count(range.len())]).collect()
     }
 
     /// What comes next. The same one until it is answered, and an end stays the end.
@@ -129,7 +143,7 @@ impl Work {
         let part = |from: &[u8], at: u32| from.get(at as usize..(at + asked.length) as usize).map(<[u8]>::to_vec);
         match &self.what {
             What::Restore { flash, .. } => part(flash, asked.offset),
-            What::SetUp { .. } => part(&self.held, asked.done),
+            What::SetUp { .. } | What::GoOn(_) => part(&self.held, asked.done),
         }
         .unwrap_or_default()
     }
@@ -177,14 +191,25 @@ impl Work {
     fn ask(&mut self, answer: Answer) {
         let (work, source) = match &self.what {
             What::Restore { flash, .. } => (Kind::Pieces(flash), "backup"),
-            What::SetUp { backup, setup, .. } => (Kind::List(backup, &setup.steps), "list"),
+            What::SetUp { backup, setup, .. } => (Kind::List(backup.before(), &setup.steps), "list"),
+            What::GoOn(kept) => (Kind::List(&kept.before, &kept.steps), "list"),
         };
         let job = Job { address: &self.address, work };
-        let led = self.lead.next(&job, answer);
+        let (led, place) = match &mut self.way {
+            Way::Lead(lead) => (lead.next(&job, answer), lead.place(&job)),
+            Way::Look(look) => match look.next(&job, answer) {
+                Looked::Ask(ask) => (Led::Ask(ask), None),
+                Looked::No(why) => (Led::Stopped(Stopped { at: None, why, state: State::Untouched }), None),
+                Looked::Found(found) => {
+                    let Some(lead) = Lead::new(&found, &self.typed) else { return };
+                    self.way = Way::Lead(lead);
+                    return self.ask(Answer::Begin);
+                }
+            },
+        };
         if let (Led::Ask(Ask::Compare { bytes, .. } | Ask::Write { bytes, .. }), "list") = (&led, source) {
             self.held = bytes.to_vec();
         }
-        let place = self.lead.place(&job);
         let mut next = next(&led, self.words[0], source);
         if let Some(place) = place {
             (next.number, next.of) = (count(place.number), count(place.of));

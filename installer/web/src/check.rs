@@ -1,6 +1,7 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::install::Built;
+use inkswitch_core::kept::Kept;
 use inkswitch_core::left::left;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
@@ -19,7 +20,7 @@ use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
 use crate::owner::Owner;
-use crate::plan::Plan;
+use crate::plan::{Plan, What};
 use crate::sets::Given;
 
 pub(crate) const FIRMWARES: &str = include_str!("../../../profiles/firmwares.txt");
@@ -279,6 +280,19 @@ impl Check {
         let built = Built { loader, menu };
         let given = Given { built, known: &self.known, marks: &self.marks, shared: &shared, now };
         Plan::set_up(&self.profile[0], &given, (report, whole, chip), (flash, description), choices)
+    }
+
+    /// Goes on with a set-up that was cut off. `list` is what [`Plan::list`] gave before its first write, and `owner` has heard whose this reader
+    /// is. Nothing is planned again. The work looks at the reader first, for where to go on. `None` if the list is of
+    /// another reader, damaged, or of another format, or if this reader can take no write.
+    #[must_use]
+    pub fn go_on(&self, list: &[u8], owner: &Owner) -> Option<Plan> {
+        let (Some(whole), Some(chip), true) = (self.answers.whole_flash(), self.chip, self.can_restore()) else {
+            return None;
+        };
+        let kept = Kept::parse(list)?;
+        let fits = owner.address()? == kept.address && kept.before.length() == whole.length() as usize;
+        fits.then(|| Plan { address: kept.address.clone(), chip, what: What::GoOn(Box::new(kept)) })
     }
 
     /// Looks at a file that the owner gives for this reader.
