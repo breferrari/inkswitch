@@ -1,9 +1,14 @@
 ---
 id: ISW-122
 title: Keep what the page read first for the backup
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@breferrari'
 created_date: '2026-12-31T11:34:14Z'
+updated_date: '2027-01-01T15:36:14Z'
+field_updated_at:
+  status: '2027-01-01T15:36:14.035Z'
+  assignee: '2027-01-01T15:36:14.035Z'
 labels: []
 milestone: 002-web-installer
 dependencies: []
@@ -15,6 +20,9 @@ ordinal: 106000
 workflow_history:
   - at: '2026-12-31T11:34:16Z'
     status: To Do
+  - at: '2027-01-01T15:36:14Z'
+    from: To Do
+    status: In Progress
 ---
 
 ## Description
