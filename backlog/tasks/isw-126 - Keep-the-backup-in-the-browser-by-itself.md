@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2027-01-01T13:55:49Z'
+updated_date: '2027-01-01T13:59:31Z'
 field_updated_at:
   status: '2027-01-01T13:55:49.829Z'
   assignee: '2026-12-31T19:00:16.118Z'
-  content: '2027-01-01T13:55:49.829Z'
+  content: '2027-01-01T13:59:31.976Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -73,7 +73,7 @@ In web/files and web/page. The backup is the first part of the work, after the y
 <!-- SECTION:NOTES:BEGIN -->
 The mock shows the list, Delete and the link now.
 
-Evidence: docs/proofs/p12-browser-kept-backup.md, and web/test/kept.test.mjs, backup.test.mjs, restore.test.mjs and archive.test.mjs. The maintainer said yes on 2026-12-31 to the archive, the group for backups of another reader, the screen for a backup that could not be kept, and the sentence that the browser keeps a copy. Open is 4: the maintainer's yes to the words of FR-030.
+Evidence: docs/proofs/p12-browser-kept-backup.md, and web/test/kept.test.mjs, backup.test.mjs, restore.test.mjs and archive.test.mjs. The maintainer said yes on 2026-12-31 to the archive, the group for backups of another reader, the screen for a backup that could not be kept, and the sentence that the browser keeps a copy.
 
-The maintainer said yes on 2026-12-31 to the words of FR-030, to Owner in the contract, to Undo, and to the list under About this version.
+The maintainer said yes on 2027-01-01 to the words of FR-030, to Owner in the contract, to Undo, and to the list under About this version.
 <!-- SECTION:NOTES:END -->
