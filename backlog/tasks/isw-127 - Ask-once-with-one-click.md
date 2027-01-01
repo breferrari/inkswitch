@@ -1,13 +1,13 @@
 ---
 id: ISW-127
 title: Ask once, with one click
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:38Z'
-updated_date: '2027-01-01T15:01:05Z'
+updated_date: '2027-01-01T16:49:40Z'
 field_updated_at:
-  status: '2026-12-31T17:09:44.403Z'
+  status: '2027-01-01T16:49:40.585Z'
   assignee: '2026-12-31T17:09:44.403Z'
   content: '2027-01-01T15:01:05.847Z'
 labels:
@@ -30,6 +30,9 @@ workflow_history:
     status: In Progress
   - at: '2027-01-01T15:01:05Z'
     checked: {ac: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+  - at: '2027-01-01T16:49:40Z'
+    from: In Progress
+    status: Done
 ---
 
 ## Description
