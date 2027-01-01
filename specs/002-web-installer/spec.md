@@ -57,7 +57,7 @@ For each slot the owner chooses: keep what is there, one of the known firmwares 
 3. **Given** a reader with inkswitch, **When** the owner replaces the firmware of one slot, **Then** the other slot is the same as before, byte for byte.
 4. **Given** nothing but the names or nothing at all was changed, **When** the owner goes on, **Then** no firmware is written again.
 5. **Given** a firmware that cannot go into a slot, **When** the list for that slot is shown, **Then** the firmware is in it with the reason, and cannot be chosen.
-6. **Given** a firmware whose own update overwrites the other slot, or of which that is not known, **When** it is chosen, **Then** the page says so before the yes.
+6. **Given** two firmwares, of which one may not keep to the read-only mark of the slots, **When** the whole list is opened, **Then** the page says there not to use that firmware's own update, because it may replace the other one.
 7. **Given** a firmware that is in no list, **When** it is in a slot or picked as a file, **Then** it can be kept or chosen, and the page says that it was never seen under inkswitch.
 
 ---
@@ -118,7 +118,7 @@ The reader has an older inkswitch than the page. The page says so and offers the
 **During and after a write**
 
 - **FR-010**: Each write MUST be compared with the reader's own checksum. After a failure the page MUST stop, say what state the reader is in, and say what to do next. If nothing was written it MUST say that.
-- **FR-011**: A cut MUST leave a reader that starts a whole firmware or the boot menu by itself, at each point except while the loader or the table is written. On a reader on which no firmware started before, this holds from the first new firmware that can start on, and the list MUST say until when none does. Those writes MUST be as few and as short as they can be. A cut in them MUST be repaired by the page over USB, which rests on an open question below, but for another browser after a skipped backup (FR-012), and the page MUST say before the yes that this moment exists.
+- **FR-011**: A cut MUST leave a reader that starts a whole firmware or the boot menu by itself, at each point except while the loader or the table is written. On a reader on which no firmware started before, this holds from the first new firmware that can start on, and what the page says of the cable covers the time before. Those writes MUST be as few and as short as they can be. A cut in them MUST be repaired by the page over USB, which rests on an open question below, but for another browser after a skipped backup (FR-012), and the page MUST say before the yes that this moment exists.
 - **FR-012**: After a cut, a new visit with the same backup MUST be able to finish or undo the work. How far the work came MUST be read from the reader, and never from what the page remembers. The page compares the reader with the backup and the firmwares. In the same browser it takes those that it kept, and asks for no file. After a skipped backup only the same browser can finish the work, from the firmwares and the list of writes that it kept, and nothing can undo it.
 - **FR-013**: The settings that firmwares keep in the small parts of the flash MUST stay as they are. The page MUST NOT erase them. A firmware may still change what another one keeps there.
 - **FR-014**: At the end the page MUST say how to restart the reader by hand, whether or not it was told to restart.
@@ -131,7 +131,7 @@ The reader has an older inkswitch than the page. The page says so and offers the
 - **FR-017**: Where the project publishes a checksum, the page MUST compare the file with it, and refuse another file under that name. Where there is none, the page MUST say that the file was only checked for being whole. The list MUST hold the SHA-256 of each file that was tried under inkswitch, so that the page can say whether this is that one. That is not a checksum of the project, and the page MUST NOT call it one.
 - **FR-018**: inkswitch MUST NOT host, change or decrypt a firmware of another project. A relay that passes a file on unchanged, and keeps none of it, does not host it. (Principle I)
 - **FR-019**: A file that holds a whole flash with a table MUST be accepted if the firmware in it can be told. Only the firmware is taken from it, unchanged by its own hash, and the page MUST say that the loader and the table in the file are not used. The stock firmware comes as such a file.
-- **FR-020**: The list of known firmwares MUST hold on which model and version each was seen under inkswitch, on a reader or only in the emulator, and what its own update does. The choice of a firmware does not show it. Before the yes, the page MUST say when a chosen version was never seen under inkswitch, on a reader or in the emulator. It MUST also say what the firmware's own update does. (Principles IV and VI)
+- **FR-020**: The list of known firmwares MUST hold on which model and version each was seen under inkswitch, on a reader or only in the emulator, and what its own update does. The choice of a firmware does not show it. Before the yes, the page MUST say when a chosen version was never seen under inkswitch, on a reader or in the emulator. Where a firmware may not keep to the read-only mark of the slots, the whole list MUST say not to use its own update. (Principles IV and VI)
 - **FR-021**: A firmware that was tried after the boot menu, or in that slot, and not seen to work MUST NOT be kept or offered there. The page MUST say so and which way there is, such as the maker's own update before inkswitch is installed.
 
 **Privacy and access**
@@ -200,6 +200,11 @@ On 2026-12-31, after the maintainer used the page on their reader. Handling file
 - **FR-030:** the backup was two files. Now the page gives one archive that holds both.
 - **FR-013, FR-020 and FR-031:** before the yes, the page said what is known of settings that two firmwares share, and which version ran only in the emulator. It was also to say what the relay sees. The maintainer took these out: the [mock](mock/README.md) does not have them.
 - **FR-016, FR-018, FR-022 and FR-031:** the owner downloaded each firmware. Now the page can fetch it through a relay. The relay goes online only with the maintainer's own yes.
+
+On 2027-01-01, with the one click. The mock had neither.
+
+- **FR-020 and scenario 6 of story 3:** before the yes, the page said of each firmware what its own update does. The read-only mark of the slots keeps most updates away, so now only a firmware that may not keep to it is named, in the whole list.
+- **FR-011:** on a reader on which nothing starts, the list said until when nothing would. The line about the cable says what the owner has to do, and the maintainer took the rest out.
 
 ## Open questions about the hardware
 

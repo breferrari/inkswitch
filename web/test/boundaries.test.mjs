@@ -21,9 +21,10 @@ test("files are written only into the browser's own storage, by one module, and 
   assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), ["files/kept.js"]);
 });
 
-test("only an error of the look at the reader goes to the console", () => {
-  assert.deepEqual(having(/console\./), ["page/main.js"]);
-  assert.deepEqual(readFileSync(new URL("../page/main.js", import.meta.url), "utf8").match(/console\..*/g), ["console.error(error);"]);
+test("only why a connection or a backup ended goes to the console", () => {
+  const all = having(/console\./);
+  assert.deepEqual(all, ["page/main.js", "page/save.js", "page/setup.js", "page/writing.js"]);
+  for (const name of all) for (const line of readFileSync(new URL(`../${name}`, import.meta.url), "utf8").match(/console\.[^;]*;/g)) assert.match(line, /^console\.error\((error|end\.failed)\);$/);
 });
 
 test("the page asks one other place, in one module, and nothing else leaves it", () => {

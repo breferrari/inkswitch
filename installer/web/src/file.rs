@@ -1,5 +1,6 @@
 //! A file that the owner gave, as the page shows it.
 
+use inkswitch_core::apart::Keeps;
 use inkswitch_core::picked::{Fault, Picked, PickedRefusal};
 use inkswitch_core::releases::Firmware;
 use inkswitch_core::tried::How;
@@ -25,6 +26,8 @@ pub struct File {
     pub from_package: bool,
     /// Whether the firmware carries a hash of itself. Without one, some damage would not be seen.
     pub has_hash: bool,
+    /// Whether the firmware may write over a slot with the read-only mark.
+    pub ignores_mark: bool,
     /// The SHA-256 of the file.
     pub sha256: Option<Vec<u8>>,
     pub(crate) picked: Option<Picked>,
@@ -63,6 +66,7 @@ impl File {
             version,
             from_package: picked.as_ref().is_some_and(|p| p.from_package),
             has_hash: picked.as_ref().is_some_and(|p| p.firmware.has_hash()),
+            ignores_mark: picked.as_ref().is_some_and(|p| p.firmware.keeps() != Keeps::Yes),
             sha256: picked.as_ref().map(|p| p.sha256.to_vec()),
             picked,
         }

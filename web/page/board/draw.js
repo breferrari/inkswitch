@@ -24,7 +24,7 @@ export const titleOf = ({ whole, damaged, name }) => (damaged ? "Damaged firmwar
 export const nameOf = (pick, offers) => (pick === OWN ? MINE : offers.get(pick).under);
 
 /**
- * `view` has what is `wanted`, the `offers` by their picks, whether all lists `answered`, the name of the `model`, which box is `open` and which shows its `versions`, what stands against the names as `fault`, what is wrong with the last file as `refused`, the `names` in the menu, and whether everything that changes is unfolded as `isWhole`.
+ * `view` has what is `wanted`, the `offers` by their picks, whether all lists `answered`, the name of the `model`, which box is `open` and which shows its `versions`, what stands against the names as `fault`, what is wrong with the last file as `refused`, the `names` in the menu, whether everything that changes is unfolded as `isWhole`, whether the reader `hasMenu` already, and whether two slots get the read-only mark as `isMarked`.
  * `act` has what each button does. Without `act.restore` there is no link to it.
  */
 export function drawBoard(view, act) {

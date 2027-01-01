@@ -21,6 +21,7 @@ export async function save(session) {
   try {
     copied = await copy(session, progress);
   } catch (error) {
+    console.error(error); // the screen names no cause
     told = await leave();
     return show(error instanceof NoBackup ? drawNoBackup(error.message, rest(told)) : drawLost(session.retry));
   }

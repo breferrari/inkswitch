@@ -65,12 +65,13 @@ export const MARKS = (() => {
 export const FIRMWARE = image("a firmware", 0x12340);
 export const asSold = (firmware = FIRMWARE) => flash(shipped, "a loader", firmware);
 
-/** With an app description, which says a name and a version, and with a mark if it is given. */
-export function described(name, version, length = 0x9000, mark = "") {
+/** With an app description, which says a name, a version and that of ESP-IDF, and with a mark if it is given. */
+export function described(name, version, length = 0x9000, mark = "", idf = "v5.5.1") {
   const body = image(mark, length).subarray(0, -32), text = Buffer.alloc(0x100);
   text.writeUInt32LE(0xabcd5432, 0);
   text.write(version, 0x10, "latin1");
   text.write(name, 0x30, "latin1");
+  text.write(idf, 0x70, "latin1");
   body.set(text, 0x20);
   body[body.length - 1] = body.subarray(32, body.length - 16).reduce((sum, byte) => sum ^ byte, 0xef);
   return Buffer.concat([body, createHash("sha256").update(body).digest()]);
