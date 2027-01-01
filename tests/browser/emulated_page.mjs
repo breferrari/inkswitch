@@ -28,9 +28,13 @@ export async function page(browser, number, then, { build = "build", sending = (
   socket.on("data", (bytes) => wire.gone || wire.send(bytes)).on("error", () => {});
   const server = await serve(here(`../../web/${build}`), 0, undefined, wired(wire));
   try {
-    const opened = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] })), tab = { ...opened, ...steps(opened) };
-    assert.ok(await tab.until("document.documentElement.dataset.ready"));
-    const said = await tab.end(90000);
+    /** The page, and with `anew()` once more in the same browser, which has what the first one kept. */
+    const anew = async () => {
+      const opened = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] })), tab = { ...opened, ...steps(opened), anew };
+      assert.ok(await tab.until("document.documentElement.dataset.ready"));
+      return tab;
+    };
+    const tab = await anew(), said = await tab.end(90000);
     if (then) await then(tab);
     return said;
   } finally {
