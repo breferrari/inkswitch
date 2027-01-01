@@ -99,24 +99,22 @@ const goBack = (flash) => async (tab) => {
   await click(tab, "Restore");
   await has(tab, "Your backup is back", 300000);
 };
-/** Takes the cable out after the first block of the range that begins at `at`, once. `isOut()` says whether it is, and `plug()` puts it in again. */
+/** Takes the cable out after the first block of the range that begins at `at`, once. What comes after that goes through. */
 function cutter(at) {
-  let hit = false, gone = false, isOver = false;
-  const sending = (bytes) => {
-    if (gone) return null;
+  let hit = false, isOver = false;
+  return (bytes) => {
     if (isOver) return bytes;
     // A frame: 0xC0, then 0 and the command. Its address is behind three words of the begin, unless an escape moved it.
     if (bytes[0] === 0xc0 && bytes[1] === 0 && bytes[2] === BEGIN) hit = Buffer.from(bytes).toString("latin1").replaceAll("\xdb\xdc", "\xc0").replaceAll("\xdb\xdd", "\xdb").slice(21, 25) === Buffer.from(Uint32Array.of(at).buffer).toString("latin1");
-    if (hit && bytes[0] === 0xc0 && bytes[1] === 0 && bytes[2] === DATA) return (gone = isOver = true), bytes.subarray(0, bytes.length >> 1);
+    if (hit && bytes[0] === 0xc0 && bytes[1] === 0 && bytes[2] === DATA) return (isOver = true), bytes.subarray(0, bytes.length >> 1);
     return bytes;
   };
-  return { sending, plug: () => (gone = false) };
 }
 const cuts = [["the loader", [ONE, null], null, 0], ["the table", [ONE, null], null, 0x8000], ["the new firmware", [ONE, TWO], "whole", 0x7b0000], ["the record", [ONE, TWO], "whole", 0xfce000]];
 
 // The page opened anew in the same browser goes on, and the command line does the same on another chip without a cut.
 for (const [what, slots, ours, at] of cuts) cases.push([`a cut in ${what}, and on`, async (start) => {
-  const was = holding(slots, first, ours), [mine, theirs] = await Promise.all([start(was), start(was)]), file = `${theirs.file}.second`, { sending, plug } = cutter(at);
+  const was = holding(slots, first, ours), [mine, theirs] = await Promise.all([start(was), start(was)]), file = `${theirs.file}.second`;
   writeFileSync(file, NEW[0]);
   const args = ["setup", "--backup", `${theirs.file}.bin`, "--build", folder, "--esptool", esptool, "--first", "keep", "--first-name", "one", "--second", file, "--second-name", "My firmware"];
   let left;
@@ -124,12 +122,12 @@ for (const [what, slots, ours, at] of cuts) cases.push([`a cut in ${what}, and o
     await setUp([[1, NEW[0]]], "The set-up was cut off")(tab);
     await quiet(mine.file);
     left = readFileSync(mine.file);
-    plug();
+    tab.plug();
     const other = await tab.anew();
     assert.match(await other.end(90000), /^The set-up was cut off.*Continue/);
     await click(other, "Continue");
     await has(other, "Your reader is set up", 300000);
-  }, { ...TRIAL, sending })]);
+  }, { ...TRIAL, sending: cutter(at) })]);
   assert.equal(code, 0, said);
   const [ofPage, ofCommand] = [mine, theirs].map(({ file }) => readFileSync(file));
   assert.ok(differ(left, was) && differ(left, ofPage), "the cut was not in the middle");
@@ -139,14 +137,14 @@ for (const [what, slots, ours, at] of cuts) cases.push([`a cut in ${what}, and o
 
 // The same cuts. Then a page in another browser brings the backup back.
 for (const [what, slots, ours, at] of cuts) cases.push([`a cut in ${what}, and back`, async (start) => {
-  const was = holding(slots, first, ours), reader = await start(was), { sending } = cutter(at);
+  const was = holding(slots, first, ours), reader = await start(was);
   let description;
   await page(browser, reader.number, async (tab) => {
     await setUp([[1, NEW[0]]], "The set-up was cut off")(tab);
     const kept = await newest(tab);
     assert.equal(kept.flash, createHash("sha256").update(was).digest("hex"), "the kept backup is not what was on the chip");
     ({ description } = kept);
-  }, { ...TRIAL, sending });
+  }, { ...TRIAL, sending: cutter(at) });
   await quiet(reader.file);
   const left = differ(readFileSync(reader.file), was);
   assert.ok(left, "the cut came before anything changed");

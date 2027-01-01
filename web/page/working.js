@@ -61,7 +61,7 @@ export const drawChanged = (look) => [element("h1", {}, "Your reader has changed
 export const drawNoPlan = (why, back) => [element("h1", {}, "Your reader can't be set up like this"), text(bold("Nothing was written to your reader.")), element("ul", { className: "reasons" }, element("li", {}, sentence(why))), actions(button("Back", back, "go"))];
 
 /** Something was written, and not all of it. */
-export const drawCut = (goOn, putBack) => [element("h1", {}, "The set-up was cut off"), text(bold("Your reader may not start now, and that can be fixed.")), text("Plug the cable in again and continue, on this computer."), actions(button("Continue", goOn, "go"), button("Put it back as it was", putBack))];
+export const drawCut = (goOn, putBack) => [element("h1", {}, "The set-up was cut off"), text(bold("Your reader may not start now, and that can be fixed.")), text("Check the cable and continue, on this computer."), actions(button("Continue", goOn, "go"), button("Put it back as it was", putBack))];
 
 /** `backup` has its `name`, and `give`, which hands it out once more. */
 export const drawDone = (backup) => [

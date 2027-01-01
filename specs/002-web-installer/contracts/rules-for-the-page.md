@@ -11,8 +11,8 @@
 | `Lists` | From the releases that the page got: which file a slot holds, if it was made for another model, which lists did not come, and the current version of a firmware, the one before it, and a nightly where the project has one. Each has its version, size and address where the project's list gives them. Also the page of a project, whose file one is by its checksum, what the list says of a file, and whether a file calls itself another known firmware |
 | `File` | From a picked file: what it is, version, length, hash, whether it was taken out of a full package, whether it fits a slot and why not. Also refused is a version that was not seen to work, and a firmware with the mark of another model. Each refusal is one of five kinds, for which the page has the words: `damaged`, `model`, `long`, `version`, `none`. Also whether the firmware may not keep to the read-only mark |
 | `names()`, `name_fault()` | A name for each firmware that the reader will have, with what tells two of the same name apart. And what stands against two names: `same`, `long`, or the first sign that the menu cannot show |
-| `Plan` | From a report and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update. A choice is a `File`, or a release by its version, size and checksum in the project's list. A restore also takes its `Backup` |
-| `Work` | From a plan and the yes, a `File` for each release in it that has the checksum of the plan, and a `Backup` that equals the reader or the word that the owner skipped it: the lead. No other way gives a write. A `File` that does not fit the plan is a refusal |
+| `Plan` | From a report and the choices: the flash as it is and as it will be, what goes, what is not known, or the refusal. For set-up, restore and update. Of a set-up also its list as bytes, for the page to keep before the first write: the writes, what they compare, what was there before, the reader's address, a number of the format, and a checksum. It has no settings of a firmware in it. `Check` makes a `Plan` from it again, or gives nothing if it is damaged, of another format, or of another reader A choice is a `File`, or a release by its version, size and checksum in the project's list. A restore also takes its `Backup` |
+| `Work` | From a plan and the yes, a `File` for each release in it that has the checksum of the plan, and a `Backup` that equals the reader or the word that the owner skipped it: the lead. After a cut, a list that was kept takes the place of all of these, for a click as its yes and on the reader that it was made for. No other way gives a write. A `File` that does not fit the plan is a refusal |
 
 `Work.next(answer)` gives one of:
 
@@ -26,7 +26,7 @@
 | `stopped`, the state of the reader, what to do | nothing |
 | `done` | nothing |
 
-Before the first `write`, `Work` compares the reader's address with that of the backup, and stops if it is another. Without a backup it takes the address that it read when the work began. The browser keeps it with the list, so that after a cut the work goes on only on the same reader. A `write` carries no bytes: the page takes them from the source that it names.
+Before the first `write`, `Work` compares the reader's address with that of the backup, and stops if it is another. Without a backup it takes the address that it read when the work began. In both cases the browser keeps it with the list until the work is done or undone, so that after a cut the work goes on only on the same reader. Then `Work` first reads from the reader how far the list came, and stops without a write if the reader is not as a cut in it leaves it. A `write` carries no bytes: the page takes them from the source that it names.
 
 Before the first `write`, `Work.ranges()` gives all ranges of the list. The guard is opened with them once.
 

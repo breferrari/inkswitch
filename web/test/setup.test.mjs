@@ -90,6 +90,9 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.doesNotMatch(await whole(two), /Don't use the update/);
     const ignores = await ready(both(), [old], [1], [null, "Old one"]);
     assert.match(await whole(ignores), /come back to this page\.Don't use the update of Old one itself\. It may replace the other one\.What stays/);
+    const box = (page, i) => page.run(`document.querySelectorAll('.slot')[${i}].textContent`);
+    assert.match(await box(ignores, 1), /Don't use the update of Old one itself\. It may replace the other one\.replaces two/);
+    assert.doesNotMatch(await box(ignores, 0) + (await box(two, 0)), /Don't use/);
     const ours = await ready(owned(holding([ONE, TWO], [[1, 2]], "whole")), [NEW]);
     assert.doesNotMatch(await whole(ours), /The boot menu/);
   });
@@ -173,7 +176,7 @@ describe("the set-up", { concurrency: 2 }, () => {
       chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
       await begin(page);
       await has(page, "The set-up was cut off");
-      assert.equal(await page.run(text), "The set-up was cut offYour reader may not start now, and that can be fixed.Plug the cable in again and continue, on this computer.ContinuePut it back as it was");
+      assert.equal(await page.run(text), "The set-up was cut offYour reader may not start now, and that can be fixed.Check the cable and continue, on this computer.ContinuePut it back as it was");
       assert.ok(!restarted(chip));
       assert.ok(!chip.flash.equals(was));
       const left = Buffer.from(chip.flash), alive = { gone: false, silent: () => false };
@@ -220,7 +223,7 @@ describe("the set-up", { concurrency: 2 }, () => {
       await cutAt(chip, page, at);
       assert.ok(!restarted(chip));
       const left = Buffer.from(chip.flash), other = await anew(page);
-      const said = "The set-up was cut offYour reader may not start now, and that can be fixed.Plug the cable in again and continue, on this computer.ContinuePut it back as it was";
+      const said = "The set-up was cut offYour reader may not start now, and that can be fixed.Check the cable and continue, on this computer.ContinuePut it back as it was";
       assert.deepEqual([await page.run(text), await other.run(text)], [said, said]);
       const before = writes(chip);
       await click(other, "Continue");
