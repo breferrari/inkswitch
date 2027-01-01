@@ -28,6 +28,10 @@ After that commit only words of the page changed, and the name of a function.
 
 The restore of [P10](p10-browser-restore.md) was run again with the same page, because `writer.js` changed: all of its cases, in both browsers, with the same result.
 
+## With one click, 2027-01-01
+
+Task ISW-127. The page of commit caa4c87fd2 saves the backup, writes and checks after one click, and asks nothing in between. The same test was run with it in headless Chromium (build 1259) on macOS, with the same emulator and made firmwares. Each row of both tables came out the same, with the same counts of sectors. The cases of [P10](p10-browser-restore.md) and the backup of `tests/browser/emulated_page_test.mjs` were run too, and passed. Firefox was not run on the emulated chip with this page.
+
 ## Seen elsewhere
 
 - `installer/cli/tests/page_setup.rs` holds the page's writes against the command's for each start and each choice, and cuts at the first and the last piece of each write.

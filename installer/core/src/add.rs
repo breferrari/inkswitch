@@ -351,7 +351,7 @@ pub fn plan(
     let mut slots = [None, None];
     *slots.get_mut(usize::from(other)).ok_or(refused.clone())? =
         Some(Whole { piece: other_piece, standing: Standing::Runs });
-    let mut order = Order::new(list, slots, keep);
+    let mut order = Order::new(list, slots, Some(keep));
     // The menu app finds the version by itself, with the rules in profiles/firmwares.txt.
     let is = Identity { name: given.to_owned(), version: String::new(), sha256: released.carried() };
     order.put(slot, &New { bytes: released.bytes(), is }).map_err(|stuck| match stuck {

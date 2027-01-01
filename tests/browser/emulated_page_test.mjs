@@ -10,9 +10,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
-import { another, asSold, later } from "../../web/test/made.mjs";
+import { another, asSold, described, later } from "../../web/test/made.mjs";
+import { TAKEN, giveOwn, handedOut, toBackup } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
-import { buttons, commandLine, page, text } from "./emulated_page.mjs";
+import { commandLine, page } from "./emulated_page.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const esptool = process.argv[process.argv.indexOf("--esptool") + 1];
@@ -25,9 +26,9 @@ const command = (number) => commandLine(number, ["check", "--esptool", esptool])
 
 // `check` only looks, so it notes a later version and ends well. The page is there to write, and stops.
 const cases = [
-  ["as sold", asSold(), /This fits/, 0, /./],
-  ["another reader's table", another(), /doesn't look like.*partition table/, 2, /partition table/],
-  ["a later version of inkswitch", later(), /Another version of inkswitch/, 0, /later version/],
+  ["as sold", asSold(), /This is on your reader/, 0, /./],
+  ["another reader's table", another(), /doesn't look like.*Its chip or its layout is another one/, 2, /partition table/],
+  ["a later version of inkswitch", later(), /has a newer inkswitch/, 0, /later version/],
 ];
 const browser = await openBrowser();
 for (const [name, flash, says, code, reason] of cases) {
@@ -57,17 +58,10 @@ try {
   let saved;
   try {
     await page(browser, port.number, async (tab) => {
-      await tab.run("(window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true }), 0)");
-      for (const words of ["Save a backup", "Choose a folder"]) await tab.run(`${buttons}.find((b) => b.textContent === '${words}').click()`);
-      assert.ok(await tab.until("document.querySelector('#step h1').textContent === 'Your backup is saved'", 300000), await tab.run(text));
-      saved = await tab.run(`(async () => {
-        const all = {};
-        for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) {
-          const bytes = await (await handle.getFile()).arrayBuffer();
-          all[name.endsWith(".toml") ? "description" : "flash"] = name.endsWith(".toml") ? new TextDecoder().decode(bytes) : [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-        }
-        return all;
-      })()`);
+      await giveOwn(tab, 1, described("new", "1.0"));
+      await tab.run(`(() => { ${TAKEN} })()`);
+      await toBackup(tab, 600000);
+      saved = await handedOut(tab);
     });
   } finally { await end(); }
   assert.ok(readFileSync(file).equals(flash), "the flash of the chip was changed");

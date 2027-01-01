@@ -1,7 +1,7 @@
-// The boot menu as the menu app does it, without a picture: either key goes to the other row, any key ends the countdown, Power starts the marked row, and Reset brings the menu back.
+// The boot menu as the menu app does it, without a picture: either key goes to the next row, any key ends the countdown, Power starts the marked row, and Reset brings the menu back.
 
 export class Menu {
-  /** `rows` are two firmwares, each with `name` and `version`. */
+  /** `rows` are one or two firmwares, each with `name` and `version`. */
   constructor(rows) {
     this.rows = rows;
     this.marked = 0;
@@ -11,16 +11,16 @@ export class Menu {
     this.state = "menu";
   }
 
-  get keys() {
-    return this.state === "started" ? ["Reset"] : ["Left", "Right", "Power"];
-  }
-
+  /** `key` is Left, Right, Power or Reset. Reset works at any time, and what started before it is the last used. */
   press(key) {
-    if (this.state === "starting" || !this.keys.includes(key)) return;
-    this.counts = key === "Reset";
-    if (key === "Power") this.state = "starting";
-    else if (key === "Reset") [this.state, this.last] = ["menu", this.marked];
-    else this.marked = 1 - this.marked;
+    if (key === "Reset") {
+      if (this.state !== "menu") this.last = this.marked;
+      [this.state, this.marked, this.counts] = ["menu", this.last, true];
+    } else if (this.state === "menu") {
+      this.counts = false;
+      if (key === "Power") this.state = "starting";
+      else this.marked = (this.marked + 1) % this.rows.length;
+    }
   }
 
   /** A tap marks the row and starts it. */

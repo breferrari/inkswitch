@@ -6,7 +6,7 @@ What proves the feature. The tools are those of [the first feature](../001-boot-
 |---|---|---|---|
 | 1 | `cargo test --workspace` in `installer/` | All cases of the list for both slots, with a whole firmware after each write | FR-001, FR-002, FR-011 |
 | 2 | The page's tests under Node | The guard refuses what is not announced. No name of a model or a firmware in the logic | FR-003, FR-006 |
-| 3 | In both browsers: connect an emulated reader and save. In Chromium into a picked folder, once with the window closed, once with a backup of the same name there, and once with a read that does not equal the chip's checksum. In Firefox as two downloads that are given back | The table is right, the file equals the flash, and its description lies beside it. The older backup is unchanged. After the wrong read no file was made | Story 1, SC-003 |
+| 3 | In both browsers: connect an emulated reader and save. Once with a storage that refuses, and once with a read that does not equal the chip's checksum | The table is right, and what the browser keeps equals the flash. After the wrong read and without storage nothing was kept or written | Story 1, SC-003 |
 | 4 | Install with the command line, damage the loader, restore on the page | The flash equals the backup | Story 2 |
 | 5 | Each with the first and with the second slot running before: one new beside the old one; two new on the stock firmware; replace one slot; change a name | Both firmwares start from the menu. What was kept is the same | Story 3 |
 | 6 | 5 with a cut at each write, connected again with the page opened anew | It goes on, or puts the backup back | FR-012, SC-002 |

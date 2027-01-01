@@ -111,8 +111,8 @@ fn what_cannot_be_read_stops_it() {
     for i in 0..5 {
         assert_eq!(stop(&|r| r.fuses[i] = None).as_deref(), Some("lock-unread"), "{i}");
     }
-    assert_eq!(stop(&|r| r.flash_id = None).as_deref(), Some("damaged"));
-    assert_eq!(stop(&|r| r.readable = 0).as_deref(), Some("damaged"));
+    assert_eq!(stop(&|r| r.flash_id = None).as_deref(), Some("unread"));
+    assert_eq!(stop(&|r| r.readable = 0).as_deref(), Some("unread"));
     assert_eq!(stop(&|r| r.security.as_mut().unwrap().chip_id = 5).as_deref(), Some("other-reader"));
     assert_eq!(stop(&|r| r.flash_id.as_mut().unwrap().device = 0x4017).as_deref(), Some("other-reader"));
 }

@@ -9,14 +9,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
+import { TAKEN, giveOwn, handedOut, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
-import { buttons, commandLine, page, text } from "./emulated_page.mjs";
+import { commandLine, page } from "./emulated_page.mjs";
 
 const esptool = process.argv[process.argv.indexOf("--esptool") + 1];
 if (!process.argv.includes("--esptool")) { console.error("name esptool with --esptool"); process.exit(2); }
 const folder = mkdtempSync(join(tmpdir(), "inkswitch-restore-chip-"));
 const WAS = holding([described("one", "1.0", 0x30000), null]), NOW = holding([described("two", "2.0", 0x28000), described("three", "3.0")], [[1, 2]], "whole");
 const SECTOR = 0x1000, DATA = 0x03;
+const ANSWER = 10; // The most bytes of the page's answer to a packet: a count of four, escaped, between two marks. It can begin like a block.
 const title = (words) => `document.querySelector('#step h1')?.textContent === '${words}'`;
 const differ = (one, other) => { let count = 0; for (let at = 0; at < one.length; at += SECTOR) if (!one.subarray(at, at + SECTOR).equals(other.subarray(at, at + SECTOR))) count++; return count; };
 
@@ -25,9 +27,9 @@ async function quiet(file) {
   for (let last; last !== (last = statSync(file).mtimeMs);) await new Promise((done) => setTimeout(done, 2000));
 }
 
-/** Gives both files of the backup, and types yes. */
+/** Gives both files of the backup, and says yes with a click. */
 const restore = (words, { flash, description }) => async (tab) => {
-  await tab.run(`${buttons}.find((b) => b.textContent === 'Restore a backup').click()`);
+  await toRestore(tab);
   const full = [];
   for (let at = 0; at < flash.length; at += SECTOR) if (!flash.subarray(at, at + SECTOR).every((byte) => byte === 0xff)) full.push([at, flash.subarray(at, at + SECTOR).toString("base64")]);
   await tab.run(`(() => {
@@ -38,8 +40,7 @@ const restore = (words, { flash, description }) => async (tab) => {
     input.dispatchEvent(new Event("change"));
   })()`);
   assert.ok(await tab.until(title("This is what your reader gets"), 60000), await tab.run(text));
-  await tab.run("(document.querySelector('#yes').value = 'yes', 0)");
-  await tab.run(`${buttons}.find((b) => b.textContent === 'Restore').click()`);
+  await tab.press("(b) => b.textContent === 'Restore'");
   assert.ok(await tab.until(title(words), 300000), await tab.run(text));
 };
 
@@ -61,11 +62,11 @@ async function savedByPage(browser, name) {
   let description;
   try {
     await page(browser, port.number, async (tab) => {
-      await tab.run("(window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('backups', { create: true }), 0)");
-      for (const words of ["Save a backup", "Choose a folder"]) await tab.run(`${buttons}.find((b) => b.textContent === '${words}').click()`);
-      assert.ok(await tab.until(title("Your backup is saved"), 300000), await tab.run(text));
-      description = await tab.run("(async () => { for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) if (name.endsWith('.toml')) return (await handle.getFile()).text(); })()");
-    }, { build: "build-untried" });
+      await giveOwn(tab, 1, described("new", "1.0"));
+      await tab.run(`(() => { ${TAKEN} })()`);
+      await toBackup(tab, 600000);
+      ({ description } = await handedOut(tab));
+    });
   } finally { await end(); }
   return { flash: WAS, description };
 }
@@ -113,7 +114,7 @@ for (const [what, nth, part] of [["in the first piece, half a packet", 1, 0.5], 
   let seen = 0, gone = false;
   const sending = (bytes) => {
     if (gone) return null;
-    if (bytes[0] !== 0xc0 || bytes[1] !== 0 || bytes[2] !== DATA || seen++ < nth) return bytes;
+    if (bytes.length <= ANSWER || bytes[0] !== 0xc0 || bytes[1] !== 0 || bytes[2] !== DATA || seen++ < nth) return bytes;
     gone = true;
     return bytes.subarray(0, Math.floor(bytes.length * part));
   };

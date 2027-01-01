@@ -3,6 +3,7 @@
 use inkswitch_core::marks::{self, Mark};
 use inkswitch_core::models::{self, Support};
 use inkswitch_core::releases::{self, Channel};
+use inkswitch_core::shape::{self, Edge, Place};
 use inkswitch_core::shared::{self, Shared};
 use inkswitch_core::Profile;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -26,6 +27,34 @@ pub struct Model {
     pub why_not: Option<String>,
     /// What the owner has to answer, because no check tells the readers apart.
     pub questions: Vec<Doubt>,
+    /// How it looks from the front, if that is known.
+    pub shape: Option<Shape>,
+}
+
+/// The front of a reader, in millimetres from the top left of the body.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone)]
+pub struct Shape {
+    /// Width and height.
+    pub body: Vec<f64>,
+    /// The radius of the corners, if it is known.
+    pub corner: Option<f64>,
+    /// Left, top, width and height of the picture.
+    pub screen: Vec<f64>,
+    /// The keys.
+    pub keys: Vec<Key>,
+}
+
+/// A key of a reader.
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, Clone)]
+pub struct Key {
+    /// What it is called.
+    pub role: String,
+    /// `left`, `right` or `top` for one on an edge, `front` for one that is seen on the front, and `touch` for one that is only touched.
+    pub on: String,
+    /// On an edge where it begins and how long it is, on the front left, top, width and height, and for a touched one its middle and how far across.
+    pub place: Vec<f64>,
 }
 
 /// A question that tells a reader from another one.
@@ -109,7 +138,30 @@ fn model(from: models::Model) -> Model {
         }
         Support::NotYet(why) | Support::Never(why) => (Some(why), Vec::new()),
     };
-    Model { brand: from.brand, name: from.name, works, why_not, questions }
+    Model { brand: from.brand, name: from.name, works, why_not, questions, shape: from.shape.map(shape) }
+}
+
+fn shape(from: shape::Shape) -> Shape {
+    let keys = from.keys.into_iter().map(|key| {
+        let (on, place) = match key.place {
+            Place::Edge(Edge::Left, place) => ("left", millimetres(&place)),
+            Place::Edge(Edge::Right, place) => ("right", millimetres(&place)),
+            Place::Edge(Edge::Top, place) => ("top", millimetres(&place)),
+            Place::Front(place) => ("front", millimetres(&place)),
+            Place::Touch(place) => ("touch", millimetres(&place)),
+        };
+        Key { role: key.role, on: on.to_owned(), place }
+    });
+    Shape {
+        body: millimetres(&from.body),
+        corner: from.corner.map(|radius| f64::from(radius) / 100.0),
+        screen: millimetres(&from.screen),
+        keys: keys.collect(),
+    }
+}
+
+fn millimetres(hundredths: &[u32]) -> Vec<f64> {
+    hundredths.iter().map(|length| f64::from(*length) / 100.0).collect()
 }
 
 fn firmware(from: releases::Firmware) -> Firmware {

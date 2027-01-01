@@ -122,7 +122,9 @@ pub fn plan(profile: &Profile, backup: &CheckedBackup, built: &Built, rules: &st
         ranges.into_iter().map(|(at, size)| FlashRange::new(at, size, profile.flash_bytes)).collect();
     let steps = compared.and_then(|compared| Steps::new(writes, compared, 0..0)).ok_or(UpdateRefusal::Profile)?;
     let damaged = list::damaged(profile, backup.flash(), &places);
-    Ok(Update { steps: steps.with_damaged_loader(damaged.contains(&Part::Loader)), damaged, apart, pair })
+    // With a damaged loader nothing starts before the list is done.
+    let nothing_until = if damaged.contains(&Part::Loader) { steps.count() } else { 0 };
+    Ok(Update { steps: steps.nothing_until(nothing_until), damaged, apart, pair })
 }
 
 /// What is in the two slots, if both hold something whole. Whether it is one firmware goes by what the images say and not by the

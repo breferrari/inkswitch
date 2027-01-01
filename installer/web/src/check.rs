@@ -1,6 +1,7 @@
 //! Looks at a connected reader: gives the next question, and at the end what was found.
 
 use inkswitch_core::install::Built;
+use inkswitch_core::left::left;
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{overview, Next};
 use inkswitch_core::picked::{may_be_one, Picked, PickedRefusal};
@@ -17,6 +18,7 @@ use crate::data;
 use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
+use crate::owner::Owner;
 use crate::plan::Plan;
 use crate::sets::Given;
 
@@ -120,9 +122,14 @@ impl Check {
         if self.asked.is_none() && self.closer && self.overview.is_none() {
             match overview(&self.profile[0], &self.answers, FIRMWARES, &self.marks) {
                 Next::Ask { operation, slot } => (self.asked, self.slot) = (Some(Asked::Of(operation)), slot),
-                Next::Done(overview) => {
-                    self.overview = Some(Overview::of(&overview, &self.profile[0].model, &self.known));
-                }
+                Next::Done(overview) => match left(&self.profile[0], &self.answers, &overview) {
+                    Err(operation) => self.asked = Some(Asked::Of(operation)),
+                    Ok(left) => {
+                        let mut now = Overview::of(&overview, &self.profile[0].model, &self.known);
+                        now.slots.iter_mut().zip(left).for_each(|(slot, is_left)| slot.is_left = is_left);
+                        self.overview = Some(now);
+                    }
+                },
             }
         }
         self.asked.and_then(|asked| self.question(asked))
@@ -205,6 +212,12 @@ impl Check {
         })
     }
 
+    /// Asks whose the connected reader is, to tell its backups from those of another one. `None` before the chip gave its number.
+    #[must_use]
+    pub fn owner(&self) -> Option<Owner> {
+        Owner::of(self.chip?)
+    }
+
     /// What a backup, given as its two files, would bring to this reader.
     ///
     /// # Errors
@@ -220,6 +233,28 @@ impl Check {
             flash,
             description,
         )
+    }
+
+    /// Whether both slots have the read-only mark after a set-up that leaves a firmware in each. `has_new`: whether one of them is new. One
+    /// firmware in two versions does not get it while nothing new comes.
+    #[must_use]
+    pub fn marks_slots(&self, has_new: bool) -> bool {
+        let is_marked = self.report.as_ref().is_some_and(|report| report.apart == Some(true));
+        has_new || is_marked || self.overview.as_ref().is_some_and(|overview| !overview.is_one)
+    }
+
+    /// Whether the slots of a backup, given as its flash, hold what [`Check::overview`] says. The owner said yes to that.
+    #[must_use]
+    pub fn is_as_seen(&self, flash: Vec<u8>) -> bool {
+        let (Some(whole), Some(seen)) = (self.answers.whole_flash(), &self.overview) else { return false };
+        let inside = Overview::inside(&self.profile[0], (&self.known, &self.marks), whole, flash);
+        let plain = |from: &Overview| {
+            let mut from = from.clone();
+            // Only the look at the reader itself asks for that.
+            from.slots.iter_mut().for_each(|slot| slot.is_left = false);
+            from
+        };
+        inside.is_some_and(|inside| plain(&inside) == plain(seen))
     }
 
     /// What a set-up would leave on this reader. `flash` and `description` are the backup that was just made of it, `loader` and
@@ -249,7 +284,8 @@ impl Check {
     /// Looks at a file that the owner gives for this reader.
     #[must_use]
     pub fn file(&self, bytes: &[u8]) -> File {
-        File::of(Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes))
+        let picked = Picked::new(&self.profile[0], Revisions::of(&self.answers), &self.known, &self.marks, bytes);
+        File::of(picked, &self.known, &self.profile[0].model)
     }
 
     /// The same for one that is too long to be read at all. `None` if it is not.
@@ -258,7 +294,7 @@ impl Check {
         // A length is a whole number and far below what a float holds.
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let is_short = may_be_one(&self.profile[0], bytes as u64);
-        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong)))
+        (!is_short).then(|| File::of(Err(PickedRefusal::TooLong), &self.known, &self.profile[0].model))
     }
 
     /// What is in the slots. `None` while there is a question.
@@ -308,7 +344,7 @@ impl Check {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Found {
     /// Nothing if the page may go on. Else what stands against it: `no-answer`, `locked`, `lock-unread`, `newer`, `other-reader`,
-    /// `damaged` or `other-model`.
+    /// `unread`, `damaged`, which is the table, or `other-model`.
     pub stop: Option<String>,
     /// Each reason, in the words of the rules.
     pub reasons: Vec<String>,
@@ -333,6 +369,7 @@ impl Found {
             ("lock-unread", report.refusals.iter().any(is_unread_lock)),
             (NEWER, later || report.refusals.contains(&Refusal::OtherInkswitch)),
             ("other-reader", report.refusals.iter().any(is_another)),
+            ("unread", report.refusals.iter().any(|r| !r.is_of_the_table())),
             ("damaged", !report.refusals.is_empty()),
         ];
         let (against, notes): (Vec<&Note>, Vec<&Note>) = report.notes.iter().partition(|n| **n == Note::RecordLater);

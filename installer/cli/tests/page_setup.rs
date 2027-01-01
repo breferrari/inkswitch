@@ -12,9 +12,9 @@ use std::fs;
 use bench::{port, Bench};
 use inkswitch::End;
 use inkswitch_core::backup::{Description, Hashes};
-use inkswitch_web::{Check, Choices, Lists, Next, Plan, Work};
+use inkswitch_web::{names, Check, Choices, File, Lists, Next, Plan, Work};
 use sent::{made, sent, ADDRESS};
-use support::made::{built, firmware, firmware_of, installed, package, sold};
+use support::made::{built, firmware, firmware_of, installed, package, sold, FIRST, NEW_SECOND};
 use support::{profile, Reader};
 
 const BLOCK: usize = 0x1_0000;
@@ -58,8 +58,11 @@ fn planned(reader: &Reader, files: [Option<&[u8]>; 2]) -> (Result<Plan, String>,
             file
         })
     });
+    let says = |text: fn(&File) -> Option<String>| {
+        [&first, &second].map(|file| file.as_ref().and_then(text).unwrap_or_default()).to_vec()
+    };
+    let names = names(&check, says(|file| file.name.clone()), says(|file| file.version.clone()));
     let mut choices = Choices::new(first, second);
-    let names: Vec<String> = choices.suggested(&check);
     let [first, second] =
         [0, 1].map(|i| if names[i].is_empty() { ["Mine", "Yours"][i].to_owned() } else { names[i].clone() });
     assert_eq!(choices.call(&check, &first, &second), None);
@@ -150,7 +153,8 @@ fn by_command(reader: &Reader, files: [Option<&[u8]>; 2], names: &[String; 2]) -
     fs::read(bench.folder.join("flash")).unwrap()
 }
 
-/// The reader as sold with one firmware, with two after its own update, and with inkswitch, each running from either slot.
+/// The reader as sold with one firmware, with two after its own update, and with inkswitch, each running from either slot. And
+/// readers on which nothing starts.
 fn starts() -> Vec<(&'static str, Reader)> {
     let (one, two) = (firmware_of("one", "1", 0x3_0000), firmware_of("two", "2", 0x5_0000));
     let there = |chosen| {
@@ -158,6 +162,12 @@ fn starts() -> Vec<(&'static str, Reader)> {
         reader.flash = installed([true, true], chosen).1;
         reader
     };
+    let mut damaged = [one.clone(), two.clone()];
+    damaged.iter_mut().for_each(|image| image[0x1_0000] ^= 1);
+    let mut nothing = there(1);
+    for at in [FIRST, NEW_SECOND] {
+        nothing.flash[at + 0x1000] ^= 1;
+    }
     let all = [
         ("one in the first slot", sold([Some(&one), None], [Some((1, 2)), None])),
         ("one in the second slot", sold([None, Some(&two)], [Some((2, 2)), None])),
@@ -165,6 +175,9 @@ fn starts() -> Vec<(&'static str, Reader)> {
         ("two, the second runs", sold([Some(&one), Some(&two)], [Some((7, 2)), Some((8, 2))])),
         ("inkswitch, the first runs", there(0)),
         ("inkswitch, the second runs", there(1)),
+        ("nothing, both empty", sold([None, None], [None, None])),
+        ("nothing, both damaged", sold([Some(&damaged[0]), Some(&damaged[1])], [Some((7, 2)), Some((8, 2))])),
+        ("inkswitch, nothing runs", nothing),
     ];
     all.map(|(name, reader)| (name, made(reader, |_| {}))).to_vec()
 }
@@ -222,26 +235,36 @@ fn the_list_is_what_the_reader_gets() {
         let sets = plan.sets().unwrap();
         let mut on_page = reader.clone();
         assert_eq!(go(&mut plan.begin("yes").unwrap(), &mut on_page, None).end.kind, "done");
-        assert_eq!(checked(&on_page).overview().unwrap(), sets.overview, "{name}");
+        let mut left = checked(&on_page).overview().unwrap();
+        left.slots.iter_mut().for_each(|slot| slot.is_left = false); // only the look at a reader says it
+        assert_eq!(left, sets.overview, "{name}");
+        let is_nothing = name.contains("nothing");
         for (slot, after) in sets.after.iter().enumerate() {
+            if is_nothing && files[slot].is_none() {
+                assert_eq!(after.name, None, "{name}: a slot without a whole firmware is named");
+                continue;
+            }
             assert_eq!(after.name.as_ref(), Some(&names[slot]), "{name}");
             assert_eq!(after.comes, if files[slot].is_some() { "new" } else { "stays" }, "{name}");
             assert_eq!(after.tried, "unknown");
         }
         assert!(sets.overview.slots[usize::from(sets.start)].starts, "{name}");
         assert_eq!(sets.comes, !name.starts_with("inkswitch"));
-        assert!(sets.apart && sets.shared.is_none());
+        assert_eq!(sets.apart, sets.after.iter().all(|after| after.name.is_some()), "{name}");
+        assert!(sets.shared.is_none());
         let there = checked(reader).overview().unwrap().slots.iter().filter(|s| s.holds == "whole").count();
-        assert_eq!(sets.goes.len(), there + files.iter().flatten().count() - 2, "{name}");
+        let goes = if is_nothing { 0 } else { there + files.iter().flatten().count() - 2 };
+        assert_eq!(sets.goes.len(), goes, "{name}");
     });
 }
 
 #[test]
-fn a_kept_firmware_starts_and_with_two_new_ones_the_first() {
+fn a_kept_firmware_starts_or_the_only_one_and_with_two_new_ones_the_first() {
     each(|name, reader, files| {
         let start = planned(reader, files).0.unwrap().sets().unwrap().start;
-        let kept = files.iter().position(Option::is_none).unwrap_or(0);
-        assert_eq!(usize::from(start), kept, "{name}");
+        let is_wanted = |file: &Option<&[u8]>| file.is_some() == name.contains("nothing");
+        let wanted = if files.iter().all(Option::is_some) { 0 } else { files.iter().position(is_wanted).unwrap() };
+        assert_eq!(usize::from(start), wanted, "{name}");
     });
 }
 
@@ -255,6 +278,7 @@ fn a_cut_leaves_what_the_list_says() {
         let mut whole = reader.clone();
         let all = go(&mut planned(reader, files).0.unwrap().begin("yes").unwrap(), &mut whole, None).writes;
         assert_eq!(cuts.last().unwrap().to, all.last().unwrap().0);
+        assert_eq!(cuts[0].standing == "none" && cuts[0].nothing, name.contains("nothing"), "{name}: {cuts:?}");
         // The first piece of each write, and the last.
         let edge = |i: &usize| *i == 0 || all[*i].0 != all[i - 1].0 || all.get(i + 1).is_none_or(|n| n.0 != all[*i].0);
         for at in (0..all.len()).filter(edge) {
@@ -326,7 +350,8 @@ fn what_cannot_be_set_up_is_refused_before_the_yes() {
         check.set_up(flash.to_vec(), description, loader.to_vec(), menu, choices).map(|_| ()).unwrap_err()
     };
     let mut choices = Choices::new(None, Some(check.file(&new[0])));
-    assert_eq!(choices.suggested(&check), ["one", "three"]);
+    let called = names(&check, vec![String::new(), "three".to_owned()], vec![String::new(); 2]);
+    assert_eq!(called, ["one", "three"]);
     assert!(choices.call(&check, "One", "One").unwrap().contains("same name"));
     assert!(choices.call(&check, "One", "").is_some() && choices.call(&check, "One", &"x".repeat(33)).is_some());
     assert_eq!(choices.call(&check, "One", "Two"), None);
@@ -335,6 +360,15 @@ fn what_cannot_be_set_up_is_refused_before_the_yes() {
     assert!(!set(&reader.flash, &right, b"no loader", &choices).is_empty());
     let trial = made(sold([Some(&new[0]), Some(&new[1])], [Some((7, 2)), Some((8, 0))]), |_| {});
     assert!(planned(&trial, [Some(&new[0]), None]).0.is_err());
+}
+
+/// Nothing on it can start, and no firmware was given.
+#[test]
+fn a_reader_without_a_firmware_needs_one() {
+    for (name, reader) in starts().into_iter().filter(|(name, _)| name.contains("nothing")) {
+        assert_eq!(checked(&reader).overview().unwrap().against, None, "{name}: a new one can come");
+        assert_eq!(planned(&reader, [None, None]).0.err().as_deref(), Some("neither slot holds a whole firmware"));
+    }
 }
 
 /// The app of a full package goes into the slot, and nothing else of it.

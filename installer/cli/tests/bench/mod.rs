@@ -1,8 +1,9 @@
 //! A stand-in for esptool that only knows the listed commands, with a made reader behind it.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::{env, fs, process};
 
@@ -105,6 +106,16 @@ elif command == "write-flash":
 else: sys.exit("the stand-in does not know " + command)
 "##;
 
+/// Writes a program that a test starts. Another process does the writing: a file that this one has open for writing goes along to
+/// each child that another test starts in that moment, and Linux starts no program that somebody still has open like that.
+pub fn program(path: &Path, text: &str) {
+    let mut shell = Command::new("/bin/sh");
+    let mut shell =
+        shell.args(["-c", r#"cat > "$0" && chmod 755 "$0""#]).arg(path).stdin(Stdio::piped()).spawn().unwrap();
+    shell.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
+    assert!(shell.wait().unwrap().success());
+}
+
 pub struct Bench {
     pub folder: PathBuf,
     said: Vec<(String, String)>,
@@ -124,8 +135,7 @@ impl Bench {
         let name = format!("inkswitch-test-{}-{}", process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
         let folder = env::temp_dir().join(name);
         fs::create_dir(&folder).unwrap();
-        fs::write(folder.join("esptool"), STAND_IN).unwrap();
-        fs::set_permissions(folder.join("esptool"), fs::Permissions::from_mode(0o755)).unwrap();
+        program(&folder.join("esptool"), STAND_IN);
         fs::write(folder.join("flash"), &reader.flash).unwrap();
         let mut said = vec![("version".to_owned(), "5.7.0".to_owned())];
         said.push(("flags".to_owned(), format!("{:#010x}", reader.security.unwrap().flags)));

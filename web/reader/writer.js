@@ -58,7 +58,7 @@ export async function follow(work, { reader, gate, sources, md5, tell }) {
       work.done();
     },
   };
-  let failed = false; // whether a question got no answer
+  let failed = null; // why a question got no answer
   for (;;) {
     const { kind, offset, length, source, tries, number, of, done, all, state, why } = work.next();
     tell({ kind, number, of, done, all });
@@ -67,7 +67,7 @@ export async function follow(work, { reader, gate, sources, md5, tell }) {
       if (!does[kind]) throw new Error("the page doesn't know this question");
       await does[kind]({ offset, length, source, tries });
     } catch (error) {
-      failed = true;
+      failed = error;
       work.failed(error.message);
     }
   }

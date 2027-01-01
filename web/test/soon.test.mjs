@@ -5,7 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { serve } from "../serve.mjs";
 import { openBrowser } from "./browser.mjs";
 
@@ -28,10 +28,30 @@ test("it draws the reader under a path of another site, and its menu can be trie
   const page = await browser.open(`http://127.0.0.1:${server.address().port}/inkswitch/`);
   assert.ok(await page.until("document.querySelectorAll('.screen .row').length === 2", 10000));
   assert.match(await page.run("document.body.textContent"), /Coming soon: the installer.*command line does it today/s);
-  await page.run("[...document.querySelectorAll('.keys button')].at(-1).click()");
+  await page.run("[...document.querySelectorAll('button.key')].find((key) => key.ariaLabel.startsWith('Power')).click()");
   assert.ok(await page.until("document.querySelector('.caption').textContent.includes('Reset')", 10000));
   assert.deepEqual(asked.filter((url) => !url.startsWith("/inkswitch/") && url !== "/favicon.ico"), []);
   assert.equal(await page.run("document.fonts.ready.then(() => [...document.fonts].some((font) => font.status === 'loaded'))"), true);
+});
+
+test("its reader has the shape that the rules give to the installer", async () => {
+  const built = process.env.PAGE ?? fileURLToPath(new URL("../build", import.meta.url));
+  const rules = join(built, readdirSync(built, { recursive: true }).find((name) => name.endsWith("rules.js")));
+  const { default: init, models } = await import(pathToFileURL(rules));
+  await init({ module_or_path: readFileSync(rules.replace(/\.js$/, "_bg.wasm")) });
+  const { body, corner, screen, keys } = models().find(({ works }) => works).shape;
+  const given = { body: [...body], corner, screen: [...screen], keys: keys.map(({ role, on, place }) => ({ role, on, place: [...place] })) };
+  const page = await browser.open(`http://127.0.0.1:${server.address().port}/inkswitch/`);
+  assert.deepEqual(JSON.parse(await page.run("document.getElementById('reader').dataset.shape")), JSON.parse(JSON.stringify(given)));
+});
+
+test("a key goes in under a pointer, and a reader whose shape is not known has no keys", async () => {
+  const page = await browser.open(`http://127.0.0.1:${server.address().port}/inkswitch/`);
+  assert.ok(await page.until("document.querySelectorAll('button.key').length > 3", 10000));
+  assert.equal(await page.run("(() => { const key = document.querySelector('button.key'); key.dispatchEvent(new PointerEvent('pointerdown')); return key.classList.contains('down'); })()"), true);
+  assert.ok(await page.until("!document.querySelector('.key.down')", 2000));
+  await page.run("import('./page/drawn-reader.js').then(({ DrawnReader }) => new DrawnReader(document.getElementById('reader')).later(undefined, 'Another'))");
+  assert.deepEqual(await page.run("[document.querySelectorAll('.case .key').length, document.querySelector('.screen .title').textContent, document.querySelector('.screen').getBoundingClientRect().width > 100]"), [0, "Another", true]);
 });
 
 test("its icons are there where the page links to them", () => {

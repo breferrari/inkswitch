@@ -46,7 +46,7 @@ One task, one worktree, one pull request. The only exception is a test that fail
 5. **Build, test first.** One failing test per criterion, failing for the right reason. Tick each criterion in the commit that meets it. Every commit that changes code passes the checks in [`AGENTS.md`](../../../AGENTS.md#checks).
 6. **Check.** Run the checks in [`AGENTS.md`](../../../AGENTS.md#checks), and read the change against the rules for code that section names.
 7. **Close.** Give each criterion its evidence, and set the task to its end state, as [What a status says](#what-a-status-says) has it. Update the spec if behaviour changed, and any document the change made stale. All of it goes in the same pull request.
-8. **Open the pull request** against `main`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges. GitHub deletes the remote branch at the merge, because the repository is set to, so delete none by hand. If it is still there after a merge, that setting is off: tell the maintainer, who decides about it. The next `tools/clean-up` removes the local branch with its worktree. On a fork, delete your own.
+8. **Open the pull request** against `main`, assigned to `@me` if you have write access. Report what was checked and what was not. The maintainer merges. GitHub deletes the remote branch at the merge, because the repository is set to, so delete none by hand. If it is still there after a merge, that setting is off: tell the maintainer, who decides about it. Run `tools/clean-up` right after the merge: it removes the local branch with its worktree. On a fork, delete your own.
 
 ## What a status says
 

@@ -1,19 +1,23 @@
-// Hands a file to the owner as a download, and takes files back. The page cannot see where a download went.
+// Hands a file to the owner as a download, and tells the files of a backup apart. The page cannot see where a download went.
+import { isPacked, unpacked } from "./archive.js";
 
-/** Needs a click of its own for each file: some browsers ask before a second one. Gives what takes the bytes back from the browser: until then, or for a minute, it holds them. */
-export function download(name, bytes) {
-  const address = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+/** `parts` are the bytes. The browser holds them for a minute, and has begun to take them by then. */
+export function download(name, parts) {
+  const address = URL.createObjectURL(new Blob(parts, { type: "application/octet-stream" }));
   const link = document.createElement("a");
   link.href = address;
   link.download = name;
   link.click();
-  const release = () => URL.revokeObjectURL(address);
-  setTimeout(release, 60000); // The browser has begun to take it by then.
-  return release;
+  setTimeout(() => URL.revokeObjectURL(address), 60000);
 }
 
-/** Tells a flash and a description apart, whatever a browser called them. Gives null for what is not there, and for both unless there are two files. */
+const SMALL = 0x10000; // no flash is as short, and no description as long
+
+/** The flash with its name and its description, from one archive or from two files, whatever a browser called them. Gives null for what is not there. */
 export async function given(files) {
-  const all = files.length === 2 ? [...files] : [], text = all.find((file) => file.size < 0x10000), flash = all.find((file) => file !== text);
-  return { flash: flash ? new Uint8Array(await flash.arrayBuffer()) : null, description: text ? await text.text() : null };
+  let all = await Promise.all([...files].map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
+  if (all.length === 1 && isPacked(all[0].bytes)) all = unpacked(all[0].bytes);
+  const texts = all.filter(({ bytes }) => bytes.length < SMALL), flashes = all.filter(({ bytes }) => bytes.length >= SMALL);
+  if (texts.length > 1 || flashes.length > 1) return { flash: null, description: null };
+  return { name: flashes[0]?.name, flash: flashes[0]?.bytes ?? null, description: texts.length ? new TextDecoder().decode(texts[0].bytes) : null };
 }

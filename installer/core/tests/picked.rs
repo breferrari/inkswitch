@@ -208,13 +208,16 @@ fn what_cannot_stay_is_known_from_the_slots() {
 }
 
 #[test]
-fn no_choice_begins_on_a_reader_with_an_update_on_trial_or_without_a_firmware() {
+fn no_choice_begins_on_a_reader_with_an_update_on_trial() {
     let [one, two] = images();
     let says = |reader: &Reader| against(&reader.overview(RULES).0).map(|why| why.to_string());
     assert_eq!(says(&sold([Some(&one), Some(&two)], [Some((1, 2)), Some((2, UNDEFINED))])), None);
     let on_trial = says(&sold([Some(&one), Some(&two)], [Some((1, 2)), Some((2, 1))])).unwrap();
     assert!(on_trial.contains("second slot has not said yet that it works"), "{on_trial}");
-    assert_eq!(says(&sold([None, None], [None, None])).as_deref(), Some("neither slot holds a whole firmware"));
+    // Where nothing starts, a new firmware helps, and a trial of what is not whole says nothing.
+    for entries in [[None, None], [Some((1, 2)), Some((2, 1))]] {
+        assert_eq!(says(&sold([None, None], entries)), None);
+    }
 }
 
 /// Whatever its name, whether a list of a project came or not, and also in a full package.

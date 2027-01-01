@@ -4,14 +4,15 @@ import { execFile } from "node:child_process";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
 import { serve } from "../../web/serve.mjs";
+import { steps } from "../../web/test/opened.mjs";
 import { standIn, wired } from "../../web/test/port.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
-export const text = "document.getElementById('step').textContent", buttons = "[...document.querySelectorAll('#step button')]";
 
 /**
- * What the page says at the end, with the chip's own answers. `build` is the folder of the page in web/. `sending(bytes)` sees each packet
- * for the chip, and gives what of it goes out. Once it gives nothing, the cable is out.
+ * What the page says once it looked at the reader, with the chip's own answers. `then` gets the page with the steps of web/test/opened.mjs.
+ * `build` is the folder of the page in web/. `sending(bytes)` sees each packet for the chip, and gives what of it goes out. Once it gives
+ * nothing, the cable is out.
  */
 export async function page(browser, number, then, { build = "build", sending = (bytes) => bytes } = {}) {
   const socket = net.connect(number, "127.0.0.1").setNoDelay(true);
@@ -27,11 +28,9 @@ export async function page(browser, number, then, { build = "build", sending = (
   socket.on("data", (bytes) => wire.gone || wire.send(bytes)).on("error", () => {});
   const server = await serve(here(`../../web/${build}`), 0, undefined, wired(wire));
   try {
-    const tab = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] }));
+    const opened = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] })), tab = { ...opened, ...steps(opened) };
     assert.ok(await tab.until("document.documentElement.dataset.ready"));
-    for (const which of ["!b.disabled", "!b.disabled && b.closest('[aria-labelledby=models]')", "b.textContent === 'Go on'", "b.classList.contains('alt')", "b.textContent === 'Connect the reader'"]) await tab.run(`${buttons}.find((b) => ${which}).click()`);
-    assert.ok(await tab.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 90000), await tab.run(text));
-    const said = await tab.run(text);
+    const said = await tab.end(90000);
     if (then) await then(tab);
     return said;
   } finally {

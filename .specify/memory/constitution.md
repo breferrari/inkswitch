@@ -1,9 +1,9 @@
 <!--
 Sync Impact Report
-Version: 1.1.2 -> 2.0.0
-Principle IV: damage by an update is noticed when the boot menu opens next, no longer at the next start. A wake and a restart go past the menu. As FR-014 and decision-9 have it
+Version: 2.0.0 -> 3.0.0
+Principle III: the owner may skip the backup, each time by their own choice. Principle II: the way back to the state before a write is not promised then. The maintainer decided it on 2026-12-31
 Templates checked: plan-template.md (Constitution Check reads this file), spec-template.md, overrides/tasks-template.md: no change needed
-Follow-up: none
+Follow-up: none. The command line keeps its backup, as FR-008 of specs/001-boot-menu has it
 -->
 
 # inkswitch Constitution
@@ -18,15 +18,15 @@ Why: a changed build has to be made again for every release of the firmware, and
 
 ### II. The reader always comes back
 
-Every write to a reader MUST have a way back to the state before it, and that way MUST have been tried before the write is offered to anyone. inkswitch MUST NOT burn an eFuse, turn on secure boot or flash encryption, or close the ROM download mode or the USB port. After any failure, a full flash over USB MUST still bring the reader back.
+Every write to a reader MUST have a way back to the state before it, and that way MUST have been tried before the write is offered to anyone. Only an owner who skips the backup (principle III) goes without the way to the state before. inkswitch MUST NOT burn an eFuse, turn on secure boot or flash encryption, or close the ROM download mode or the USB port. After any failure, a full flash over USB MUST still bring the reader back.
 
 Why: the part inkswitch replaces is the part that starts everything else.
 
 ### III. The owner's yes, and a backup first
 
-Nothing MUST be written to a reader without the explicit yes of the person it belongs to. Before the first write, a full backup of the reader's flash MUST exist and MUST have been checked. This binds the tools inkswitch ships, and everyone who works on it, people and agents alike.
+Nothing MUST be written to a reader without the explicit yes of the person it belongs to. Before the first write, a full backup of the reader's flash MUST exist and MUST have been checked. The owner MAY skip the backup, by their own choice each time. The tool MUST make it otherwise, and what begins the work MUST say that it goes without a backup. This binds the tools inkswitch ships, and everyone who works on it, people and agents alike.
 
-Why: the reader holds what its owner reads, and the backup is the way back that principle II promises.
+Why: the reader holds what its owner reads, and the backup is the way back that principle II promises. Somebody who writes their own builds many times a day has that way in their builds.
 
 ### IV. Updates do not break it
 
@@ -64,4 +64,4 @@ inkswitch is released under the MIT licence. Code taken from another project kee
 
 This constitution comes before every other document of the project. The maintainer decides it. A change needs a pull request that says what changes and why, and a new version: a new or removed principle or a changed meaning is a major version, an added rule or section a minor one, and wording a patch. A change that goes against a principle waits until the principle is changed first.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-28
+**Version**: 3.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-31

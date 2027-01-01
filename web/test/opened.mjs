@@ -29,6 +29,7 @@ export const restarted = (chip) => chip.commands.some(({ op, data }) => op === 0
 export function opener(build = folder) {
   const servers = [];
   let browser;
+  /** `opened` gives a page, and its `window()` the same address once more. */
   return {
     begin: async () => void (browser = await openBrowser()),
     async end() {
@@ -38,50 +39,93 @@ export function opener(build = folder) {
     async opened(chip, { releases = {}, more = "" } = {}) {
       const server = await serve(build, 0, undefined, wired(chip));
       servers.push(server);
-      const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
-      assert.ok(await page.until("document.documentElement.dataset.ready"));
-      return { ...page, ...steps(page) };
+      const window = async () => {
+        const page = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn(releases) + more);
+        assert.ok(await page.until("document.documentElement.dataset.ready"));
+        return { ...page, ...steps(page), window };
+      };
+      return window();
     },
   };
 }
 
-function steps(page) {
-  const press = async (which) => assert.ok(await page.run(`(() => { const b = ${buttons}.find(${which}), can = Boolean(b) && !b.disabled; b?.click(); return can; })()`), which);
+/** What a test does on an open page, in the page's own words. */
+export function steps(page) {
+  const press = async (which) => {
+    if (await page.run(`(() => { const b = ${buttons}.find(${which}), can = Boolean(b) && !b.disabled; b?.click(); return can; })()`)) return;
+    assert.fail(`${which} on: ${await page.run(text)}`);
+  };
   const pick = async () => {
-    await press("(b) => !b.disabled"); // the brand
-    await press("(b) => !b.disabled && b.closest('[aria-labelledby=models]')");
-    await press("(b) => b.textContent === 'Go on'");
+    await press("(b) => b.closest('.tiles')"); // the brand
+    await press("(b) => b.closest('[aria-labelledby=models]')");
+    await press("(b) => b.textContent === 'Continue'");
   };
   const connect = async () => {
     await pick();
-    await press("(b) => b.classList.contains('alt')"); // the first answer is the picked model
-    await press("(b) => b.textContent === 'Connect the reader'");
+    await press("(b) => b.textContent === 'Connect'");
   };
-  /** Connects, and gives what the page says at the end. */
-  const end = async () => {
+  /** Connects, and gives what the page says once it looked: what is on the reader, or what stands in the way. */
+  const end = async (ms = 30000) => {
     await connect();
-    assert.ok(await page.until(`${buttons}.some((b) => ['Start again', 'Not now'].includes(b.textContent))`, 30000), await page.run(text));
+    assert.ok(await page.until("!/^(Connect|Looking at) your reader$/.test(document.querySelector('#step h1')?.textContent)", ms), await page.run(text));
     return page.run(text);
   };
-  /** Lets go of a reader that nothing stands against, and gives what the page says then. */
-  const leave = async () => {
-    await press("(b) => b.textContent === 'Not now'");
-    assert.ok(await page.until(`${buttons}.some((b) => b.textContent === 'Start again')`, 10000));
-    return page.run(text);
+  /** Leaves with a button that leads to the first screen. */
+  const leave = async (words = "Cancel") => {
+    await press(`(b) => b.textContent === '${words}'`);
+    assert.ok(await page.until(`/^Two firmwares/.test(${text})`, 10000), await page.run(text));
   };
-  return { press, pick, connect, end, leave };
+  /** Follows a link that does something on this page. */
+  const quiet = async (words) => assert.ok(await page.run(`(() => { const a = [...document.querySelectorAll('#step a.quiet')].find((a) => a.textContent === ${JSON.stringify(words)}); a?.click(); return Boolean(a); })()`), `${words} on: ${await page.run(text)}`);
+  return { press, pick, connect, end, leave, quiet };
 }
 
-/** The browser's private file system stands in for the folder that an owner picks. */
-export const FOLDER = `window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("backups", { create: true });`;
-
-/** Goes on from the look at a reader, through its backup, to the choice of the firmwares. The page was opened with `more: FOLDER`. */
-export async function toChoice(page) {
-  for (const [words, title] of [["Save a backup", "Save a backup"], ["Choose a folder", "Your backup is saved"], ["Choose the firmwares", ""]]) {
-    await page.press(`(b) => b.textContent === '${words}'`);
-    if (title) assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === '${title}'`, 120000), await page.run(text));
-  }
+/** The box of a slot, 0 or 1: each of its texts. */
+export const box = (page, i) => page.run(`[...document.querySelectorAll('.slot')[${i}].children].flatMap((part) => (part.className === 'actions' ? [...part.children] : [part])).map((part) => part.textContent)`);
+/** Picks a firmware for a box, by the words on its card. */
+export async function pickFor(page, i, name) {
+  await page.press(`(b) => b.id === 'open-${i}'`);
+  await page.press(`(b) => b.className === 'fw' && b.children[0].textContent === ${JSON.stringify(name)}`);
 }
+/** Picks a file of the owner's own for a box, and gives it. */
+export async function giveOwn(page, i, bytes) {
+  await pickFor(page, i, "A file of your own");
+  await give(page, [["mine.bin", bytes]]);
+  assert.ok(await page.until(`!document.querySelector('.drop')`, 20000), await page.run(text));
+}
+
+/** What the page hands out is kept in the page, by name, and no download begins. */
+export const TAKEN = `
+  window.taken = {};
+  const blobs = new Map(), address = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = (blob) => { const at = address(blob); blobs.set(at, blob); return at; };
+  HTMLAnchorElement.prototype.click = function () { if (this.download) window.taken[this.download] = blobs.get(this.href); else this.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); };`;
+
+/** Types another name for the firmware in this row of the drawn menu. */
+export const rename = (page, row, name) => page.run(`(() => { const field = document.querySelectorAll('.rename')[${row}]; field.focus(); field.value = ${JSON.stringify(name)}; field.dispatchEvent(new Event('input')); return 0; })()`);
+
+/** Goes on from the choice, through the backup, to what follows it. */
+export async function toBackup(page, ms = 120000) {
+  await page.press("(b) => b.className === 'go' && b.closest('.actions')");
+  assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", ms), await page.run(text));
+}
+
+/** The backup that the page handed out since `TAKEN`, in the same form as `newest`. */
+export const handedOut = (page) => page.run(`(async () => {
+  const { given } = await import(new URL("../files/download.js", document.querySelector("script[type=module][src]").src)), [file] = Object.values(window.taken);
+  const { flash, description } = await given([file]);
+  return { description, flash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", flash))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+})()`);
+
+/** The newest backup that the browser keeps: its description, and the SHA-256 of its flash. */
+export const newest = (page) => page.run(`(async () => {
+  const { kept, take } = await import(new URL("../files/kept.js", document.querySelector("script[type=module][src]").src));
+  const { flash, description } = await take((await kept())[0].id);
+  return { description, flash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", flash))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+})()`);
+
+/** The way there is a link where it is not the first thing to do, and else the button. */
+export const toRestore = async (page) => page.run("(([...document.querySelectorAll('#step button, #step a')].find((one) => one.textContent === 'Restore a backup')).click(), 0)");
 
 /** Gives files to the page, by name and bytes, as an owner picks or drops them. */
 export const give = (page, files, how = "pick") =>

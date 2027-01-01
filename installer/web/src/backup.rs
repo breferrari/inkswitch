@@ -1,17 +1,17 @@
 //! Makes the description of a backup, and tells whether a file and a description belong together.
 
 use inkswitch_core::backup::{Description, Hashes};
-use inkswitch_core::{raw, FuseRegister, Report};
+use inkswitch_core::Report;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::check::Question;
+use crate::owner::Owner;
 
-/// A new backup of the reader that was checked. It asks the chip for the reader's address, which no other object does. The address goes
+/// A new backup of the reader that was checked. It asks the chip for the reader's address, which goes
 /// into the description and nowhere else.
 #[wasm_bindgen]
 pub struct Backup {
-    words: [FuseRegister; 2],
-    answers: Vec<Option<u32>>,
+    owner: Owner,
     description: Description,
 }
 
@@ -28,15 +28,12 @@ impl Backup {
     #[allow(clippy::should_implement_trait)]
     #[must_use]
     pub fn next(&self) -> Option<Question> {
-        let word = self.words.get(self.answers.len())?;
-        Some(Question { kind: "word".to_owned(), offset: word.address(), length: 4, slot: None })
+        self.owner.next()
     }
 
     /// The answer to it, or nothing if the chip gave none.
     pub fn answer(&mut self, bytes: Option<Vec<u8>>) {
-        if self.next().is_some() {
-            self.answers.push(bytes.and_then(|b| b.try_into().ok()).map(u32::from_le_bytes));
-        }
+        self.owner.answer(bytes);
     }
 
     /// The text of the description, if these bytes are what the chip has. `chip_md5` is the chip's own, of its whole flash.
@@ -44,9 +41,7 @@ impl Backup {
     /// # Errors
     /// Says why this is no backup.
     pub fn description(&self, flash: &[u8], chip_md5: &str) -> Result<String, String> {
-        let [Some(low), Some(high)] = self.answers[..] else {
-            return Err("the reader did not give its address".to_owned());
-        };
+        let mac = self.owner.address().ok_or("the reader did not give its address")?;
         let hashes = Hashes::of(flash);
         if hashes.bytes != self.description.hashes.bytes {
             return Err(format!("it has {} bytes, and the reader has {}", hashes.bytes, self.description.hashes.bytes));
@@ -54,7 +49,7 @@ impl Backup {
         if hashes.md5 != chip_md5 {
             return Err("the reader's chip has another checksum".to_owned());
         }
-        Ok(Description { mac: raw::address([low, high]), hashes, ..self.description.clone() }.to_text())
+        Ok(Description { mac, hashes, ..self.description.clone() }.to_text())
     }
 
     /// Whether a file is the backup that this text describes. Gives its MD5, by which the reader's chip can say whether it still has the
@@ -82,6 +77,6 @@ impl Backup {
             esptool: tool.to_owned(),
             hashes,
         };
-        Some(Self { words: raw::address_words(chip)?, answers: Vec::new(), description })
+        Some(Self { owner: Owner::of(chip)?, description })
     }
 }

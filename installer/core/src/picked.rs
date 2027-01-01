@@ -13,6 +13,7 @@ use crate::package::{self, PackageRefusal};
 use crate::profile::Profile;
 use crate::releases::{not_seen, Firmware, Known, Offered};
 use crate::revisions::Revisions;
+use crate::tried::{tried, How};
 
 /// Why a file is not taken.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +63,35 @@ impl fmt::Display for PickedRefusal {
 }
 
 impl std::error::Error for PickedRefusal {}
+
+/// Why a file is not taken, as far as an owner has to tell it from another reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fault {
+    /// It is cut off or changed.
+    Damaged,
+    /// It is for another model.
+    Model,
+    /// It does not go into a slot.
+    Long,
+    /// This version was not seen to work with the boot menu.
+    Version,
+    /// There is no firmware in it that can be taken.
+    None,
+}
+
+impl PickedRefusal {
+    /// The kind of it.
+    #[must_use]
+    pub fn fault(&self) -> Fault {
+        match self {
+            Self::TooLong | Self::Firmware(AddRefusal::TooLong { .. }) => Fault::Long,
+            Self::Package(PackageRefusal::Damaged) | Self::Firmware(AddRefusal::Damaged) => Fault::Damaged,
+            Self::ForAnother { .. } | Self::Firmware(AddRefusal::OtherChip | AddRefusal::OtherRevision) => Fault::Model,
+            Self::NotSeenToWork { .. } => Fault::Version,
+            Self::Archive | Self::Package(_) | Self::Firmware(_) => Fault::None,
+        }
+    }
+}
 
 /// That a firmware was built for another model, with the text that says it, so that a wrong one can be reported.
 #[must_use]
@@ -139,6 +169,12 @@ impl Picked {
         let version =
             names::version(name.as_deref().unwrap_or_default(), self.firmware.own(), self.firmware.bytes(), rules);
         (name, version.filter(|v| crate::install::shown(v)))
+    }
+
+    /// How far the firmware in it was tried. `rules` is the text of `profiles/firmwares.txt`.
+    #[must_use]
+    pub fn tried(&self, rules: &str, known: &[Firmware], model: &str) -> How {
+        tried(self.firmware.bytes(), rules, known, model).how
     }
 
     /// Whether this very file is known to be this firmware, for one whose project gives no list. That is what was tried here, and no

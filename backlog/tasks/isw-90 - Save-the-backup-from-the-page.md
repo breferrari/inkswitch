@@ -5,11 +5,11 @@ status: To verify
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:09:36Z'
-updated_date: '2026-12-30T10:11:41Z'
+updated_date: '2026-12-31T20:55:47Z'
 field_updated_at:
   status: '2026-12-30T10:11:41.994Z'
   assignee: '2026-12-30T02:39:35.853Z'
-  content: '2026-12-30T10:11:41.994Z'
+  content: '2026-12-31T20:55:47.480Z'
 labels:
   - phase-3
   - US1
@@ -81,6 +81,8 @@ Criterion 4 is open again: two of its three were tried, and the close that does 
 Question 1 is answered, and the rows are in the contract. A firmware that was made for another model is now a refusal of the rules in Found: Check compares the slots with Lists, and gives no backup after that (installer/cli/tests/page.rs, web/test/connect.test.mjs).
 
 To try for criterion 4: serve the page, save the backup onto a USB stick, and pull the stick while the page writes the file. The page has to say that this is no backup, and what to do. The other two of the criterion were tried in Chromium.
+
+The folder window of criteria 2 and 4 is gone with ISW-126, where the browser keeps the backup. What is left of 4, a disk that is really full, is in docs/proofs/p12-browser-kept-backup.md under what was not shown.
 <!-- SECTION:NOTES:END -->
 
 ## Questions & answers

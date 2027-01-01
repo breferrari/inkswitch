@@ -11,6 +11,8 @@ use crate::profile::{hash, wrong, ProfileError};
 pub struct Firmware {
     /// What the boot menu will call it.
     pub name: String,
+    /// What it is, in a few words for somebody who does not know it.
+    pub about: Option<String>,
     /// The address of its project.
     pub project: String,
     /// The GitHub repository whose releases a page may read.
@@ -110,6 +112,8 @@ pub struct NotSeen {
     pub app_sha256: Option<[u8; 32]>,
     /// The project's name in its app description, for another file of that version. `None` if that says nothing.
     pub app_name: Option<String>,
+    /// What an owner knows it as, where the app says something else.
+    pub called: Option<String>,
     /// What was seen, and the way there is.
     pub way: String,
 }
@@ -143,6 +147,16 @@ impl Firmware {
         let file = of_it().filter(this).map(|s| s.on).max().map(Known::ThisFile);
         let same = || of_it().filter(|s| s.version == version).map(|s| s.on).max().map(Known::ThisVersion);
         file.or_else(same).unwrap_or(Known::No)
+    }
+
+    /// Whether nobody tried this version on the model. A build of the night without a version counts as such, and a release without one does not: then nobody
+    /// knows which it is.
+    #[must_use]
+    pub fn is_untried(&self, model: &str, version: Option<&str>, sha256: Option<&[u8; 32]>) -> bool {
+        match version {
+            Some(version) => self.known(model, version, sha256.unwrap_or(&[0; 32])) == Known::No,
+            None => self.channel == Channel::Nightly,
+        }
     }
 
     /// The file with this SHA-256, if the project released it for another model than this one.
@@ -294,6 +308,7 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
             version: plain(t, "version")?,
             app_sha256: t.contains_key("app_sha256").then(|| hash(&plain(t, "app_sha256")?)).transpose()?,
             app_name: t.contains_key("app_name").then(|| plain(t, "app_name")).transpose()?,
+            called: t.contains_key("called").then(|| plain(t, "called")).transpose()?,
             way: plain(t, "way")?,
         })
     })?;
@@ -306,6 +321,7 @@ fn read(name: &str, table: &Toml, models: &[String]) -> Result<Firmware, Profile
     }
     Ok(Firmware {
         name: name.to_owned(),
+        about: one("about")?,
         project: address(&plain(table, "project")?)?,
         list,
         channel: match plain(table, "channel")?.as_str() {

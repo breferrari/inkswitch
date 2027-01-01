@@ -43,13 +43,15 @@ Tasks live only in `backlog/`: no `tasks.md`, no roadmap that holds the state of
 - What a feature's tasks have in common is [one document](.claude/skills/speckit-tasks/SKILL.md#the-plan-of-tasks), "Plan of tasks: NNN-name". It is written once and holds no state.
 - Research for a feature's plan is that feature's `research.md`. Research that belongs to no feature yet is a note in `docs/research/`, named by its date and its subject. It gives a source for each claim, and says what it could not verify. It has a task, like other work. A note states facts and decides nothing: what is decided from it is a decision.
 
+**The mock of the web page is binding.** The page is built to match [the mock](specs/002-web-installer/mock/README.md) that the maintainer settled. Anything added, left out, reworded or moved needs a yes before it is built, from the maintainer or from whoever they name for it. A pull request that changes the page shows its screens beside those of the mock.
+
 ## How work moves
 
 1. **Shape:** `/speckit-specify`, then `/speckit-clarify` if something is open, then `/speckit-plan`. The maintainer approves the spec, then the plan. After the plan, wait for that approval. What is open goes on the feature's "Shape ..." task, and what the plan decides goes to `backlog/decisions/`.
 2. **Split:** `/speckit-tasks` turns the plan into tasks in the backlog, after the maintainer's yes to the list. Then `/speckit-analyze` reports what does not fit, before the first one is taken. Each finding the maintainer accepts becomes a task. The spec, the plan and the tasks reach `main` in the pull request of the "Shape ..." task, before any task that builds is taken.
 3. **Build:** `/speckit-implement` goes through all the tasks of a feature, phase by phase. `/next-task` takes the one next ready task to a pull request. One task is one pull request. The only exception is a test that fails until another task is built: it shares that task's pull request, so `main` stays working.
 4. **Merge:** the maintainer merges. An agent never merges without their yes for that pull request.
-5. **Clean up:** `/next-task` starts with `tools/clean-up`, which removes the worktree and local branch of each merged task. `--dry-run` only shows. What it leaves for you to decide, never force.
+5. **Clean up:** whoever merges runs `tools/clean-up` right after it. It removes the worktree and local branch of each merged pull request. First stop what you left running in one. Uncommitted changes and work without a merged pull request stay: what it leaves for you to decide, never force. If it leaves a folder for its build output alone, add that output to the list in the tool. `/next-task` starts with it too, for what others merged. `--dry-run` only shows.
 6. **Look back:** when each of a feature's tasks is Done, or in To verify, or has the label `waits`, `/speckit-converge` compares the code with the spec. What is missing becomes new tasks after the maintainer's yes.
 
 A small fix skips steps 1 and 2. `/speckit-checklist` is optional. It runs after the plan and before `/speckit-tasks`. `/speckit-constitution` establishes or amends the principles.
@@ -116,10 +118,14 @@ node tests/browser/emulated_page_test.mjs --qemu <file> --esptool <file>   # aft
 node tests/browser/emulated_restore_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, to the restore in web/page, or to installer/web; its head says what to build; takes some minutes. ONLY=<words> as below
 node tests/browser/emulated_setup_test.mjs --qemu <file> --esptool <file>   # after a change to web/reader, to the set-up in web/page, or to installer/web; its head says what to build; takes a quarter of an hour. ONLY=<words> as below
 node tests/browser/emulated_write_test.mjs --qemu <file>   # after a change to its writer.js or gate.js, or to web/reader; takes some minutes. ONLY=<words> runs the cases with these words
-# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md and p9-browser-backup.md say how it was used
+# tests/browser/usb_port.py gives a real browser on Linux the emulated chip as a USB port; docs/proofs/p7-browser-read.md, p8-browser-write.md, p9-browser-backup.md and p12-browser-kept-backup.md say how it was used
 ```
 
 The emulator's scripts refuse a build that is not from this tree as it is now, and print what they ran on. A proof that quotes a run quotes that line.
+
+**The emulator answers first.** Try in it what it can show, before a real reader is asked for, also for a model that nobody here has. What only a reader can show goes in one list, in the task it belongs to, and holds up nothing else. Do not ask for a reader at each step.
+
+**What was not seen on a reader is marked in one place.** The constitution asks for the mark. It is a field of the record that the claim belongs to, such as `on` and `proof` in `profiles/releases.toml`, or one line where there is no such field, and it is replaced when a reader shows it. No sentence repeats it elsewhere: not in the code, in another document or in a task, and on the page only where its spec asks for it. Such sentences stay behind when the fact changes. Say what was seen and how.
 
 **Rules for code.**
 
@@ -133,6 +139,6 @@ The emulator's scripts refuse a build that is not from this tree as it is now, a
 - Code taken from another project keeps its notice, and says where it came from.
 - A comment says what the code cannot: an invariant, a format rule, a hardware fact. Not history and not decisions.
 
-**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked. That is principle III of the constitution, and it binds an agent as it binds a person.
+**Nothing is written to a reader without the yes of the person it belongs to,** and never before a full backup of its flash exists and was checked, unless that person skips the backup. That is principle III of the constitution, and it binds an agent as it binds a person.
 
 Before the pull request, read the README and the documents against the change, and update anything it made stale.

@@ -383,6 +383,50 @@ fn the_only_firmware_is_not_written_over() {
     }
 }
 
+/// Nothing on it starts now. The owner reads until when that stays so, and a run after a cut goes on.
+#[test]
+fn a_reader_on_which_nothing_starts() {
+    let mut there = with_inkswitch(1);
+    for at in [FIRST, NEW_SECOND] {
+        there.flash[at + 0x1000] ^= 1;
+    }
+    let (first, second) =
+        (["--first", "@/three.bin", "--second", "keep"], ["--first", "keep", "--second", "@/three.bin"]);
+    for (reader, what, slot, steps) in [
+        (sold([None, None], [None, None]), first, "first", "steps 1 to 2 of"),
+        (sold([None, None], [None, None]), second, "second", "steps 1 to 6 of"),
+        (there, second, "second", "step 1 of"),
+    ] {
+        let mut it = Try::new(&reader, &what).say("cut", "1 middle");
+        let (end, out, _) = it.setup("Three\nyes\n");
+        assert_eq!(end, End::Failure, "{out}");
+        has(
+            asked(&out),
+            &[
+                &format!("\"Three\", in the {slot} slot, is the one that starts"),
+                "inkswitch took it: it is the only one.",
+                &format!("If it is cut off in {steps}"),
+            ],
+        );
+        has(&out, &["Reset does not help"]);
+        it = it.say("cut", "0 ");
+        let (end, out, _) = it.setup("Three\nyes\n");
+        assert_eq!(end, End::Success, "{out}");
+        assert_eq!(named(&it.flash()), Some(u32::from(slot == "second")));
+
+        let mut it = Try::new(&reader, &["--first", "keep", "--second", "keep"]);
+        let (end, out, log) = it.setup(YES);
+        assert_eq!((end, writes(&log)), (End::Refusal, 0), "{out}");
+        has(&out, &["neither slot holds a whole firmware"]);
+    }
+    // It moves nowhere, so nobody is told that.
+    let mut it = Try::new(&sold([None, None], [None, None]), &[&first[..], &["--start", "2"]].concat());
+    let (end, out, _) = it.setup("Three\nyes\n");
+    assert_eq!(end, End::Refusal, "{out}");
+    has(&out, &["the second slot is to start and would hold no firmware"]);
+    assert!(!out.contains("moves to the first"), "{out}");
+}
+
 /// Something came to the reader since the backup, so a run may not go on from it.
 #[test]
 fn a_reader_that_changed_since() {

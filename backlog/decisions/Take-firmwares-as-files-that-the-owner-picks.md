@@ -1,9 +1,10 @@
 ---
-updated_date: '2026-12-29T19:42:07Z'
+superseded_by: decision-29
+updated_date: '2026-12-31T13:29:27Z'
 id: decision-23
 title: Take firmwares as files that the owner picks
 date: '2026-12-29T19:37:51Z'
-status: accepted
+status: superseded
 ---
 ## Context
 
