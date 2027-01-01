@@ -51,6 +51,11 @@ export async function copy({ reader, check, tool }, progress) {
 export async function store({ model, holds, stays, suffix = "" }, { flash, description }) {
   const base = `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${today()}${suffix}`;
   if (stays) await keep(flash, description, { at: Date.now(), holds, name: base }); // without a restore nobody could take or delete it
+  return handed(base, flash, description);
+}
+
+/** A backup as the owner gets it: the name of its archive, and `give`, which hands it out. */
+export function handed(base, flash, description) {
   const { name, parts } = packed(base, flash, description);
   return { name, give: () => download(name, parts) };
 }

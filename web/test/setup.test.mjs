@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import { described, holding } from "./made.mjs";
-import { TAKEN, UNTRIED, giveOwn, harmless, opener, owned, rename, restarted, text, toBackup } from "./opened.mjs";
+import { TAKEN, UNTRIED, giveOwn, harmless, opener, owned, rename, restarted, text, toBackup, toRestore } from "./opened.mjs";
 
 const pages = opener(UNTRIED), normal = opener();
 before(() => Promise.all([pages.begin(), normal.begin()]));
@@ -173,7 +173,7 @@ describe("the set-up", { concurrency: 2 }, () => {
       chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
       await begin(page);
       await has(page, "The set-up was cut off");
-      assert.equal(await page.run(text), "The set-up was cut offYour reader may not start now, and that can be fixed.Plug the cable in again.Put it back as it was");
+      assert.equal(await page.run(text), "The set-up was cut offYour reader may not start now, and that can be fixed.Plug the cable in again and continue, on this computer.ContinuePut it back as it was");
       assert.ok(!restarted(chip));
       assert.ok(!chip.flash.equals(was));
       const left = Buffer.from(chip.flash), alive = { gone: false, silent: () => false };
@@ -187,6 +187,130 @@ describe("the set-up", { concurrency: 2 }, () => {
       const again = await pages.opened(chip, { releases: { "": [] } });
       assert.match(await again.end(), then);
     });
+
+  const CUT = "The set-up was cut off", alive = { gone: false, silent: () => false };
+  /** Begins, and takes the cable out once the chip wrote up to this address. */
+  const cutAt = async (chip, page, at, go = () => begin(page)) => {
+    chip.silent = (op) => (chip.gone ||= op === DATA && chip.writing === at);
+    await go();
+    await page.until(`document.querySelector('#step h1')?.textContent !== ${JSON.stringify(CUT)}`, 5000);
+    await has(page, CUT);
+    Object.assign(chip, alive);
+  };
+  /** The page opened anew in the same browser, with the reader connected. */
+  const anew = async (page) => {
+    const other = await page.window();
+    await other.end();
+    return other;
+  };
+
+  for (const [where, reader, file, at] of [
+    ["in the free slot", alone, NEW, 0x7c0000],
+    ["in a slot that is replaced", updated, LONG, 0x7f4000],
+    ["in the menu app", alone, NEW, 0xf60000],
+    ["in the table", alone, NEW, 0x8000],
+    ["in the loader", alone, NEW, 0x4000],
+    ["in the loader, where nothing started before,", dead, NEW, 0x4000],
+  ])
+    test(`a cut ${where} is finished with one click, by the same page and by one opened anew`, async () => {
+      const whole = reader(), uncut = await ready(whole, [file]);
+      await begin(uncut);
+      await has(uncut, "Your reader is set up");
+      const chip = reader(), page = await ready(chip, [file]);
+      await cutAt(chip, page, at);
+      assert.ok(!restarted(chip));
+      const left = Buffer.from(chip.flash), other = await anew(page);
+      const said = "The set-up was cut offYour reader may not start now, and that can be fixed.Plug the cable in again and continue, on this computer.ContinuePut it back as it was";
+      assert.deepEqual([await page.run(text), await other.run(text)], [said, said]);
+      const before = writes(chip);
+      await click(other, "Continue");
+      await has(other, "Your reader is set up");
+      assert.ok(chip.flash.equals(whole.flash), "it ends as if nothing was cut");
+      assert.ok(restarted(chip) && writes(chip) - before <= writes(whole) - (at < 0x10000 ? 10 : 0), "what was there is not written again");
+      assert.match(await other.run(text), /^Your reader is set upUnplug it.*Your backup is \S+\.zip in your downloads/);
+      assert.deepEqual(await menu(other), await menu(uncut));
+      assert.match(await (await page.window()).end(), /^This is on your reader/, "once it is done, nothing is begun");
+      // The page that began still has all of it.
+      Object.assign(chip, { flash: left });
+      await click(page, "Continue");
+      await has(page, "Your reader is set up");
+      assert.ok(chip.flash.equals(whole.flash));
+    });
+
+  test("a set-up that goes on can be cut again, and put back from a page opened anew", async () => {
+    const chip = alone(), was = Buffer.from(chip.flash), page = await ready(chip, [NEW]);
+    await cutAt(chip, page, 0x7c0000);
+    await cutAt(chip, page, 0x4000, () => click(page, "Continue"));
+    const other = await anew(page);
+    await click(other, "Put it back as it was");
+    await has(other, "Your backup is back");
+    assert.ok(chip.flash.equals(was));
+    assert.match(await (await page.window()).end(), /^This is on your reader/, "what was undone is not begun any more");
+  });
+
+  test("the list of what was done is there while it goes on", async () => {
+    const chip = alone(), page = await ready(chip, [NEW]);
+    await cutAt(chip, page, 0x7c0000);
+    await page.run(`(window.seen = new Set(), new MutationObserver(() => window.seen.add([document.querySelector("#step h1")?.textContent, ...[...document.querySelectorAll(".going li")].map((li) => li.textContent + ":" + li.className)].join(" "))).observe(document.getElementById("step"), { subtree: true, childList: true, attributes: true }), 0)`);
+    await click(page, "Continue");
+    await has(page, "Your reader is set up");
+    const seen = await page.run("[...window.seen]");
+    assert.ok(seen.includes("Writing to your reader Save a backup:done Write to your reader:now Check it:"), seen.join("\n"));
+    assert.ok(!seen.some((one) => one.startsWith("Saving")), "no second backup");
+  });
+
+  test("a reader that was used since is not written, and the way back is still there", async () => {
+    for (const [at, then] of [[0x7c0000, /^This is on your reader.*Restore a backup$/], [0x4000, /^The set-up was cut off.*Restore the backup from before it\.Restore a backupBack$/]]) {
+      const chip = alone(), page = await ready(chip, [NEW]);
+      await cutAt(chip, page, at);
+      chip.flash[0x10100] ^= 1; // the firmware that was there is another one now
+      if (at === 0x7c0000) TWO.copy(chip.flash, 0x10000);
+      const before = writes(chip), other = await anew(page);
+      await click(other, "Continue");
+      await has(other, "Your reader has changed");
+      assert.equal(writes(chip), before);
+      await click(other, "Look again");
+      await other.until(`!/^(Your reader has changed|Looking)/.test(${text})`, 30000);
+      assert.match(await other.run(text), then);
+      await toRestore(other);
+      await other.until("document.querySelector('#step .kept')", 10000);
+      assert.ok(await other.run("document.querySelectorAll('#step .kept li').length === 1"), await other.run(text));
+    }
+  });
+
+  test("each of two readers that were cut goes on with its own list, and a third one has none", async () => {
+    const one = alone(), page = await ready(one, [NEW]), first = Buffer.from(one.flash);
+    await cutAt(one, page, 0x7c0000);
+    const left = Buffer.from(one.flash);
+    Object.assign(one, { flash: both().flash }), one.registers.set(0x60007044, 0xac);
+    const second = await page.window();
+    assert.match(await second.end(), /^This is on your reader/, "another reader");
+    await giveOwn(second, 1, NEW);
+    await cutAt(one, second, 0x7c0000);
+    one.registers.set(0x60007044, 0xad);
+    assert.doesNotMatch(await (await page.window()).end(), /Continue/, "a third one");
+    Object.assign(one, { flash: left }), one.registers.set(0x60007044, 0xab);
+    const again = await anew(page);
+    await click(again, "Put it back as it was");
+    await has(again, "Your backup is back");
+    assert.ok(one.flash.equals(first));
+  });
+
+  test("without its backup, or without room for the list, a page opened anew leads to the restore", async () => {
+    const chip = alone(), page = await ready(chip, [NEW]);
+    await cutAt(chip, page, 0x4000);
+    await page.run(`import(new URL("../files/kept.js", document.querySelector("script[type=module][src]").src)).then(async ({ kept, forget }) => { for (const { id } of await kept()) await forget(id); })`);
+    const other = await anew(page);
+    assert.match(await other.run(text), /^The set-up was cut off.*Restore the backup from before it\.Restore a backupBack$/);
+    assert.equal(await other.run(`import(new URL("../files/begun.js", document.querySelector("script[type=module][src]").src)).then(async ({ begun }) => (await begun()).length)`), 0, "the list goes with it");
+
+    const full = alone(), small = await ready(full, [NEW]);
+    await small.run(`(() => { const get = FileSystemDirectoryHandle.prototype.getFileHandle; FileSystemDirectoryHandle.prototype.getFileHandle = function (name, ...more) { if (name === "list.bin") throw new DOMException("made up", "QuotaExceededError"); return get.call(this, name, ...more); }; return 0; })()`);
+    await cutAt(full, small, 0x4000);
+    assert.match(await (await anew(small)).run(text), /Restore the backup from before it/);
+    await click(small, "Continue");
+    await has(small, "Your reader is set up");
+  });
 
   test("a damaged table without parts of inkswitch is no set-up that was cut off, and leads to the restore", async () => {
     const chip = alone();

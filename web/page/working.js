@@ -34,8 +34,8 @@ function finish(line) {
 /** What can be a step: its title while it runs, its line in the list, and where on the bar it ends. */
 export const STEPS = { backup: ["Saving a backup", "Save a backup", 0.4], write: ["Writing to your reader", "Write to your reader", 0.9], check: ["Checking", "Check it", 1] };
 
-/** `names` are those of the steps of this run, in their order. Gives the elements, and `tell(name, part)` for how far a step is, from 0 to 1. */
-export function drawWork(names) {
+/** `names` are those of the steps of this run, in their order, and `first` is the one it begins with. Gives the elements, and `tell(name, part)` for how far a step is, from 0 to 1. */
+export function drawWork(names, first = names[0]) {
   const steps = names.map((name) => STEPS[name]), title = element("h1", {}), bar = element("progress", { max: 1, value: 0, ariaLabel: "How far it is" });
   const lines = steps.map(([, line]) => element("li", {}, drawBox(), line));
   const tell = (name, part) => {
@@ -50,7 +50,8 @@ export function drawWork(names) {
     lines[now].ariaCurrent = "step";
     lines[now].dataset.ink = Math.min(3, 1 + Math.floor(part * 3));
   };
-  tell(names[0], 0);
+  for (const line of lines.slice(0, names.indexOf(first))) line.className = "done";
+  tell(first, 0);
   return { drawn: [title, bar, element("ol", { className: "going" }, lines), text("Your reader's screen won't change until it's done."), text("Keep the cable in and this page open.")], tell };
 }
 
@@ -60,7 +61,7 @@ export const drawChanged = (look) => [element("h1", {}, "Your reader has changed
 export const drawNoPlan = (why, back) => [element("h1", {}, "Your reader can't be set up like this"), text(bold("Nothing was written to your reader.")), element("ul", { className: "reasons" }, element("li", {}, sentence(why))), actions(button("Back", back, "go"))];
 
 /** Something was written, and not all of it. */
-export const drawCut = (putBack) => [element("h1", {}, "The set-up was cut off"), text(bold("Your reader may not start now, and that can be fixed.")), text("Plug the cable in again."), actions(button("Put it back as it was", putBack, "go"))];
+export const drawCut = (goOn, putBack) => [element("h1", {}, "The set-up was cut off"), text(bold("Your reader may not start now, and that can be fixed.")), text("Plug the cable in again and continue, on this computer."), actions(button("Continue", goOn, "go"), button("Put it back as it was", putBack))];
 
 /** `backup` has its `name`, and `give`, which hands it out once more. */
 export const drawDone = (backup) => [

@@ -38,7 +38,7 @@ async function start() {
   for (const kind of ["dragover", "drop"]) window.addEventListener(kind, (event) => event.preventDefault());
   build = JSON.parse(place("build").textContent);
   await init({ module_or_path: await fetch(new URL("../rules/rules_bg.wasm", import.meta.url), { integrity: build.rules }) });
-  if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
+  if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./goingon.js"), import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
   const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [...new Set([tried.at(0), tried.at(-1)])].filter(Boolean); // for the drawn menu
   drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name), listKept);
@@ -129,7 +129,7 @@ const titled = ({ holds, name, version }) => [titleOf({ whole: holds === "whole"
 
 /**
  * Looks at the reader, and leads to the screen with what is on it, or to what stands in the way. `resume` is what the owner said yes to before the connection ended: `chosen` for a reader that is as it was then, in the
- * words of `as`, or the `backup` to put back.
+ * words of `as`, the set-up that was `begun`, to go on with, or the `backup` to put back.
  */
 async function connect(port, model, drawn, { again, retry }, resume = {}) {
   const { drawn: looking, read, slow } = drawLooking();
@@ -159,6 +159,13 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
     await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow);
     const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back, resume.backup) : null);
+    const ways = { retry: resumed({}), goOn: (begun) => resumed({ begun })(), putBack: (backup) => resumed({ backup })() };
+    const begun = (session.begun = canRestore ? await writing.find(session, resume.begun) : null);
+    if (begun && !resume.backup) {
+      if (resume.begun) return await writing.goOn(Object.assign(session, { done: (rows) => drawn.done(model.shape, rows) }), begun, ways);
+      await reader.close().catch(() => {});
+      return free(writing.drawCut(() => ways.goOn(begun), () => ways.putBack(begun.backup)));
+    }
     const isPart = (!found.stop || found.stop === "damaged") && found.inkswitch === "partial";
     if (isPart || (found.stop && canRestore)) {
       // An earlier restore may have been cut off, and nobody can see that. So this reader is let go without a restart.
@@ -191,7 +198,7 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
       session.isFree = false;
       drawn.reading(model.shape);
       session.retry = resumed(chosen ? { chosen, as } : {});
-      return chosen && writing ? writing.setUp(session, chosen, { back: draw, home: back, retry: session.retry, putBack: (backup) => resumed({ backup })() }) : save();
+      return chosen && writing ? writing.setUp(session, chosen, { ...ways, back: draw, home: back, retry: session.retry }) : save();
     };
     const toRestore = restore(() => go(null));
     const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), drawn.reading(model.shape), toRestore(draw))), go });

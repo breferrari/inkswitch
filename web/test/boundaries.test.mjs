@@ -15,15 +15,15 @@ test("only the reader's own module opens the port, and only through the guard", 
 });
 
 test("files are written only into the browser's own storage, by one module, and no folder of the owner is asked for", () => {
-  assert.deepEqual(having(/createWritable|navigator\.storage/), ["files/kept.js"]);
+  assert.deepEqual(having(/createWritable|navigator\.storage/), ["files/storage.js"]);
   assert.deepEqual(having(/showDirectoryPicker|showSaveFilePicker|showOpenFilePicker/), []);
   assert.deepEqual(having(/createObjectURL/), ["files/download.js"]);
-  assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), ["files/kept.js"]);
+  assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), ["files/storage.js"]);
 });
 
 test("only why a connection or a backup ended goes to the console", () => {
   const all = having(/console\./);
-  assert.deepEqual(all, ["page/main.js", "page/save.js", "page/setup.js", "page/writing.js"]);
+  assert.deepEqual(all, ["page/goingon.js", "page/main.js", "page/save.js", "page/setup.js", "page/writing.js"]);
   for (const name of all) for (const line of readFileSync(new URL(`../${name}`, import.meta.url), "utf8").match(/console\.[^;]*;/g)) assert.match(line, /^console\.error\((error|end\.failed)\);$/);
 });
 
