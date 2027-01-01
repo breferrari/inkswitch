@@ -183,8 +183,8 @@ function whole() {
   const place = (i) => ["First slot", "Second slot"][i], full = (x) => (x ? `${x.name ?? x[0]} ${x.version ?? x[1]}` : "empty");
   return element("div", { className: "all" },
     ...list("On your reader now", [...is.map((x, i) => `${place(i)}: ${full(x)}`), "Your settings, with your Wi-Fi networks and passwords", "Other things your firmware keeps on the reader", "A crash report, if there is one"]),
-    ...list("What is written", [...rows.flatMap((x, i) => (choice[i] ? [`${place(i)}: ${full(x)}`] : [])), "The names in the menu", "Both slots are marked as read-only, so that no firmware puts its own update over the other one. To update one, come back to this page."]),
-    ...list("What stays", ["Your books and everything else on the card", ...rows.flatMap((x, i) => (choice[i] || !x ? [] : [`${place(i)}: ${full(x)}`]))]));
+    ...list("What is written", ["The boot menu", ...rows.flatMap((x, i) => (choice[i] ? [`${place(i)}: ${full(x)}`] : [])), "The names in the menu", "Both slots are marked as read-only, so that no firmware puts its own update over the other one. To update one, come back to this page.", ...(wrong === "own" ? [`Don't use the update of ${rows[1]?.name ?? rows[1]?.[0]} itself. It may replace the other one.`] : [])]),
+    ...list("What stays", ["Your books and everything else on the card", "Your settings, with your Wi-Fi networks and passwords", ...rows.flatMap((x, i) => (choice[i] || !x ? [] : [`${place(i)}: ${full(x)}`]))]));
 }
 // What the page says when something is wrong.
 let wrong = "";

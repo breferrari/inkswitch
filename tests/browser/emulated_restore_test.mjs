@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
-import { giveOwn, newest, text, toBackup, toRestore } from "../../web/test/opened.mjs";
+import { TAKEN, giveOwn, handedOut, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -27,7 +27,7 @@ async function quiet(file) {
   for (let last; last !== (last = statSync(file).mtimeMs);) await new Promise((done) => setTimeout(done, 2000));
 }
 
-/** Gives both files of the backup, and types yes. */
+/** Gives both files of the backup, and says yes with a click. */
 const restore = (words, { flash, description }) => async (tab) => {
   await toRestore(tab);
   const full = [];
@@ -40,7 +40,6 @@ const restore = (words, { flash, description }) => async (tab) => {
     input.dispatchEvent(new Event("change"));
   })()`);
   assert.ok(await tab.until(title("This is what your reader gets"), 60000), await tab.run(text));
-  await tab.run("(document.querySelector('#yes').value = 'yes', 0)");
   await tab.press("(b) => b.textContent === 'Restore'");
   assert.ok(await tab.until(title(words), 300000), await tab.run(text));
 };
@@ -64,9 +63,10 @@ async function savedByPage(browser, name) {
   try {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
+      await tab.run(`(() => { ${TAKEN} })()`);
       await toBackup(tab, 600000);
-      ({ description } = await newest(tab));
-    }, { build: "build-untried" });
+      ({ description } = await handedOut(tab));
+    });
   } finally { await end(); }
   return { flash: WAS, description };
 }

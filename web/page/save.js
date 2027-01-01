@@ -9,37 +9,50 @@ import { drawLost, drawStopped } from "./connect.js";
 const today = () => new Date().toISOString().slice(0, 10); // in UTC, as the command line has it
 
 /**
+ * A page that hands out a backup and goes no further.
  * `session` has the reader, the `check` that passed, the name of the model, the name and version of the library as `tool`, `show`, what is on the reader as `holds`,
- * `stays`, whether the reader stays connected once the backup is made, `rest(told)` for what follows any end, `onward(told, backup)` for what follows a backup, `again`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
+ * `stays`, whether the reader stays connected once the backup is made, `rest(told)` for what follows any end, `onward(told, backup)` for what follows a backup, `again`, `retry`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
  */
 export async function save(session) {
-  const { reader, check, model, tool, holds, stays, suffix = "", show, rest, onward, again, leave } = session;
-  const base = `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${today()}${suffix}`;
+  const { stays, show, rest, onward, again, leave } = session;
   const { drawn, progress } = drawSaving();
-  let flash, description, told = null; // whether the reader took its restart. Until it was asked to, it is connected
+  let copied, told = null; // whether the reader took its restart. Until it was asked to, it is connected
   show(drawn);
   try {
-    const backup = await begun(reader, check, tool);
-    flash = await reader.read(backup.size, progress);
-    description = described(backup, flash, await reader.md5(backup.size));
+    copied = await copy(session, progress);
   } catch (error) {
+    console.error(error); // the screen names no cause
     told = await leave();
-    return show(error instanceof NoBackup ? drawNoBackup(error.message, rest(told)) : drawLost(error.message, told, again));
+    return show(error instanceof NoBackup ? drawNoBackup(error.message, rest(told)) : drawLost(session.retry));
   }
   if (!stays) told = await leave();
-  return store();
+  return keepIt();
 
   /** The page has the bytes, so another try needs no second read. */
-  async function store() {
+  async function keepIt() {
+    let kept;
     try {
-      if (stays) await keep(flash, description, { at: Date.now(), holds, name: base }); // without a restore nobody could take or delete it
+      kept = await store(session, copied);
     } catch ({ kind }) {
-      return show(drawNotKept(kind, { retry: store, leave: async () => show(drawStopped(told ?? (await leave()), again)) }));
+      return show(drawNotKept(kind, { retry: keepIt, leave: async () => show(drawStopped(told ?? (await leave()), again)) }));
     }
-    const { name, parts } = packed(base, flash, description), give = () => download(name, parts);
-    give();
-    return show(drawSaved(name, give, stays, onward(told, told === null ? { flash, description, name } : null)));
+    kept.give();
+    return show(drawSaved(kept, stays, onward(told, told === null ? { ...copied, ...kept } : null)));
   }
+}
+
+/** Reads the whole flash and compares it with the chip. Gives it with its description. */
+export async function copy({ reader, check, tool }, progress) {
+  const backup = await begun(reader, check, tool), flash = await reader.read(backup.size, progress);
+  return { flash, description: described(backup, flash, await reader.md5(backup.size)) };
+}
+
+/** Keeps a copy in the browser. Gives the name of the archive, and `give`, which hands it out. */
+export async function store({ model, holds, stays, suffix = "" }, { flash, description }) {
+  const base = `${model.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${today()}${suffix}`;
+  if (stays) await keep(flash, description, { at: Date.now(), holds, name: base }); // without a restore nobody could take or delete it
+  const { name, parts } = packed(base, flash, description);
+  return { name, give: () => download(name, parts) };
 }
 
 /** The description of a flash file, if the reader has the same. Throws a `NoBackup` if not. */

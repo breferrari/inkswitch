@@ -1,4 +1,4 @@
-// Leads through a restore: which backup, what they bring, the typed yes, and the writes. Only the build that can write has it.
+// Leads through a restore: which backup, what it brings, the yes, and the writes. Only the build that can write has it.
 import { download, given } from "../files/download.js";
 import { kept, take as takeKept } from "../files/kept.js";
 import { ask } from "../reader/look.js";
@@ -8,8 +8,8 @@ import { drawEnd, drawGive, drawPlan, drawRestoring } from "./restoring.js";
 import { describe, NoBackup } from "./save.js";
 import { write as writeAll } from "./writing.js";
 
-/** `session` is that of the backup, with the `gate` of the reader. `saveFirst` begins a backup, or is null if there can be none. `back` leads to where the owner came from. */
-export function restore(session, saveFirst, back) {
+/** `session` is that of the backup, with the `gate` of the reader. `saveFirst` begins a backup, or is null if there can be none. `back` leads to where the owner came from. `known` is the backup of a set-up that was cut off: the owner picked it already, with a click that is the yes. */
+export function restore(session, saveFirst, back, known = null) {
   const { reader, check, gate, model, show, again, leave } = session;
   // An earlier restore may have been cut off, and nobody can see that. So only a restore that ended restarts the reader.
   const letGo = async () => (await reader.close().catch(() => {}), false);
@@ -48,7 +48,7 @@ export function restore(session, saveFirst, back) {
     } catch (why) {
       return give(`This backup can't go to your reader: ${why}.`);
     }
-    return offer(plan, flash);
+    return known ? write(plan.begin("yes"), flash) : offer(plan, flash);
   }
 
   /** A flash without its description: it is made again if the reader still has exactly that. */
@@ -61,19 +61,18 @@ export function restore(session, saveFirst, back) {
     }
   }
 
-  /** The plan is gone with the answer. After another word than yes nothing happened. */
+  /** The plan is gone with the click, which is the yes to it. */
   function offer(plan, flash) {
     const { date, other_model: otherModel, overview, inkswitch, doubts } = plan.restored;
-    show(drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave: stop, go: (typed) => write(plan.begin(typed), flash) }));
+    show(drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave: stop, go: () => write(plan.begin("yes"), flash) }));
   }
 
   async function write(work, flash) {
-    if (!work) return give("You didn't type yes, so nothing was written.");
     const { drawn, tell } = drawRestoring();
     show(drawn);
     const end = await writeAll(work, { reader, gate }, { backup: flash }, tell);
     return show(drawEnd(end, await (end.kind === "done" ? leave() : letGo()), again));
   }
 
-  return give();
+  return known ? look(known) : give();
 }

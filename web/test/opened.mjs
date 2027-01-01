@@ -110,6 +110,13 @@ export async function toBackup(page, ms = 120000) {
   assert.ok(await page.until("document.querySelector('#step h1')?.textContent === 'Your backup is saved'", ms), await page.run(text));
 }
 
+/** The backup that the page handed out since `TAKEN`, in the same form as `newest`. */
+export const handedOut = (page) => page.run(`(async () => {
+  const { given } = await import(new URL("../files/download.js", document.querySelector("script[type=module][src]").src)), [file] = Object.values(window.taken);
+  const { flash, description } = await given([file]);
+  return { description, flash: [...new Uint8Array(await crypto.subtle.digest("SHA-256", flash))].map((b) => b.toString(16).padStart(2, "0")).join("") };
+})()`);
+
 /** The newest backup that the browser keeps: its description, and the SHA-256 of its flash. */
 export const newest = (page) => page.run(`(async () => {
   const { kept, take } = await import(new URL("../files/kept.js", document.querySelector("script[type=module][src]").src));

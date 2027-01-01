@@ -3,6 +3,7 @@
 
 mod support;
 
+use inkswitch_core::apart::{Keeps, Pair};
 use inkswitch_core::overview::{Holds, Overview, Purpose, Slot, Update};
 use sha2::{Digest, Sha256};
 use support::made::{entry, firmware, holding, images, installed, seal, sold, FIRST, NEW_SECOND, OTADATA, SECOND};
@@ -33,6 +34,26 @@ fn texts(slot: &Slot) -> (Option<&str>, Option<&str>) {
 }
 
 #[test]
+fn two_versions_of_one_firmware_are_told_from_two_firmwares() {
+    let built_with = |mut image: Vec<u8>, idf: &[u8]| {
+        image[144..176].fill(0);
+        image[144..144 + idf.len()].copy_from_slice(idf);
+        seal(&mut image);
+        image
+    };
+    let first = built_with(calling_itself(b"reader", b"1.0"), b"v5.5.1");
+    let second = built_with(calling_itself(b"reader", b"1.1"), b"v4.4.7");
+    let other = calling_itself(b"another", b"1.0");
+    let both = |two: [&Vec<u8>; 2]| seen(&sold([Some(two[0]), Some(two[1])], [None, None]));
+    let one = both([&first, &second]);
+    assert_eq!(one.pair, Some(Pair::One("reader".to_owned())));
+    assert_eq!([one.slots[0].keeps, one.slots[1].keeps], [Some(Keeps::Yes), Some(Keeps::No)]);
+    assert_eq!(both([&first, &other]).pair, Some(Pair::Two));
+    assert_eq!(both([&first, &firmware("says nothing", 5000)]).pair, Some(Pair::Unsaid));
+    assert_eq!(seen(&sold([Some(&first), None], [None, None])).pair, None);
+}
+
+#[test]
 fn one_firmware_two_and_none() {
     let (known, own) = (firmware("Known version: 2.1", 0x2_0000), calling_itself(b"reader", b"0.3.1"));
     let one = seen(&sold([Some(&known), None], [None, None]));
@@ -48,6 +69,7 @@ fn one_firmware_two_and_none() {
         sha256: None,
         own: None,
         for_another: None,
+        keeps: None,
     };
     assert_eq!(one.slots[1], nothing);
 

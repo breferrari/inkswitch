@@ -1,6 +1,7 @@
 // Draws what is on the reader and what it gets, on one screen: a box for each slot, the firmwares to pick, and a place for each file that is missing.
 import { element } from "../element.js";
 import { OWN } from "./state.js";
+import { drawWhole } from "./whole.js";
 
 const WHICH = { current: "Current", previous: "Previous", nightly: "Nightly" };
 const FAULTS = {
@@ -23,7 +24,7 @@ export const titleOf = ({ whole, damaged, name }) => (damaged ? "Damaged firmwar
 export const nameOf = (pick, offers) => (pick === OWN ? MINE : offers.get(pick).under);
 
 /**
- * `view` has what is `wanted`, the `offers` by their picks, whether all lists `answered`, the name of the `model`, which box is `open` and which shows its `versions`, what stands against the names as `fault`, and what is wrong with the last file as `refused`.
+ * `view` has what is `wanted`, the `offers` by their picks, whether all lists `answered`, the name of the `model`, which box is `open` and which shows its `versions`, what stands against the names as `fault`, what is wrong with the last file as `refused`, the `names` in the menu, whether everything that changes is unfolded as `isWhole`, whether the reader `hasMenu` already, and whether two slots get the read-only mark as `isMarked`.
  * `act` has what each button does. Without `act.restore` there is no link to it.
  */
 export function drawBoard(view, act) {
@@ -39,6 +40,7 @@ export function drawBoard(view, act) {
     refused ? drawRefused(refused, view, act) : null,
     can ? element("ul", { className: "reasons" }, ["Your books stay.", ...drawGone(gone), "Keep the cable in until it's done. If it comes out, your reader may not start until you fix it here."].map((text) => element("li", {}, text))) : null,
     actions(can ? button(title, act.go, "go") : null, element("span", { className: "together" }, button("Cancel", act.cancel), act.restore ? quiet("Restore a backup", act.restore) : null)),
+    can ? element("details", { open: view.isWhole, ontoggle: ({ target }) => act.whole(target.open) }, element("summary", {}, "Everything that changes"), drawWhole(view)) : null,
   ];
 }
 

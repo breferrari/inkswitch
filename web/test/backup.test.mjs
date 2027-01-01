@@ -14,7 +14,7 @@ FLASH.write("a secret network", 0x9000, "latin1");
 const SHA = createHash("sha256").update(FLASH).digest("hex");
 const ADDRESS = { 0x60007044: 0xab, 0x60007048: 0x0200 }; // made up
 const reader = async (more = {}) => {
-  const chip = made({ flash: FLASH, ...more });
+  const chip = made({ flash: Buffer.from(FLASH), ...more });
   for (const [at, value] of Object.entries(ADDRESS)) chip.registers.set(Number(at), value);
   return chip;
 };
@@ -43,9 +43,9 @@ test("one click makes the backup, keeps it, hands it out, and nothing leaves the
   await page.run("performance.clearResourceTimings()");
   const sent = chip.commands.length;
   await click(page, "Change the names");
-  await has(page, "Your backup is saved");
+  await has(page, "Your reader is set up");
   assert.equal(await page.run("window.did.asked.length"), asked, "no other place is asked");
-  assert.deepEqual(await page.run("performance.getEntriesByType('resource').map((one) => new URL(one.name).pathname).filter((path) => !path.startsWith('/port/'))"), []);
+  assert.deepEqual(await page.run("performance.getEntriesByType('resource').map((one) => new URL(one.name).pathname).filter((path) => !path.startsWith('/port/')).map((path) => path.split('/').at(-1)).sort()"), ["bootloader.bin", "inkswitch_menu.bin"], "only inkswitch's own two images, from the page itself");
   const [kept, ...more] = await page.run("inside()"), out = await page.run("sums()"), [name] = Object.keys(out);
   assert.equal(more.length, 0);
   assert.match(name, /^[a-z0-9-]+-\d{4}-\d\d-\d\d\.zip$/);
@@ -54,12 +54,13 @@ test("one click makes the backup, keeps it, hands it out, and nothing leaves the
   assert.match(kept.description, /mac = "02:00:00:00:00:ab"/);
   assert.match(kept.description, /compared_with_chip_by_esptool = "esptool-js \d+\.\d+\.\d+"/);
   const end = await page.run(text);
-  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\.Nothing was written to your reader.*still connected/);
+  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\./);
   assert.doesNotMatch(end, /02:00|00:ab/, "the address is shown");
   await page.run("(window.taken = {}, [...document.querySelectorAll('#step a')].find((a) => a.textContent.endsWith('.zip')).click(), 0)");
   assert.deepEqual(Object.keys(await page.run("window.taken")), [name], "its name gives it again");
   assert.ok(chip.commands.slice(sent).some(({ op }) => op === 0x13), "the chip's own checksum");
-  harmless(chip, { backup: true });
+  const first = chip.commands.findIndex(({ op }) => op === 0x02), read = chip.commands.findLastIndex(({ op, data }) => op === 0x13 && data.readUInt32LE(4) === FLASH.length);
+  assert.ok(read > sent && read < first, "the whole flash was compared before the first write");
 });
 
 test("the page that has no restore keeps nothing, and hands out the same file", async () => {
@@ -85,9 +86,10 @@ test("without room or leave there is no backup, no file, and the next try reads 
     const read = chip.commands.length;
     await page.run("(window.mend(), 0)");
     await click(page, "Try again");
-    await has(page, "Your backup is saved");
+    await has(page, "Your reader is set up");
     assert.equal((await page.run("inside()"))[0].sum, SHA);
-    assert.equal(chip.commands.length, read, "the reader was asked again");
+    const sum = (all) => all.filter(({ op }) => op === 0xd2).reduce((bytes, { data }) => bytes + data.readUInt32LE(4), 0);
+    assert.ok(sum(chip.commands.slice(0, read)) > FLASH.length && sum(chip.commands.slice(read)) < 0x100000, "the flash was read again");
   }
 });
 
@@ -106,14 +108,14 @@ test("bytes that the chip does not have make no backup, and neither does a cable
   for (const one of [page, cut]) assert.deepEqual([await one.run("inside()"), await one.run("Object.keys(window.taken)")], [[], []]);
 });
 
-/** A page that can write, at its list of backups, with the one that it just made. */
+/** A page that can write, at its list of backups, with the one that the set-up before it made. The reader is as it was then. */
 async function atList(chip) {
-  const page = await ready(chip);
-  await click(page, "Change the names");
-  await has(page, "Your backup is saved");
-  await click(page, "Go on");
-  await has(page, "This is what your reader gets");
-  await click(page, "Back");
+  const before = await ready(chip);
+  await click(before, "Change the names");
+  await has(before, "Your reader is set up");
+  chip.flash = Buffer.from(FLASH);
+  const page = await before.window();
+  await page.end();
   await toRestore(page);
   await has(page, "Restore a backup");
   return page;
@@ -152,7 +154,7 @@ test("an Undo for which the browser has no room says so, and a deleted one stays
   await undo(page);
   assert.ok(await row(page, "/^Deleted\\. Your browser couldn't keep it\\.$/"));
   await click(page, "Back");
-  await has(page, "This is what your reader gets");
+  await has(page, "This is on your reader");
   await toRestore(page);
   await has(page, "Restore a backup");
   assert.doesNotMatch(await page.run(text), /Deleted|Kept in this browser|passwords/);

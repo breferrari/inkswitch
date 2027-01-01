@@ -1,4 +1,4 @@
-//! Leads the page through what a plan writes, after the typed yes. It has the bytes and the list, so the page can change neither.
+//! Leads the page through what a plan writes, after the yes. It has the bytes and the list, so the page can change neither.
 
 use inkswitch_core::lead::{Answer, Ask, Found, Job, Lead, Led, State, Work as Kind};
 use inkswitch_core::raw;
@@ -61,7 +61,7 @@ pub struct Work {
 
 #[wasm_bindgen]
 impl Plan {
-    /// Begins the work. `typed` is what the owner typed after they saw the plan. `None` if it is no yes, and then the plan is gone:
+    /// Begins the work. `typed` is the yes of the owner, which on the page is a click. `None` if it is no yes, and then the plan is gone:
     /// the page makes it anew.
     #[must_use]
     pub fn begin(self, typed: &str) -> Option<Work> {

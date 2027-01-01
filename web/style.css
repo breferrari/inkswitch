@@ -219,3 +219,17 @@ td:nth-child(n + 2), th { font: var(--small) }
 }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none } .key.live { transition: none } }
 .address { user-select: all; overflow-wrap: anywhere }
+
+/* The steps of a work that runs. The box of the current one fills with ink, in three patterns. */
+.going { list-style: none; margin: 16px 0 18px; padding: 0; color: var(--soft) }
+.going li { display: flex; align-items: center; gap: 10px; padding: 3px 0 }
+.going svg { flex: none; box-sizing: content-box; border: 1px solid var(--soft); color: transparent }
+.going .done svg { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+.going .now { color: var(--ink); font-weight: 700 }
+.going .now svg { border-color: var(--ink); background: var(--quarter) }
+.going [data-ink="2"].now svg { background: var(--half) }
+.going [data-ink="3"].now svg { background: conic-gradient(var(--ink) 75%, transparent 0) 0 0 / var(--dot) }
+.going .turning svg { border-color: var(--ink) }
+
+.all h3 { font: var(--big); margin: 14px 0 4px }
+.all ul { margin: 0 }
