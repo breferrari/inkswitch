@@ -35,12 +35,15 @@ const whole = (page) => page.run("document.querySelector('#step .all').textConte
 const menu = (page) => page.run("[...document.querySelectorAll('.reader .row')].map((row) => row.textContent)");
 
 // Each has a page and a chip of its own. More than two at once are slow for each other on a small computer.
+/** The name and the flags of each part in the table of a chip. */
+const chipTable = ({ flash }) => Array.from({ length: 95 }, (_, i) => flash.subarray(0x8000 + i * 32, 0x8020 + i * 32)).filter((entry) => entry.readUInt16LE(0) === 0x50aa).map((entry) => [entry.toString("latin1", 12, 28).replace(/\0.*/, ""), entry.readUInt32LE(28)]);
+
 describe("the set-up", { concurrency: 2 }, () => {
   test("one click saves the backup, writes and checks, and nothing else is asked", async () => {
     const chip = alone(), was = Buffer.from(chip.flash), page = await ready(chip, [NEW]);
     assert.match(await page.run(text), /Your books stay\.Keep the cable in until it's done.*Add my firmware.*Everything that changes/);
     assert.ok(await page.run("!document.querySelector('#step details').open"));
-    assert.match(await whole(page), /^On your reader nowFirst slot: one 1\.0Second slot: emptyYour settings.*What is writtenSecond slot: My firmwareThe names in the menuBoth slots are marked as read-only.*What staysYour books and everything else on the cardFirst slot: one 1\.0$/);
+    assert.match(await whole(page), /^On your reader nowFirst slot: one 1\.0Second slot: emptyYour settings.*What is writtenThe boot menuSecond slot: My firmwareThe names in the menuBoth slots are marked as read-only, [^]*come back to this page\.What staysYour books and everything else on the cardYour settings, with your Wi-Fi networks and passwordsFirst slot: one 1\.0$/);
     harmless(chip);
     await page.run(`(window.seen = new Set(), new MutationObserver(() => window.seen.add([document.querySelector("#step h1")?.textContent, ...[...document.querySelectorAll(".going li")].map((li) => li.textContent + ":" + li.className)].join(" "))).observe(document.getElementById("step"), { subtree: true, childList: true, attributes: true }), 0)`);
     await begin(page);
@@ -68,7 +71,25 @@ describe("the set-up", { concurrency: 2 }, () => {
     await giveOwn(page, 0, OTHER);
     assert.ok(await page.run("document.querySelector('#step details').open"));
     assert.match(await page.run(text), /one and two are removed\. They stay in your backup/);
-    assert.match(await whole(page), /What is writtenFirst slot: My firmware.*Second slot: My firmware.*What staysYour books and everything else on the card$/);
+    assert.match(await whole(page), /What is writtenFirst slot: My firmware.*Second slot: My firmware.*What staysYour books and everything else on the cardYour settings, with your Wi-Fi networks and passwords$/);
+  });
+
+  test("the list says of the boot menu, the read-only mark and a firmware's own update only what is so", async () => {
+    const marked = /Both slots are marked as read-only/, old = described("three", "3.0", 0x9000, "", "v4.4.7");
+    const one = owned(holding([described("one", "1.0"), described("one", "1.1", 0xa000)])), renamed = await ready(one, [], [], ["Daily"]);
+    assert.doesNotMatch(await whole(renamed), marked, "one firmware in two versions");
+    await begin(renamed);
+    await has(renamed, "Your reader is set up");
+    const flags = [0, 1].map((i) => chipTable(one).find(([name]) => name === `app${i}`)[1]);
+    assert.deepEqual(flags, [0, 0]);
+
+    const two = await ready(both(), [], [], ["Daily"]);
+    assert.match(await whole(two), marked, "two firmwares, and only a name changes");
+    assert.doesNotMatch(await whole(two), /Don't use the update/);
+    const ignores = await ready(both(), [old], [1], [null, "Old one"]);
+    assert.match(await whole(ignores), /come back to this page\.Don't use the update of Old one itself\. It may replace the other one\.What stays/);
+    const ours = await ready(owned(holding([ONE, TWO], [[1, 2]], "whole")), [NEW]);
+    assert.doesNotMatch(await whole(ours), /The boot menu/);
   });
 
   test("the menu gets the names that the owner typed, and two of the owner's own are told apart", async () => {
@@ -108,6 +129,25 @@ describe("the set-up", { concurrency: 2 }, () => {
     assert.ok(chip.flash.subarray(0x7b0000, 0x7b0000 + NEW.length).equals(NEW));
   });
 
+  test("a reader that is still not there after the cable came out leads to the list of the browser, and not round", async () => {
+    const chip = alone(), page = await ready(chip, [NEW]);
+    await page.run("(window.said = [], console.error = (error) => window.said.push(error.message), 0)");
+    chip.silent = (op) => (chip.gone ||= op === READ);
+    await begin(page);
+    await has(page, "The connection ended");
+    assert.equal(await page.run("window.said.length"), 1, "the console has the cause");
+    chip.silent = () => true; // the port opens, and nobody answers
+    chip.gone = false;
+    const asked = await page.run("window.did.picked");
+    await click(page, "Try again");
+    await has(page, "The page can't read your reader");
+    assert.equal(await page.run("window.did.picked"), asked, "the browser knows this port");
+    await click(page, "Try again");
+    await click(page, "Connect");
+    await page.until(`window.did.picked > ${asked}`, 5000);
+    assert.equal(await page.run("window.did.picked"), asked + 1);
+    assert.equal(writes(chip), 0);
+  });
   test("another reader after the cable came out is shown, and not written", async () => {
     const chip = alone(), page = await ready(chip, [NEW]);
     chip.silent = (op) => (chip.gone ||= op === READ);

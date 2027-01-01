@@ -1,5 +1,6 @@
 //! What is in the slots and below them, as the page shows it.
 
+use inkswitch_core::apart::{Keeps, Pair};
 use inkswitch_core::marks::Mark;
 use inkswitch_core::overview::{self, overview, Holds, Next, Purpose, Update};
 use inkswitch_core::picked::for_another;
@@ -20,6 +21,8 @@ pub struct Overview {
     pub places: Vec<Place>,
     /// Why no other firmware can be put on this reader now, if there is a reason in its slots.
     pub against: Option<String>,
+    /// Whether two slots hold one firmware, in whatever versions.
+    pub(crate) is_one: bool,
 }
 
 /// What is in one slot.
@@ -48,6 +51,8 @@ pub struct Holding {
     pub against_staying: Option<String>,
     /// That it was built for another model, if a mark in it says so.
     pub for_another: Option<String>,
+    /// Whether the firmware may write over a slot with the read-only mark.
+    pub ignores_mark: bool,
 }
 
 /// A part of the flash.
@@ -84,7 +89,8 @@ impl Overview {
     pub(crate) fn of(from: &overview::Overview, model: &str, known: &[Firmware]) -> Self {
         let slots = (0..).zip(&from.slots).map(|(number, slot)| Holding::of(number, slot, model, known));
         let against = setup::against(from).map(|why| why.to_string());
-        Self { slots: slots.collect(), places: from.places.iter().map(Place::of).collect(), against }
+        let is_one = matches!(from.pair, Some(Pair::One(_)));
+        Self { slots: slots.collect(), places: from.places.iter().map(Place::of).collect(), against, is_one }
     }
 }
 
@@ -121,6 +127,7 @@ impl Holding {
                     model,
                 )
             }),
+            ignores_mark: from.keeps.is_some_and(|keeps| keeps != Keeps::Yes),
         }
     }
 }

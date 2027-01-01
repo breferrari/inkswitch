@@ -17,7 +17,9 @@ export async function write(work, { reader, gate }, sources, tell) {
   const awake = await navigator.wakeLock?.request("screen").catch(() => null);
   window.addEventListener("beforeunload", warn);
   try {
-    return await follow(work, { reader, gate, sources, md5, tell });
+    const end = await follow(work, { reader, gate, sources, md5, tell });
+    if (end.failed) console.error(end.failed); // the screen names no cause
+    return end;
   } finally {
     window.removeEventListener("beforeunload", warn);
     awake?.release().catch(() => {});

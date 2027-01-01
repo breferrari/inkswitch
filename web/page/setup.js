@@ -24,6 +24,7 @@ export async function setUp(session, chosen, ways) {
       session.copied ??= await copy(session, (done, all) => tell("backup", done / all));
       session.backup = { ...session.copied, ...(await store(session, session.copied)) };
     } catch (error) {
+      console.error(error); // the screen names no cause
       // The page has the bytes, so another try needs no second read.
       if (session.copied) return free(drawNotKept(error.kind, { retry: () => setUp(session, chosen, ways), leave: ways.home }));
       if (error instanceof NoBackup) return show(drawNoBackup(error.message, rest(await leave())));

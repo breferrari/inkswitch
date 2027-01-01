@@ -55,5 +55,5 @@ In web/page/setting.js, web/page/setup.js and web/reader/gate.js. Names, what ch
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-All page tests pass in Chromium. The set-up, the page and the restore pass on the emulated chip (P11). Each screen was compared with the mock, dark at 1280 and light at 390. The screens differ from it only where Continue is missing after a cut, until ISW-98, and where firmwares are fetched, until ISW-124. Open with the maintainer: a line for the boot menu in the list of what is written.
+All page tests pass in Chromium. The set-up, the page and the restore pass on the emulated chip (P11). Each screen was compared with the mock, dark at 1280 and light at 390. The screens differ from it only where Continue is missing after a cut, until ISW-98, and where firmwares are fetched, until ISW-124. On 2027-01-01 the maintainer said yes to these changes of the mock: the boot menu and the settings in the whole list, the sentence about the read-only mark only where it is so, and a line for a firmware that may not keep to the mark. The spec lost what the page no longer says.
 <!-- SECTION:NOTES:END -->

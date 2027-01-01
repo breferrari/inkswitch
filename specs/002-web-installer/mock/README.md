@@ -12,4 +12,6 @@ Run it, from the root of the repository:
 node web/serve.mjs specs/002-web-installer/mock 8128
 ```
 
+In "Everything that changes", "The boot menu" is there only for a reader that has none, and the sentence about the read-only mark only where both slots get it: one firmware in two versions does not while nothing but a name changes. The line about a firmware's own update, which `Something is wrong` shows, is there only for one that may not keep to the mark.
+
 It opens no serial port and writes to no reader. The dashed strip at the top belongs to the mock, not to the page: it chooses which reader to pretend, `Something is wrong` shows each case that the page has to say, and `Pull the cable` shows what a cut looks like. The versions are those of the day it was made, and `files/rules/` is `installer/web` as built from commit 7452083: leave it as it is. What binds is what an owner sees and does, not what that copy of the rules decides. The mock may name models and firmwares, which the page may not (principle V). The files to download under "About this version" are not in it.

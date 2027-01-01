@@ -37,7 +37,7 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
   }
 
   function drawSteps(isNew) {
-    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()), names: names(), isWhole };
+    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()), names: names(), isWhole, hasMenu: check.found().inkswitch === "whole", isMarked: check.marks_slots(wanted.changed.length > 0) };
     show(drawBoard(view, act), isNew);
   }
 
@@ -85,7 +85,7 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
     try {
       const seen = check.too_long(file.size) ?? check.file(new Uint8Array(await file.arrayBuffer()));
       if (seen.refusal) return { fault: seen.fault };
-      return lists.for_another(seen.sha256) ? { fault: "model" } : { seen, isKnown: Boolean(lists.whose(seen)), isUntried: seen.is_untried };
+      return lists.for_another(seen.sha256) ? { fault: "model" } : { seen, ignoresMark: seen.ignores_mark, isKnown: Boolean(lists.whose(seen)), isUntried: seen.is_untried };
     } catch {
       return { fault: "damaged" }; // the browser could not read it
     }
@@ -103,5 +103,5 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
 }
 
 /** The rules give objects that lie in their own memory, and a new one at each look. */
-const plain = ({ holds, name, version, against_staying: against, is_left: isLeft }) => ({ whole: holds === "whole", damaged: holds === "damaged", name, version, against, isLeft });
+const plain = ({ holds, name, version, against_staying: against, is_left: isLeft, ignores_mark: ignoresMark }) => ({ whole: holds === "whole", damaged: holds === "damaged", name, version, against, isLeft, ignoresMark });
 const described = ({ firmware, under, about, which, version, address, is_untried: isUntried }, page) => ({ firmware, under, about, which, version, address, isUntried, page, from: new URL(page).host.replace(/^www\./, "") });

@@ -6,6 +6,7 @@
 use sha2::{Digest, Sha256};
 
 use crate::answers::{Answers, Stop};
+use crate::apart::{Keeps, Pair};
 use crate::check::{START_BYTES, TABLE_AT};
 use crate::chip::{id_of, Operation};
 use crate::held::latest;
@@ -39,6 +40,8 @@ pub struct Overview {
     pub slots: Vec<Slot>,
     /// All of the table, in its order, the slots too.
     pub places: Vec<Place>,
+    /// What the two whole firmwares are to each other, if there are two.
+    pub pair: Option<Pair>,
 }
 
 /// A slot for a firmware.
@@ -61,6 +64,8 @@ pub struct Slot {
     pub own: Option<(String, String)>,
     /// The mark in a whole firmware that was built for another model than the profile's.
     pub for_another: Option<Mark>,
+    /// Whether a whole firmware leaves a slot with the read-only mark alone.
+    pub keeps: Option<Keeps>,
 }
 
 /// What is in a slot.
@@ -160,21 +165,25 @@ fn look(profile: &Profile, answers: &Answers, rules: &str, marks: &[Mark]) -> Re
     let otadata = small(table.find(1, 0))?.and_then(Otadata::read);
     let record = small(table.find(1, 0x40))?.and_then(latest).map(|(_, record)| record);
 
-    let mut slots = Vec::new();
+    let (mut slots, mut whole) = (Vec::new(), Vec::new());
     for p in table.partitions.iter().filter(|p| purpose(p) == Purpose::Slot) {
         let number = u8::try_from(slots.len()).unwrap_or(u8::MAX);
         let (mut slot, bytes) =
             slot(profile, answers, p, number, record.as_ref(), rules).map_err(|stop| (stop, Some(number)))?;
         slot.for_another = of_another(bytes, marks, &profile.model).cloned();
+        if slot.holds == Holds::Whole {
+            whole.push(bytes);
+        }
         slots.push(slot);
     }
+    let pair = <[&[u8]; 2]>::try_from(whole).ok().map(|two| Pair::of(two, rules));
     if let Some(otadata) = otadata {
         mark(&mut slots, &otadata, record.as_ref());
     } else if let Some(first) = slots.iter_mut().find(|s| s.holds == Holds::Whole) {
         first.starts = true;
     }
     let place = |p: &Partition| Place { label: p.label.clone(), offset: p.offset, size: p.size, purpose: purpose(p) };
-    Ok(Overview { slots, places: table.partitions.iter().map(place).collect() })
+    Ok(Overview { slots, places: table.partitions.iter().map(place).collect(), pair })
 }
 
 /// What is in a slot, and the bytes of a whole firmware, to its own end.
@@ -195,6 +204,7 @@ fn slot<'a>(
         sha256: None,
         own: None,
         for_another: None,
+        keeps: None,
     };
     let read = |at, length| answers.bytes(place.offset + at, length, profile.flash_bytes);
     let content = match image::read(place.size, |at, length| read(at, length).map(<[u8]>::to_vec)) {
@@ -215,6 +225,7 @@ fn slot<'a>(
     }
     slot.holds = Holds::Whole;
     slot.sha256 = Some(Sha256::digest(bytes).into());
+    slot.keeps = Some(Keeps::of(bytes));
     slot.own = image.details.as_ref().map(|d| (d.name.clone(), d.version.clone()));
     (slot.name, slot.version) = called(&image, bytes, number, record, rules);
     Ok((slot, bytes))

@@ -235,6 +235,14 @@ impl Check {
         )
     }
 
+    /// Whether both slots have the read-only mark after a set-up that leaves a firmware in each. `has_new`: whether one of them is new. One
+    /// firmware in two versions does not get it while nothing new comes.
+    #[must_use]
+    pub fn marks_slots(&self, has_new: bool) -> bool {
+        let is_marked = self.report.as_ref().is_some_and(|report| report.apart == Some(true));
+        has_new || is_marked || self.overview.as_ref().is_some_and(|overview| !overview.is_one)
+    }
+
     /// Whether the slots of a backup, given as its flash, hold what [`Check::overview`] says. The owner said yes to that.
     #[must_use]
     pub fn is_as_seen(&self, flash: Vec<u8>) -> bool {
