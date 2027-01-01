@@ -5,11 +5,11 @@ status: In Progress
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:10:01Z'
-updated_date: '2026-12-31T11:08:44Z'
+updated_date: '2027-01-01T15:01:00Z'
 field_updated_at:
   status: '2026-12-31T11:05:13.063Z'
   assignee: '2026-12-31T11:05:13.063Z'
-  content: '2026-12-31T11:08:44.079Z'
+  content: '2027-01-01T15:01:00.455Z'
 labels:
   - phase-5
   - US3
@@ -41,6 +41,7 @@ The object Work in installer/web and web/page/. What was begun is read from the 
 - [ ] #2 The page says what the reader does until then
 - [ ] #3 The names come from the record on the reader if it is there
 - [ ] #4 A failed write stops the work and says what to do next (FR-010)
+- [ ] #5 The screen after a cut offers Continue before Put it back as it was, with the words of the mock
 <!-- AC:END -->
 
 ## Implementation Plan
