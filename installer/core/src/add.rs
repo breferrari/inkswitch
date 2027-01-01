@@ -201,7 +201,8 @@ impl Released {
     }
 
     /// The SHA-256 of all its bytes.
-    pub(crate) fn sum(&self) -> [u8; 32] {
+    #[must_use]
+    pub fn sum(&self) -> [u8; 32] {
         Sha256::digest(&self.bytes).into()
     }
 

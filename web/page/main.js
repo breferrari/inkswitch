@@ -4,6 +4,7 @@ import { kept } from "../files/kept.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
+import { Seen } from "../reader/seen.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
 import { drawBackups } from "./backups.js";
@@ -135,7 +136,7 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
   const { drawn: looking, read, slow } = drawLooking();
   const gate = writing?.closedGate() ?? null, reader = new Reader({ ...library, md5 }, port, { gate });
   /** What the steps share. `isFree`: the owner may leave at any time, because nothing is read or written now. */
-  const session = (connected = { reader, gate, model: model.name, tool: build.library, show, again, isFree: false, rest: (told) => rest(told, again) });
+  const session = (connected = { reader, gate, seen: new Seen(), model: model.name, tool: build.library, show, again, isFree: false, rest: (told) => rest(told, again) });
   session.leave = () => reader.leave();
   /** From a click of the owner to the reader connected anew. */
   const resumed = (what) => async () => {
@@ -157,7 +158,7 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
   };
   try {
     await writing?.settled();
-    const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow);
+    const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow, session.seen);
     const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back, resume.backup) : null);
     const ways = { retry: resumed({}), goOn: (begun) => resumed({ begun })(), putBack: (backup) => resumed({ backup })() };
     const begun = (session.begun = canRestore ? await writing.find(session, resume.begun) : null);
@@ -173,7 +174,7 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
       return await stop(isPart ? "cut" : STOPS[found.stop], restore(null));
     }
     if (found.stop) return await stop(STOPS[found.stop]);
-    const overview = await lookCloser(reader, check, read), { slots } = overview;
+    const overview = await lookCloser(reader, check, read, session.seen), { slots } = overview;
     if (!slots.length || slots.some(({ holds }) => holds === "unread")) return await stop("unread");
     const lists = new Lists(model.brand, model.name);
     await fill(lists);

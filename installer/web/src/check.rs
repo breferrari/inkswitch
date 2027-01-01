@@ -18,7 +18,7 @@ use crate::choices::Choices;
 use crate::data;
 use crate::file::File;
 use crate::lists::Lists;
-use crate::overview::Overview;
+use crate::overview::{Holding, Overview};
 use crate::owner::Owner;
 use crate::plan::{Plan, What};
 use crate::sets::Given;
@@ -236,12 +236,17 @@ impl Check {
         )
     }
 
-    /// Whether both slots have the read-only mark after a set-up that leaves a firmware in each. `has_new`: whether one of them is new. One
-    /// firmware in two versions does not get it while nothing new comes.
+    /// Whether both slots have the read-only mark after a set-up that leaves a firmware in each, with these files for them. One firmware in two
+    /// versions does not get it while nothing new comes, and a file that its slot holds already is not new.
     #[must_use]
-    pub fn marks_slots(&self, has_new: bool) -> bool {
+    pub fn marks_slots(&self, first: Option<File>, second: Option<File>) -> bool {
+        let Some(now) = &self.overview else { return false };
+        let is_new = |(file, slot): (&Option<File>, &Holding)| {
+            let picked = file.as_ref().and_then(|file| file.picked.as_ref());
+            picked.is_some_and(|picked| slot.sha256.as_deref() != Some(&picked.firmware.sum()))
+        };
         let is_marked = self.report.as_ref().is_some_and(|report| report.apart == Some(true));
-        has_new || is_marked || self.overview.as_ref().is_some_and(|overview| !overview.is_one)
+        is_marked || !now.is_one || [first, second].iter().zip(&now.slots).any(is_new)
     }
 
     /// Whether the slots of a backup, given as its flash, hold what [`Check::overview`] says. The owner said yes to that.
