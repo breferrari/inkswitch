@@ -1,4 +1,5 @@
 // The backups that the browser keeps, each with its flash and its description. Without the description there is no backup.
+import { begun, forgetList } from "./begun.js";
 import { bytesOf, each, put, remove } from "./storage.js";
 
 const FLASH = "flash.bin", DESCRIPTION = "description.toml", ABOUT = "about.json";
@@ -21,4 +22,9 @@ export async function take(id) {
   return { flash: await bytesOf(PLACE, id, FLASH), description: new TextDecoder().decode(await bytesOf(PLACE, id, DESCRIPTION)) };
 }
 
-export const forget = (id) => remove(PLACE, id);
+/** Removes a backup, and with it the list of a set-up that was begun from it: nothing could be undone by it any more. */
+export async function forget(id) {
+  const one = (await kept()).find((backup) => backup.id === id);
+  await remove(PLACE, id);
+  for (const list of await begun()) if (list.description === one?.description) await forgetList(list.id);
+}

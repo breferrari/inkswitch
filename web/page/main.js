@@ -161,7 +161,8 @@ async function connect(port, model, drawn, { again, retry }, resume = {}) {
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow, session.seen);
     const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back, resume.backup) : null);
     const ways = { retry: resumed({}), goOn: (begun) => resumed({ begun })(), putBack: (backup) => resumed({ backup })() };
-    const begun = (session.begun = canRestore ? await writing.find(session, resume.begun) : null);
+    const begun = (session.begun = canRestore ? await writing.find(session, resume.begun, Boolean(resume.backup)) : null);
+    if (resume.begun && !begun) return free(writing.drawChanged(ways.retry));
     if (begun && !resume.backup) {
       if (resume.begun) return await writing.goOn(Object.assign(session, { done: (rows) => drawn.done(model.shape, rows) }), begun, ways);
       await reader.close().catch(() => {});

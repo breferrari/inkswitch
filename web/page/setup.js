@@ -8,7 +8,7 @@ import { copy, NoBackup, store } from "./save.js";
 import { drawChanged, drawCut, drawDone, drawNoPlan, drawWork } from "./working.js";
 import { write } from "./writing.js";
 
-export { drawCut };
+export { drawChanged, drawCut };
 
 /**
  * `session` is that of the backup, with the `gate` of the reader, the `images` of inkswitch, `free`, which shows a screen that the owner may leave, and `done(rows)`, which draws the menu that the reader has now.

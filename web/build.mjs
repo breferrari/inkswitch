@@ -39,7 +39,7 @@ const policy = (scripts) =>
 
 const run = (program, args, more = {}) => execFileSync(program, args, { cwd: ROOT, encoding: "utf8", ...more });
 /** What writes to a reader, and the steps that lead there. */
-const WRITES = ["files/begun.js", "page/goingon.js", "page/overview.js", "page/restore.js", "page/restoring.js", "page/setup.js", "page/working.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
+const WRITES = ["page/goingon.js", "page/overview.js", "page/restore.js", "page/restoring.js", "page/setup.js", "page/working.js", "page/writing.js", "reader/gate.js", "reader/writer.js"];
 const sum = (bytes, as) => createHash("sha256").update(bytes).digest(as);
 const integrity = (bytes) => `sha256-${sum(bytes, "base64")}`;
 const stop = (why) => {

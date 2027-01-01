@@ -17,7 +17,7 @@ const PIECE: usize = 0x1_0000;
 pub struct Next {
     /// `word`: the four bytes at the address `offset`. `ready`: nothing, and what follows writes. `compare`: whether the chip's
     /// MD5 of the range is that of [`Work::bytes`]. `read`: the bytes of the range. `write`: that range of the source, erased
-    /// first. `stopped` and `done` are the end.
+    /// first. `stopped`, `done` and `found` are the end.
     pub kind: String,
     /// Where the range begins, or the address.
     pub offset: u32,
@@ -37,7 +37,8 @@ pub struct Next {
     pub done: u32,
     /// How many it has.
     pub all: u32,
-    /// Of a stop: `untouched` if this run wrote nothing, `may-not-start`, or `starts`.
+    /// Of a stop: `untouched` if this run wrote nothing, `may-not-start`, or `starts`. Of `found`: `untouched` if the reader is as it was before
+    /// the list, or `cut`.
     pub state: Option<String>,
     /// Of a stop: why, in the words of the rules.
     pub why: Option<String>,
@@ -75,7 +76,6 @@ impl Plan {
     /// the page makes it anew.
     #[must_use]
     pub fn begin(self, typed: &str) -> Option<Work> {
-        let words = raw::address_words(self.chip)?.map(|word| word.address());
         let lead = |found: &Found| Lead::new(found, typed);
         let nothing = Found { begin: 0, flash: Vec::new() };
         let way = match &self.what {
@@ -86,10 +86,24 @@ impl Plan {
             // The backup was just made, and the reader was not let go since. The lead stops if it changed all the same.
             What::SetUp { backup, setup, .. } => Way::Lead(lead(&Found::as_saved(backup.before(), &setup.steps))?),
         };
+        self.work(way, typed)
+    }
+
+    /// Only looks how far the list of a set-up came, before the owner is asked anything, and writes nothing. The end is `done` if all of it is there, `found` with its state, or `stopped` if the
+    /// reader was used since. `None` for any other plan. The plan is gone then.
+    #[must_use]
+    pub fn look(self) -> Option<Work> {
+        let is_list = matches!(self.what, What::GoOn(_));
+        is_list.then(|| self.work(Way::Look(Look::default()), ""))?
+    }
+}
+
+impl Plan {
+    fn work(self, way: Way, typed: &str) -> Option<Work> {
         Some(Work {
+            words: raw::address_words(self.chip)?.map(|word| word.address()),
             what: self.what,
             address: self.address,
-            words,
             heard: Vec::new(),
             typed: typed.to_owned(),
             way,
@@ -200,11 +214,20 @@ impl Work {
             Way::Look(look) => match look.next(&job, answer) {
                 Looked::Ask(ask) => (Led::Ask(ask), None),
                 Looked::No(why) => (Led::Stopped(Stopped { at: None, why, state: State::Untouched }), None),
-                Looked::Found(found) => {
-                    let Some(lead) = Lead::new(&found, &self.typed) else { return };
-                    self.way = Way::Lead(lead);
-                    return self.ask(Answer::Begin);
-                }
+                Looked::Found(found) => match (Lead::new(&found, &self.typed), &self.what) {
+                    (Some(lead), _) => {
+                        self.way = Way::Lead(lead);
+                        return self.ask(Answer::Begin);
+                    }
+                    // Without a yes this is the end.
+                    (None, What::GoOn(kept)) if found.begin < kept.steps.count() => {
+                        let is_untouched = found.flash == Found::as_saved(&kept.before, &kept.steps).flash;
+                        let state = if is_untouched { "untouched" } else { "cut" };
+                        self.asked = Some(Next { state: Some(state.to_owned()), ..plain("found", 0, 0) });
+                        return;
+                    }
+                    (None, _) => (Led::Done, None),
+                },
             },
         };
         if let (Led::Ask(Ask::Compare { bytes, .. } | Ask::Write { bytes, .. }), "list") = (&led, source) {
@@ -222,8 +245,8 @@ fn count(number: usize) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)
 }
 
-fn next(led: &Led, word: u32, source: &str) -> Next {
-    let plain = |kind: &str, offset, length| Next {
+fn plain(kind: &str, offset: u32, length: u32) -> Next {
+    Next {
         kind: kind.to_owned(),
         offset,
         length,
@@ -236,7 +259,10 @@ fn next(led: &Led, word: u32, source: &str) -> Next {
         all: length,
         state: None,
         why: None,
-    };
+    }
+}
+
+fn next(led: &Led, word: u32, source: &str) -> Next {
     match led {
         Led::Ask(Ask::Address) => plain("word", word, 4),
         Led::Ask(Ask::Compare { offset, bytes }) => plain("compare", *offset, count(bytes.len())),

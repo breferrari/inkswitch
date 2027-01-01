@@ -2,6 +2,8 @@
 import { begun, forgetList, keepList, listOf } from "../files/begun.js";
 import { kept, take } from "../files/kept.js";
 import { ask } from "../reader/look.js";
+import { md5 } from "../reader/md5.js";
+import { follow } from "../reader/writer.js";
 import { handed } from "./save.js";
 
 /**
@@ -25,16 +27,28 @@ async function ownerOf({ reader, check }) {
   return owner;
 }
 
-/** The set-up that was begun on this reader and not ended, as `remember` gives it, with its `plan`. Null if there is none. `known` is one that this page still has. */
-export async function find(session, known) {
+/**
+ * The set-up that was cut off on this reader, as `remember` gives it, with its `plan`. Null if there is none. `known` is one that this page still has, and `isSure` leaves out the look at how far it came.
+ * A list goes if the reader is as before it, because the page was closed or somebody put the backup back, or if the reader was used since.
+ */
+export async function find(session, known, isSure) {
   const all = known ? [known] : await stored();
   if (!all.length) return null;
   const owner = await ownerOf(session);
   for (const one of all) {
-    const list = one.list ?? (await listOf(one.id)), plan = owner && session.check.go_on(list, owner);
-    if (plan) return { ...one, list, plan, backup: one.backup ?? (await backupOf(one.from)) };
+    const list = one.list ?? (await listOf(one.id)), planned = () => owner && session.check.go_on(list, owner), plan = planned();
+    if (!plan) continue;
+    if (isSure || (await isCut(session, plan, Boolean(known)))) return { ...one, list, plan: isSure ? plan : planned(), backup: one.backup ?? (await backupOf(one.from)) };
+    await one.forget();
   }
   return null;
+}
+
+/** Whether the reader is as a cut leaves it, or has all of the list and this page has yet to say so. */
+async function isCut({ reader, gate }, plan, isOurs) {
+  const { kind, state, failed } = await follow(plan.look(), { reader, gate, sources: {}, md5, tell() {} });
+  if (failed) throw failed;
+  return state === "cut" || (kind === "done" && isOurs);
 }
 
 async function backupOf({ id, name }) {
@@ -47,7 +61,7 @@ async function stored() {
   try {
     const [lists, backups] = [await begun(), await kept()], found = [];
     for (const { id, description, rows } of lists) {
-      const from = backups.find((one) => one.description === description), forget = () => forgetList(id);
+      const from = backups.find((one) => one.description === description), forget = () => forgetList(id).catch(tell);
       if (from) found.push({ id, rows, forget, from });
       else await forget();
     }

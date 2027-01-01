@@ -157,7 +157,7 @@ The move of the command line is a pull request of its own, with nothing else in 
 
 Before the first write the rules give the list as bytes, and the browser keeps it beside the backup until the set-up is done or the backup is back. If it cannot, the work goes on, because there is a backup, and only the open page can go on after a cut. A list whose backup was deleted goes too.
 
-The owner connects again. If the browser has a list for this reader, by its address, the page offers two ways: go on, or put the backup back. Going on plans nothing again. The rules compare the reader with what each write of the list leaves, as they do for the command line, and begin where it stopped. A reader that fits nowhere was used since: nothing is written, the list goes, and the page looks again. Another browser has no list and offers the restore. A backup that holds a half install is refused, as today.
+The owner connects again. If the browser has a list for this reader, by its address, the rules first look how far it came. Only if the reader is as a cut leaves it, the page offers two ways: go on, or put the backup back. If all of it is there, or nothing, as after a page that was closed too early or a backup that came back another way, the list goes and the page shows what is on the reader. Going on plans nothing again. The rules compare the reader with what each write of the list leaves, as they do for the command line, and begin where it stopped. A reader that fits nowhere was used since: nothing is written, the list goes, and the page looks again. Another browser has no list and offers the restore. A backup that holds a half install is refused, as today.
 
 ### A reader that is newer than the page
 

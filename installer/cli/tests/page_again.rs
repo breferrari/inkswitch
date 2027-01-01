@@ -107,6 +107,32 @@ fn a_reader_that_was_used_since_and_another_one_are_not_written() {
     assert!(ended.writes.is_empty() && cut.flash == before);
 }
 
+/// The page asks this before it speaks of a cut.
+#[test]
+fn a_look_tells_a_cut_from_a_reader_with_nothing_or_all_of_it() {
+    each(|name, reader, files| {
+        let (list, mut whole) = (kept(reader, files), reader.clone());
+        let looked = |reader: &Reader| {
+            let mut now = reader.clone();
+            let ended = go(&mut again(reader, &list, 0xAB).unwrap().look().unwrap(), &mut now, None);
+            assert!(ended.writes.is_empty() && now.flash == reader.flash, "{name}");
+            (ended.end.kind, ended.end.state)
+        };
+        let found = |state: &str| ("found".to_owned(), Some(state.to_owned()));
+        assert_eq!(looked(reader), found("untouched"), "{name}");
+        let all = go(&mut first_run(reader, files), &mut whole, None).writes;
+        for at in edges(&all) {
+            let mut cut = reader.clone();
+            go(&mut first_run(reader, files), &mut cut, Some(at));
+            // What is missing of the last write can be erased flash.
+            let is_all = at + 1 == all.len() && cut.flash == whole.flash;
+            assert!(is_all || looked(&cut) == found("cut"), "{name}, piece {at}");
+        }
+        assert_eq!(looked(&whole), ("done".to_owned(), None), "{name}");
+    });
+    assert!(planned(&starts()[0].1, [None, Some(&led::new()[0][..])]).0.unwrap().look().is_none(), "only a kept list");
+}
+
 /// What is damaged, or of another format, is no list. Else a page would write what nobody said yes to.
 #[test]
 fn only_the_list_as_it_was_kept_counts() {
