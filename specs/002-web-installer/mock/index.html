@@ -41,7 +41,7 @@ button.key{padding:0;min-height:0;color:inherit;cursor:pointer;font:inherit}
 .key.live.on span{display:block;pointer-events:none}
 
 
-.foot dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:12px 0 0}.foot dt{color:var(--ink)}.foot dd{margin:0;min-width:0}.foot dd code{display:block;overflow-wrap:anywhere}.foot summary{cursor:pointer}
+.foot dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:12px 0 0}.foot dt{color:var(--ink)}.foot dd{margin:0;min-width:0}.foot dt:has(+dd .kept),.foot dd:has(.kept){grid-column:1/-1}.foot dd .kept{margin:0}.foot dd code{display:block;overflow-wrap:anywhere}.foot summary{cursor:pointer}
 .untried{color:var(--soft);display:block}.all h3{font:var(--big);margin:14px 0 4px}.all ul{margin:0}
 .key.on.on.on span{font:var(--small);padding:1px 3px}.key.on.on.right span{left:9px;right:auto}.key.on.on.top span{bottom:8px}
 .together{display:inline-flex;gap:inherit;align-items:center;white-space:nowrap}

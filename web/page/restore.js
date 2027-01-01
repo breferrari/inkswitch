@@ -1,6 +1,6 @@
 // Leads through a restore: which backup, what they bring, the typed yes, and the writes. Only the build that can write has it.
 import { download, given } from "../files/download.js";
-import { forget, kept, take as takeKept } from "../files/kept.js";
+import { kept, take as takeKept } from "../files/kept.js";
 import { ask } from "../reader/look.js";
 import { drawDescription } from "./backup.js";
 import { rest } from "./connect.js";
@@ -25,10 +25,9 @@ export function restore(session, saveFirst, back) {
     return all.map((one) => ({ ...one, isOther: owner?.is_another(one.description) === true }));
   }
 
-  async function give(said, isNew = said === undefined) {
+  async function give(said) {
     const all = await sorted(await kept().catch(() => [])); // a browser that keeps none still takes a file
-    const drop = async (id) => (await forget(id).catch(() => {}), give(undefined, false));
-    show(drawGive(model, all, { pick: async (id) => look(await takeKept(id).catch(() => ({}))), forget: drop, take, back }, said), isNew);
+    show(drawGive(model, all, { pick: async (id) => look(await takeKept(id).catch(() => ({}))), take, back }, said), said === undefined);
   }
 
   async function take(files) {

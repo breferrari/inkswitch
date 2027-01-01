@@ -124,6 +124,8 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 .foot dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 12px 0 0 }
 .foot dt { color: var(--ink) }
 .foot dd { margin: 0 }
+.foot dt:has(+ dd .kept), .foot dd:has(.kept) { grid-column: 1 / -1 }
+.foot dd .kept { margin: 0 }
 .foot dd code { display: block }
 .signed nav { display: flex; flex-wrap: wrap; gap: 8px 24px }
 

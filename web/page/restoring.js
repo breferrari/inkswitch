@@ -1,5 +1,5 @@
 // Draws the restore of a backup.
-import { quiet } from "./board/draw.js";
+import { drawBackups } from "./backups.js";
 import { rest } from "./connect.js";
 import { element } from "./element.js";
 import { COMMAND_LINE } from "./links.js";
@@ -11,10 +11,8 @@ const actions = (...all) => element("div", { className: "actions" }, all);
 const FROZEN = "Your reader seems frozen now: its screen stays as it is, and its keys do nothing until you start it by hand.";
 const DONT_USE = "Don't use your reader until the restore has ended. A firmware that starts in between would work with settings that don't belong to it, and could change files on the card.";
 
-const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long" }), time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
-
 /** `kept` are the backups that this browser has. `said` is what is wrong with the last one. */
-export function drawGive(model, kept, { pick, forget, take, back }, said) {
+export function drawGive(model, kept, { pick, take, back }, said) {
   const input = element("input", { type: "file", hidden: true, multiple: true, onchange: () => input.files.length && take(input.files) });
   const zone = element("div", { className: "file drop" }, "Drop it here, or ", button("Choose the file", () => input.click()), input);
   zone.ondragover = () => zone.classList.add("over");
@@ -27,16 +25,16 @@ export function drawGive(model, kept, { pick, forget, take, back }, said) {
     element("h1", {}, "Restore a backup"),
     element("p", {}, `Pick a backup of this ${model}. All of your reader is replaced with it.`),
     said ? element("p", { className: "note", role: "status" }, said) : null,
-    ...(kept.length ? drawKept(kept, pick, forget) : []),
+    ...(kept.length ? drawKept(kept, pick) : []),
     zone,
     actions(button("Back", back)),
   ];
 }
 
 /** Those of another reader can't go to this one, but they hold passwords, so they can be deleted. */
-function drawKept(kept, pick, forget) {
-  const row = ({ id, at, holds, isOther }) => element("li", {}, element("span", {}, at ? `${day.format(at)}, ${time.format(at)}` : "A backup", element("small", {}, holds ?? "")), isOther ? null : button("Restore", () => pick(id)), quiet("Delete", () => forget(id)));
-  const group = (title, all) => (all.length ? [element("h2", {}, title), element("ul", { className: "kept" }, all.map(row))] : []);
+function drawKept(kept, pick) {
+  const first = (id, isOther) => (isOther ? null : button("Restore", () => pick(id)));
+  const group = (title, all) => (all.length ? [element("h2", {}, title), drawBackups(all, first)] : []);
   return [...group("Kept in this browser", kept.filter(({ isOther }) => !isOther)), ...group("From another reader", kept.filter(({ isOther }) => isOther)), element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")];
 }
 

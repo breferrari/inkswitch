@@ -1,10 +1,12 @@
 // Starts the page, and goes from step to step.
 import init, { Check, Lists, models, releases } from "../rules/rules.js";
+import { kept } from "../files/kept.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
+import { drawBackups } from "./backups.js";
 import { titleOf } from "./board/draw.js";
 import { board } from "./board/steps.js";
 import { drawLooking, drawNoWay, drawReadOnly, drawStays, drawStop, drawStopped, rest } from "./connect.js";
@@ -39,7 +41,7 @@ async function start() {
   if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
   const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [...new Set([tried.at(0), tried.at(-1)])].filter(Boolean); // for the drawn menu
-  drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name));
+  drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name), listKept);
 
   pick(models().map(plain), new DrawnReader(place("reader")), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
   document.documentElement.dataset.ready = "yes";
@@ -50,6 +52,12 @@ const plain = ({ brand, name, works, why_not: why, questions, shape }) => ({ bra
 const drawable = ({ body, corner, screen, keys }) => ({ body: [...body], corner, screen: [...screen], keys: keys.map(({ role, on, place }) => ({ role, on, place: [...place] })) });
 
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
+/** Also without a reader: who sold theirs can still delete what the browser kept of it. */
+async function listKept() {
+  const all = await kept().catch(() => []);
+  return all.length ? drawBackups(all) : null;
+}
+
 function show(drawn, isNew = true) {
   const step = place("step");
   const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};

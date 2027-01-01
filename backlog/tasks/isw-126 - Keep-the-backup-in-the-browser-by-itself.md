@@ -1,15 +1,15 @@
 ---
 id: ISW-126
 title: Keep the backup in the browser by itself
-status: In Progress
+status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-31T11:56:22Z'
-updated_date: '2026-12-31T20:55:46Z'
+updated_date: '2027-01-01T13:55:49Z'
 field_updated_at:
-  status: '2026-12-31T19:00:16.118Z'
+  status: '2027-01-01T13:55:49.829Z'
   assignee: '2026-12-31T19:00:16.118Z'
-  content: '2026-12-31T20:55:46.532Z'
+  content: '2027-01-01T13:55:49.829Z'
 labels:
   - US1
 milestone: 002-web-installer
@@ -29,6 +29,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-31T20:55:46Z'
     checked: {ac: [1, 2, 3, 5, 6, 7, 8, 9]}
+  - at: '2027-01-01T13:55:49Z'
+    from: In Progress
+    status: Done
+    checked: {ac: [4]}
 ---
 
 ## Description
@@ -42,12 +46,13 @@ In web/files and web/page. The backup is the first part of the work, after the y
 - [x] #1 After the yes a backup is made, kept and checked without another click, and a write begins only then (principle III)
 - [x] #2 If the browser has no room or refuses, nothing is written and the page says what to do
 - [x] #3 Tried in Chromium and in Firefox
-- [ ] #4 The form of the download is settled, and FR-030 says it
+- [x] #4 The form of the download is settled, and FR-030 says it
 - [x] #5 A proof of its own replaces the folder window of p9-browser-backup.md
 - [x] #6 The page says that the backup holds passwords
 - [x] #7 Restore a backup lists the kept ones by date and by what they hold, with a way to delete each, and takes a file too
 - [x] #8 The file name on the last screen gives the file again
 - [x] #9 A restore takes a kept backup without a file. The button Put it back as it was is in ISW-127
+- [x] #10 A deletion can be taken back while its row is on the screen, and an owner without a reader can delete too
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -69,4 +74,6 @@ In web/files and web/page. The backup is the first part of the work, after the y
 The mock shows the list, Delete and the link now.
 
 Evidence: docs/proofs/p12-browser-kept-backup.md, and web/test/kept.test.mjs, backup.test.mjs, restore.test.mjs and archive.test.mjs. The maintainer said yes on 2026-12-31 to the archive, the group for backups of another reader, the screen for a backup that could not be kept, and the sentence that the browser keeps a copy. Open is 4: the maintainer's yes to the words of FR-030.
+
+The maintainer said yes on 2026-12-31 to the words of FR-030, to Owner in the contract, to Undo, and to the list under About this version.
 <!-- SECTION:NOTES:END -->

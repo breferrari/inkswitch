@@ -48,7 +48,7 @@ const picture = (rows, marks = [], keys = "work") => {
 };
 const USUAL = [{ name: "CrossPoint", version: "2.1.0" }, { name: "Licorice", version: "26102901" }];
 picture(USUAL);
-drawAbout($("foot"), { ...JSON.parse($("build").textContent) }, known.filter((f) => !f.nightly).map((f) => f.name));
+drawAbout($("foot"), { ...JSON.parse($("build").textContent) }, known.filter((f) => !f.nightly).map((f) => f.name), () => (kept.length ? drawKept(kept, () => "") : null));
 const lists = new Lists(MODEL.brand, MODEL.name); let answered = await fill(lists);
 offers = new Map(lists.offers().map((o) => { const { firmware, under, which, version, size, address } = o, page = lists.page(firmware); return [`${firmware} ${which}`, { firmware, under, which, version, size, address, page, from: new URL(page).host.replace(/^www\./, ""), listed: lists.has_list(firmware), stays: false }]; }));
 const HAS = { two: [["CrossPoint", "2.1.0"], ["Licorice", "26102901"]], one: [["Stock firmware", "7.6.8, doesn't work beside the boot menu", true], null] };
@@ -229,8 +229,20 @@ $("wrong").onchange = (e) => (e.target.value ? showWrong(e.target.value) : begin
 
 /** The backups that this browser kept, made up. */
 let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"], ["24 December 2026, 15:20", "CrossInk 2.1.0", true]];
+/** A deletion can be taken back while the row is on the screen. */
+function drawKept(all, first) {
+  return element("ul", { className: "kept" }, all.map((one) => {
+    const row = element("li"), at = kept.indexOf(one);
+    const there = () => row.replaceChildren(element("span", {}, one[0], element("small", {}, one[1])), first(one), quiet("Delete", () => {
+      kept = kept.filter((other) => other !== one);
+      row.replaceChildren(element("span", {}, "Deleted. ", quiet("Undo", () => { kept.splice(at, 0, one); there(); })));
+    }));
+    there();
+    return row;
+  }));
+}
 /** One of another reader can't go to this one, but it holds passwords, so it can be deleted. */
-const group = (title, all) => (all.length ? [element("h2", {}, title), element("ul", { className: "kept" }, all.map((one) => element("li", {}, element("span", {}, one[0], element("small", {}, one[1])), one[2] ? "" : button("Restore", () => {}), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); kept = kept.filter((other) => other !== one); restore(); } }, "Delete"))))] : []);
+const group = (title, all) => (all.length ? [element("h2", {}, title), drawKept(all, (one) => (one[2] ? "" : button("Restore", () => {})))] : []);
 function restore() {
   still(page(), "", true);
   show([element("h1", {}, "Restore a backup"), p("Pick a backup of this X4 Pro. All of your reader is replaced with it."),

@@ -23,6 +23,8 @@ The archive was also opened with `unzip`, which compares the sums of both files.
 - What a page left that was closed in the middle is no backup, and goes at the next look.
 - A second window that looks in the middle of a backup waits, and takes nothing away. Without the lock this test fails.
 - A reader that does not answer hides none of the kept backups.
+- A deleted one is gone from the storage at once, and Undo brings it back with the same bytes. If the browser refuses that, the row says so.
+- Without a reader the kept ones are listed under "About this version", with Delete and Undo. This was run in Chromium only.
 - A backup of another reader is in a group of its own, and can only be deleted.
 
 ## On the emulated chip

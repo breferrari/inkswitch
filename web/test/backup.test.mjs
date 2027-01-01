@@ -127,14 +127,57 @@ test("the kept one is in the list by its day and by what it holds, and is taken 
   assert.match(await page.run(text), /First slotone1\.0/);
 });
 
-test("a deleted one is gone, and Back leads to where the owner came from", async () => {
+const del = (page, where = "#step") => page.run(`([...document.querySelectorAll('${where} .kept a')].find((a) => a.textContent === 'Delete').click(), 0)`);
+const undo = (page, where = "#step") => page.run(`([...document.querySelectorAll('${where} .kept a')].find((a) => a.textContent === 'Undo').click(), 0)`);
+const row = (page, says, where = "#step") => page.until(`${says}.test(document.querySelector('${where} .kept li')?.textContent)`);
+
+test("a deleted one is gone at once, Undo brings it back whole, and Back leads to where the owner came from", async () => {
+  const page = await atList(await reader()), [was] = await page.run("inside()");
+  await del(page);
+  assert.ok(await row(page, "/^Deleted\\. Undo$/"));
+  assert.deepEqual(await page.run("inside()"), [], "its bytes are gone");
+  await undo(page);
+  assert.ok(await row(page, "/one 1\\.0RestoreDelete$/"));
+  assert.deepEqual(await page.run("inside()"), [was]);
+  await click(page, "Restore");
+  await has(page, "This is what your reader gets");
+  await click(page, "Not now");
+});
+
+test("an Undo for which the browser has no room says so, and a deleted one stays away", async () => {
   const page = await atList(await reader());
-  await page.run("([...document.querySelectorAll('#step .kept a')][0].click(), 0)");
-  assert.ok(await page.until("!document.querySelector('#step .kept')"));
-  assert.doesNotMatch(await page.run(text), /Kept in this browser|passwords/);
-  assert.deepEqual(await page.run("inside()"), []);
+  await del(page);
+  assert.ok(await row(page, "/^Deleted/"));
+  await page.run(`(fails("QuotaExceededError"), 0)`);
+  await undo(page);
+  assert.ok(await row(page, "/^Deleted\\. Your browser couldn't keep it\\.$/"));
   await click(page, "Back");
   await has(page, "This is what your reader gets");
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.doesNotMatch(await page.run(text), /Deleted|Kept in this browser|passwords/);
+});
+
+test("without a reader the kept ones are under About, with Delete and Undo, and no word of them if there are none", async () => {
+  const page = await writing.opened(await reader(), { releases: { "": [] }, more: LOOK });
+  const foot = "document.querySelector('#foot details')", open = () => page.run(`(${foot}.open = true, 0)`), shut = () => page.run(`(${foot}.open = false, 0)`);
+  await open();
+  await page.run("inside()"); // the look of the page has the lock before this one
+  assert.doesNotMatch(await page.run(`${foot}.textContent`), /Backups kept/);
+  await shut();
+  await page.run(`module("kept.js").then(({ keep }) => keep(new Uint8Array(9), "told", { at: 0, holds: "one 1.0" }))`);
+  await open();
+  assert.ok(await page.until(`/Backups kept in this browserA backupone 1\\.0Delete$/.test(${foot}.textContent)`), await page.run(`${foot}.textContent`));
+  await del(page, "#foot");
+  assert.ok(await row(page, "/^Deleted\\. Undo$/", "#foot"));
+  await undo(page, "#foot");
+  assert.ok(await row(page, "/one 1\\.0Delete$/", "#foot"));
+  assert.equal((await page.run("inside()")).length, 1);
+  await del(page, "#foot");
+  assert.ok(await row(page, "/^Deleted/", "#foot"));
+  await shut();
+  await open();
+  assert.ok(await page.until(`!/Backups kept/.test(${foot}.textContent)`));
 });
 
 test("one of another reader is in a group of its own, with Delete alone", async () => {
@@ -146,7 +189,7 @@ test("one of another reader is in a group of its own, with Delete alone", async 
   assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDeleteFrom another reader.*two 2\.0DeleteThey hold your Wi-Fi passwords\.Or a file/);
   assert.doesNotMatch(await page.run(text), /02:00|00:ac/, "an address is shown");
   await page.run("([...document.querySelectorAll('#step .kept a')][1].click(), 0)");
-  assert.ok(await page.until(`!/From another reader/.test(${text})`));
+  assert.ok(await page.until(`/From another reader(Deleted\\. Undo)/.test(${text})`), await page.run(text));
   assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
 });
 
@@ -157,8 +200,8 @@ test("a reader that doesn't answer hides no kept backup", async () => {
   await toRestore(page);
   await has(page, "Restore a backup");
   assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
-  await page.run("(document.querySelector('#step .kept a').click(), 0)");
-  assert.ok(await page.until("!document.querySelector('#step .kept')", 30000), "it can still be deleted");
+  await del(page);
+  assert.ok(await row(page, "/^Deleted/"), "it can still be deleted");
 });
 
 test("a flash without its description gets it again only if the reader still has the same", async () => {
