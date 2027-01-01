@@ -150,14 +150,14 @@ function board(isNew = true) {
   const undo = (i) => () => { drop(i); if (choice[1 - i] && !may(1 - i)) drop(1 - i); open = more = null; };
   const box = (i) => {
     const mine = choice[i] && by(choice[i]), was = is[i], row = (...all) => element("div", { className: "actions close", style: "margin:8px 0 4px;align-items:center" }, all);
-    if (!mine) return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, was ? was[0] : "Empty"), element("small", {}, was ? was[1] : wrong === "empty" ? "Was a set-up cut off? Then restore your backup first." : wrong === "none" ? "Room for a firmware" : "Room for a second firmware"), may(i) ? row(opens(i, was ? "Replace" : "Add a firmware")) : "");
+    if (!mine) return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, was ? was[0] : "Empty"), element("small", {}, was ? was[1] : wrong === "empty" ? "Was a set-up cut off? Then restore your backup first." : wrong === "none" ? "Room for a firmware" : "Room for a second firmware"), mayNotKeep(i), may(i) ? row(opens(i, was ? "Replace" : "Add a firmware")) : "");
     const versions = mine.own ? [] : all4.find((f) => f.name === mine.name).versions;
     return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, element("strong", {}, mine.name),
       element("small", {}, mine.version ?? (filed[i] ? "Your file" : "Needs its file"), versions.length > 1 && more !== i ? [" ", small("Another version", () => { more = i; open = null; })] : ""),
       more === i ? element("div", { className: "actions close versions", style: "margin:4px 0" }, versions.map((v) => button([WHICH[v.which], element("small", {}, v.version ?? "")], () => turn(() => { choice[i] = v.pick; more = null; }), "alt", { ariaPressed: String(v.pick === choice[i]), style: "padding:5px 9px" }))) : "",
       mine.which === "nightly" ? element("small", { className: "untried" }, "Not tried with inkswitch yet.") : "",
       wrong === "nosum" && choice[i] === "own" && filed[i] ? element("small", { className: "untried" }, "Can't check if this is the original.") : "",
-      wrong === "own" && i === 1 ? element("small", { className: "untried" }, itsOwn()) : "",
+      mayNotKeep(i),
       was ? element("small", {}, `replaces ${was[0]}`) : "",
       row(opens(i, "Change it"), small(was ? `Keep ${was[0]}` : "Leave it empty", undo(i))));
   };
@@ -180,6 +180,7 @@ function board(isNew = true) {
 }
 /** Of a firmware that may not keep to the read-only mark: in its box, and in the whole list. */
 const itsOwn = () => { const two = after()[1]; return `Don't use the update of ${two?.name ?? two?.[0]} itself. It may replace the other one.`; };
+const mayNotKeep = (i) => (wrong === "own" && i === 1 && act() && ready(0) && ready(1) ? element("small", {}, itsOwn()) : "");
 /** Everything that is on the reader and everything that is written, closed until somebody asks. The real page has it from the rules. */
 function whole() {
   const rows = after(), list = (title, items) => [element("h3", {}, title), element("ul", {}, items.map((t) => element("li", {}, t)))];

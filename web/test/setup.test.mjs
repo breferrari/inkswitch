@@ -98,6 +98,8 @@ describe("the set-up", { concurrency: 2 }, () => {
     const box = (page, i) => page.run(`document.querySelectorAll('.slot')[${i}].textContent`);
     assert.match(await box(ignores, 1), /Don't use the update of Old one itself\. It may replace the other one\.replaces two/);
     assert.doesNotMatch(await box(ignores, 0) + (await box(two, 0)), /Don't use/);
+    const stays = await ready(owned(holding([ONE, old])), [], [], ["Daily"]);
+    assert.match(await box(stays, 1), /Don't use the update of .+ itself\. It may replace the other one\.Replace$/, "one that stays");
     const ours = await ready(owned(holding([ONE, TWO], [[1, 2]], "whole")), [NEW]);
     assert.doesNotMatch(await whole(ours), /The boot menu/);
   });
