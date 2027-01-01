@@ -235,6 +235,20 @@ impl Check {
         )
     }
 
+    /// Whether the slots of a backup, given as its flash, hold what [`Check::overview`] says. The owner said yes to that.
+    #[must_use]
+    pub fn is_as_seen(&self, flash: Vec<u8>) -> bool {
+        let (Some(whole), Some(seen)) = (self.answers.whole_flash(), &self.overview) else { return false };
+        let inside = Overview::inside(&self.profile[0], (&self.known, &self.marks), whole, flash);
+        let plain = |from: &Overview| {
+            let mut from = from.clone();
+            // Only the look at the reader itself asks for that.
+            from.slots.iter_mut().for_each(|slot| slot.is_left = false);
+            from
+        };
+        inside.is_some_and(|inside| plain(&inside) == plain(seen))
+    }
+
     /// What a set-up would leave on this reader. `flash` and `description` are the backup that was just made of it, `loader` and
     /// `menu` are inkswitch's own two images. The names in `choices` are those that the owner saw.
     ///

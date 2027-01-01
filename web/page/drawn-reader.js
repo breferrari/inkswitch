@@ -15,9 +15,14 @@ export class DrawnReader {
     this.#place = place;
   }
 
-  /** A boot menu with these two firmwares, and keys that work. `marks` are the roles of the keys to point at. */
-  menu(shape, rows, marks = []) {
-    this.#live(shape, rows, marks, `${CLICK} a key to try the menu.`);
+  /** A boot menu with these firmwares, and keys that work. */
+  menu(shape, rows) {
+    this.#live(shape, rows, [], `${CLICK} a key to try the menu.`);
+  }
+
+  /** The menu that the owner's reader has now, with the keys that open it marked. */
+  done(shape, rows) {
+    this.#live(shape, rows, ["Power", "Reset"], "Try it. Waking from sleep opens your book, not the menu.");
   }
 
   /** The same with the firmwares that the reader will have, each with its box as `i`. A name can be typed over: `rename(i, name)` gives what the menu calls it then, and `fault()` what stands against the names. */

@@ -15,7 +15,6 @@ const PURPOSES = {
 };
 const MB = 1024 * 1024;
 
-export const slotName = (number) => ["first", "second"][number] ?? `${number + 1}th`;
 const size = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`);
 
 /** What happens at a start, by how much of inkswitch is there. With a part of it, that is not known. */
@@ -23,7 +22,7 @@ const STARTS = { absent: "Your reader starts this one.", whole: "The boot menu b
 
 const roomsOf = (places) => places.filter(({ purpose }) => purpose === "slot");
 
-export const drawSlots = ({ slots, places }, inkswitch) => element("ul", { className: "pair", "aria-label": "The slots for a firmware" }, slots.map((slot, i) => drawSlot(slot, i, roomsOf(places)[i].size, STARTS[inkswitch])));
+const drawSlots = ({ slots, places }, inkswitch) => element("ul", { className: "pair", "aria-label": "The slots for a firmware" }, slots.map((slot, i) => drawSlot(slot, i, roomsOf(places)[i].size, STARTS[inkswitch])));
 
 /** `read` is false for a backup, whose settings and files the page has. */
 export function drawOverview({ slots, places }, inkswitch, { read = true } = {}) {

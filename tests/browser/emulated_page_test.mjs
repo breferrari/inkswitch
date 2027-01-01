@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { another, asSold, described, later } from "../../web/test/made.mjs";
-import { giveOwn, newest, toBackup } from "../../web/test/opened.mjs";
+import { TAKEN, giveOwn, handedOut, toBackup } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -59,9 +59,10 @@ try {
   try {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
+      await tab.run(`(() => { ${TAKEN} })()`);
       await toBackup(tab, 600000);
-      saved = await newest(tab);
-    }, { build: "build-untried" }); // the other build keeps none
+      saved = await handedOut(tab);
+    });
   } finally { await end(); }
   assert.ok(readFileSync(file).equals(flash), "the flash of the chip was changed");
   assert.equal(saved.flash, createHash("sha256").update(flash).digest("hex"), "the saved bytes are not the chip's");

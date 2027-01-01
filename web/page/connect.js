@@ -2,7 +2,6 @@
 import { quiet } from "./board/draw.js";
 import { element } from "./element.js";
 import { COMMAND_LINE } from "./links.js";
-import { sentence } from "./sentence.js";
 
 const GUIDE = "https://github.com/breferrari/inkswitch/blob/main/docs/install-and-ways-back.md";
 
@@ -68,11 +67,5 @@ export const drawNoWay = () => element("p", { className: "note" }, "The firmware
 /** The owner ended it. */
 export const drawStopped = (told, start) => [element("h1", {}, "You stopped it"), text(bold("Nothing was written to your reader.")), ...rest(told, start)];
 
-/** The connection ended in the middle of a backup. */
-export const drawLost = (why, told, start) => [
-  element("h1", {}, "The connection ended"),
-  text(bold("Nothing was written to your reader.")),
-  text("Check that the cable sits well, and that no other program or window uses the reader. Then try again."),
-  element("ul", { className: "reasons" }, element("li", {}, sentence(why))),
-  ...rest(told, start),
-];
+/** The connection ended before the first write. */
+export const drawLost = (retry) => [element("h1", {}, "The connection ended"), text(bold("Nothing was written to your reader.")), text("Plug the cable in again."), actions(button("Try again", retry, "go"))];

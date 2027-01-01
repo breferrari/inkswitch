@@ -10,7 +10,7 @@ import { OWN, Wanted } from "./state.js";
  */
 export function board({ check, overview, lists, model, drawn, show, stop, cancel, restore, go }) {
   const wanted = new Wanted(overview.slots.map(plain));
-  let offers, open = null, versions = null, refused = null;
+  let offers, open = null, versions = null, refused = null, isWhole = false;
 
   const look = () => (offers = new Map(lists.offers().map((offer) => [`${offer.firmware} ${offer.which}`, described(offer, lists.page(offer.firmware))])));
 
@@ -37,7 +37,7 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
   }
 
   function drawSteps(isNew) {
-    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()) };
+    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()), names: names(), isWhole };
     show(drawBoard(view, act), isNew);
   }
 
@@ -55,6 +55,7 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
     anyway: () => turn(({ at, file }) => wanted.giveAsOwn(at, file), () => `open-${open ?? 0}`)(refused),
     take,
     ask,
+    whole: (isOpen) => (isWhole = isOpen),
     cancel,
     restore,
     go: () => go({ files: wanted.slots.map((_, i) => wanted.at(i).file?.seen ?? null), names: names() }),

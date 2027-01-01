@@ -39,14 +39,6 @@ function drawKept(kept, pick) {
 }
 
 export function drawPlan({ date, otherModel, overview, inkswitch, doubts, model }, { saveFirst, leave, go }) {
-  const typed = element("input", { type: "text", id: "yes", autocomplete: "off", autocapitalize: "none", spellcheck: false });
-  const form = element(
-    "form",
-    { className: "yes", onsubmit: (event) => (event.preventDefault(), go(typed.value)) },
-    element("label", { htmlFor: "yes" }, "Type yes to write this backup to your reader "),
-    typed,
-    element("div", { className: "actions" }, element("button", { type: "submit", className: "go" }, "Restore"), button("Not now", leave)),
-  );
   return [
     element("h1", {}, "This is what your reader gets"),
     element("p", {}, `The backup from ${date} is whole. All of your reader is replaced with it.`),
@@ -58,7 +50,7 @@ export function drawPlan({ date, otherModel, overview, inkswitch, doubts, model 
     saveFirst ? actions(button("Save a backup first", saveFirst)) : null,
     element("p", {}, `It takes some minutes. Leave the cable in and keep your computer awake. ${DONT_USE}`),
     element("p", {}, "If it is cut off, your reader may not start. Then open this page again and give it the same backup. It goes on where it stopped, as often as it takes."),
-    form,
+    actions(button("Restore", go, "go"), button("Not now", leave)),
   ];
 }
 

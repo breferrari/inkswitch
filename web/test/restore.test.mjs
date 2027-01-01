@@ -38,10 +38,7 @@ const give = (page, flash, told = description(flash)) => {
 const click = (page, words) => page.press(`(b) => b.textContent === '${words}'`);
 const has = async (page, words, ms = 60000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 const says = async (page, words) => assert.ok(await page.until(`${words}.test(${text})`, 20000), await page.run(text));
-const type = async (page, words) => {
-  await page.run(`(document.querySelector('#yes').value = ${JSON.stringify(words)}, 0)`);
-  await click(page, "Restore");
-};
+const yes = (page) => click(page, "Restore");
 const written = (chip) => chip.commands.filter(({ op }) => op === BEGIN).map(({ data }) => data.readUInt32LE(12));
 const isWriting = ({ op }) => op === BEGIN || op === DATA;
 
@@ -53,7 +50,7 @@ async function atFiles(chip) {
   return page;
 }
 
-test("a backup is shown, and after the typed yes the reader has all of it", async () => {
+test("a backup is shown, and after one click the reader has all of it", async () => {
   const chip = owned(NOW), page = await atFiles(chip);
   await give(page, WAS);
   await has(page, "This is what your reader gets");
@@ -63,7 +60,7 @@ test("a backup is shown, and after the typed yes the reader has all of it", asyn
   assert.match(plan, /What came to your reader since 2027-01-31 is gone/);
   assert.match(plan, /Save a backup first/);
   harmless(chip);
-  await type(page, "yes");
+  await yes(page);
   await has(page, "Your backup is back");
   assert.match(await page.run(text), /take the cable off and press Power.*also told it to restart/);
   assert.ok(restarted(chip));
@@ -80,7 +77,7 @@ test("a cut is finished by the page opened anew, on a chip that goes on and on o
     await has(page, "This is what your reader gets");
     let seen = 0;
     chip.silent = (op) => (chip.gone ||= op === DATA && seen++ === nth);
-    await type(page, "YES");
+    await yes(page);
     await has(page, "The restore was cut off");
     const said = await page.run(text);
     assert.match(said, /may not start now.*same backup.*Don't use your reader.*Only if the page then says.*take the cable off, press Power.*Don't use what starts/);
@@ -93,7 +90,7 @@ test("a cut is finished by the page opened anew, on a chip that goes on and on o
     const before = written(chip).length, again = await atFiles(chip);
     await give(again, WAS);
     await has(again, "This is what your reader gets");
-    await type(again, "yes");
+    await yes(again);
     await has(again, "Your backup is back");
     assert.ok(chip.flash.equals(WAS));
     assert.ok(written(chip).length > before);
@@ -104,7 +101,7 @@ test("a backup of another reader is not written, and nobody is told an address",
   const chip = owned(NOW), page = await atFiles(chip);
   await give(page, WAS, description(WAS, { mac: "02:00:00:00:00:ac" }));
   await has(page, "This is what your reader gets");
-  await type(page, "yes");
+  await yes(page);
   await has(page, "Nothing was restored");
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
   assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
@@ -120,7 +117,7 @@ test("a reader that does not give its address gets nothing, and the page names t
   await give(page, WAS);
   await has(page, "This is what your reader gets");
   chip.refuses = (op, data) => op === 0x0a && [0x60007044, 0x60007048].includes(data.readUInt32LE(0));
-  await type(page, "yes");
+  await yes(page);
   await has(page, "Nothing was restored");
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
   assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
@@ -129,7 +126,7 @@ test("a reader that does not give its address gets nothing, and the page names t
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
 
-test("what is no backup for it is refused, and so is any other word than yes", async () => {
+test("what is no backup for it is refused, and without the click nothing is written", async () => {
   const chip = owned(NOW), page = await atFiles(chip), half = Buffer.from(NOW), changed = Buffer.from(WAS);
   half.fill(0xff, 0xf50000, 0xf51000);
   changed[0x20000] ^= 1;
@@ -140,11 +137,8 @@ test("what is no backup for it is refused, and so is any other word than yes", a
   await give(page, WAS, description(WAS, { model: "Another One" }));
   await has(page, "This is what your reader gets");
   assert.match(await page.run(text), /description says Another One, and you picked the/);
-  await type(page, "ok");
-  await says(page, /didn't type yes, so nothing was written/);
-  await click(page, "Back");
-  await has(page, "This is on your reader");
-  assert.ok(!restarted(chip), "it is still connected");
+  await click(page, "Not now");
+  await has(page, "Nothing was restored");
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
 
@@ -159,7 +153,7 @@ test("a piece that did not arrive is tried again, and one that never does ends i
       if (op === DATA && left > 0) left--, (data[16 + 100] ^= 1);
       return false;
     };
-    await type(page, "yes");
+    await yes(page);
     await has(page, title);
     assert.equal(chip.flash.equals(WAS), times === 2);
   }
@@ -174,7 +168,7 @@ test("a reader whose table or loader is damaged gets its backup", async () => {
     await toRestore(page);
     await give(page, WAS);
     await has(page, "This is what your reader gets");
-    await type(page, "yes");
+    await yes(page);
     await has(page, "Your backup is back");
     assert.ok(chip.flash.equals(WAS));
   }

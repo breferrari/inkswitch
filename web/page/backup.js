@@ -1,5 +1,4 @@
 // Draws the backup, and how it ends.
-import { quiet } from "./board/draw.js";
 import { element } from "./element.js";
 import { sentence } from "./sentence.js";
 
@@ -26,13 +25,11 @@ const WHY = {
 
 export const drawNotKept = (kind, { retry, leave }) => [element("h1", {}, "The backup wasn't saved"), nothing(), element("p", {}, WHY[kind] ?? WHY.failed), actions(button("Try again", retry, "go"), button("Back", leave))];
 
-/** `give` hands the file out once more. `isKept`: whether the browser has it too. */
-export const drawSaved = (name, give, isKept, rest) => [
-  element("h1", {}, "Your backup is saved"),
-  element("p", {}, "Your backup is ", quiet(name, give), ` in your downloads. It holds your Wi-Fi passwords, so don't share it.${isKept ? " This browser keeps a copy too, until you delete it." : ""}`),
-  nothing(),
-  ...rest,
-];
+/** Where the backup is. `give` hands the file out once more. `isKept`: whether the browser has it too. */
+export const drawWhere = ({ name, give }, isKept) =>
+  element("p", {}, "Your backup is ", element("a", { href: "#", onclick: (event) => (event.preventDefault(), give()) }, name), ` in your downloads. It holds your Wi-Fi passwords, so don't share it.${isKept ? " This browser keeps a copy too, until you delete it." : ""}`);
+
+export const drawSaved = (backup, isKept, rest) => [element("h1", {}, "Your backup is saved"), drawWhere(backup, isKept), nothing(), ...rest];
 
 /** The bytes in the page are not what the chip has. */
 export const drawNoBackup = (why, rest) => [element("h1", {}, "There is no backup"), nothing(), element("ul", { className: "reasons" }, element("li", {}, sentence(why))), ...rest];

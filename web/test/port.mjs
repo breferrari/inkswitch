@@ -62,7 +62,9 @@ export const standIn = (releases = {}) => `
     async requestPort({ filters }) {
       window.did.filters = filters;
       if (window.nothingChosen) throw new DOMException("No port selected by the user.", "NotFoundError");
+      window.did.picked = true;
       return port;
     },
+    getPorts: async () => (window.did.picked ? [port] : []),
   }) });
 `;

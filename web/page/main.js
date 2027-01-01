@@ -112,24 +112,45 @@ function pick(all, drawn, rows) {
 /** The port that the owner picks in the list of the browser, or `null` if they closed it. */
 const ask = () => navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRESSIF }] }).catch(() => null);
 
+/** The same reader once more. If the browser knows of one alone, nobody has to pick it again. */
+async function askAgain() {
+  const all = (await navigator.serial.getPorts()).filter((port) => port.getInfo().usbVendorId === ESPRESSIF);
+  return all.length === 1 ? all[0] : ask();
+}
+
+/** What is in the slots, in words that can be compared. */
+const seen = ({ slots }) => JSON.stringify(slots.map(({ holds, name, version, sha256 }) => [holds, name, version, sha256 && [...sha256]]));
+
 /** What each stop of the rules is on the page. */
 const STOPS = { "no-answer": "unread", "lock-unread": "unread", unread: "unread", damaged: "repair", locked: "locked", newer: "newer", "other-reader": "other", "other-model": "made" };
 
 /** What the list of the kept backups says of a slot. */
 const titled = ({ holds, name, version }) => [titleOf({ whole: holds === "whole", damaged: holds === "damaged", name }), holds === "whole" ? version : null].filter(Boolean).join(" ");
 
-/** Looks at the reader, and leads to the screen with what is on it, or to what stands in the way. */
-async function connect(port, model, drawn, { again, retry }) {
+/**
+ * Looks at the reader, and leads to the screen with what is on it, or to what stands in the way. `resume` is what the owner said yes to before the connection ended: `chosen` for a reader that is as it was then, in the
+ * words of `as`, or the `backup` to put back.
+ */
+async function connect(port, model, drawn, { again, retry }, resume = {}) {
   const { drawn: looking, read, slow } = drawLooking();
   const gate = writing?.closedGate() ?? null, reader = new Reader({ ...library, md5 }, port, { gate });
   /** What the steps share. `isFree`: the owner may leave at any time, because nothing is read or written now. */
   const session = (connected = { reader, gate, model: model.name, tool: build.library, show, again, isFree: false, rest: (told) => rest(told, again) });
   session.leave = () => reader.leave();
+  /** From a click of the owner to the reader connected anew. */
+  const resumed = (what) => async () => {
+    const port = await askAgain();
+    if (!port) return;
+    drawn.reading(model.shape);
+    await connect(port, model, drawn, { again, retry }, what);
+  };
+  session.retry = resumed({});
   show(looking);
   const free = (drawing, isNew) => ((session.isFree = true), show(drawing, isNew));
   const back = async () => ((session.isFree = false), await session.leave(), again());
   /** Without a way to restore, the reader is let go at once. */
   const stop = async (kind, restore = null) => {
+    if (resume.backup && restore) return restore(back);
     if (!restore) await session.leave();
     const draw = () => free(drawStop(kind, model.name, { back, retry, restore: restore && (() => ((session.isFree = false), restore(draw))) }));
     return draw();
@@ -137,7 +158,7 @@ async function connect(port, model, drawn, { again, retry }) {
   try {
     await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow);
-    const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back) : null);
+    const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back, resume.backup) : null);
     const isPart = (!found.stop || found.stop === "damaged") && found.inkswitch === "partial";
     if (isPart || (found.stop && canRestore)) {
       // An earlier restore may have been cut off, and nobody can see that. So this reader is let go without a restart.
@@ -158,20 +179,24 @@ async function connect(port, model, drawn, { again, retry }) {
     // Where nothing starts, no trial ends.
     if (slots.some((slot) => slot.on_trial) && slots.some(({ holds }) => holds === "whole")) return await stop("trial");
     Object.assign(session, { stays: Boolean(writing), holds: slots.map(titled).filter(Boolean).join(" and "), suffix: slots.some(({ holds }) => holds === "damaged") ? "-damaged" : "" });
+    const as = seen(overview);
+    Object.assign(session, { images: build.images, free, done: (rows) => drawn.done(model.shape, rows) });
+    session.onward = (told, backup) => {
+      if (!writing) return [drawReadOnly(), ...rest(told, again)];
+      session.backup = backup;
+      return drawStays(draw, async () => show(drawStopped(await session.leave(), again)));
+    };
+    /** Before a restore there is nothing chosen, and only the backup is made. */
     const go = (chosen) => {
       session.isFree = false;
       drawn.reading(model.shape);
-      const setUp = () => (session.isFree = false, writing.setUp({ reader, check, gate, backup: session.backup, now: { overview, inkswitch: found.inkswitch }, images: build.images, show, restart: session.leave, again, leave: async () => show(drawStopped(await session.leave(), again)) }, chosen, draw));
-      session.onward = (told, backup) => {
-        if (!writing) return [drawReadOnly(), ...rest(told, again)];
-        session.backup = backup;
-        return drawStays(chosen ? setUp : draw, async () => show(drawStopped(await session.leave(), again)));
-      };
-      return session.backup ? setUp() : save();
+      session.retry = resumed(chosen ? { chosen, as } : {});
+      return chosen && writing ? writing.setUp(session, chosen, { back: draw, home: back, retry: session.retry, putBack: (backup) => resumed({ backup })() }) : save();
     };
     const toRestore = restore(() => go(null));
     const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), drawn.reading(model.shape), toRestore(draw))), go });
-    return draw();
+    if (resume.backup && toRestore) return toRestore(draw);
+    return resume.chosen && resume.as === as ? go(resume.chosen) : draw();
   } catch (error) {
     // The screen says the same for each cause, also for a mistake in the page. Only here can somebody find out which it was.
     console.error(error);

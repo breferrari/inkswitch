@@ -4,13 +4,14 @@
 // emulated_chip` in installer/. BROWSER names the browser, and ONLY=<words> runs the cases with these words. What it does not show: a USB
 // port, a reset or a restart over it, and whether the made firmwares start. tests/emulator/setup.py shows that what these writes leave starts.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
-import { giveOwn, newest, text, toBackup, toRestore } from "../../web/test/opened.mjs";
+import { giveOwn, newest, text, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -24,16 +25,12 @@ const differ = (one, other) => { let count = 0; for (let at = 0; at < one.length
 const click = (tab, words) => tab.press(`(b) => b.textContent.startsWith(${JSON.stringify(words)})`);
 const has = async (tab, words, ms = 60000) => assert.ok(await tab.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await tab.run(text));
 
-/** Gives a file of the owner's own for each of these boxes, saves a backup and types yes. Gives the names of the menu in `told`. */
+/** Gives a file of the owner's own for each of these boxes, and clicks once. Gives the names of the menu in `told`. */
 const setUp = (files, end, told = {}) => async (tab) => {
   for (const [i, bytes] of files) await giveOwn(tab, i, bytes);
   told.names = await tab.run("[...document.querySelectorAll('.rename')].map((field) => field.value)");
-  await toBackup(tab, 600000);
-  await click(tab, "Go on");
-  await has(tab, "This is what your reader gets");
-  await tab.run("(document.getElementById('yes').value = 'yes', 0)");
-  await click(tab, "Set up my reader");
-  await has(tab, end, 300000);
+  await tab.press("(b) => b.className === 'go'");
+  await has(tab, end, 900000);
 };
 
 const browser = await openBrowser();
@@ -99,7 +96,6 @@ const goBack = (flash) => async (tab) => {
     input.dispatchEvent(new Event("change"));
   })()`);
   await has(tab, "This is what your reader gets");
-  await tab.run("(document.querySelector('#yes').value = 'yes', 0)");
   await click(tab, "Restore");
   await has(tab, "Your backup is back", 300000);
 };
@@ -116,7 +112,9 @@ for (const [what, slots, ours, at] of [["the new firmware", [ONE, TWO], "whole",
   };
   await page(browser, reader.number, async (tab) => {
     await setUp([[1, NEW[0]]], "The set-up was cut off")(tab);
-    ({ description } = await newest(tab));
+    const kept = await newest(tab);
+    assert.equal(kept.flash, createHash("sha256").update(was).digest("hex"), "the kept backup is not what was on the chip");
+    ({ description } = kept);
   }, { ...TRIAL, sending });
   await quiet(reader.file);
   const left = differ(readFileSync(reader.file), was);
