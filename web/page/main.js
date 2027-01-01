@@ -51,13 +51,13 @@ async function start() {
 const plain = ({ brand, name, works, why_not: why, questions, shape }) => ({ brand, name, works, why, alike: questions.map(({ model }) => model), shape: shape && drawable(shape) });
 const drawable = ({ body, corner, screen, keys }) => ({ body: [...body], corner, screen: [...screen], keys: keys.map(({ role, on, place }) => ({ role, on, place: [...place] })) });
 
-/** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 /** Also without a reader: who sold theirs can still delete what the browser kept of it. */
 async function listKept() {
   const all = await kept().catch(() => []);
   return all.length ? drawBackups(all) : null;
 }
 
+/** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
 function show(drawn, isNew = true) {
   const step = place("step");
   const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};
