@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2027-01-01T17:04:12Z'
+updated_date: '2027-01-01T18:21:18Z'
 field_updated_at:
-  content: '2027-01-01T17:04:12.407Z'
+  content: '2027-01-01T18:21:18.274Z'
 labels:
   - phase-4
   - US2
@@ -81,4 +81,6 @@ Look also whether the download of the backup arrives by itself in the browser th
 Time the backup from the click until it is saved. The page reads both firmwares in its first look and only the rest then (ISW-122).
 
 Note how much memory the tab takes during a set-up. The page holds the flash, the archive and sometimes a deleted backup at once, and on a machine with 4 GB a tab was ended for lack of memory, with many pages of the tests open.
+
+After a cut in a set-up from the page: Continue, in the page that began and in one opened anew (ISW-98). The kept list has to find this reader by its address again.
 <!-- SECTION:NOTES:END -->
