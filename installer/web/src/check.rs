@@ -11,8 +11,6 @@ use inkswitch_core::{
 };
 use wasm_bindgen::prelude::wasm_bindgen;
 
-#[cfg(feature = "untried")]
-use crate::again::{Again, Has};
 use crate::backup::Backup;
 use crate::choices::Choices;
 use crate::data;
@@ -245,33 +243,7 @@ impl Check {
         let shared = data::shared(&self.known)?;
         let built = Built { loader, menu };
         let given = Given { built, known: &self.known, marks: &self.marks, shared: &shared, now };
-        Plan::set_up(&self.profile[0], &given, (report, whole, chip), (flash, description), choices, None)
-    }
-
-    /// Goes on with a set-up that was cut off. `flash` and `description` are the backup from before it, `loader` and `menu` are
-    /// inkswitch's own two images, and the files are the new firmwares, in any order. It needs no more of the
-    /// reader than a restore does.
-    ///
-    /// # Errors
-    /// Says why there is nothing to go on with.
-    #[cfg(feature = "untried")]
-    pub fn go_on(
-        &self,
-        flash: Vec<u8>,
-        description: String,
-        loader: Vec<u8>,
-        menu: Vec<u8>,
-        one: Option<File>,
-        other: Option<File>,
-    ) -> Result<Again, String> {
-        let (Some(whole), Some(chip), true) = (self.answers.whole_flash(), self.chip, self.can_restore()) else {
-            return Err("the page cannot go on with this reader".to_owned());
-        };
-        let (known, marks) = (self.known.clone(), self.marks.clone());
-        let shared = data::shared(&known)?;
-        let (profile, built) = (self.profile[0].clone(), Built { loader, menu });
-        let files = [one, other].into_iter().flatten().filter_map(|file| file.picked).collect();
-        Again::new(Has { profile, built, known, marks, shared, whole, chip }, (flash, description), files)
+        Plan::set_up(&self.profile[0], &given, (report, whole, chip), (flash, description), choices)
     }
 
     /// Looks at a file that the owner gives for this reader.

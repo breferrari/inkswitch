@@ -63,12 +63,6 @@ impl Write {
         begin..begin + self.bytes.len()
     }
 
-    /// How many of its bytes a flash has already, from the first one on.
-    pub(crate) fn begins(&self, flash: &[u8]) -> usize {
-        let there = flash.get(self.range()).unwrap_or_default();
-        self.bytes.iter().zip(there).take_while(|(is, was)| is == was).count()
-    }
-
     /// Does what a chip does with it, to a flash in memory.
     ///
     /// Leaves the flash as it is if the write does not fit into it, which no write of a plan does.
@@ -166,15 +160,6 @@ impl Steps {
     #[must_use]
     pub fn compared(&self) -> &[FlashRange] {
         &self.compared
-    }
-
-    /// Whether a reader holds something in the place of such a part that is neither what the backup has there nor what is written.
-    #[must_use]
-    pub fn differs(&self, backup: &CheckedBackup, reader: &[u8], is: impl Fn(Part) -> bool) -> bool {
-        self.writes.iter().filter(|write| is(write.part)).any(|write| {
-            let there = reader.get(write.range());
-            there != Some(write.bytes.as_slice()) && there != backup.flash().get(write.range())
-        })
     }
 
     /// Where to go on: how many writes are done already. 0 for a reader that is as the backup has it, and `None` for one

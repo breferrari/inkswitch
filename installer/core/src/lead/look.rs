@@ -79,20 +79,13 @@ impl Look {
             }
             (Some(Question::Read(range)), _) => Looked::Ask(Ask::Read(range)),
             (None, Work::List(backup, steps)) => {
-                let done = steps.done(backup, &self.flash);
-                done.map_or(Looked::No(Why::Neither), |begin| {
-                    Looked::Found(Found { begin, flash: std::mem::take(&mut self.flash) })
-                })
+                let flash = std::mem::take(&mut self.flash);
+                steps
+                    .done(backup, &flash)
+                    .map_or(Looked::No(Why::Neither), |begin| Looked::Found(Found { begin, flash }))
             }
             (_, Work::Whole(_) | Work::Pieces(_)) => Looked::Found(Found { begin: 0, flash: Vec::new() }),
         }
-    }
-
-    /// What it read before it ended with [`Why::Neither`], as [`Found::flash`] has it. A reader that was cut in one list can be held
-    /// against another one with it.
-    #[must_use]
-    pub fn read(self) -> Vec<u8> {
-        self.flash
     }
 
     fn take(&mut self, job: &Job, answer: Answer) -> Result<(), Why> {

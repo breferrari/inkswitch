@@ -10,7 +10,6 @@ mod answers;
 pub mod apart;
 /// A backup on the computer, and the description beside it.
 pub mod backup;
-pub mod begun;
 mod bytes;
 pub mod card;
 mod check;
