@@ -49,7 +49,9 @@ describe("the set-up", { concurrency: 2 }, () => {
     await begin(page);
     await has(page, "Your reader is set up");
     const seen = await page.run("[...window.seen]");
-    for (const one of ["Saving a backup Save a backup:now Write to your reader: Check it:", "Writing to your reader Save a backup:turning Write to your reader:now Check it:", "Writing to your reader Save a backup:done Write to your reader:now Check it:"]) assert.ok(seen.includes(one), `${one} in ${seen.join("\n")}`);
+    for (const one of ["Saving a backup Save a backup:now Write to your reader: Check it:", "Writing to your reader Save a backup:turning Write to your reader:now Check it:"]) assert.ok(seen.includes(one), `${one} in ${seen.join("\n")}`);
+    // A made chip can be done with the writes before the first box has turned.
+    assert.ok(seen.some((one) => /^(Writing|Checking) .*Save a backup:done/.test(one)), seen.join("\n"));
     assert.ok(seen.some((one) => one.startsWith("Checking ") && one.endsWith("Check it:now")));
     assert.match(await page.run(text), /^Your reader is set upUnplug it and press Power\. The menu opens\.Your backup is \S+\.zip in your downloads.*Nothing happens\? Press Reset, then Power\.To change or undo this, come back to this page\.$/);
     assert.equal((await page.run("Object.keys(window.taken)")).length, 1, "one download");
