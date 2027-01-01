@@ -18,6 +18,7 @@ use crate::data;
 use crate::file::File;
 use crate::lists::Lists;
 use crate::overview::Overview;
+use crate::owner::Owner;
 use crate::plan::Plan;
 use crate::sets::Given;
 
@@ -209,6 +210,12 @@ impl Check {
             let is_later = Found::of(report).stop.is_some_and(|stop| stop == NEWER);
             !is_later && restore::may_be_written(report) && self.answers.whole_flash().is_some() && self.chip.is_some()
         })
+    }
+
+    /// Asks whose the connected reader is, to tell its backups from those of another one. `None` before the chip gave its number.
+    #[must_use]
+    pub fn owner(&self) -> Option<Owner> {
+        Owner::of(self.chip?)
     }
 
     /// What a backup, given as its two files, would bring to this reader.

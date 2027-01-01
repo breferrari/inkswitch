@@ -4,9 +4,9 @@ title: Try the read and the restore of the page on a reader
 status: To Do
 assignee: []
 created_date: '2026-12-29T22:09:42Z'
-updated_date: '2026-12-31T12:22:01Z'
+updated_date: '2026-12-31T21:00:36Z'
 field_updated_at:
-  content: '2026-12-31T12:22:01.693Z'
+  content: '2026-12-31T21:00:36.237Z'
 labels:
   - phase-4
   - US2
@@ -75,4 +75,6 @@ On 2026-12-31 the page read a reader for the first time: an Xteink X4 Pro with i
 - The time of the backup in the page itself was not measured.
 
 Still to see on a reader: the first write from the page also sends long blocks for the first time in this direction, from the browser to the reader. The bytes of 2026-12-31 were lost on the way from the reader. Look for a try that writes no flash first, or tell the owner before their yes that there is none.
+
+Look also whether the download of the backup arrives by itself in the browser that is used: on a reader it comes minutes after the click, and it was tried with 26 s only (docs/proofs/p12-browser-kept-backup.md).
 <!-- SECTION:NOTES:END -->

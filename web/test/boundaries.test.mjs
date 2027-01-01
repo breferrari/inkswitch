@@ -14,10 +14,11 @@ test("only the reader's own module opens the port, and only through the guard", 
   assert.deepEqual(having(/\.getWriter|\.writable|setSignals/), []);
 });
 
-test("only the step of the backup writes files, and asks a folder for no list of what is in it", () => {
-  assert.deepEqual(having(/createWritable|showDirectoryPicker/), ["files/folder.js"]);
+test("files are written only into the browser's own storage, by one module, and no folder of the owner is asked for", () => {
+  assert.deepEqual(having(/createWritable|navigator\.storage/), ["files/kept.js"]);
+  assert.deepEqual(having(/showDirectoryPicker|showSaveFilePicker|showOpenFilePicker/), []);
   assert.deepEqual(having(/createObjectURL/), ["files/download.js"]);
-  assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), []);
+  assert.deepEqual(having(/\.(entries|values|keys)\(\)|removeEntry/), ["files/kept.js"]);
 });
 
 test("only an error of the look at the reader goes to the console", () => {
@@ -28,5 +29,5 @@ test("only an error of the look at the reader goes to the console", () => {
 test("the page asks one other place, in one module, and nothing else leaves it", () => {
   assert.deepEqual(having(/https:\/\/api\./), ["page/releases.js"]);
   assert.deepEqual(having(/\bfetch\(/), ["page/main.js", "page/releases.js", "page/setup.js"]);
-  assert.deepEqual(having(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|localStorage|sessionStorage|indexedDB|caches\b|navigator\.storage|document\.cookie|innerHTML/), []);
+  assert.deepEqual(having(/XMLHttpRequest|WebSocket|sendBeacon|EventSource|localStorage|sessionStorage|indexedDB|caches\b|document\.cookie|innerHTML/), []);
 });

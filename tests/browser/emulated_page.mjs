@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import net from "node:net";
 import { fileURLToPath } from "node:url";
 import { serve } from "../../web/serve.mjs";
-import { FOLDER, steps } from "../../web/test/opened.mjs";
+import { steps } from "../../web/test/opened.mjs";
 import { standIn, wired } from "../../web/test/port.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -28,7 +28,7 @@ export async function page(browser, number, then, { build = "build", sending = (
   socket.on("data", (bytes) => wire.gone || wire.send(bytes)).on("error", () => {});
   const server = await serve(here(`../../web/${build}`), 0, undefined, wired(wire));
   try {
-    const opened = await browser.open(`http://127.0.0.1:${server.address().port}/`, `${standIn({ "": [] })};${FOLDER}`), tab = { ...opened, ...steps(opened) };
+    const opened = await browser.open(`http://127.0.0.1:${server.address().port}/`, standIn({ "": [] })), tab = { ...opened, ...steps(opened) };
     assert.ok(await tab.until("document.documentElement.dataset.ready"));
     const said = await tab.end(90000);
     if (then) await then(tab);

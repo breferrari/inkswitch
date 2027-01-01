@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { described, holding } from "../../web/test/made.mjs";
-import { giveOwn, text, toBackup, toRestore } from "../../web/test/opened.mjs";
+import { giveOwn, newest, text, toBackup, toRestore } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -28,7 +28,7 @@ const has = async (tab, words, ms = 60000) => assert.ok(await tab.until(`documen
 const setUp = (files, end, told = {}) => async (tab) => {
   for (const [i, bytes] of files) await giveOwn(tab, i, bytes);
   told.names = await tab.run("[...document.querySelectorAll('.rename')].map((field) => field.value)");
-  await toBackup(tab, 300000);
+  await toBackup(tab, 600000);
   await click(tab, "Go on");
   await has(tab, "This is what your reader gets");
   await tab.run("(document.getElementById('yes').value = 'yes', 0)");
@@ -116,7 +116,7 @@ for (const [what, slots, ours, at] of [["the new firmware", [ONE, TWO], "whole",
   };
   await page(browser, reader.number, async (tab) => {
     await setUp([[1, NEW[0]]], "The set-up was cut off")(tab);
-    description = await tab.run("(async () => { for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) if (name.endsWith('.toml')) return (await handle.getFile()).text(); })()");
+    ({ description } = await newest(tab));
   }, { ...TRIAL, sending });
   await quiet(reader.file);
   const left = differ(readFileSync(reader.file), was);

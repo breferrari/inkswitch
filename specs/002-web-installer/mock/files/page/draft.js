@@ -48,7 +48,7 @@ const picture = (rows, marks = [], keys = "work") => {
 };
 const USUAL = [{ name: "CrossPoint", version: "2.1.0" }, { name: "Licorice", version: "26102901" }];
 picture(USUAL);
-drawAbout($("foot"), { ...JSON.parse($("build").textContent) }, known.filter((f) => !f.nightly).map((f) => f.name));
+drawAbout($("foot"), { ...JSON.parse($("build").textContent) }, known.filter((f) => !f.nightly).map((f) => f.name), () => (kept.length ? drawKept(kept, () => "") : null));
 const lists = new Lists(MODEL.brand, MODEL.name); let answered = await fill(lists);
 offers = new Map(lists.offers().map((o) => { const { firmware, under, which, version, size, address } = o, page = lists.page(firmware); return [`${firmware} ${which}`, { firmware, under, which, version, size, address, page, from: new URL(page).host.replace(/^www\./, ""), listed: lists.has_list(firmware), stays: false }]; }));
 const HAS = { two: [["CrossPoint", "2.1.0"], ["Licorice", "26102901"]], one: [["Stock firmware", "7.6.8, doesn't work beside the boot menu", true], null] };
@@ -202,6 +202,8 @@ const SCREENS = {
   cutelse: () => stopped("The set-up was cut off", p(b("Your reader may not start now, and that can be fixed.")), p("Restore the backup from before it."), actions(button("Restore a backup", () => restore(), "go"), button("Back", () => begin()))),
   repair: () => stopped("Your reader needs a repair", p(b("Your reader may not start now, and that can be fixed.")), p("Restore a backup of it."), actions(button("Restore a backup", () => restore(), "go"), button("Back", () => begin()))),
   trial: () => stopped("An update isn't finished", p("Unplug your reader and let it start once. Then connect it again."), actions(start())),
+  noroom: () => stopped("The backup wasn't saved", p(b("Nothing was written to your reader.")), p("Your browser has no room for it. Free some space on your computer, then try again."), actions(button("Try again", () => work(), "go"), button("Back", () => begin()))),
+  private: () => stopped("The backup wasn't saved", p(b("Nothing was written to your reader.")), p("Your browser doesn't let the page keep files. A private window can be the reason. Open the page in a normal one."), actions(button("Try again", () => work(), "go"), button("Back", () => begin()))),
   changed: () => stopped("Your reader has changed", p(b("Nothing was written to it.")), p("It is not as the page saw it before."), actions(button("Look again", () => look(), "go"))),
 };
 const FILES = { filebad: "That file is damaged.", filemodel: "That file was made for another model.", filebig: "That file is too big for this reader.", fileold: "That version doesn't work with inkswitch.", fileno: "That file is not a firmware.", fileother: "That file is not CrossInk 2.1.0." };
@@ -226,12 +228,25 @@ function showWrong(which) {
 $("wrong").onchange = (e) => (e.target.value ? showWrong(e.target.value) : begin());
 
 /** The backups that this browser kept, made up. */
-let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"]];
+let kept = [["31 December 2026, 11:36", "CrossPoint 2.1.0 and Licorice 26102901"], ["28 December 2026, 19:02", "Stock firmware 7.6.8, as sold"], ["24 December 2026, 15:20", "CrossInk 2.1.0", true]];
+/** A deletion can be taken back while the row is on the screen. */
+function drawKept(all, first) {
+  return element("ul", { className: "kept" }, all.map((one) => {
+    const row = element("li"), at = kept.indexOf(one);
+    const there = () => row.replaceChildren(element("span", {}, one[0], element("small", {}, one[1])), first(one), quiet("Delete", () => {
+      kept = kept.filter((other) => other !== one);
+      row.replaceChildren(element("span", {}, "Deleted. ", quiet("Undo", () => { kept.splice(at, 0, one); there(); })));
+    }));
+    there();
+    return row;
+  }));
+}
+/** One of another reader can't go to this one, but it holds passwords, so it can be deleted. */
+const group = (title, all) => (all.length ? [element("h2", {}, title), drawKept(all, (one) => (one[2] ? "" : button("Restore", () => {})))] : []);
 function restore() {
   still(page(), "", true);
   show([element("h1", {}, "Restore a backup"), p("Pick a backup of this X4 Pro. All of your reader is replaced with it."),
-    ...(kept.length ? [element("h2", {}, "Kept in this browser"),
-      element("ul", { className: "kept" }, kept.map((one) => element("li", {}, element("span", {}, one[0], element("small", {}, one[1])), button("Restore", () => {}), element("a", { href: "#", className: "quiet", onclick: (e) => { e.preventDefault(); kept = kept.filter((other) => other !== one); restore(); } }, "Delete")))),
+    ...(kept.length ? [...group("Kept in this browser", kept.filter((one) => !one[2])), ...group("From another reader", kept.filter((one) => one[2])),
       element("p", { className: "soft" }, "They hold your Wi-Fi passwords."), element("h2", {}, "Or a file")] : []),
     element("div", { className: "file drop" }, "Drop it here, or ", button("Choose the file", () => {}, "alt", { style: "padding:6px 12px" })), actions(button("Back", () => board()))]);
 }
@@ -269,7 +284,7 @@ const cut = (at) => show(at < 50
 const done = () => { paint(false); $("reader").querySelector(".caption").textContent = "Try it. Waking from sleep opens your book, not the menu."; show([
   element("h1", {}, "Your reader is set up"),
   p("Unplug it and press Power. The menu opens."),
-  skip ? null : p("Your backup is ", element("a", { href: "#", onclick: (e) => e.preventDefault() }, "x4-pro-2026-12-31.bin"), " in your downloads. It holds your Wi-Fi passwords, so don't share it."),
+  skip ? null : p("Your backup is ", element("a", { href: "#", onclick: (e) => e.preventDefault() }, "x4-pro-2026-12-31.zip"), " in your downloads. It holds your Wi-Fi passwords, so don't share it. This browser keeps a copy too, until you delete it."),
   element("p", { className: "soft" }, "Nothing happens? Press Reset, then Power."),
   element("p", { className: "soft" }, skip ? "To change this, come back to this page." : "To change or undo this, come back to this page."),
 ]); };

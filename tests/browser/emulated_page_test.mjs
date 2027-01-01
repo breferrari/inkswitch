@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "../../web/test/browser.mjs";
 import { another, asSold, described, later } from "../../web/test/made.mjs";
-import { giveOwn, toBackup } from "../../web/test/opened.mjs";
+import { giveOwn, newest, toBackup } from "../../web/test/opened.mjs";
 import { chip } from "./emulated.mjs";
 import { commandLine, page } from "./emulated_page.mjs";
 
@@ -59,16 +59,9 @@ try {
   try {
     await page(browser, port.number, async (tab) => {
       await giveOwn(tab, 1, described("new", "1.0"));
-      await toBackup(tab, 300000);
-      saved = await tab.run(`(async () => {
-        const all = {};
-        for await (const [name, handle] of (await window.showDirectoryPicker()).entries()) {
-          const bytes = await (await handle.getFile()).arrayBuffer();
-          all[name.endsWith(".toml") ? "description" : "flash"] = name.endsWith(".toml") ? new TextDecoder().decode(bytes) : [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-        }
-        return all;
-      })()`);
-    });
+      await toBackup(tab, 600000);
+      saved = await newest(tab);
+    }, { build: "build-untried" }); // the other build keeps none
   } finally { await end(); }
   assert.ok(readFileSync(file).equals(flash), "the flash of the chip was changed");
   assert.equal(saved.flash, createHash("sha256").update(flash).digest("hex"), "the saved bytes are not the chip's");

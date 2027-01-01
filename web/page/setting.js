@@ -113,7 +113,7 @@ export function drawList(now, sets, files, { go, back, leave }, said) {
         : text("Both keep what they save in the same places, on the reader and on the card. Nobody looked at what these two versions do to each other. One may change what the other saved, such as passwords, settings or your page in a book. Your books stay.")
       : null,
     element("h2", {}, "If it is cut off"),
-    text("Your backup brings your reader back to how it is now. Keep its two files at hand until the end:"),
+    text("Your backup brings your reader back to how it is now. Keep it at hand until the end:"),
     codes(files),
     element("details", {}, element("summary", {}, "What starts if it is cut off, step by step"), items(cuts.map(drawCut))),
     text("It takes a few minutes. Leave the cable in, keep this page in front, and keep your computer awake."),
@@ -141,7 +141,7 @@ export function drawEnd({ kind, state, why }, { files, goes }, told, again) {
     return [
       element("h1", {}, "Your reader is set up"),
       text("Its own chip compared all that was written. At the next start the boot menu opens, and you choose there."),
-      text(goes.length ? "What went is in your backup now, and nowhere else. Keep both files:" : "Keep both files of your backup. They bring your reader back to how it was:"),
+      text(goes.length ? "What went is in your backup now, and nowhere else. Keep the file:" : "Keep your backup. It brings your reader back to how it was:"),
       codes(files),
       ...rest(told, again),
     ];
@@ -151,10 +151,10 @@ export function drawEnd({ kind, state, why }, { files, goes }, told, again) {
     element("h1", {}, "The set-up was cut off"),
     text(bold(state === "starts" ? "Not all of it is written. " : "Your reader may not start now. That can be mended. "), "Your backup brings your reader back to how it was."),
     reasons,
-    text("Leave the reader on the cable, or plug it in again. Then start again, connect, choose to restore a backup, and give these two files:"),
+    text("Leave the reader on the cable, or plug it in again. Then start again, connect, choose to restore a backup, and take this one:"),
     codes(files),
     text("Do it before you use your reader. It stays awake, and with an empty battery it turns off."),
-    element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and give the two files."),
+    element("p", { className: "soft" }, "Only if the page then says that the connection ended, or your browser doesn't list the reader: take the cable off, press Power, and plug it in again at once. Don't use what starts. Connect, and take the backup."),
     actions(button("Start again", again, "go")),
   ];
 }
