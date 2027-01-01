@@ -30,6 +30,7 @@ pub struct File {
     pub ignores_mark: bool,
     /// The SHA-256 of the file.
     pub sha256: Option<Vec<u8>>,
+    /// Nothing only if there is a refusal.
     pub(crate) picked: Option<Picked>,
 }
 
