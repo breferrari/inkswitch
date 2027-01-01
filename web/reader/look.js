@@ -11,9 +11,9 @@ async function answer(reader, { kind, offset, length }, progress) {
 
 /**
  * `check` is the object of the rules, and `slow()` hears of a reader that gets a second try. Gives what it found. If the chip says no to a question, that is an answer too, and the
- * rules know what follows. Silence is none: a loose cable looks like it, so this ends with an error.
+ * rules know what follows. Silence is none: a loose cable looks like it, so this ends with an error. `seen` keeps what was read of the flash.
  */
-export async function look(reader, check, slow) {
+export async function look(reader, check, slow, seen) {
   try {
     await reader.detect();
   } catch (error) {
@@ -26,25 +26,26 @@ export async function look(reader, check, slow) {
     if (kind === "security" || stub) return;
     await reader.startStub(slow);
     stub = true;
-  });
+  }, undefined, seen);
   return check.found();
 }
 
 /** Goes on after `look`, to what is in the slots. `progress(slot, done, all)` hears of each piece of a firmware, and may throw to end it. */
-export async function lookCloser(reader, check, progress) {
+export async function lookCloser(reader, check, progress, seen) {
   check.look_closer();
-  await ask(reader, check, ({ slot, length }) => slot != null && progress(slot, 0, length), progress);
+  await ask(reader, check, ({ slot, length }) => slot != null && progress(slot, 0, length), progress, seen);
   return check.overview();
 }
 
 /** Asks the reader all that an object of the rules wants to know. */
-export async function ask(reader, check, before = () => {}, progress = () => {}) {
+export async function ask(reader, check, before = () => {}, progress = () => {}, seen = null) {
   for (let question = check.next(); question; question = check.next()) {
     const { slot } = question;
     let bytes;
     try {
       await before(question);
       bytes = await answer(reader, question, (done, all) => slot != null && progress(slot, done, all));
+      if (question.kind === "flash") seen?.keep(question.offset, bytes);
     } catch (error) {
       if (!reader.refused(error)) throw error;
     }

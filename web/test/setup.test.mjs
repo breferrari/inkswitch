@@ -80,6 +80,11 @@ describe("the set-up", { concurrency: 2 }, () => {
     const marked = /Both slots are marked as read-only/, old = described("three", "3.0", 0x9000, "", "v4.4.7");
     const one = owned(holding([described("one", "1.0"), described("one", "1.1", 0xa000)])), renamed = await ready(one, [], [], ["Daily"]);
     assert.doesNotMatch(await whole(renamed), marked, "one firmware in two versions");
+    await giveOwn(renamed, 0, described("one", "1.0"));
+    assert.doesNotMatch(await whole(renamed), marked, "the very file that the slot holds");
+    await giveOwn(renamed, 0, described("one", "1.2"));
+    assert.match(await whole(renamed), marked, "a third version");
+    await giveOwn(renamed, 0, described("one", "1.0"));
     await begin(renamed);
     await has(renamed, "Your reader is set up");
     const flags = [0, 1].map((i) => chipTable(one).find(([name]) => name === `app${i}`)[1]);

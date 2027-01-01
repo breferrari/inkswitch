@@ -37,7 +37,7 @@ export function board({ check, overview, lists, model, drawn, show, stop, cancel
   }
 
   function drawSteps(isNew) {
-    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()), names: names(), isWhole, hasMenu: check.found().inkswitch === "whole", isMarked: check.marks_slots(wanted.changed.length > 0) };
+    const view = { wanted, offers, answered: !lists.wanted().length, model: model.name, open, versions, refused, fault: faultOf(...names()), names: names(), isWhole, hasMenu: check.found().inkswitch === "whole", isMarked: check.marks_slots(...wanted.slots.map((_, i) => wanted.at(i).file?.seen?.copy())) };
     show(drawBoard(view, act), isNew);
   }
 
