@@ -5,11 +5,11 @@ status: Done
 assignee:
   - '@breferrari'
 created_date: '2026-12-29T22:10:01Z'
-updated_date: '2027-01-01T18:16:49Z'
+updated_date: '2027-01-01T19:01:30Z'
 field_updated_at:
   status: '2027-01-01T18:16:49.979Z'
   assignee: '2026-12-31T11:05:13.063Z'
-  content: '2027-01-01T18:16:49.980Z'
+  content: '2027-01-01T19:01:30.932Z'
 labels:
   - phase-5
   - US3
@@ -65,4 +65,6 @@ The command line's install refuses to go on after a cut in the partition table, 
 
 Evidence. Each write of a list cut, gone on with, and compared with a run without a cut: installer/cli/tests/page_again.rs, with a second cut, a reader that was used since, another reader and a damaged list. In the page: six cuts finished by the same page and by one opened anew, two readers with a list each, no room for the list, and a write that arrives wrong three times (web/test/setup.test.mjs). On the emulated chip: cut in the loader, the table, a firmware and the record. A page opened anew went on, and left the same 16 MB as the command line without a cut. From the same four cuts a page in another browser brought the backup back.
 Approved by the maintainer on 2027-01-01: another computer only puts the backup back, a kept list may be written to its own reader, 'Check the cable and continue, on this computer.', and the line about a firmware's own update also in its box.
+
+Before the page speaks of a cut, the rules look how far the list came. Nothing of it, or all of it, is no cut: the page was closed between keeping the list and the first write, the backup came back another way, or the page was closed after the last write. Then the list goes and the page shows what is on the reader. A list also goes with its backup, at once.
 <!-- SECTION:NOTES:END -->
