@@ -22,7 +22,7 @@ export function setUp(session, { files, names }, back) {
     } catch (why) {
       return show(drawNoList(String(why.message ?? why), { back, leave }));
     }
-    return show(drawList(now, plan.sets, backup.files, { go: (word) => begin(plan, word), back, leave }, said));
+    return show(drawList(now, plan.sets, [backup.name], { go: (word) => begin(plan, word), back, leave }, said));
   }
 
   /** The plan is gone with the answer. After another word than yes nothing happened. */
@@ -34,7 +34,7 @@ export function setUp(session, { files, names }, back) {
     const end = await write(work, { reader, gate }, {}, tell);
     // After a cut a firmware that starts could change what the restore needs. Before the first write there is nothing to go back from.
     const isOver = end.kind === "done" || end.state === "untouched";
-    return show(drawEnd(end, { files: backup.files, goes }, await (isOver ? restart() : reader.close().catch(() => {})), again));
+    return show(drawEnd(end, { files: [backup.name], goes }, await (isOver ? restart() : reader.close().catch(() => {})), again));
   }
 
   return list();

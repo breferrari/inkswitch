@@ -124,6 +124,8 @@ main { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 56px; al
 .foot dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 12px 0 0 }
 .foot dt { color: var(--ink) }
 .foot dd { margin: 0 }
+.foot dt:has(+ dd .kept), .foot dd:has(.kept) { grid-column: 1 / -1 }
+.foot dd .kept { margin: 0 }
 .foot dd code { display: block }
 .signed nav { display: flex; flex-wrap: wrap; gap: 8px 24px }
 
@@ -192,6 +194,11 @@ details + p, .actions + p, .actions + form { margin-top: 20px }
 .yes input { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--ink); padding: 6px 10px; margin: 6px 0; width: 8em; max-width: 100% }
 details + p, .actions + p, .actions + form { margin-top: 20px }
 .drop .alt { padding: 6px 12px }
+.kept { list-style: none; margin: 10px 0 14px; padding: 0 }
+.kept li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 1px solid var(--ink); background: var(--page); padding: 9px 12px; margin-top: 8px }
+.kept span { flex: 1 1 190px }
+.kept small { display: block }
+.kept button { padding: 6px 12px }
 .drop.over { border-style: solid; box-shadow: inset 0 0 0 1px var(--ink) }
 table { border-collapse: collapse; width: 100%; margin-top: 8px }
 th, td { text-align: left; vertical-align: top; padding: 5px 10px 5px 0; border-bottom: 1px solid; font-weight: 400 }

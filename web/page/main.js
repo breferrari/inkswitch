@@ -1,10 +1,13 @@
 // Starts the page, and goes from step to step.
 import init, { Check, Lists, models, releases } from "../rules/rules.js";
+import { kept } from "../files/kept.js";
 import * as library from "../reader/esptool.js";
 import { md5 } from "../reader/md5.js";
 import { look, lookCloser } from "../reader/look.js";
 import { Reader } from "../reader/reader.js";
 import { drawAbout } from "./about.js";
+import { drawBackups } from "./backups.js";
+import { titleOf } from "./board/draw.js";
 import { board } from "./board/steps.js";
 import { drawLooking, drawNoWay, drawReadOnly, drawStays, drawStop, drawStopped, rest } from "./connect.js";
 import { DrawnReader } from "./drawn-reader.js";
@@ -38,7 +41,7 @@ async function start() {
   if (build.untried) writing = Object.assign({}, ...(await Promise.all([import("./restore.js"), import("./setup.js"), import("./writing.js")])));
   const known = releases();
   const tried = known.filter((firmware) => !firmware.nightly && firmware.seen.length), shown = [...new Set([tried.at(0), tried.at(-1)])].filter(Boolean); // for the drawn menu
-  drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name));
+  drawAbout(place("foot"), build, known.filter((firmware) => !firmware.nightly).map((firmware) => firmware.name), listKept);
 
   pick(models().map(plain), new DrawnReader(place("reader")), shown.map(({ name, seen }) => ({ name, version: seen.at(-1) })));
   document.documentElement.dataset.ready = "yes";
@@ -49,6 +52,12 @@ const plain = ({ brand, name, works, why_not: why, questions, shape }) => ({ bra
 const drawable = ({ body, corner, screen, keys }) => ({ body: [...body], corner, screen: [...screen], keys: keys.map(({ role, on, place }) => ({ role, on, place: [...place] })) });
 
 /** Shows a step. A new one gets the focus, so that a screen reader reads it and the keyboard goes on from there. */
+/** Also without a reader: who sold theirs can still delete what the browser kept of it. */
+async function listKept() {
+  const all = await kept().catch(() => []);
+  return all.length ? drawBackups(all) : null;
+}
+
 function show(drawn, isNew = true) {
   const step = place("step");
   const { id, textContent: pressed } = step.contains(document.activeElement) ? document.activeElement : {};
@@ -106,6 +115,9 @@ const ask = () => navigator.serial.requestPort({ filters: [{ usbVendorId: ESPRES
 /** What each stop of the rules is on the page. */
 const STOPS = { "no-answer": "unread", "lock-unread": "unread", unread: "unread", damaged: "repair", locked: "locked", newer: "newer", "other-reader": "other", "other-model": "made" };
 
+/** What the list of the kept backups says of a slot. */
+const titled = ({ holds, name, version }) => [titleOf({ whole: holds === "whole", damaged: holds === "damaged", name }), holds === "whole" ? version : null].filter(Boolean).join(" ");
+
 /** Looks at the reader, and leads to the screen with what is on it, or to what stands in the way. */
 async function connect(port, model, drawn, { again, retry }) {
   const { drawn: looking, read, slow } = drawLooking();
@@ -119,12 +131,13 @@ async function connect(port, model, drawn, { again, retry }) {
   /** Without a way to restore, the reader is let go at once. */
   const stop = async (kind, restore = null) => {
     if (!restore) await session.leave();
-    free(drawStop(kind, model.name, { back, retry, restore: restore && (() => ((session.isFree = false), restore())) }));
+    const draw = () => free(drawStop(kind, model.name, { back, retry, restore: restore && (() => ((session.isFree = false), restore(draw))) }));
+    return draw();
   };
   try {
     await writing?.settled();
     const check = (session.check = new Check(model.brand, model.name)), found = await look(reader, check, slow);
-    const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? () => writing.restore(session, saveFirst) : null);
+    const canRestore = Boolean(writing) && check.can_restore(), restore = (saveFirst) => (canRestore ? (back) => writing.restore(session, saveFirst, back) : null);
     const isPart = (!found.stop || found.stop === "damaged") && found.inkswitch === "partial";
     if (isPart || (found.stop && canRestore)) {
       // An earlier restore may have been cut off, and nobody can see that. So this reader is let go without a restart.
@@ -144,9 +157,10 @@ async function connect(port, model, drawn, { again, retry }) {
     }
     // Where nothing starts, no trial ends.
     if (slots.some((slot) => slot.on_trial) && slots.some(({ holds }) => holds === "whole")) return await stop("trial");
-    Object.assign(session, { stays: Boolean(writing), suffix: slots.some(({ holds }) => holds === "damaged") ? "-damaged" : "" });
+    Object.assign(session, { stays: Boolean(writing), holds: slots.map(titled).filter(Boolean).join(" and "), suffix: slots.some(({ holds }) => holds === "damaged") ? "-damaged" : "" });
     const go = (chosen) => {
       session.isFree = false;
+      drawn.reading(model.shape);
       const setUp = () => (session.isFree = false, writing.setUp({ reader, check, gate, backup: session.backup, now: { overview, inkswitch: found.inkswitch }, images: build.images, show, restart: session.leave, again, leave: async () => show(drawStopped(await session.leave(), again)) }, chosen, draw));
       session.onward = (told, backup) => {
         if (!writing) return [drawReadOnly(), ...rest(told, again)];
@@ -156,7 +170,7 @@ async function connect(port, model, drawn, { again, retry }) {
       return session.backup ? setUp() : save();
     };
     const toRestore = restore(() => go(null));
-    const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), toRestore())), go });
+    const draw = board({ check, overview, lists, model, drawn, show: free, stop: (now) => stop(STOPS[now.stop]), cancel: back, restore: toRestore && (() => ((session.isFree = false), drawn.reading(model.shape), toRestore(draw))), go });
     return draw();
   } catch (error) {
     // The screen says the same for each cause, also for a mistake in the page. Only here can somebody find out which it was.

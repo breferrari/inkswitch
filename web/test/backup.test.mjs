@@ -1,13 +1,13 @@
-// The backup from the built page: where it goes, what counts as saved, and what does not. The reader is a made chip.
+// The backup from the built page: that it asks nothing, where it goes, and what is no backup. The reader is a made chip.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { after, before, test } from "node:test";
-import { MARKS, described, holding, image } from "./made.mjs";
-import { buttons, harmless, made, opener, rename, text } from "./opened.mjs";
+import { described, holding } from "./made.mjs";
+import { TAKEN, UNTRIED, harmless, made, opener, rename, text, toRestore } from "./opened.mjs";
 
-const pages = opener();
-before(pages.begin);
-after(pages.end);
+const pages = opener(), writing = opener(UNTRIED);
+before(() => Promise.all([pages.begin(), writing.begin()]));
+after(() => Promise.all([pages.end(), writing.end()]));
 
 const FLASH = holding([described("one", "1.0"), null]);
 FLASH.write("a secret network", 0x9000, "latin1");
@@ -19,215 +19,201 @@ const reader = async (more = {}) => {
   return chip;
 };
 
-/** The browser's private file system stands in for the folder that an owner picks. `failing` changes what a handle does. The page itself must never use it. */
-const folder = (failing = "") => `
-  window.made = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("backups", { create: true });
-  window.picks = [];
-  window.showDirectoryPicker = async (asked) => {
-    window.picks.push(asked);
-    const real = await window.made();
-    ${failing}
-    return real;
-  };
-  window.inside = async () => {
-    const all = {};
-    for await (const [name, handle] of (await window.made()).entries()) {
-      const bytes = await (await handle.getFile()).arrayBuffer();
-      const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-      all[name] = { size: bytes.byteLength, sum, text: bytes.byteLength < 5000 ? new TextDecoder().decode(bytes) : null };
-    }
-    return all;
-  };`;
-
-/** A browser without folders. What it downloads is kept, by name. */
-const NO_FOLDER = `
-  window.showDirectoryPicker = undefined;
-  window.taken = {};
-  const blobs = new Map(), address = URL.createObjectURL.bind(URL);
-  URL.createObjectURL = (blob) => { const at = address(blob); blobs.set(at, blob); return at; };
-  HTMLAnchorElement.prototype.click = function () { window.taken[this.download] = blobs.get(this.href); };
-  window.giveBack = (files) => {
-    const all = new DataTransfer(), input = [...document.querySelectorAll("#step input[type=file]")].at(-1);
-    for (const file of files) all.items.add(file);
-    input.files = all.files;
-    input.dispatchEvent(new Event("change"));
-  };`;
+/** `sums()` says what is in what was handed out, and `inside()` what the browser keeps. */
+const LOOK = `${TAKEN}
+  const module = window.module = (name) => import(new URL("../files/" + name, document.querySelector("script[type=module][src]").src));
+  const sum = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  window.inside = async () => { const { kept, take } = await module("kept.js"); return Promise.all((await kept()).map(async ({ id, ...told }) => { const { flash, description } = await take(id); return { ...told, sum: await sum(flash), description }; })); };
+  window.sums = async () => { const { given } = await module("download.js"), all = {}; for (const [name, blob] of Object.entries(window.taken)) { const { flash, description } = await given([blob]); all[name] = { sum: flash && await sum(flash), description }; } return all; };
+  window.fails = (kind, only = "") => { const real = FileSystemFileHandle.prototype.createWritable; FileSystemFileHandle.prototype.createWritable = async function () { const to = await real.call(this); if (only && this.name !== only) return to; return { write: async () => { throw new DOMException("made up", kind); }, abort: () => to.abort(), close: () => to.close() }; }; return () => (FileSystemFileHandle.prototype.createWritable = real); };`;
 
 const click = (page, words) => page.press(`(b) => b.textContent === '${words}'`);
-const title = (page, words, ms = 40000) => page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms);
-const has = async (page, words) => assert.ok(await title(page, words), await page.run(text));
+const has = async (page, words, ms = 60000) => assert.ok(await page.until(`document.querySelector('#step h1')?.textContent === ${JSON.stringify(words)}`, ms), await page.run(text));
 
-async function atBackup(chip, more) {
-  const page = await pages.opened(chip, { releases: { "": [] }, more });
+/** On the screen with the button that begins. */
+async function ready(chip, from = writing) {
+  const page = await from.opened(chip, { releases: { "": [] }, more: LOOK });
   await page.end();
   await rename(page, 0, "Daily"); // a change that needs no file
-  await click(page, "Change the names");
   return page;
 }
 
-test("both files go into the picked folder, whole, and nothing leaves the page meanwhile", async () => {
-  const chip = await reader(), page = await atBackup(chip, folder());
-  const before = await page.run(text);
-  assert.match(before, /two files, and a restore needs both.*Wi-Fi networks and their passwords.*no way to send it.*online service/);
-  const asked = await page.run("window.did.asked.length");
+test("one click makes the backup, keeps it, hands it out, and nothing leaves the page meanwhile", async () => {
+  const chip = await reader(), page = await ready(chip), asked = await page.run("window.did.asked.length");
   await page.run("performance.clearResourceTimings()");
   const sent = chip.commands.length;
-  await click(page, "Choose a folder");
+  await click(page, "Change the names");
   await has(page, "Your backup is saved");
-  assert.deepEqual(await page.run("window.picks"), [{ mode: "readwrite" }]);
   assert.equal(await page.run("window.did.asked.length"), asked, "no other place is asked");
   assert.deepEqual(await page.run("performance.getEntriesByType('resource').map((one) => new URL(one.name).pathname).filter((path) => !path.startsWith('/port/'))"), []);
-  const inside = await page.run("window.inside()"), [flash, description] = Object.keys(inside).sort();
-  assert.match(flash, /^[a-z0-9-]+-\d{4}-\d\d-\d\d\.bin$/);
-  assert.equal(description, `${flash}.toml`);
-  assert.deepEqual([inside[flash].size, inside[flash].sum], [FLASH.length, SHA]);
-  assert.match(inside[description].text, /mac = "02:00:00:00:00:ab"/);
-  assert.match(inside[description].text, /compared_with_chip_by_esptool = "esptool-js \d+\.\d+\.\d+"/);
+  const [kept, ...more] = await page.run("inside()"), out = await page.run("sums()"), [name] = Object.keys(out);
+  assert.equal(more.length, 0);
+  assert.match(name, /^[a-z0-9-]+-\d{4}-\d\d-\d\d\.zip$/);
+  assert.deepEqual([kept.sum, kept.holds, out[name].sum], [SHA, "one 1.0", SHA]);
+  assert.equal(kept.description, out[name].description);
+  assert.match(kept.description, /mac = "02:00:00:00:00:ab"/);
+  assert.match(kept.description, /compared_with_chip_by_esptool = "esptool-js \d+\.\d+\.\d+"/);
   const end = await page.run(text);
-  assert.match(end, /Nothing was written to your reader.*told it to restart/);
-  assert.doesNotMatch(before + end, /02:00|00:ab/, "the address is shown");
+  assert.match(end, /in your downloads\. It holds your Wi-Fi passwords, so don't share it\. This browser keeps a copy too, until you delete it\.Nothing was written to your reader.*still connected/);
+  assert.doesNotMatch(end, /02:00|00:ab/, "the address is shown");
+  await page.run("(window.taken = {}, [...document.querySelectorAll('#step a')].find((a) => a.textContent.endsWith('.zip')).click(), 0)");
+  assert.deepEqual(Object.keys(await page.run("window.taken")), [name], "its name gives it again");
   assert.ok(chip.commands.slice(sent).some(({ op }) => op === 0x13), "the chip's own checksum");
   harmless(chip, { backup: true });
 });
 
-test("a name that is taken stays as it is, also if only the description has it", async () => {
-  const page = await atBackup(await reader(), folder());
-  await page.run(`(async () => {
-    const here = await window.made();
-    window.taken = async (name, text) => { const file = await (await here.getFileHandle(name, { create: true })).createWritable(); await file.write(text); await file.close(); };
-    const real = here.getFileHandle.bind(here);
-    window.showDirectoryPicker = async () => new Proxy(here, { get: (from, key) => key !== "getFileHandle" ? from[key] : async (name, options) => {
-      window.first ??= name;
-      if (name === window.first && !window.put) { window.put = true; await window.taken(name + ".toml", "older"); }
-      return real(name, options);
-    } });
-  })()`);
-  await click(page, "Choose a folder");
+test("the page that has no restore keeps nothing, and hands out the same file", async () => {
+  const chip = await reader(), page = await ready(chip, pages);
+  await click(page, "Change the names");
   await has(page, "Your backup is saved");
-  const inside = await page.run("window.inside()"), first = await page.run("window.first");
-  assert.equal(inside[`${first}.toml`].text, "older");
-  assert.equal(inside[first], undefined);
-  assert.equal(inside[first.replace(".bin", "-2.bin")].sum, SHA);
+  const [out] = Object.values(await page.run("sums()"));
+  assert.equal(out.sum, SHA);
+  assert.deepEqual(await page.run("inside()"), []);
+  assert.match(await page.run(text), /so don't share it\.Nothing was written to your reader.*told it to restart/);
+  harmless(chip, { backup: true });
 });
 
-test("each failure of a folder says what to do, and needs no second read", async () => {
-  const wrap = (body) => `return new Proxy(real, { get: (from, key) => key === "name" ? "backups" : key !== "getFileHandle" ? from[key] : async (name, options) => {
-    const handle = await from.getFileHandle(name, options);
-    if (!options) return handle;
-    ${body}
-  } });`;
-  const thrown = (kind) => `throw new DOMException("made up", "${kind}")`;
-  const cases = [
-    [wrap(`return { createWritable: async () => ({ write: async () => { ${thrown("QuotaExceededError")}; }, close: async () => {} }) };`), /The disk is full/, true],
-    [wrap(`return { createWritable: async () => ({ write: async () => {}, close: async () => { ${thrown("InvalidStateError")}; } }) };`), /could not be written/, true],
-    [wrap(`return { createWritable: async () => ({ write: async () => {}, close: async () => {} }), getFile: () => handle.getFile() };`), /not what the page wrote/, true],
-    [wrap(thrown("NotAllowedError")), /didn't let the page write there/, false],
-  ];
-  for (const [failing, says, left] of cases) {
-    const chip = await reader(), page = await atBackup(chip, folder(failing));
-    await click(page, "Choose a folder");
-    await has(page, "Not saved yet");
-    const words = await page.run(text), read = chip.commands.length;
-    assert.match(words, says);
-    assert.match(words, /There is no backup yet/);
-    assert.equal(/Delete what was left/.test(words), left, words);
-    // A window that is closed hides nothing of what the first try left.
-    await page.run(`window.showDirectoryPicker = async () => { ${thrown("AbortError")}; }`);
-    await click(page, "Choose another folder");
-    assert.ok(await page.until(`/No folder was chosen/.test(${text})`), await page.run(text));
-    assert.equal(/Delete what was left/.test(await page.run(text)), left);
-    await page.run("window.showDirectoryPicker = window.made");
-    await click(page, "Choose another folder");
+test("without room or leave there is no backup, no file, and the next try reads nothing again", async () => {
+  for (const [kind, says] of [["QuotaExceededError", /no room for it\. Free some space/], ["NotAllowedError", /doesn't let the page keep files.*normal one/], ["InvalidStateError", /couldn't keep it/]]) {
+    const chip = await reader(), page = await ready(chip);
+    await page.run(`(window.mend = fails("${kind}"), 0)`);
+    await click(page, "Change the names");
+    await has(page, "The backup wasn't saved");
+    assert.match(await page.run(text), says);
+    assert.match(await page.run(text), /Nothing was written to your reader/);
+    assert.deepEqual([await page.run("inside()"), await page.run("Object.keys(window.taken)")], [[], []]);
+    const read = chip.commands.length;
+    await page.run("(window.mend(), 0)");
+    await click(page, "Try again");
     await has(page, "Your backup is saved");
+    assert.equal((await page.run("inside()"))[0].sum, SHA);
     assert.equal(chip.commands.length, read, "the reader was asked again");
   }
 });
 
-test("a closed or refused window reads nothing, and leaves the download", async () => {
-  for (const [kind, says] of [["AbortError", /No folder was chosen. Nothing was read yet/], ["SecurityError", /didn't let the page write there.*Nothing was read yet/]]) {
-    const chip = await reader(), page = await atBackup(chip, folder(`throw new DOMException("made up", "${kind}");`)), before = chip.commands.length;
-    await click(page, "Choose a folder");
-    assert.ok(await page.until("document.querySelector('#step [role=status]')"));
-    assert.match(await page.run(text), says);
-    assert.equal(chip.commands.length, before);
-    assert.ok(await page.run(`${buttons}.some((b) => b.textContent === 'Download instead')`));
-  }
-});
-
-test("without folders the backup counts only once both downloads came back", async () => {
-  const chip = await reader(), page = await atBackup(chip, NO_FOLDER);
-  assert.match(await page.run(text), /downloads folder.*online service.*give them back once/);
-  assert.doesNotMatch(await page.run(text), /choose one/);
-  await click(page, "Read my reader");
-  await has(page, "Not saved yet");
-  await click(page, "Download the backup");
-  await click(page, "Download its description");
-  const names = await page.run("Object.keys(window.taken)");
-  assert.equal(names.length, 2);
-  const back = async (files, says) => {
-    await page.run(`(async () => { const [flash, text] = await Promise.all(Object.values(window.taken).map((blob) => blob.arrayBuffer())); window.giveBack(${files}); })()`);
-    if (!says) return;
-    assert.ok(await page.until(`${says}.test(${text})`, 20000), await page.run(text));
-    assert.equal(await page.run("document.querySelector('#step h1').textContent"), "Not saved yet");
-  };
-  await back('[new File([flash], "a.bin")]', /Give both files at once/);
-  await back('[new File([flash], "a.bin"), new File([text], "a.toml"), new File([text], "b.toml")]', /only these two/);
-  await back('[new File([flash.slice(1)], "a.bin"), new File([text], "a.toml")]', /not the backup that the page made.*two newest files/);
-  await back('[new File([flash], "a.bin"), new File([new TextDecoder().decode(text).replace("esptool-js", "older")], "a.toml")]', /another backup, and a whole one/);
-  await back('[new File([text], "renamed (1).toml"), new File([flash], "renamed (1).bin")]');
-  await has(page, "Your backup is saved");
-  assert.match(await page.run(text), /Rename the small file to renamed \(1\)\.bin\.toml/);
-  harmless(chip, { backup: true });
-});
-
-test("a stop names what this run left on the computer", async () => {
-  const chip = await reader(), page = await atBackup(chip, folder('const get = real.getFileHandle.bind(real); real.getFileHandle = async (name, how) => { const handle = await get(name, how); return how?.create ? { createWritable: async () => { throw new DOMException("made up", "QuotaExceededError"); } } : handle; };'));
-  await click(page, "Choose a folder");
-  await has(page, "Not saved yet");
-  await page.run("(HTMLAnchorElement.prototype.click = function () {}, window.revoked = 0, URL.revokeObjectURL = () => window.revoked++, 0)");
-  await click(page, "Download instead");
-  assert.ok(await page.until(`${buttons}.some((b) => b.textContent === "Download the backup")`));
-  await click(page, "Download the backup");
-  await click(page, "Stop without a backup");
-  await has(page, "You stopped it");
-  assert.match(await page.run(text), /Delete what was left in the folder backups.*[-0-9]+\.bin.*Delete what was left in your downloads folder.*[-0-9]+\.bin/);
-  assert.equal(await page.run("window.revoked"), 1, "the browser still holds the bytes for a download");
-});
-
-test("bytes that the chip does not have make no file", async () => {
-  const chip = await reader(), page = await atBackup(chip, folder());
+test("bytes that the chip does not have make no backup, and neither does a cable that comes out", async () => {
+  const chip = await reader(), page = await ready(chip);
   chip.flash = Buffer.from(FLASH);
-  const answer = chip.send;
   chip.silent = (op) => { if (op === 0x13) chip.flash[0x9000] ^= 1; return false; }; // it changes between the read and the checksum
-  chip.send = answer;
-  await click(page, "Choose a folder");
+  await click(page, "Change the names");
   await has(page, "There is no backup");
-  assert.match(await page.run(text), /made no file.*another checksum/);
-  assert.deepEqual(await page.run("window.inside()"), {});
-});
+  assert.match(await page.run(text), /another checksum/);
 
-test("Stop and a cable that comes out make no file", async () => {
-  const chip = await reader(), page = await atBackup(chip, folder());
-  await click(page, "Choose a folder");
-  assert.ok(await page.until("document.querySelector('#step progress')?.value > 0", 20000));
-  await click(page, "Stop");
-  await has(page, "You stopped it");
-  assert.deepEqual(await page.run("window.inside()"), {});
-
-  const other = await reader(), cut = await atBackup(other, folder());
+  const other = await reader(), cut = await ready(other);
   other.silent = (op) => (other.gone = op === 0xd2);
-  await click(cut, "Choose a folder");
+  await click(cut, "Change the names");
   await has(cut, "The connection ended");
-  assert.deepEqual(await cut.run("window.inside()"), {});
+  for (const one of [page, cut]) assert.deepEqual([await one.run("inside()"), await one.run("Object.keys(window.taken)")], [[], []]);
 });
 
-test("a lost description is made again only for what the reader still has", async () => {
-  for (const same of [true, false]) {
-    const chip = await reader(), page = await atBackup(chip, NO_FOLDER);
-    // The page gets the file from the owner. Here it is built in the page from the same bytes.
-    await page.run(`(async () => { const all = new Uint8Array(${FLASH.length}).fill(255); for (const [at, part] of ${JSON.stringify(parts(FLASH))}) all.set(Uint8Array.from(atob(part), (c) => c.charCodeAt(0)), at); all[0x9000] ^= ${same ? 0 : 1}; window.giveBack([new File([all], "old.bin")]); })()`);
-    await has(page, same ? "The description is back" : "There is no backup");
-    if (!same) continue;
+/** A page that can write, at its list of backups, with the one that it just made. */
+async function atList(chip) {
+  const page = await ready(chip);
+  await click(page, "Change the names");
+  await has(page, "Your backup is saved");
+  await click(page, "Go on");
+  await has(page, "This is what your reader gets");
+  await click(page, "Back");
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  return page;
+}
+
+test("the kept one is in the list by its day and by what it holds, and is taken without a file", async () => {
+  const chip = await reader(), page = await atList(chip);
+  assert.match(await page.run(text), /^Restore a backupPick a backup of this .*Kept in this browser\d+ \w+ \d{4}, \d\d:\d\done 1\.0RestoreDeleteThey hold your Wi-Fi passwords\.Or a fileDrop it here, or Choose the fileBack$/);
+  await click(page, "Restore");
+  await has(page, "This is what your reader gets");
+  assert.match(await page.run(text), /First slotone1\.0/);
+});
+
+const del = (page, where = "#step") => page.run(`([...document.querySelectorAll('${where} .kept a')].find((a) => a.textContent === 'Delete').click(), 0)`);
+const undo = (page, where = "#step") => page.run(`([...document.querySelectorAll('${where} .kept a')].find((a) => a.textContent === 'Undo').click(), 0)`);
+const row = (page, says, where = "#step") => page.until(`${says}.test(document.querySelector('${where} .kept li')?.textContent)`);
+
+test("a deleted one is gone at once, Undo brings it back whole, and Back leads to where the owner came from", async () => {
+  const page = await atList(await reader()), [was] = await page.run("inside()");
+  await del(page);
+  assert.ok(await row(page, "/^Deleted\\. Undo$/"));
+  assert.deepEqual(await page.run("inside()"), [], "its bytes are gone");
+  await undo(page);
+  assert.ok(await row(page, "/one 1\\.0RestoreDelete$/"));
+  assert.deepEqual(await page.run("inside()"), [was]);
+  await click(page, "Restore");
+  await has(page, "This is what your reader gets");
+  await click(page, "Not now");
+});
+
+test("an Undo for which the browser has no room says so, and a deleted one stays away", async () => {
+  const page = await atList(await reader());
+  await del(page);
+  assert.ok(await row(page, "/^Deleted/"));
+  await page.run(`(fails("QuotaExceededError"), 0)`);
+  await undo(page);
+  assert.ok(await row(page, "/^Deleted\\. Your browser couldn't keep it\\.$/"));
+  await click(page, "Back");
+  await has(page, "This is what your reader gets");
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.doesNotMatch(await page.run(text), /Deleted|Kept in this browser|passwords/);
+});
+
+test("without a reader the kept ones are under About, with Delete and Undo, and no word of them if there are none", async () => {
+  const page = await writing.opened(await reader(), { releases: { "": [] }, more: LOOK });
+  const foot = "document.querySelector('#foot details')", open = () => page.run(`(${foot}.open = true, 0)`), shut = () => page.run(`(${foot}.open = false, 0)`);
+  await open();
+  await page.run("inside()"); // the look of the page has the lock before this one
+  assert.doesNotMatch(await page.run(`${foot}.textContent`), /Backups kept/);
+  await shut();
+  await page.run(`module("kept.js").then(({ keep }) => keep(new Uint8Array(9), "told", { at: 0, holds: "one 1.0" }))`);
+  await open();
+  assert.ok(await page.until(`/Backups kept in this browserA backupone 1\\.0Delete$/.test(${foot}.textContent)`), await page.run(`${foot}.textContent`));
+  await del(page, "#foot");
+  assert.ok(await row(page, "/^Deleted\\. Undo$/", "#foot"));
+  await undo(page, "#foot");
+  assert.ok(await row(page, "/one 1\\.0Delete$/", "#foot"));
+  assert.equal((await page.run("inside()")).length, 1);
+  await del(page, "#foot");
+  assert.ok(await row(page, "/^Deleted/", "#foot"));
+  await shut();
+  await open();
+  assert.ok(await page.until(`!/Backups kept/.test(${foot}.textContent)`));
+});
+
+test("one of another reader is in a group of its own, with Delete alone", async () => {
+  const page = await atList(await reader());
+  await click(page, "Back");
+  await page.run(`(async () => { const { kept, take, keep } = await module("kept.js"), [{ id }] = await kept(), { flash, description } = await take(id); await keep(flash, description.replace("00:ab", "00:ac"), { at: 0, holds: "two 2.0" }); })()`);
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDeleteFrom another reader.*two 2\.0DeleteThey hold your Wi-Fi passwords\.Or a file/);
+  assert.doesNotMatch(await page.run(text), /02:00|00:ac/, "an address is shown");
+  await page.run("([...document.querySelectorAll('#step .kept a')][1].click(), 0)");
+  assert.ok(await page.until(`/From another reader(Deleted\\. Undo)/.test(${text})`), await page.run(text));
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
+});
+
+test("a reader that doesn't answer hides no kept backup", async () => {
+  const chip = await reader(), page = await atList(chip);
+  await click(page, "Back");
+  chip.gone = true;
+  await toRestore(page);
+  await has(page, "Restore a backup");
+  assert.match(await page.run(text), /Kept in this browser.*one 1\.0RestoreDelete/);
+  await del(page);
+  assert.ok(await row(page, "/^Deleted/"), "it can still be deleted");
+});
+
+test("a flash without its description gets it again only if the reader still has the same", async () => {
+  for (const [same, isPacked] of [[true, false], [true, true], [false, false]]) {
+    const page = await atList(await reader());
+    await page.run(`(async () => { const all = new Uint8Array(${FLASH.length}).fill(255); for (const [at, part] of ${JSON.stringify(parts(FLASH))}) all.set(Uint8Array.from(atob(part), (c) => c.charCodeAt(0)), at); all[0x9000] ^= ${same ? 0 : 1};
+      const files = new DataTransfer(), input = document.querySelector("#step input[type=file]"); ${isPacked ? `const { packed } = await module("archive.js"), whole = new Blob(packed("old", all, "").parts); files.items.add(new File([whole], "renamed.zip"));` : `files.items.add(new File([all], "old.bin"));`} input.files = files.files; input.dispatchEvent(new Event("change")); })()`);
+    if (!same) {
+      assert.ok(await page.until(`/without its description, and it is not what is on your reader/.test(${text})`, 30000), await page.run(text));
+      continue;
+    }
+    await has(page, "The description is back");
     await click(page, "Download the description");
     assert.match(await page.run("window.taken['old.bin.toml'].text()"), /mac = "02:00:00:00:00:ab"/);
   }

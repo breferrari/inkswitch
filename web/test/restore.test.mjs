@@ -83,7 +83,7 @@ test("a cut is finished by the page opened anew, on a chip that goes on and on o
     await type(page, "YES");
     await has(page, "The restore was cut off");
     const said = await page.run(text);
-    assert.match(said, /may not start now.*same two files.*Don't use your reader.*Only if the page then says.*take the cable off, press Power.*Don't use what starts/);
+    assert.match(said, /may not start now.*same backup.*Don't use your reader.*Only if the page then says.*take the cable off, press Power.*Don't use what starts/);
     assert.doesNotMatch(said, /told it to restart/);
     assert.ok(!restarted(chip));
     assert.ok(!chip.flash.equals(WAS));
@@ -125,7 +125,7 @@ test("a reader that does not give its address gets nothing, and the page names t
   assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
   assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
   assert.ok(!restarted(chip));
-  assert.match(await page.run(text), /nothing was written to your reader.*command line can restore the same two files/);
+  assert.match(await page.run(text), /nothing was written to your reader.*command line can restore the same backup/);
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
 
@@ -142,11 +142,9 @@ test("what is no backup for it is refused, and so is any other word than yes", a
   assert.match(await page.run(text), /description says Another One, and you picked the/);
   await type(page, "ok");
   await says(page, /didn't type yes, so nothing was written/);
-  await click(page, "Not now");
-  await has(page, "Nothing was restored");
-  assert.doesNotMatch(await page.run(text), /told it to restart/, "an earlier restore may have been cut off");
-  assert.match(await page.run(text), /seems frozen now.*take the cable off and press Power/);
-  assert.ok(!restarted(chip));
+  await click(page, "Back");
+  await has(page, "This is on your reader");
+  assert.ok(!restarted(chip), "it is still connected");
   assert.ok(!chip.commands.some(isWriting) && chip.flash.equals(NOW));
 });
 
