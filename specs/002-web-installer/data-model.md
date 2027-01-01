@@ -45,7 +45,9 @@ planned -> agreed (the yes) -> at write n of m -> done
                                       |-> stopped: nothing written | starts X (seen to start on this reader, or not) | needs USB
 ```
 
-"Needs USB" is only possible at the loader and the table. After a cut `planned` begins at the write that was cut.
+"Needs USB" is only possible at the loader and the table. After a cut the kept list takes the place of `planned`, and the work begins at the write that was cut.
+
+The kept list of a set-up is one file of bytes in the browser's own folder, made and read by the rules alone: a number of its format, the reader's address, the places that it compares with what they held before, each write with its bytes, and a SHA-256 of it all. No place with settings is among them. Beside it the page keeps the description of the backup that belongs to it, and the names and versions for the drawn menu. The work ends it: done, undone, or nothing written.
 
 ## Backup
 

@@ -53,6 +53,6 @@ impl Plan {
             inkswitch: holds.inkswitch.as_ref().map(|is| has(is).to_owned()),
             doubts: holds.refusals.iter().map(ToString::to_string).collect(),
         };
-        Ok(Self { description, chip, what: What::Restore { flash, told: Box::new(told) } })
+        Ok(Self { address: description.mac, chip, what: What::Restore { flash, told: Box::new(told) } })
     }
 }

@@ -20,6 +20,7 @@ mod held;
 pub mod image;
 /// The list of writes that installs inkswitch.
 pub mod install;
+pub mod kept;
 pub mod lead;
 pub mod left;
 mod list;

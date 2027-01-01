@@ -62,7 +62,7 @@ export async function follow(work, { reader, gate, sources, md5, tell }) {
   for (;;) {
     const { kind, offset, length, source, tries, number, of, done, all, state, why } = work.next();
     tell({ kind, number, of, done, all });
-    if (kind === "done" || kind === "stopped") return { kind, state, why, failed };
+    if (["done", "stopped", "found"].includes(kind)) return { kind, state, why, failed };
     try {
       if (!does[kind]) throw new Error("the page doesn't know this question");
       await does[kind]({ offset, length, source, tries });

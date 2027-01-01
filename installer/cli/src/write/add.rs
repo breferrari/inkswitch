@@ -91,7 +91,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     };
 
     let hands = Hands { esptool, file: None };
-    let job = Job { address: &description.mac, work: Work::List(backup, &addition.steps) };
+    let job = Job { address: &description.mac, work: Work::List(backup.before(), &addition.steps) };
     let new = words::New { file: &ready.file, name: &name, has_hash: released.has_hash(), keeps: released.keeps() };
     let explain = |found: &Found, out: &mut dyn Write| {
         let unsaved = addition.unsaved(backup, &released, &found.flash, FIRMWARES);

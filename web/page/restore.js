@@ -71,6 +71,7 @@ export function restore(session, saveFirst, back, known = null) {
     const { drawn, tell } = drawRestoring();
     show(drawn);
     const end = await writeAll(work, { reader, gate }, { backup: flash }, tell);
+    if (end.kind === "done") await session.begun?.forget();
     return show(drawEnd(end, await (end.kind === "done" ? leave() : letGo()), again));
   }
 

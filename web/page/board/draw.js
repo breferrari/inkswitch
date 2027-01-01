@@ -1,7 +1,7 @@
 // Draws what is on the reader and what it gets, on one screen: a box for each slot, the firmwares to pick, and a place for each file that is missing.
 import { element } from "../element.js";
 import { OWN } from "./state.js";
-import { drawWhole } from "./whole.js";
+import { drawIgnores, drawWhole } from "./whole.js";
 
 const WHICH = { current: "Current", previous: "Previous", nightly: "Nightly" };
 const FAULTS = {
@@ -67,9 +67,9 @@ function drawTitle({ wanted, offers, fault }) {
 }
 
 function drawBox(i, view, act) {
-  const { wanted, open } = view, was = titleOf(wanted.slots[i]), { pick } = wanted.at(i);
+  const { wanted, open } = view, was = titleOf(wanted.slots[i]), { pick } = wanted.at(i), ignores = wanted.isReady(view.fault) ? drawIgnores(view)[i] : null;
   const opens = (text) => button(text, () => act.open(open === i ? null : i), "alt", { id: `open-${i}`, ariaExpanded: String(open === i), ariaPressed: String(open === i) });
-  const inside = pick ? drawNew(i, view, act, was) : [element("strong", {}, was ?? "Empty"), element("small", {}, drawState(wanted.slots[i], wanted))];
+  const inside = pick ? drawNew(i, view, act, was, ignores) : [element("strong", {}, was ?? "Empty"), element("small", {}, drawState(wanted.slots[i], wanted)), ignores ? element("small", {}, ignores) : null];
   const row = pick ? [opens("Change it"), quiet(was ? `Keep ${was}` : "Leave it empty", () => act.undo(i))] : wanted.may(i) ? [opens(was ? "Replace" : "Add a firmware")] : [];
   return element("li", { className: open === null ? "slot" : open === i ? "slot work" : "slot dim" }, inside, row.length ? element("div", { className: "actions" }, row) : null);
 }
@@ -81,7 +81,7 @@ function drawState({ whole, damaged, version, against, isLeft }, wanted) {
   return wanted.slots.some((slot) => slot.whole) ? "Room for a second firmware" : "Room for a firmware";
 }
 
-function drawNew(i, { wanted, offers, versions }, act, was) {
+function drawNew(i, { wanted, offers, versions }, act, was, ignores) {
   const { pick, file } = wanted.at(i), offer = offers.get(pick), all = offer ? [...offers].filter(([, one]) => one.under === offer.under) : [];
   const isUntried = offer && (file ? file.isUntried : offer.isUntried), small = (...text) => element("small", {}, ...text);
   return [
@@ -90,6 +90,7 @@ function drawNew(i, { wanted, offers, versions }, act, was) {
     versions === i ? element("div", { className: "actions versions", role: "group", ariaLabel: "The versions" }, all.map(([one, { which, version }]) => button([WHICH[which], small(version ?? "")], () => act.pick(i, one), "alt", { ariaPressed: String(one === pick) }))) : null,
     isUntried ? small("Not tried with inkswitch yet.") : null,
     file && !file.isKnown ? small("Can't check if this is the original.") : null,
+    ignores ? small(ignores) : null,
     was ? small(`replaces ${was}`) : null,
   ];
 }

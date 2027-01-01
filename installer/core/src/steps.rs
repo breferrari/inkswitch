@@ -1,11 +1,11 @@
 //! A list of writes that can be cut anywhere, and where a later run goes on with it.
 use std::ops::Range;
 
-use crate::backup::CheckedBackup;
+use crate::backup::Before;
 use crate::bytes::padded;
 use crate::chip::FlashRange;
 
-const SECTOR: usize = 4096;
+pub(crate) const SECTOR: usize = 4096;
 
 /// Bytes and their place in the flash.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,6 +110,11 @@ impl Steps {
         Self { loose_from: write, ..self }
     }
 
+    /// What it knows beside the writes and the ranges: the loose range, and the writes of [`Self::loose_from`] and [`Self::nothing_until`].
+    pub(crate) fn rest(&self) -> (Range<usize>, usize, usize) {
+        (self.loose.clone(), self.loose_from, self.nothing_until)
+    }
+
     /// Whether nothing starts after a cut in this write because nothing did before.
     pub(crate) fn is_nothing_yet(&self, write: usize) -> bool {
         write < self.nothing_until
@@ -164,20 +169,20 @@ impl Steps {
         &self.compared
     }
 
-    /// Where to go on: how many writes are done already. 0 for a reader that is as the backup has it, and `None` for one
+    /// Where to go on: how many writes are done already. 0 for a reader that is as it was before, and `None` for one
     /// that is neither that nor what a cut of this very list leaves: then somebody else wrote to it since.
     ///
     /// `reader` is as long as the flash, and only its bytes in [`Steps::compared`] count.
     #[must_use]
-    pub fn done(&self, backup: &CheckedBackup, reader: &[u8]) -> Option<usize> {
-        if reader.len() != backup.flash().len() {
+    pub fn done(&self, before: &Before, reader: &[u8]) -> Option<usize> {
+        if reader.len() != before.flash().len() {
             return None;
         }
         let all: Vec<Range<usize>> =
             self.compared.iter().map(|r| r.offset() as usize..(r.offset() + r.length()) as usize).collect();
         let firm: Vec<Range<usize>> = all.iter().flat_map(|r| without(r, &self.loose)).collect();
         // A write that was cut leaves anything in its own place, and the rest as it was before it.
-        let mut flash = backup.flash().to_vec();
+        let mut flash = before.flash().to_vec();
         let (mut exact, mut found) = (None, None);
         for (i, write) in self.writes.iter().enumerate() {
             let but = write.range();

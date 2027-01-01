@@ -68,7 +68,7 @@ pub(super) fn run(reader: Reader, ready: &Ready, input: &mut dyn BufRead, out: &
     };
 
     let hands = Hands { esptool, file: None };
-    let job = Job { address: &description.mac, work: Work::List(backup, &removal.steps) };
+    let job = Job { address: &description.mac, work: Work::List(backup.before(), &removal.steps) };
     let whole = asked.report.loader == Some(Loader::Ours) && asked.report.inkswitch == Some(Inkswitch::Whole);
     let explain =
         |found: &Found, out: &mut dyn Write| words::explain(&removal, found.begin, port, profile, &own.place, out);

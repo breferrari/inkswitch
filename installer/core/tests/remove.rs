@@ -125,18 +125,18 @@ fn a_run_goes_on_where_the_last_one_was_cut() {
                 if !matches!(all[i].part, Part::Rest) {
                     flash[RECORD + 20] ^= 1;
                 }
-                let begin = removal.steps.done(&backup(&now), &flash).expect("not found");
+                let begin = removal.steps.done(backup(&now).before(), &flash).expect("not found");
                 assert!(begin < all.len(), "{:?}", all[i].part);
                 let got = after(&flash, &all[begin..]);
                 assert!(got == end, "keep {keep}, chosen {chosen}, {:?}, middle {middle}: from {begin}", all[i].part);
             }
         }
-        assert_eq!(removal.steps.done(&backup(&now), &end), Some(all.len()));
+        assert_eq!(removal.steps.done(backup(&now).before(), &end), Some(all.len()));
         // The owner chose the other firmware in the middle. A run goes on only where that is written over anyway.
         for sector in [OTADATA, OTADATA + 0x1000] {
             let mut other = after(&now, &all[..all.len() - 5]);
             other[sector..sector + 32].copy_from_slice(&entry(90, UNDEFINED));
-            if let Some(begin) = removal.steps.done(&backup(&now), &other) {
+            if let Some(begin) = removal.steps.done(backup(&now).before(), &other) {
                 assert!(after(&other, &all[begin..]) == end, "keep {keep}, chosen {chosen}: from {begin}");
             }
         }
@@ -144,7 +144,7 @@ fn a_run_goes_on_where_the_last_one_was_cut() {
         let mut other = now.clone();
         other[FIRST + 100] ^= 1;
         other[NEW_SECOND + 100] ^= 1;
-        assert_eq!(removal.steps.done(&backup(&now), &other), None);
+        assert_eq!(removal.steps.done(backup(&now).before(), &other), None);
     }
 }
 

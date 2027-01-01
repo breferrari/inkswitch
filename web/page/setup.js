@@ -3,16 +3,19 @@
 import { Choices } from "../rules/rules.js";
 import { drawNoBackup, drawNotKept } from "./backup.js";
 import { drawLost } from "./connect.js";
+import { remember } from "./goingon.js";
 import { copy, NoBackup, store } from "./save.js";
 import { drawChanged, drawCut, drawDone, drawNoPlan, drawWork } from "./working.js";
 import { write } from "./writing.js";
 
+export { drawChanged, drawCut };
+
 /**
  * `session` is that of the backup, with the `gate` of the reader, the `images` of inkswitch, `free`, which shows a screen that the owner may leave, and `done(rows)`, which draws the menu that the reader has now.
- * `chosen` has a file for each slot, or null where the firmware stays, and what the menu calls them as `names`. `ways` lead on: `back` to the choice, `home` to the first screen, `retry` and `putBack(backup)` to the reader connected anew.
+ * `chosen` has a file for each slot, or null where the firmware stays, and what the menu calls them as `names`. `ways` lead on: `back` to the choice, `home` to the first screen, `retry` and `goOn(begun)` and `putBack(backup)` to the reader connected anew.
  */
 export async function setUp(session, chosen, ways) {
-  const { reader, check, gate, show, free, leave, rest } = session;
+  const { check, show, free, leave, rest } = session;
   session.isFree = false;
   const { drawn, tell } = drawWork(["backup", "write", "check"]);
   show(drawn);
@@ -43,20 +46,45 @@ export async function setUp(session, chosen, ways) {
     return free(drawNoPlan(String(why.message ?? why), ways.back));
   }
   const rows = plan.sets.after.filter(({ name }) => name).map(({ name, version }) => ({ name, version: version ?? "" }));
-  const end = await write(plan.begin("yes"), { reader, gate }, {}, ({ kind, number, of, done, all }) => {
+  const begun = await remember(plan.list(), backup, rows), end = await run(session, plan, tell);
+  if (end.state !== "untouched") return finish(session, end, begun, ways);
+  await begun.forget();
+  return end.failed ? lost() : changed();
+}
+
+/** Goes on with a set-up that was cut off. The click was the yes to the same list once more. `begun` is what goingon.js found for this reader. */
+export async function goOn(session, begun, ways) {
+  const { show, leave } = session;
+  session.isFree = false;
+  const { drawn, tell } = drawWork(["backup", "write", "check"], "write");
+  show(drawn);
+  const end = await run(session, begun.plan, tell);
+  if (end.state !== "untouched" || end.failed) return finish(session, end, begun, ways);
+  // It is not as a cut in this list leaves it, so somebody used it since.
+  await begun.forget();
+  await leave();
+  return show(drawChanged(ways.retry));
+}
+
+/** Writes what the rules ask for. The comparison of the last write is the step at the end. */
+const run = ({ reader, gate }, plan, tell) =>
+  write(plan.begin("yes"), { reader, gate }, {}, ({ kind, number, of, done, all }) => {
     if (!number) return;
     if (kind === "compare" && number === of) tell("check", 0);
     else tell("write", (number - 1 + (all ? done / all : 0)) / of);
   });
-  if (end.kind === "done") {
+
+/** Once something is written: it is done, or the owner can go on or put the backup back. */
+async function finish({ reader, show, leave, done }, { kind }, begun, ways) {
+  if (kind === "done") {
+    await begun.forget();
     await leave();
-    session.done(rows);
-    return show(drawDone(backup));
+    done(begun.rows);
+    return show(drawDone(begun.backup));
   }
-  if (end.state === "untouched") return end.failed ? lost() : changed();
-  // A firmware that starts now could change what the way back needs, so the reader is let go without a restart.
+  // A firmware that starts now could change what the way on or back needs, so the reader is let go without a restart.
   await reader.close().catch(() => {});
-  return show(drawCut(() => ways.putBack(backup)));
+  return show(drawCut(() => ways.goOn(begun), () => ways.putBack(begun.backup)));
 }
 
 /** The plan of the rules. Throws why there is none. */

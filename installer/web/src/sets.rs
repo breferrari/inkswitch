@@ -136,7 +136,7 @@ impl Plan {
             .ok_or("the list leaves a reader that the page cannot read")?;
         let told = Sets::of(&setup, given, choices, overview);
         let (backup, setup, told) = (Box::new(backup), Box::new(setup), Box::new(told));
-        Ok(Self { description, chip, what: What::SetUp { backup, setup, told } })
+        Ok(Self { address: description.mac, chip, what: What::SetUp { backup, setup, told } })
     }
 }
 
