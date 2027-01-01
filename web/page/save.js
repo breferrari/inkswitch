@@ -10,7 +10,7 @@ const today = () => new Date().toISOString().slice(0, 10); // in UTC, as the com
 
 /**
  * A page that hands out a backup and goes no further.
- * `session` has the reader, the `check` that passed, the name of the model, the name and version of the library as `tool`, `show`, what is on the reader as `holds`,
+ * `session` has the reader, what was `seen` of its flash, the `check` that passed, the name of the model, the name and version of the library as `tool`, `show`, what is on the reader as `holds`,
  * `stays`, whether the reader stays connected once the backup is made, `rest(told)` for what follows any end, `onward(told, backup)` for what follows a backup, `again`, `retry`, and `leave()`, which restarts the reader, lets go of it and says whether it was told.
  */
 export async function save(session) {
@@ -40,10 +40,18 @@ export async function save(session) {
   }
 }
 
-/** Reads the whole flash and compares it with the chip. Gives it with its description. */
-export async function copy({ reader, check, tool }, progress) {
-  const backup = await begun(reader, check, tool), flash = await reader.read(backup.size, progress);
-  return { flash, description: described(backup, flash, await reader.md5(backup.size)) };
+/** Reads what the page has not seen of the flash, and compares all of it with the chip. Gives it with its description. */
+export async function copy({ reader, check, tool, seen }, progress) {
+  const backup = await begun(reader, check, tool);
+  for (;;) {
+    const isNew = seen.isEmpty, flash = await seen.whole(reader, backup.size, progress);
+    seen.forget(); // what is not right is read anew, and what is right is in the backup
+    try {
+      return { flash, description: described(backup, flash, await reader.md5(backup.size)) };
+    } catch (error) {
+      if (isNew || !(error instanceof NoBackup)) throw error;
+    }
+  }
 }
 
 /** Keeps a copy in the browser. Gives the name of the archive, and `give`, which hands it out. */

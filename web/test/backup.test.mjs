@@ -88,9 +88,31 @@ test("without room or leave there is no backup, no file, and the next try reads 
     await click(page, "Try again");
     await has(page, "Your reader is set up");
     assert.equal((await page.run("inside()"))[0].sum, SHA);
-    const sum = (all) => all.filter(({ op }) => op === 0xd2).reduce((bytes, { data }) => bytes + data.readUInt32LE(4), 0);
-    assert.ok(sum(chip.commands.slice(0, read)) > FLASH.length && sum(chip.commands.slice(read)) < 0x100000, "the flash was read again");
+    assert.ok(bytes(asked(chip.commands.slice(0, read))) >= FLASH.length && bytes(asked(chip.commands.slice(read))) < 0x100000, "the flash was read again");
   }
+});
+
+/** How much of the flash the chip was asked for in these commands, and whether the page read anything twice. */
+const asked = (commands) => commands.filter(({ op }) => op === 0xd2).map(({ data }) => [data.readUInt32LE(0), data.readUInt32LE(4)]);
+const bytes = (all) => all.reduce((sum, [, length]) => sum + length, 0);
+
+test("the backup asks only for what the first look did not read", async () => {
+  const chip = await reader(), page = await ready(chip, pages), before = chip.commands.length;
+  await page.press("(b) => b.className === 'go'");
+  await has(page, "Your backup is saved");
+  const first = asked(chip.commands.slice(0, before)), rest = asked(chip.commands.slice(before));
+  assert.ok(bytes(first) > 0x10000);
+  for (const [at, length] of rest) for (const [from, size] of first) assert.ok(at + length <= from || at >= from + size, `0x${at.toString(16)} was read twice`);
+  assert.equal(Object.values(await page.run("sums()"))[0].sum, SHA);
+});
+
+test("if the chip's checksum is another one then, all is read anew, and the backup has what is there now", async () => {
+  const chip = await reader(), page = await ready(chip, pages), before = chip.commands.length;
+  chip.flash[0x10100] ^= 1; // in the firmware that the first look read
+  await page.press("(b) => b.className === 'go'");
+  await has(page, "Your backup is saved");
+  assert.ok(bytes(asked(chip.commands.slice(before))) > FLASH.length);
+  assert.equal(Object.values(await page.run("sums()"))[0].sum, createHash("sha256").update(chip.flash).digest("hex"));
 });
 
 test("bytes that the chip does not have make no backup, and neither does a cable that comes out", async () => {
